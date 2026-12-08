@@ -1215,6 +1215,16 @@ Build:
    where the chain breaks.
 8. Do one restore of the paper database onto a clean volume on the Mac, and record the
    time from start to verified chain as a fact.
+9. Restore drill freshness (the ported restore-drill-freshness pattern): a monthly
+   scheduled restore of the paper database into a scratch volume on the Mac, run by a
+   LaunchAgent with every executor of the scratch copy stopped, that verifies the ledger
+   chain end to end and writes its date into backup.json. The heartbeat (7f1) alerts
+   when the last verified drill is older than its limit (a design value, at most 35
+   days; write it in the PR body). The drill never starts an executor and never touches
+   the running databases.
+10. Backup file permissions (the ported deploy-backups-are-root-only guard): a guard test
+   that every backup file, media repository path, configuration file and status file
+   the deploy writes is owned by the operator account and readable by no other user.
 
 Tests: in CI with a local object store stand-in (MinIO or the filesystem repository; no
 cloud target, G49): backup, a refused delete with the write-only credential, restore,
@@ -1223,7 +1233,9 @@ increments and an executor started after restore cannot reuse an earlier id agai
 the fake broker; `granivan restore` refuses to raise the epoch without a verified owner
 command and starts no executor on a restored database whose stored state is ACTIVE;
 `granivan backup media` refuses a disk whose volume UUID is not registered; a backup
-status that cannot be read reports a failure. The paper restore on the Mac (item 8)
+status that cannot be read reports a failure; the backup-permissions guard fails on a
+planted file another user can read; the restore drill script starts no executor (a
+test runs it against the dev stack and counts zero broker calls at the fake broker). The paper restore on the Mac (item 8)
 is run by hand; CI never runs it.
 
 Deliver per the Definition of done. This step is Significant (a new egress path and the
@@ -1253,6 +1265,12 @@ client order id).
 - [ ] The owner accepted the cipher-pass reading in the PR before any backup pushed.
 - [ ] Backup status that cannot be read counts as a failure.
 - [ ] One paper restore onto a clean volume has been done on the Mac and timed.
+- [ ] `vendor_blob` stores go only to owner-held media until OD-50 clears their class
+  for cloud storage.
+- [ ] The scheduled restore drill writes its date to backup.json, starts no executor,
+  and an overdue drill raises an alert (7f1).
+- [ ] Every backup file the deploy writes is readable by the operator account only; a
+  guard test fails on a planted wider mode.
 
 **Exit.** Continuous encrypted archiving runs, the licence gate holds, and one restore
 has been done and recorded.

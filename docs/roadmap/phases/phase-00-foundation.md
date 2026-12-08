@@ -84,9 +84,13 @@ Unknowns this phase measures, each written as a new fact file
 
 | What | From | Used in step |
 | --- | --- | --- |
-| Phase-file and step-prompt format; no derived status column | inflect-compliance `docs/legacy-access-recertification-phases.md`; `tests/guards/recert-phases-no-derived-status.test.ts` | 0-pre |
+| Phase-file and step-prompt format; no derived status column; verification states (present, tested, run in reality) | inflect-compliance `docs/legacy-access-recertification-phases.md`; `tests/guards/recert-phases-no-derived-status.test.ts`; `docs/verification-policy.md` | 0-pre |
 | Doc classes (authoritative, living, historical); notes classified by path | inflect-compliance `tests/guardrails/docs-accuracy.test.ts`, `docs/_status/doc-classification.json` (idea only: no per-file manifest, no counts header, never gate CI on prose) | 0-pre |
 | Python boundary and pins; image digest pins | inflect-compliance `tests/guardrails/rag-eval-workflow-pinning.test.ts`, `tests/guardrails/runtime-image-pinning.test.ts` (swap pip locks for `uv.lock`) | 0a |
+| Third-party Actions pinned by SHA; Dependabot; composite setup action; suite population pin; dated deferral markers and budget files | inflect-compliance `.github/dependabot.yml`, `.github/actions/setup-node-prisma`, `scripts/check-scan-population.mjs`, `tests/guardrails/source-scan-population.test.ts`, `tests/guardrails/agent-evals-workflow-pinning.test.ts`, `evals/inspect/budget.json` (inflect's own workflows are the counter-example for SHA pinning) | 0a |
+| Skill packaging | inflect-compliance `.claude/skills/steward/SKILL.md`, `.claude/skills/VENDORED.md` (a skill holds no rule of its own) | 0a2 |
+| Money discipline (reference) | inflect-compliance `src/lib/agentic/spending-authority.ts`, `tests/guards/tenant-money-formatter.test.ts`; MikeMcl/decimal.js, MIT (the TypeScript decimal candidate in `04-port-github.md`) | 0b2 |
+| Repository conventions; schema rules (reference) | inflect-compliance `src/app-layer/repositories/FindingRepository.ts`, `src/app-layer/usecases/finding.ts`, `tests/unit/no-direct-prisma.test.ts`, `prisma/schema/agentic.prisma` | 0c |
 | Required checks, change-class gate, PR template | inflect-compliance `.github/workflows/ci.yml`, `scripts/check-significant-change-analysis.mjs`, `.github/PULL_REQUEST_TEMPLATE.md` (new path rules; refuse an empty or "N/A" analysis) | 0a, 0a2 |
 | CI security gates and their strictness ratchet | inflect-compliance `tests/guardrails/security-gate-strictness.test.ts` (drop the Next.js assertion; add `pip-audit`) | 0a |
 | Secret detection from one pattern file | inflect-compliance `.secret-patterns`, `scripts/detect-secrets.sh`, `tests/guardrails/no-secrets.test.ts` (new patterns for Alpaca, IBKR, ThetaData, Jev; drop inflect skip paths) | 0a2 |
@@ -103,12 +107,16 @@ Unknowns this phase measures, each written as a new fact file
 | Append-only trigger; per-role grant test | inflect-compliance `prisma/migrations/20260324010000_audit_log_immutable_trigger`, `tests/guardrails/rls-coverage.test.ts` (role setup and derived-list test only; no tenant policies) | 0c |
 | Hash-chain writer, verifier, failed-append outbox | inflect-compliance `src/lib/audit/audit-writer.ts`, `src/lib/audit/verify.ts`, `scripts/verify-audit-chain.ts`, `src/lib/audit/audit-outbox.ts`, `src/lib/audit/event-schema.ts` (one paged verifier; spool id inside the hashed record; drop tenant, actor FK, erasure tolerance) | 0d, 0d2 |
 | Ledger acceptance tests | inflect-compliance `tests/integration/audit-immutability.test.ts`, `tests/integration/audit-chain-stored-form-and-order.test.ts`, `tests/integration/audit-outbox-no-silent-drop.test.ts` | 0d |
+| More than one chain, never amend, single writer, total order (reference) | inflect-compliance `src/lib/audit/org-audit-writer.ts`, `src/lib/audit/org-canonical-hash.ts`, `src/lib/audit/erasure-record.ts` (semantics do not apply), `tests/guards/audit-chain-order-is-total.test.ts`, `tests/guards/employee-status-single-write-seam.test.ts`; BichengWang/RL-pricing and mnemox-ai/tradememory-protocol, MIT (seal before send, hash over all fields; ideas only) | 0d |
 | Crash-safe JSONL spool | TauricResearch/TradingAgents, Apache-2.0, `src/store/log.ts`, `src/store/lock.ts`, `src/store/private-file.ts` (copy with the SPDX headers and licence; add a per-line hash and schema check on read) | 0d |
 | Recorder fail-stop; domain-separated, length-prefixed record hash | nautechsystems/nautilus_trader, LGPL-3.0, `crates/event_store/src/hash.rs`, `crates/event_store/src/writer/halt.rs` (idea only; no code) | 0d |
+| Key-domain separation; per-process identity (reference) | inflect-compliance `src/lib/security/encryption.ts`, `src/lib/security/encryption-constants.ts`, `src/lib/auth/api-key-auth.ts`, `src/lib/auth/api-key-path-scope.ts`, `src/lib/agentic/agent-authority.ts`, `tests/guardrails/encryption-key-enforcement.test.ts` | 0e |
 | Typed env per zone; boot refusal | inflect-compliance `src/env.ts`, `src/lib/security/startup-encryption-check.ts` (plain Zod and pydantic-settings; drop the 90 inflect variables) | 0e |
 | Liveness and readiness probes | inflect-compliance `src/app/api/livez/route.ts`, `src/app/api/readyz/route.ts` (drop the legacy `health` route) | 0e |
 | Typed errors with stable codes | inflect-compliance `src/lib/errors/types.ts` (drop the `@/env` read and compliance codes) | 0e |
 | Job runner, executor registry, schedule table, runtime-wiring guard | inflect-compliance `src/lib/observability/job-runner.ts`, `src/app-layer/jobs/executor-registry.ts`, `src/app-layer/jobs/schedules.ts`, `src/app-layer/jobs/queue.ts`, `tests/guardrails/runtime-wiring-coverage.test.ts` (shapes only; no BullMQ binding, no compliance jobs) | 0f |
+| Worker heartbeat by proof of work; fan-out and per-item failure isolation; schedule registration and orphan removal; retry-policy table; job trace carrier; outcome metrics; job contexts re-read at run time and per-zone import graph | inflect-compliance `src/app-layer/jobs/worker-heartbeat.ts`, `scripts/worker-healthcheck.ts`, `tests/guards/worker-heartbeat-wiring.test.ts`, `src/app-layer/jobs/drain-pages.ts`, `src/app-layer/jobs/fan-out.ts`, `src/lib/agentic/failure-isolation.ts`, `tests/guards/fan-out-bucket-matches-schedule.test.ts`, `src/app-layer/jobs/register-schedules.ts`, `tests/guards/scheduler-orphan-reconciliation.test.ts`, `src/app-layer/jobs/types.ts`, `src/lib/observability/job-trace.ts`, `src/lib/observability/instrumentation.ts`, `src/lib/observability/metrics.ts`, `src/app-layer/context-system.ts`, `tests/guards/worker-import-graph.test.ts` | 0f |
+| Egress scanner and normaliser (egress half); no-raw-prompt-logging rule | inflect-compliance `src/app-layer/ai/guard/egress-scanner.ts`, `src/app-layer/ai/guard/normalize.ts`, `src/app-layer/ai/guard/patterns.ts`, `src/lib/text/invisible-chars.ts`, `tests/unit/egress-high-entropy-paths.test.ts`, `eslint-rules/rules/no-raw-prompt-logging.js` (replace the secret list and the scope globs) | 0f |
 | Structured logging with redaction | inflect-compliance `src/lib/observability/logger.ts` (drop tenant enrichment) | 0f |
 | Graceful shutdown with per-stage budget | inflect-compliance `src/lib/observability/shutdown.ts`, `src/lib/observability/shutdown-budget.ts`, `tests/guardrails/shutdown-budget-sanity.test.ts` | 0f |
 | Mutation-proof harness | inflect-compliance `scripts/mutation-proof.ts` (add a pytest summary reader) | 0H-review |
@@ -116,8 +124,14 @@ Unknowns this phase measures, each written as a new fact file
 Do not port: `src/lib/http/fetch-with-retry.ts` or any retrying HTTP helper on an order
 path (G7); `src/lib/canonical-json.ts` and the `@rodnapamet/scanent-contract` package
 (an outside package must not define the bytes the ledger hashes); `tests/helpers/db.ts`
-(1,226 lines of compliance truncation and RLS); BullMQ and Redis code (D45); the
-`assertion-reach` ratchets; tenant and organisation machinery (D1).
+(1,226 lines of compliance truncation and RLS); BullMQ and Redis code (D45), including
+`src/lib/redis.ts` and its no-eviction start-up check (no Redis exists here); the
+Sentry SDK of `src/lib/observability/sentry.ts` (its pinned-posture idea is read only;
+the metrics and log store is Step 7f's); the `assertion-reach` ratchets; tenant and
+organisation machinery (D1). Taken later, not here: the repo-canonical compose files
+and zone networks (`deploy/docker-compose.prod.yml`, `deploy/check-drift.sh`) in Step
+7b; the guard-coverage tests of model calls (`tests/guards/ai-guard-coverage.test.ts`)
+with the first model call in Phase 10.
 
 ## Steps
 

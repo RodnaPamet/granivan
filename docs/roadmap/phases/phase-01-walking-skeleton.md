@@ -709,7 +709,13 @@ Read first: CLAUDE.md; docs/roadmap/02-architecture.md (§3.1 bindings, §3.4 ro
 §4.8 journal events, §6.4 order path, §11 G5, G6, G7, G8, G28, G32, G49); docs/roadmap/
 00-decisions.md (D30, OD-57, OD-58); docs/roadmap/phases/phase-01-walking-skeleton.md
 ("Placements this phase fixes", "Step 1b2"); docs/roadmap/01-facts.md (AL-4, AL-5, AL-6, AL-9, AL-10, AL-11, AL-16,
-AL-18, AL-24, AL-27, AL-29, AL-30); port sources: alpaca-py (Apache-2.0); jevbot (ideas only, no licence); code as
+AL-18, AL-24, AL-27, AL-29, AL-30); port sources: alpaca-py (Apache-2.0), in
+particular alpaca/trading/requests.py and enums.py (the `mleg` leg and order shapes);
+jevbot (ideas only, no licence: the order protocol and the probe list of its
+docs/design/DESIGN.md section 11.11); gatekeeper (ideas only, no licence); canary (MIT)
+internal/mcp/tools.go (an order service reachable only by the executor, idea); inflect
+src/app-layer/integrations/config-schema.ts and allowed-host.ts (credential placement
+and host binding); code as
 built: the broker contract, the fake broker and its contract suite of Step 1a, the read
 service, its paper-host check and its probe scripts of Step 1b.
 
@@ -813,7 +819,12 @@ docs/roadmap/00-decisions.md (D27, D31, D37); docs/roadmap/phases/phase-01-walki
 skeleton.md ("Placements this phase fixes", "Step 1c" and "Licence classes in this phase"); docs/roadmap/01-facts.md
 (AL-23, AL-25, MK-5, MK-7, MK-13, MK-17, MK-18, DV-13); the Step 1b fact file on the
 free-plan chain fields (delta, implied volatility); port sources: whale-options (MIT)
-snapshot contract; code as built: canonical JSON and content ids, ContractId, Money,
+snapshot contract; inflect src/lib/agentic/workflows/required-input.ts (refuse a cycle
+whose required input is missing, before any row exists), src/lib/risk/per-risk-results.ts
+(one validated reader for each py/quant response), src/app-layer/usecases/workflow-runs.ts
+(pin the strategy version and parameter-file hash write-once at cycle admission,
+pattern), tests/integration/workflow-run-skill-pin.test.ts (reference: port the
+behaviour, not the test); code as built: canonical JSON and content ids, ContractId, Money,
 the read service of Step 1b, py/quant, apps/worker, the dev stack of Step 1a2.
 
 Out of scope: the session-table generator (Step 1g0), the Validator (Step 1d), the
