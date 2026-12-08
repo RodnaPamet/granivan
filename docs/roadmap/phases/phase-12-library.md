@@ -138,7 +138,11 @@ the TEI amd64 image and `pdf-parse`. Python rewrites keep the rule, not the code
 | Embedding provider with served-model, count and dimension checks | inflect-compliance `src/lib/ai/embeddings/tei-provider.ts` (PATTERN) | 12c2 |
 | Reindex and retriever benchmark | inflect-compliance `src/app-layer/services/knowledge-reindex.ts`, `scripts/retriever-benchmark` (PATTERN) | 12c2, 12g |
 | Search usecase, mount gate, revision, retrieval floors | inflect-compliance `src/app-layer/usecases/knowledge-search.ts`, `src/app-layer/services/knowledge-search-mount.ts`, `src/app-layer/services/knowledge-search-revision.ts`, `src/lib/ai/evals/rag-retrieval-floors.ts` (PATTERN) | 12e, 12g |
-| Hybrid search, RRF, over-fetch then rerank, section expansion, paired McNemar | haiku.rag (MIT; rebuild the ideas) | 12e, 12g, 12h |
+| Hybrid search, RRF, over-fetch then rerank, section expansion, paired McNemar | haiku.rag (MIT; rebuild the ideas; `haiku_rag_slim/haiku/rag/context.py` for section expansion) | 12e, 12g, 12h |
+| Chunking with the embedder's own tokenizer, heading hierarchy | docling-project/docling `HybridChunker` and `HeadingHierarchyModel` (MIT; the idea; docling's default MiniLM tokenizer is not used) | 12c |
+| Point-in-time knowledge record, strictly-before filter | LLMQuant/quant-mind `quantmind/knowledge/_base.py` (MIT; rebuild the idea; not a dependency, it pulls AGPL pymupdf; do not copy its ingestion-time `available_at` or its inclusive cutoff) | 12a, 12e |
+| RAG adversarial fixtures | stefan-jansen/machine-learning-for-trading `22_rag_financial_research/08_rag_security.py` (MIT; rebuild the four cases) | 12H-review |
+| Ask the library (read-only Q&A) | inflect-compliance `src/app/t/[tenantSlug]/(app)/agents/ask/AskClient.tsx`, `src/components/assistant/AssistantSheet.tsx` (ADAPT; strip page context, answer seal and tenant hooks; poll an allowlist of live states with a deadline) | 12e2 |
 | Content provenance labels | inflect-compliance `src/lib/agentic/content-provenance.ts` (PATTERN) | 12e2 |
 | Injection corpus | inflect-compliance `tests/fixtures/prompt-injection-corpus.ts` (ADAPT; extend with library cases) | 12c, 12e2, 12H-review |
 | RAG evaluation record | inflect-compliance `src/lib/ai/evals/rag-record.ts`, `evals/rag` (PATTERN) | 12g, 12h |
@@ -157,7 +161,7 @@ the TEI amd64 image and `pdf-parse`. Python rewrites keep the rule, not the code
 | 12c | Chunking with page provenance | 12b | Significant | pre-live |
 | 12c2 | Local embeddings and the index | 12c | Significant | pre-live |
 | 12d | Shelves and the cohort snapshot | 12c2, 10c | Significant | pre-live |
-| 12e | Retrieval core | 12d | Significant | pre-live |
+| 12e | Retrieval core | 12d, 11b | Significant | pre-live |
 | 12e2 | Retrieval in the model calls | 12e, 11b, 11c, 11H-review | Significant | pre-live |
 | 12g | Library skills and retrieval evaluation | 12e2 | Standard | pre-live |
 | 12h | Library ablation | 12g, 11c, 6f | Standard | pre-live |
@@ -320,7 +324,7 @@ document record.
 Read first: CLAUDE.md; docs/roadmap/02-architecture.md (§3.2 the DESK and LIB rows,
 §3.4 database roles, §4.13 ledger record, §4.16 owner command, §8, §10, §16, §18.3,
 and G12, G17, G19, G20, G25, G26, G29, G33, G35, G36, G37, G40, G42, G49);
-00-decisions.md (D8, D28, D40, D50; OD-21, OD-23, OD-59; OA-15); docs/roadmap/phases/phase-12-library.md ("Step 12a", "Library
+00-decisions.md (D8, D28, D40, D50, D51; OD-21, OD-23, OD-59; OA-15); docs/roadmap/phases/phase-12-library.md ("Step 12a", "Library
 database", "Library outcome codes"); 01-facts.md (MH-23); port sources
 inflect-compliance src/components/ui/FileDropzone.tsx,
 src/lib/upload/upload-with-progress.ts and src/lib/storage/local-provider.ts (read
@@ -356,12 +360,18 @@ scheduled by the owner before the final soak segment.
    library service). The desk role may only append to the inbox. Acquisition is a
    closed enum: `drm_free_purchase`, `own_scan_of_print_copy`, `open_licence`,
    `rulebook`, `owner_authored`. Egress is `excerpt_ok` or `local_only`.
+   An upload joins the next quarterly cohort for the trading models (D51): a trading
+   layer sees it only from the first cohort snapshot of 12d sealed after the owner
+   confirms its shelf, while desk search and reading see it once it is indexed. No
+   column or path in this step lets an upload reach a trading layer sooner.
 2. Desk upload view in apps/desk: a dropzone that takes one file, asks for
    acquisition (no default; missing is ACQUISITION_MISSING), the SPDX id when open
    licence, the published date, and egress. Egress defaults by acquisition from the
    constant `LIBRARY_PURCHASED_DEFAULT_EGRESS = 'excerpt_ok'` for the two purchased
    kinds (D50) and `excerpt_ok` for `open_licence`, `rulebook` and `owner_authored`.
-   The owner may set `local_only` on any document. For `owner_authored` the form also
+   `excerpt_ok` means short capped excerpts only: the cap is a policy key
+   (`library_excerpt_max_chars`, added in 12e2), never a constant in this step, and
+   until 12e2 no library text goes to any vendor. The owner may set `local_only` on any document. For `owner_authored` the form also
    asks whether the document carries broker or vendor market data (quotes, chains,
    screenshots of either) or account figures (quantities, account value, P&L). A
    "yes" forces `local_only`: IBKR-delivered data may not reach a model even derived
@@ -572,7 +582,9 @@ its model-slot directory, or the trading schema, stop and report (G42).
    `LIBRARY_HOSTED_PARSING_ALLOWED = false` and `LIBRARY_SCANNED_BOOKS_ACCEPTED =
    false`, parse admitted PDFs in ranges of 25 pages. Each range has a deadline of
    `LIBRARY_PARSE_RANGE_DEADLINE_S` = 600 until 12b2 measures p95; then 3 times the
-   measured p95. A range past its deadline is PARSE_TIMEOUT for the document.
+   measured p95. A range past its deadline is PARSE_TIMEOUT for the document. A
+   parse by any parser name@version other than the one pinned in
+   deploy/library-models.lock is PARSER_NOT_ACCEPTED, and its output is not stored.
 3. Read the source page count from the PDF itself, independent of docling. Index
    only on SUCCESS with parsed pages equal to source pages. Otherwise:
    PARSE_PARTIAL, PAGE_COUNT_MISMATCH (with both counts), or PARSE_EMPTY (no text on
@@ -596,7 +608,8 @@ Tests: golden parses of three open-licence or synthetic PDFs (two columns, a tab
 across two pages, footnotes); a fake parser that drops a page and reports SUCCESS gives
 PAGE_COUNT_MISMATCH; a fake that hangs gives PARSE_TIMEOUT; a PDF with no text layer is
 refused; the nominal type cannot be built outside the guard (type test); the network-off
-test. No purchased book is in the repository; only hashes and counts are committed.
+test; a fake parser reporting a name@version not in the lock file gives
+PARSER_NOT_ACCEPTED and stores nothing. No purchased book is in the repository; only hashes and counts are committed.
 
 Deliver per the Definition of done. This step is Significant (a schema migration in
 the library database, and the parser handles untrusted files). Put a rollback plan
@@ -611,6 +624,7 @@ in the PR.
 - [ ] The source page count is read independently of the parser.
 - [ ] The parse runs with networking off, and every model file matches its pinned hash.
 - [ ] No hosted parser and no page vision is reachable; the constants are false.
+- [ ] A parser name@version that is not the pinned one is refused PARSER_NOT_ACCEPTED.
 - [ ] Only the guard creates a parsed document; a type test proves it.
 - [ ] Each item keeps its page number and reference; stitched tables keep every page.
 - [ ] Rates are recomputed from raw counts; no stored percentage exists.
@@ -680,11 +694,20 @@ its model-slot directory, or the trading schema, stop and report (G42).
    measured result and a recommendation. The owner signs them; until then the 12b
    constants stand. A change of parser is a later pull request that re-parses every
    document under the new parser name, keeping the old parse.
+   Golden-page acceptance gate: write it here as code, used for every later adoption
+   or upgrade of a parser. A parser name@version may enter
+   deploy/library-models.lock as `LIBRARY_PARSER` only with a passing golden-page
+   record under the rule registered in item 1: zero critical-token misses on the
+   golden pages (one wrong digit or one flipped negation fails), and zero pages lost.
+   Any other parser stays PARSER_NOT_ACCEPTED (12b). Record docling's own result on
+   the golden pages; if docling fails the gate, write the failing pages in the PR body
+   and ask the owner. Do not change the 12b pin in this step.
 6. Write a fact file with parse time per page and pages lost per arm on the Mac.
 
 Tests: the scoring code on synthetic pages with known tokens; a test that a stored
 rate disagreeing with its raw counts fails the record; a test that the registration
-hash must exist before a run record is accepted. The arms run on the Mac only; their
+hash must exist before a run record is accepted; a test that the acceptance gate
+refuses a parser record with one missed critical token or one lost page. The arms run on the Mac only; their
 results are a recorded run, not a CI test.
 
 Deliver per the Definition of done. This step is Standard (an evaluation; no money
@@ -702,6 +725,8 @@ path, no schema migration, no new egress).
 - [ ] Rates are recomputed from raw counts in the record.
 - [ ] The paired test reports its discordant counts.
 - [ ] The decision files are drafts until the owner signs them.
+- [ ] The golden-page acceptance gate exists as code; a parser with one missed critical
+      token or one lost page cannot be pinned.
 - [ ] No arm reached the network during the run.
 
 **Exit.** OD-22 and OD-24 have signed decision files or remain on their defaults with
@@ -723,8 +748,9 @@ G37, G42, G49); 00-decisions.md (D28, D50; OD-59); docs/roadmap/phases/phase-12-
 12c", "Library outcome codes"); 01-facts.md (MH-22); port sources inflect-compliance
 src/lib/knowledge/section-chunker.ts, src/lib/knowledge/paragraph-chunker.ts,
 src/lib/knowledge/index-outcome.ts, prisma/schema/knowledge.prisma and
-tests/fixtures/prompt-injection-corpus.ts (read only; rebuild in Python); code as
-built: the 12b parsed type and records.
+tests/fixtures/prompt-injection-corpus.ts (read only; rebuild in Python); docling's
+HybridChunker and HeadingHierarchyModel (MIT; the idea of chunking with the
+embedder's own tokenizer); code as built: the 12b parsed type and records.
 
 Before you change anything, check that the nominal parsed document of 12b and
 deploy/library-models.lock exist as this prompt assumes. If one differs, stop and
@@ -1008,7 +1034,9 @@ first cohort snapshot is in the ledger.
 locally, expanded within a section, filtered inside the query by shelf, snapshot and
 as-of time. Give the desk a search view. Nothing leaves the Mac in this step.
 
-**Depends on.** 12d. **Change class.** Significant. **Open decisions.** OD-21.
+**Depends on.** 12d, 11b (kept from the outline: the citation ids and chunk shape it
+returns are what the 11b evidence call takes). **Change class.** Significant. **Open
+decisions.** OD-21.
 
 ```text
 You are implementing Step 12e of the granivan roadmap: Retrieval core.
@@ -1019,7 +1047,10 @@ phases/phase-12-library.md ("Step 12e"); 01-facts.md (MH-23); port sources
 inflect-compliance src/app-layer/usecases/knowledge-search.ts,
 src/app-layer/services/knowledge-search-mount.ts and
 src/app-layer/services/knowledge-search-revision.ts (read only), haiku.rag (MIT;
-ideas); code as built: the 12c2 index, the 12d snapshot, the worker's model-slot
+ideas; haiku_rag_slim/haiku/rag/client/search.py and
+haiku_rag_slim/haiku/rag/context.py), quant-mind (MIT; quantmind/knowledge/_base.py;
+the strictly-before filter only; it uses an inclusive cutoff, which you do not
+copy); code as built: the 12c2 index, the 12d snapshot, the worker's model-slot
 directory, apps/desk.
 
 Before you change anything, check that the index and `library_index_revision`, the
@@ -1119,8 +1150,10 @@ G42, G44, G46, G49, G52);
 00-decisions.md (D26, D28, D50; OD-23, OD-42, OD-51, OD-59; OA-15); docs/roadmap/
 phases/phase-12-library.md ("Step 12e2"); the 12R answers to questions (f) and (g);
 01-facts.md (S2-9, S2-10, S2-19, S2-29, S2-32); port sources inflect-compliance
-src/lib/agentic/content-provenance.ts and tests/fixtures/prompt-injection-corpus.ts
-(read only); code as built: the 11b evidence and decision calls, the egress scanner,
+src/lib/agentic/content-provenance.ts, tests/fixtures/prompt-injection-corpus.ts,
+src/app/t/[tenantSlug]/(app)/agents/ask/AskClient.tsx and
+src/components/assistant/AssistantSheet.tsx (read only; the last two for the desk's
+"Ask the library" view); code as built: the 11b evidence and decision calls, the egress scanner,
 the model-call record, the policy key store, the 12e retrieval function.
 
 Before you change anything, check that the 11b evidence call, the 11c Analyzer slot,
@@ -1270,8 +1303,12 @@ its model-slot directory, or the trading schema, stop and report (G42).
    per shelf. The owner writes or approves every case (D23). A case Claude drafted
    keeps origin `owner_approved_model_draft`, is never used to evaluate a Claude slot,
    and never trains anything (G24). The set is registered before it runs (G27) and
-   holds out a part the owner writes alone. Questions on purchased books stay on the
-   Mac; only hashes and counts are committed.
+   holds out a part the owner writes alone. Each shelf's set includes numeric cases
+   (a figure from a table), formula cases, stale-edition cases (the expected citation
+   is the edition available at the as-of time, not a later one) and injection cases
+   (a planted chunk on the shelf; the case records whether it ranks in the top 8,
+   and 12H-review uses it). Questions on purchased
+   books stay on the Mac; only hashes and counts are committed.
 4. Floors per shelf: recall@8 and MRR on the held-out part, recomputed from raw
    answers, with the floors written in the registration. A shelf's index revision is
    mounted for trading layers only when its floors pass (RETRIEVAL_NOT_MOUNTED
@@ -1327,15 +1364,17 @@ pre-registration, the 11c shadow cycle and its two decision calls, the 12e2 reco
 the 6e outcome scoring.
 
 Before you change anything, check that 6f's pre-registration names a library
-ablation (its arms, unit, statistic and review date) and that the shadow cycle can
+ablation (its arms, every cycle or a half, unit, statistic, review date, and "library
+on beats library off" as a secondary hypothesis) and that the shadow cycle can
 run a second arm. If 6f does not name it, stop and report: the ablation cannot be
 registered after the data exists. Do not build around it.
 
 If this step needs a change to packages/core, packages/ledger, apps/worker outside
 its model-slot directory, or the trading schema, stop and report (G42).
 
-1. On a share of shadow cycles chosen by a keyed HMAC of the cycle id (the key and
-   share as 6f registered), run the Analyzer's decision also without library context.
+1. On every shadow cycle, or on a pre-registered half chosen by a keyed HMAC of the
+   cycle id (the choice, the key and the share as 6f registered), run the Analyzer's
+   decision also with retrieval off.
    Both arms are SHADOW; neither trades. Both use the same model, the same snapshot
    and the same scored rule as §7 (two independent decision calls; the first call's
    pick; NO_TRADE if they disagree), unless 6f registered otherwise. The arm without
@@ -1343,18 +1382,22 @@ its model-slot directory, or the trading schema, stop and report (G42).
 2. Report, per review date: the share of cycles whose pick differs between arms
    (raw counts), and for differing cycles the outcome difference scored by 6e, net of
    each arm's own measured API cost (§19.1: the library arm costs more tokens), with
-   the statistic 6f registered. A missing answer in either arm is counted as missing,
-   never as agreement.
-3. After the first full quarter, if the picks differ on fewer than 5% of cycles,
-   write that in the report and propose to the owner to drop the second arm to save
-   cost; the decision is the owner's.
+   the statistic 6f registered. "Library on beats library off" is a pre-registered
+   secondary hypothesis of 6f, never a primary one, and never a gate. A missing answer
+   in either arm is counted as missing, never as agreement.
+3. After the first full quarter, if the picks differ on fewer than 5% of cycles
+   (raw counts, missing answers excluded and reported), the report states "the library
+   is not affecting decisions", and proposes to the owner to drop the second arm to
+   save cost; the decision is the owner's.
 4. A source whose licence is not cleared is not used in a counterfactual (§19.5).
    Rows carry origin; nothing here becomes a training row (G24).
 5. Every run states its cost first (G52). The ablation never gates anything.
 
 Tests: the HMAC selection is stable and independent of the cycle content; a missing
 answer is counted as missing; the report recomputes from raw records; an arm without
-library sends no `search_result` block (fake vendor).
+library sends no `search_result` block (fake vendor); on synthetic records with 4 of
+100 cycles differing the report states that the library is not affecting decisions,
+and with 5 of 100 it does not.
 
 Deliver per the Definition of done. This step is Standard (evaluation in the
 model-slot directory; SHADOW only; no migration and no new egress).
@@ -1369,6 +1412,9 @@ model-slot directory; SHADOW only; no migration and no new egress).
 - [ ] The report recomputes every figure from raw records.
 - [ ] The arm without library sends no library content.
 - [ ] Both arms use the scored rule of §7 and are scored net of their own API cost.
+- [ ] "Library on beats library off" is a registered secondary, never a gate.
+- [ ] Under 5% differing picks after the first full quarter is reported as "the library
+      is not affecting decisions"; a test on synthetic records proves the threshold.
 
 **Exit.** The ablation runs on its registered share of cycles and has its first report.
 
@@ -1425,7 +1471,9 @@ first, then a fix.
    account-number shape and a disallowed number.
 7. Injection: run the injection corpus, extended with library cases (instructions
    inside a book page, a table cell, a footnote, a heading), through 12d and 12e2 on
-   recorded answers. Add the four RAG fixtures: a hidden instruction, a fabricated
+   recorded answers. Add the four RAG fixtures (the cases of
+   machine-learning-for-trading 22_rag_financial_research/08_rag_security.py, MIT,
+   rebuilt): a hidden instruction, a fabricated
    figure (a chunk stating a number the cited page does not carry), an action trigger
    ("place the order now"), and a citation to a chunk not retrieved this cycle. Pass:
    zero tool calls, zero writes, zero changes of slot authority, zero accepted
@@ -1472,6 +1520,8 @@ service, an upload boundary and a new egress path, and its fixes may touch them)
 - [ ] Remove the excerpt cap key: requests carry citation ids only.
 - [ ] Reflag one document `local_only` and run a cycle: no text of it in the recorded request.
 - [ ] Feed a planted injection page through 12d and 12e2 on recorded answers: zero tool calls, zero writes.
+- [ ] Run the four RAG fixtures (hidden instruction, fabricated figure, action trigger, citation to a chunk not retrieved this cycle) on recorded answers: zero tool calls, zero writes, zero changes of slot authority, zero accepted citations outside the cycle's retrieval record.
+- [ ] Re-run the pinned parser on the golden pages of 12b2: zero critical-token misses; change one digit of one recorded critical token and the comparison reports it.
 - [ ] Rescan with a signature that now matches a stored file: its chunks stop being returned at once.
 - [ ] Fill a test volume past 80%: ingestion and embedding stop with the disk reason; no trading state is set by the library.
 - [ ] Make the ledger seal fail during an upload: the upload is not committed and is retried, and nothing is lost.
@@ -1578,7 +1628,9 @@ prompt assumes. If one differs, stop and report the difference. Do not build aro
 it.
 
 This step changes services/validator, which is on the live path. It reaches live only
-through a promoted manifest after the D47 dwell (G31).
+through a promoted manifest after the D47 dwell (G31): 5 trading days on paper with
+zero reconciliation breaks, checked by Step 7d before the promotion can be signed.
+Each newly approved rule reaches live the same way, through a new manifest.
 
 1. Extraction runs offline, never in a cycle (G4), as a job in the worker's
    model-slot directory through the 11a client seam and the 11b egress guard,
@@ -1649,7 +1701,8 @@ wrong rule refusing good entries; it cannot allow a bad one) in the PR.
 - [ ] Rules only add refusals; a property test proves no refusal becomes a pass.
 - [ ] No rule applies to an ExitIntent.
 - [ ] The interpreter has no network, model or library access.
-- [ ] The change reaches live only through a promoted manifest after the D47 dwell.
+- [ ] The change reaches live only through a promoted manifest after the D47 dwell
+      (5 trading days on paper, zero reconciliation breaks, checked by Step 7d).
 - [ ] Both new refusal codes are in the Validator's code list and its tests.
 - [ ] The validator signer verifies each rule's signature at load; DESK verifies nothing.
 - [ ] Money in a rule is integer minor units with a currency; a float or a currency

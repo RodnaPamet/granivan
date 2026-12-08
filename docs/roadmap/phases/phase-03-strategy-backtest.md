@@ -110,7 +110,7 @@ Unknowns this phase measures or reads from Phase 2:
 | --- | --- | --- |
 | Black-76 pricing and implied volatility, typed IV result | `vollib/py_vollib` (MIT), depend on it | 3a |
 | Defined-risk spread arithmetic: maximum loss, break-evens, long legs at the ask and short legs at the bid. Avoid its bugs: quantity read from one leg, and the sign bug in `span.rs` | `joaquinbejar/OptionStratLib` (MIT), rebuild the idea | 3b |
-| Strategy version lifecycle: immutable versions, an edit is a new version, a versioned hash domain, refusals by name | inflect-compliance `src/lib/agentic/agent-profile.ts`, `src/app-layer/usecases/agent-profiles.ts`, `prisma/migrations/20261026100000_agent_profiles/migration.sql` (pattern, no code copied) | 3c |
+| Strategy version lifecycle: immutable versions, an edit is a new version, a versioned hash domain, refusals by name | inflect-compliance `src/lib/agentic/agent-profile.ts`, `src/app-layer/usecases/agent-profiles.ts`, `prisma/migrations/20261026100000_agent_profiles/migration.sql`, `prisma/schema/agentic.prisma` (pattern, no code copied) | 3c |
 | Invariant tests ported as behaviour: write-once pin, lifecycle immutability | inflect-compliance `tests/integration/agent-profiles.test.ts`, `tests/integration/workflow-run-skill-pin.test.ts` (reference) | 3c |
 | Simulator structure | `DuFanYin/optra` (Apache-2.0), take the idea | 3d |
 | Fill model: after the signal, all legs or none, a fraction inside the spread, capped at shown size, no fill on crossed or missing quotes | `lambdaclass/options_portfolio_backtester` `fill_model.py` (MIT); optra (Apache-2.0) | 3d2 |
@@ -119,11 +119,12 @@ Unknowns this phase measures or reads from Phase 2:
 | Pre-registration and scoring discipline | `BichengWang/RL-pricing` (MIT), take ideas | 3e |
 | Evaluation arena: baselines, seeded random null, sealed holdout | `BijectiveLabs/bitra` (MIT, keep notice) | 3e, 3f |
 | Evaluation hygiene, placebo books | `davidalmeida90/glassbench` (Apache-2.0), take ideas | 3f |
-| Seeded, flagged simulation outputs: store the seed actually used | inflect-compliance `src/app-layer/usecases/monte-carlo.ts`, `src/lib/fair-math.ts`, `src/lib/risk/per-risk-results.ts` (reference, no code copied) | 3e |
+| Seeded, flagged simulation outputs: store the seed actually used; also a counter-example (a seed that defaults to 1 but is stored as null; zero items giving all-zero percentiles) | inflect-compliance `src/app-layer/usecases/monte-carlo.ts`, `src/lib/fair-math.ts`, `src/lib/risk/per-risk-results.ts` (reference, no code copied) | 3e |
 | Backtest, paper and shadow evaluation record: keyed on strategy version, code, data snapshot and revisions; the reader recomputes every figure | inflect-compliance `src/lib/ai/evals/rag-record.ts`, `src/lib/ai/evals/parse-record.ts`, `src/app-layer/ai/identity-match/evaluation-record.ts` (pattern) | 3e |
-| Metric-definition registry with permanent ids | inflect-compliance `src/lib/agentic/report-definitions.ts` (pattern) | 3e |
-| Entry-calendar robustness harness | `lambdaclass/options_portfolio_backtester` `robustness.py` (MIT) | 3f |
-| Outcome order; zero is never complete | inflect-compliance `src/lib/agentic/audit-procedure-library.ts` (`judgeUnit`, `decideConclusion`) (pattern) | 3g |
+| Metric-definition registry with permanent ids | inflect-compliance `src/lib/agentic/report-definitions.ts`, `src/lib/agentic/report-definition-text.ts`, `src/lib/agentic/pack-document.ts` (pattern) | 3e |
+| Entry-calendar robustness harness, and the methodology pitfall checklist as backtest acceptance criteria | `lambdaclass/options_portfolio_backtester` `analytics/robustness.py`, `docs/METHODOLOGY.md` (MIT, keep the notice) | 3f |
+| Outcome order; zero is never complete. Counter-example kept out: `judgeUnit`'s "no evidence = PASS" | inflect-compliance `src/lib/agentic/audit-procedure-library.ts` (`judgeUnit`, `decideConclusion`) (pattern) | 3g |
+| Process exam: the research pipeline run on a pure-noise world and on a planted-edge world | `DuFanYin/optra` `research/exam.py` (Apache-2.0), take the idea | 3g |
 
 No file is copied from a copyleft or unlicensed repository (G33). Code copied from a
 permissive repository keeps its licence notice.
@@ -681,6 +682,9 @@ additive; revert the code and leave the empty table) and a risk assessment.
 - [ ] A stored version cannot change; an edit creates a new version, and the old hash
   still verifies.
 - [ ] A re-hash on load that differs from the stored hash refuses with a named code.
+- [ ] The ported invariant tests (content immutability, re-hash on load, write-once
+  pin) are behaviour tests against granivan's tables and fail when the behaviour is
+  broken.
 - [ ] No code path can set APPROVED without the signature type (a test proves it).
 - [ ] The migration is additive and forward-only, and runs separately in the paper
   and live databases (G41).
@@ -808,8 +812,11 @@ Read as built first. Read docs/decisions/OD-02.md, the history and tape layout
 the candidate generator (3b), the Validator backtest instance (3d0), the zone and role
 tables (02-architecture.md §3.2, §3.4), the licence register or its default
 (02-architecture.md §16, deploy/licences.yaml once Step 6i is merged), the settlement
-table (2d), the Python ledger client (Step 0d2) and §11 (G1, G3, G11, G12, G13, G16,
-G17, G18, G19, G26, G38, G42, G43, G49). If any contract differs from
+table (2d), the Python ledger client (Step 0d2), 01-facts.md MK-1, MK-21 and IB-36,
+and §11 (G1, G3, G11, G12, G13, G16, G17, G18, G19, G26, G38, G42, G43, G45, G49).
+Structure pattern: DuFanYin/optra's simulator (Apache-2.0), idea only, no code
+copied; optra runs its risk check inside the strategy's thread, which is exactly what
+this simulator must not do. If any contract differs from
 what this prompt assumes, stop and report the difference. If the owner chose (b) or (c) in OD-02, stop: this prompt
 assumes (a), our own simulator, and must be rewritten in a re-baseline.
 
@@ -831,7 +838,10 @@ Build, in py/quant:
    The simulator has no limit arithmetic of its own: two implementations of the limits
    drift apart (OD-02). A refusal is recorded with its reason code like a live refusal
    (G13, G26). The checks the instance names as not run on history are copied into the
-   run record; they are never silently passed.
+   run record; they are never silently passed. Every simulated Proposal carries
+   `origin: rules` (§4.5). The simulator builds no `origin=owner` Proposal, and the
+   loader drops any recorded owner-originated order: owner orders are kept out of the
+   strategy's registered statistics (G45, D52).
 3a. The backtest runner. `quant` reaches nothing and has no database role (§3.2,
    §3.4), so the simulator in py/quant is a library of pure functions. The runner is a
    Python command in py/quant (`python -m quant.backtest`, or the module name the
@@ -935,6 +945,8 @@ produces a false edge verdict in 3g).
 - [ ] An empty slice that should hold data fails (G18).
 - [ ] Two runs with the same inputs and seed give identical records.
 - [ ] Every refusal is recorded with its reason code (G13, G26).
+- [ ] Every simulated Proposal has `origin: rules`; no `origin=owner` order enters a
+  run (G45, D52).
 - [ ] The pull request confirms the merge is before the final soak segment (G42).
 
 **Exit.** The simulator replays history through the live Validator rules and settles
@@ -978,7 +990,12 @@ Build, in py/quant:
      direction worse for us;
    - exit fills use the same model: an exit starts at natural and moves toward mid
      by the same f.
-   The same model marks simulated positions.
+   The same model marks simulated positions. A price the model estimates (rather than
+   reads from a quote) is tagged as estimated in the record. Pattern: DuFanYin/optra's
+   backtest gateway (Apache-2.0, idea only) and lambdaclass/options_portfolio_backtester
+   `execution/fill_model.py` (MIT; keep the notice if code is copied). Neither is
+   calibrated: the fractions stay 0, 0.25 and 0.5 until Step 13c calibrates from
+   granivan's own live fills.
 2. Fees from the Step 2d fee table, per leg, open and close, at each leg's premium
    tier, including the per-order minimum (IB-36). Exchange, clearing and regulatory
    fees are added as the table states. An event with no fee row (for example a cash
@@ -1075,7 +1092,7 @@ statistics.
 
 Read as built first. Read the simulator's run record and the runner (3d), the fill
 model (3d2), the strategy registry (3c), 02-architecture.md §4.13 (ledger record),
-§11 (G1, G12, G27, G33, G43, G49) and §19.2 (statistics), the ledger (packages/ledger,
+§11 (G1, G12, G27, G33, G43, G45, G49) and §19.2 (statistics), the ledger (packages/ledger,
 Step 0d) and its Python client granivan_core.ledger with
 granivan_core.canonical_json (py/core, Step 0d2). If any contract differs from what this prompt assumes, stop and report the
 difference.
@@ -1086,6 +1103,18 @@ reproductions and evaluation records are each a ledger record `type` with a
 `schema_version`, sealed by the runner (3d) through granivan_core.ledger. Name each
 type in the implementation note. No new database table is needed; if one is, stop and
 report.
+
+Ideas taken, no code copied unless a notice is kept: pre-registration and scoring
+discipline from BichengWang/RL-pricing (MIT); the experiment ledger of DuFanYin/optra
+(Apache-2.0: register each trial before it runs; the trial hash includes code identity
+and a data hash, and a mismatch fails); the evaluation arena of BijectiveLabs/bitra
+(MIT, keep the notice if code is copied: only-tighten amendments, a sealed holdout
+read through counted reports, "sample too small" below a floor; bitra's floor is 30
+independent bets, here the registration states the number).
+
+Only Proposals with `origin: rules` enter a trial's results. An `origin=owner` order
+never enters the strategy's registered statistics (G45, D52); a record that holds one
+is refused.
 
 Build:
 1. A pre-registration record, written before any run reads results: strategy version
@@ -1121,16 +1150,28 @@ Build:
    pin the formula). Trades on the same expiry are not independent: count independence
    by expiry cluster, and use a block (stationary) bootstrap over expiry clusters for
    confidence intervals. Below the registered minimum of independent expiry clusters,
-   the figure is "sample too small", never a number.
+   the figure is "sample too small", never a number. No Sharpe-type figure is reported
+   without its trial count, its deflated value and the stated cadence (daily, per
+   trade or per expiry cluster) it was computed at.
 5. The evaluation record: keyed on strategy version, code, data snapshot, and library
    revision. It stores raw per-trade results; every figure is recomputed by the reader,
    never trusted from storage. An empty or truncated run never passes. Pattern (read,
-   no code copied): inflect-compliance src/lib/ai/evals/rag-record.ts and
-   src/app-layer/ai/identity-match/evaluation-record.ts.
+   no code copied): inflect-compliance src/lib/ai/evals/rag-record.ts,
+   src/lib/ai/evals/parse-record.ts and
+   src/app-layer/ai/identity-match/evaluation-record.ts. Drop every retrieval and
+   identity metric; use granivan_core.canonical_json, never another package's.
 6. A metric-definition registry: each metric has a permanent id and a written
-   definition. Pattern: inflect-compliance src/lib/agentic/report-definitions.ts.
+   definition that states its population, its moment, and what it includes and
+   excludes (fees, paper, unsettleable days, `origin=owner`). A changed definition
+   gets a new id. Registrations and reports cite metric ids. Pattern: inflect-compliance
+   src/lib/agentic/report-definitions.ts, src/lib/agentic/report-definition-text.ts
+   and src/lib/agentic/pack-document.ts (keep the idea that a truncated report says so
+   first).
 7. Seeds: every stochastic step stores the seed it actually used. Reference:
-   inflect-compliance src/app-layer/usecases/monte-carlo.ts.
+   inflect-compliance src/app-layer/usecases/monte-carlo.ts, src/lib/fair-math.ts and
+   src/lib/risk/per-risk-results.ts, read also as a counter-example: there a seed
+   defaults to 1 but is stored as null, and zero items give all-zero percentiles. Here a
+   stored seed is never null, and zero items give "sample too small", never zeros.
 
 Licence classes. Records carry the licence classes of their inputs. A THETADATA-
 derived result is tagged and purgeable (G43); the record survives a purge as
@@ -1145,8 +1186,10 @@ by the recompute; a registration missing any required field, or naming 0.5 as th
 judged fill fraction, is refused; the holdout boundary does not move when history is
 extended; a holdout read by a second version of the family is counted and shown; a
 reproduction is not counted as a holdout read; money in per-trade results is Decimal
-with currency (G1); a mutation drill that skips counting one trial fails a test. No
-test calls a vendor (G49).
+with currency (G1); a trial record that holds an `origin=owner` result is refused
+(G45); a Sharpe-type figure without its trial count, deflated value or cadence is not
+printed; a stored seed is never null; a mutation drill that skips counting one trial
+fails a test. No test calls a vendor (G49).
 
 Out of scope: baselines and any real backtest (3f); the verdict (3g); model evaluation
 records (Phase 6).
@@ -1180,7 +1223,9 @@ request, with a rollback plan (revert; no verdict exists yet) and a risk assessm
 - [ ] The pull request confirms the merge is before the final soak segment (G42).
 - [ ] The reader recomputes every figure; a hand-edited figure is detected.
 - [ ] An empty or truncated run never passes.
-- [ ] Every record stores the seed it used.
+- [ ] Every record stores the seed it used; none is null.
+- [ ] No `origin=owner` result enters registered statistics (G45, D52).
+- [ ] Every Sharpe-type figure carries its trial count, deflated value and cadence.
 - [ ] Records carry licence tags and survive a purge as `unreplayable: licence_purged`
   (G43).
 
@@ -1208,7 +1253,7 @@ Read as built first. Read the experiment ledger and statistics (3e), the simulat
 and fill model (3d, 3d2), the strategy registry (3c), the 2c report on history depth
 and parity before 2022, the DV-7 fact if OA-6 has answered, the backtest runner and
 the role it uses (3d), the licence register (deploy/licences.yaml, Step 6i, or the §16
-default) and 01-facts.md DV-5, DV-6, IB-36. If any contract differs from what this
+default) and 01-facts.md DV-5, DV-6, DV-7, IB-36, MK-21. If any contract differs from what this
 prompt assumes, stop and report the difference.
 
 Before the run, check: the owner has accepted the runner's database role and grants
@@ -1228,9 +1273,17 @@ Build:
    SUBMITTED: the approval transition refuses it with BASELINE_NOT_APPROVABLE, so no
    Mandate can name it. Baseline rows are inserted the way 3c inserted the rules twin
    v1 (a forward-only data migration); no application role writes the registry.
+   Ideas for the baselines and the placebo: BijectiveLabs/bitra's versioned baselines
+   and seeded random null (MIT, keep the notice if code is copied) and
+   davidalmeida90/glassbench's placebo books (Apache-2.0, idea only).
 2. An entry-calendar robustness harness: every schedule phase and day offset; report
-   the mean, the worst and the spread. Source: lambdaclass robustness.py (MIT, keep
-   the notice).
+   the mean, the worst and the spread. Source: lambdaclass/options_portfolio_backtester
+   analytics/robustness.py (MIT, keep the notice). Entry-calendar luck alone moved one
+   published result from -0.84 to +0.72 percentage points a year, so the report puts
+   the spread beside the headline figure. Use that repository's docs/METHODOLOGY.md
+   pitfall checklist as acceptance criteria: list each item in the implementation note
+   with how this backtest meets it or why it does not apply. Do not use its bundled
+   data-v1 dataset (provenance unknown, research only).
 3. A regime report: results split by volatility regime and by year. The regime comes
    from the history's own implied volatility; no new data source is added without a
    cleared licence row (OD-50).
@@ -1301,6 +1354,8 @@ the recorded result stays in the ledger, which is append-only) and a risk assess
 - [ ] The result is recorded whatever it shows; no second run under the same
   registration.
 - [ ] The variance and correlation outputs exist with definitions for Step 6f.
+- [ ] The robustness spread is reported beside the headline figure, and every
+  METHODOLOGY checklist item is answered in the implementation note.
 - [ ] Results carry THETADATA tags where derived from it (G43).
 - [ ] The backtest runs outside pull-request CI (G49, G50), from the pull request's
   head commit, which the run record names; a void run is recorded as void and its
@@ -1329,7 +1384,8 @@ Step 4c), not decided here.
 You are implementing Step 3g of the granivan roadmap: Edge verdict.
 
 Read as built first. Read the experiment ledger and the registration of the first
-backtest (3e, 3f), the ledger record format (02-architecture.md §4.13), the Validator
+backtest (3e, 3f), 01-facts.md IB-36 (the fees "net of costs" means) and MK-21 (the
+slippage fact file 3d2 or 3f wrote), the ledger record format (02-architecture.md §4.13), the Validator
 codes EDGE_NEGATIVE and LOSS_BUDGET_EXHAUSTED (§6.3.1), the Mandate's loss-budget
 field (Step 4c), and how Step 4c's EDGE_NEGATIVE check reads a verdict today (the
 record type and the key it looks up; 4c treats a missing or unreadable verdict at LIVE
@@ -1353,7 +1409,9 @@ Build:
    clusters; an unsettleable share above the registered limit; an input class whose
    "backtest" row is not cleared at the time of the verdict), then EDGE. Zero is
    never complete: a backtest with no trades, or with fewer than the registered
-   minimum, can never be EDGE. It is NO_EVIDENCE with the reason named.
+   minimum, can never be EDGE. It is NO_EVIDENCE with the reason named. inflect's
+   `judgeUnit` treats "no evidence" as a pass; that is the counter-example, not the
+   pattern (G13, G18).
 3. The holdout. If the registration names the holdout as the confirmation window,
    the verdict makes the single counted holdout read (3e). Otherwise it does not read
    the holdout.
@@ -1410,8 +1468,12 @@ stored figure does not change the verdict (recompute); a version with no verdict
 refused for live, never read as NO_EVIDENCE; a NEGATIVE and a later EDGE under a new
 registration read as NEGATIVE unless a supersession record exists; a purged NEGATIVE
 stays NEGATIVE and a purged EDGE reads NO_EVIDENCE; an input class whose "backtest"
-row is withdrawn makes the verdict untestable; a mutation drill that judges at 0.5
-fails a test. No test calls a vendor (G49).
+row is withdrawn makes the verdict untestable; a process exam (the idea of
+DuFanYin/optra research/exam.py, Apache-2.0, no code copied): seeded synthetic
+per-trade results with zero mean are not EDGE, and seeded results with a planted edge
+well above the registered threshold are EDGE, both through the same registration,
+recompute and verdict code; a mutation drill that judges at 0.5 fails a test. No test
+calls a vendor (G49).
 
 Write an implementation note. Do not write the owner's name, email address or any
 account number. One branch, one pull request, with a rollback plan (the record is
@@ -1426,6 +1488,7 @@ stage's budget limit).
 - [ ] EDGE requires the criterion at fill fraction 0.25 or worse.
 - [ ] An empty or under-sized backtest is never EDGE.
 - [ ] The outcome order is precondition, NEGATIVE, untestable, EDGE, each tested.
+- [ ] The process exam passes: a pure-noise world is not EDGE; a planted-edge world is.
 - [ ] Every figure is recomputed from stored per-trade results.
 - [ ] One verdict per (strategy version, registration); a second is refused.
 - [ ] The holdout is read at most once, and only if the registration says so.
@@ -1499,6 +1562,11 @@ Sitting 2:
 - Try to fill on the signal snapshot, on a crossed quote, and above shown size.
 - Fill the profit-take while the loss exit is cancelling it: the position must end
   flat, never reversed (G38).
+- Read the MK-21 slippage fact file: check it names its method, window and licence
+  classes, holds aggregates only, and did not change the fill fractions 0, 0.25 and
+  0.5.
+- Put an `origin=owner` order into a backtest's inputs: it must not reach the
+  registered statistics (G45, D52).
 
 Part 2 — Drills. Run each drill listed for this sitting under "Drills" in the Step
 3H-review section of docs/roadmap/phases/phase-03-strategy-backtest.md, on a branch
@@ -1525,8 +1593,8 @@ Sitting 1:
   (G15).
 - [ ] Break the Python/TypeScript parity on one vector: expected, the shared vector
   test fails (G14).
-- [ ] Change the fee unit by a factor of 100: expected, the cost model's units test
-  fails.
+- [ ] Change the fee unit by a factor of 100: expected, the 3b cost model's units test
+  fails (in sitting 2, the 3d2 units test fails too).
 - [ ] Remove `cost_drag_ratio` from the policy store: expected, no candidate is proposed
   (G12).
 - [ ] Round a candidate credit up instead of down: expected, the rounding test fails.
@@ -1559,6 +1627,8 @@ Sitting 2:
   never NO_EVIDENCE (G12).
 - [ ] Fill the profit-take during a loss exit's cancel: expected, flat, never reversed
   (G38).
+- [ ] Add an `origin=owner` result to a trial record: expected, the record is refused
+  (G45).
 
 **Exit.** `docs/hardening/phase-3.md` has a section for the sitting, every drill has a
 recorded result, and no high-severity finding is open. Sitting 1 unblocks Phase 4;
@@ -1591,7 +1661,8 @@ Part 1 — Observation.
   this item.
 - Read the 3g verdict through the read function on the same digests, for the strategy
   version the Mandate names, once, and record what it returned.
-- Take the paper entries of the rules twin from the soak: at least the first 10, or
+- Take the paper entries of the rules twin from the soak (`origin: rules` only; owner
+  orders, G45, and model-originated entries are left out): at least the first 10, or
   every one up to the day of this step if there are more. For each, run the simulator
   on the decision snapshot or the tape of that cycle (never a VenueQuote or any
   `src=ibkr` record, D39) and compare: did the simulator propose the same candidate,

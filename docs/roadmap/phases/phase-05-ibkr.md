@@ -42,9 +42,13 @@ the soak.
 | OD-58 | Broker-side combination stops | (a) STP LMT only, limit at most the width, decided on live one-lot evidence in 13H-evidence. No stops until then. May ship. | none here; 5H-review records the probe only |
 | OD-60 | Soak venue if IBKR paper refuses XSP combinations | (a) IBKR paper with SPX at its complex ticks as a plumbing proxy. **May ship: no.** Decided in 3a from the 5a0 result. | 5H-evidence (the instrument of the 10 days) |
 
-Decisions already settled that bind this phase: D38 (combination stops), D39 (IBKR data
-for trading at IBKR only), OD-05 and the reprice budget from 4b2, OD-14 (Alpaca has no
-preview; IBKR does). Step 5R re-reads each one.
+Owner decisions that bind this phase: D38 (combination stops), D39 (IBKR data for
+trading at IBKR only), D45 with G48 (the Executor takes no work from a queue), D46
+(planned gateway or host restarts are the owner's, outside market hours; profit-takes
+rest at the broker), D52 with G45 (an `origin=owner` order takes the same order path
+and counts on the order meter). Open decisions settled elsewhere and read here: OD-05
+and the reprice budget (Step 4b2), OD-06 (Step 1e; applied at IBKR in 5d), OD-14
+(Alpaca has no preview; IBKR does; Step 17a). Step 5R re-reads each one.
 
 ### Owner actions
 
@@ -133,7 +137,7 @@ preview; IBKR does). Step 5R re-reads each one.
 | IBKR client library, `*Async` methods only | `ib_async` 3.x (BSD-2; depend, pin, fork if needed) | 5a0, 5a, 5b, 5c, 5c2, 5d |
 | Gateway container and its settings | `gnzsnz/ib-gateway-docker` (MIT scripts; bundles GPL-3.0 IBC and the proprietary gateway; run only, never ship in a product) | 5a |
 | "Not started" is not "unhealthy"; a gateway that cannot start is a refusal, never a fallback | inflect-compliance `src/lib/sandbox-runtime/health-probe.ts`, `src/lib/sandbox-runtime/gateway-start.ts` (REFERENCE) | 5a |
-| Third-party container hygiene (pinned digest, internal network only) | inflect-compliance `deploy/docker-compose.pipelock.yml` (PATTERN) | 5a |
+| Third-party container hygiene (pinned digest, internal network only) | inflect-compliance `deploy/docker-compose.pipelock.yml`, `deploy/.env.pipelock.example`, `deploy/openshell/README.md` (PATTERN, P0) | 5a |
 | Pacing gate: tiers, 1 s per-contract window, refusal before error 100/162 | psyb0t/ibkr-httpapi (WTFPL; copy, and fix the lock-before-semaphore leak) | 5b |
 | Market-data hygiene: NaN, -1 and 0 become None; conId keys; delayed type refused | 04-port-github "Interactive Brokers" items (rebuild) | 5b |
 | Bounded staleness of cached contract facts | inflect-compliance `src/lib/agentic/a2a/card-cache.ts` (PATTERN) | 5b |
@@ -143,7 +147,12 @@ preview; IBKR does). Step 5R re-reads each one.
 | Drift check of what rests at the broker against what was sent | inflect-compliance `src/lib/agentic/managed-agents/definition.ts` (PATTERN; drift sets REDUCING, not a halt) | 5d |
 | Cancel by recorded ids only; not-found may mean filled | inflect-compliance `src/lib/agentic/managed-agents/cleanup.ts`, `session-ledger.ts` (PATTERN) | 5d |
 | Protected rows; an untracked item is never adopted | inflect-compliance `src/app-layer/usecases/identity-account-protection.ts` (PATTERN) | 5d |
-| Read-after-write reconciliation | inflect-compliance `src/app-layer/usecases/external-write-reconcile.ts` (PATTERN) | 5d |
+| Read-after-write reconciliation and the expiry sweep (a read by client id moves a state; DAY orders and expiring legs proved gone, or escalated) | inflect-compliance `src/app-layer/usecases/external-write-reconcile.ts`, `src/app-layer/usecases/identity-disable-account.ts` (`reconcileStrandedWrite`) (PATTERN, P0; its "break sets HALT" is REDUCING here, G10) | 5d |
+| Reconcile delta classes (matched, unknown fill, orphan order, ambiguous mid-order); no drift booked while an order is in flight | HKUDS/Vibe-Trading `agent/src/live/runtime/reconcile.py` (MIT; rebuild the idea) | 5d |
+| Booking edge cases as fixtures: out-of-order fill, duplicate execution, late fill after cancel, terminal status before fills; cumulative fills only grow; an unexplained position is never adopted | nautilus_trader reconciliation (LGPL; ideas only, copy nothing) | 5d |
+| Flex XML parsing (trades, exercises and assignments, cash, FX) | csingley/ibflex (MIT; depend, pin) | 5d |
+| Quote readiness: the ticker timestamp must change; a monotonic freshness clock; batch size from the market-data line budget | Hellek1/ib-mcp `ib_mcp/server.py` (BSD-3; rebuild the idea; invert its delayed-frozen default) | 5b |
+| One BAG with conId legs and a signed net price, fills booked per leg; restart catch-up; live-account allow-file | DuFanYin/optra (Apache-2.0; read only: it sends before it journals and guesses outcomes) | 5c, 5d, 5f |
 | Supervision invariants | thetagang (AGPL; study only, clean-room, no code) | 5e, 5e2 |
 | Live and paper binding | optra (Apache-2.0; idea) | 5f |
 | Writer factory with a positive allowlist | inflect-compliance `src/app-layer/integrations/identity-writer-factory.ts` (PATTERN) | 5f |
@@ -154,7 +163,9 @@ preview; IBKR does). Step 5R re-reads each one.
 Gotchas from the port notes that every Phase 5 prompt must respect: `readonly=True` in
 ib_async is not a control; a WhatIf and a real order share one code path and differ by
 one flag; ib_async infers "Cancelled" from error codes; ib_async keeps state in memory
-only and does not resubscribe after a reconnect; in the gateway image `TRADING_MODE=both`
+only and does not resubscribe after a reconnect; IBKR does not deduplicate on `orderRef`,
+so the journal, not the broker, prevents a duplicate send; an error code missing from
+the classification table fails closed; in the gateway image `TRADING_MODE=both`
 is unsafe, `BYPASS_WARNING` turns off all precautions, the image has no HEALTHCHECK, and
 the API port has no authentication.
 
@@ -392,7 +403,8 @@ the paper account is flat, and 3a can decide OD-60 from them.
 each with a health check, a pinned clientId and its market-data subscription recorded.
 
 **Depends on.** 5R, 1i. **Change class.** Significant. **Open decisions.** OD-09
-(default), OD-10 (must be answered). Owner actions OA-2, OA-17 (noted only).
+(default), OD-10 (must be answered), OD-11 (default; here only to keep the restart time
+out of its slot, the slot itself is 5a2). Owner actions OA-2, OA-17 (noted only).
 
 ```text
 Do not start until the owner has answered OD-10.
@@ -411,7 +423,8 @@ files and the 5a0 probe script (py/broker_ibkr/probes/); the "Cassettes"
 paragraph of this phase file; the 1i host notes and the 1i production compose
 file; the 1g0 session table; inflect-compliance
 src/lib/sandbox-runtime/health-probe.ts and gateway-start.ts, and
-deploy/docker-compose.pipelock.yml (read only).
+deploy/docker-compose.pipelock.yml, deploy/.env.pipelock.example and
+deploy/openshell/README.md (read only).
 
 Before you change anything, check that the 1i host runs Compose with secrets as
 files under /run/secrets, that the 1g0 session table can be read from
@@ -470,7 +483,10 @@ account id goes into a tracked file (D39, DT-26).
 8. Write the IBC migration plan (IBC is archived, MH-9) in the implementation
    note: what breaks, the trigger to move, and to what. Do not migrate.
 9. Note in the implementation note whether OA-17 is done for each username; this
-   step runs on one two-factor method if it is not.
+   step runs on one two-factor method if it is not. Write in deploy/CLAUDE.md and the
+   implementation note that no gateway username is ever logged in to Client Portal or
+   a second trading application: one username cannot hold two sessions, and a Client
+   Portal login breaks the gateway's reconnect after the server reset (MH-12).
 
 Tests: cassette tests for the health check (healthy, not started, wrong account,
 reqCurrentTime timeout); a test over the compose file that TRADING_MODE=both,
@@ -503,6 +519,8 @@ assessment.
 - [ ] Every committed cassette carries `values: synthetic` and only fake account ids,
       checked by the guard test.
 - [ ] The IBC migration plan is in the implementation note.
+- [ ] `deploy/CLAUDE.md` says no gateway username is logged in to Client Portal or a
+      second trading application (MH-12).
 
 **Exit.** Paper and live gateways run pinned and private, each passes its health check,
 and the cassette harness exists for the steps that follow.
@@ -540,7 +558,15 @@ pages. Only the owner sets HALTED. Every time is read through the injected Clock
 
 1. In services/executor, refuse every send in the 10 minutes before the configured
    daily restart with GATEWAY_RESTART_WINDOW. An exit that falls due inside it is
-   not sent; it pages and waits for the restart to end.
+   not sent; it pages and waits for the restart to end. No entry is queued across
+   the restart: an entry refused in the window is never sent later and needs a new
+   ticket; a due exit is re-priced from a fresh VenueQuote after the restart, never
+   sent at the price it had before. After the restart nothing is sent until the 5a health check passes in the
+   order session, every stream is resubscribed (ib_async does not do it), and the
+   reconciler has run once (5d adds the IBKR reads; until it merges, Reconciler v0
+   of 1e2). A decode failure or an unknown message from the gateway sets REDUCING
+   at the venue and pages. The Executor polls its own tables and takes no work from
+   the job queue (G48, D45); the weekly-login job below lives in apps/worker.
 2. Outside the window, a username without a session or a gateway down (the 5a
    health check fails) sets REDUCING at the venue, as the 4e trigger row says.
 3. Weekly two-factor (OD-11), in apps/worker: one slot, Sunday 18:00 owner-local;
@@ -559,7 +585,9 @@ pages. Only the owner sets HALTED. Every time is read through the injected Clock
 Tests: clock tests with the replay Clock: a send at restart minus 10 minutes is
 refused GATEWAY_RESTART_WINDOW and one at minus 11 minutes is not; an exit due
 inside the window is not sent and pages; a gateway down outside the window sets
-REDUCING at the venue and never HALTED; a login not done at 19:44 ET Sunday sets
+REDUCING at the venue and never HALTED; after a restart no send leaves before the
+health check, the resubscription and one reconciler run, and an entry refused in the
+window is not sent later; a login not done at 19:44 ET Sunday sets
 nothing and at 19:45 ET sets REDUCING and pages again; a username done clears its
 alert. Executor tests use real Postgres and the fake broker's ibkr personality
 (section 13.6). Money-path, never quarantined (G51). No test reaches a real gateway
@@ -574,6 +602,8 @@ Executor). The PR carries a rollback plan and a risk assessment.
 - [ ] A send inside `GATEWAY_RESTART_WINDOW` is refused with that code; an exit due
       inside it pages and is not sent.
 - [ ] A gateway down outside the window sets REDUCING at the venue, never HALTED.
+- [ ] No entry is queued across a restart; after it, nothing is sent before the health
+      check, the resubscription and one reconciler run.
 - [ ] The 19:45 ET deadline sets REDUCING and pages again, proved by a clock test.
 - [ ] "IBKR login n of m done" is served by the view API.
 - [ ] Two-factor prompts per week are counted and written as a fact.
@@ -597,15 +627,16 @@ You are implementing Step 5b of the granivan roadmap: IBKR read service.
 Read first: CLAUDE.md; py/broker_ibkr/CLAUDE.md if it exists;
 docs/roadmap/02-architecture.md sections 3 (ibkr-read-<b>, VENUE zone; 3.2 and
 3.5 on its clients), 4.9 (VenueQuote), 6.3 (the Validator re-read), 6.3.1
-(BROKER_READ_FAILED, QUOTE_STALE, LICENCE_NOT_CLEARED), 11 (G1, G2, G16, G18, G19, G43, G49) and 16
+(BROKER_READ_FAILED, QUOTE_STALE, LICENCE_NOT_CLEARED), 11 (G1, G2, G3, G16, G17, G18, G19, G43, G49) and 16
 (licences);
 01-facts.md IB-21, IB-22, IB-29, IB-30, IB-31, DT-23 to DT-26, DT-31; D39;
 deploy/licences.yaml; the 1a broker contract, its contract test suite and the
 1d Validator re-read; the 1b alpaca-read service as the model of a read service;
 the 5a implementation note, the 5a health check and the cassette harness in
 py/broker_ibkr/tests/cassettes/; the "Cassettes" paragraph of this phase file;
-psyb0t/ibkr-httpapi's pacing module (WTFPL); inflect-compliance
-src/lib/agentic/a2a/card-cache.ts (read only).
+psyb0t/ibkr-httpapi's pacing module (WTFPL); Hellek1/ib-mcp ib_mcp/server.py
+(_ticker_ready; BSD-3, rebuild the idea, never its delayed-frozen default);
+inflect-compliance src/lib/agentic/a2a/card-cache.ts (read only).
 
 Before you change anything, check that the broker contract of 1a has the read
 calls this step implements, that the Validator re-read of 1d calls through that
@@ -649,7 +680,11 @@ MK-1) refuses the read.
 3. Chains via reqSecDefOptParams, keyed by conId, cached with a bounded age.
 4. Quotes with readiness rules: request the live data type only and refuse a
    delayed or frozen type; NaN, -1 and 0 become None; a quote is ready only with
-   bid, ask and a timestamp within the freshness bound, else QUOTE_STALE.
+   bid, ask and a timestamp within the freshness bound, else QUOTE_STALE. The
+   ticker's timestamp must have changed since the request, freshness is measured on
+   a monotonic clock injected like the Clock (G3), and every field carries its
+   receipt time (G17). Implied volatility is never summed across legs. Size each
+   request batch by the market-data line budget, counted in the pacing gate.
 5. Account summary and positions; a failed read is BROKER_READ_FAILED, never an
    empty list. Resubscribe after every reconnect (ib_async does not).
 6. A pacing gate copied from psyb0t/ibkr-httpapi: tiers, a 1 s per-contract
@@ -667,7 +702,7 @@ MK-1) refuses the read.
 
 Tests: the 1a contract suite against this service on cassettes (5a's harness,
 values synthetic), and cassette tests for every call, including stale, NaN,
-delayed type, pacing refusal, a float price off the tick, an amount without a
+delayed type, a ticker whose timestamp did not change, pacing refusal, a float price off the tick, an amount without a
 currency, a wrong multiplier, and any client other than the Validator dropped. The licence guard test.
 No test calls IBKR (G49). This is a money-path test file: never quarantined (G51).
 
@@ -714,9 +749,9 @@ WhatIf preview is Step 5c2; do not build it here.
 
 Read first: CLAUDE.md; py/broker_ibkr/CLAUDE.md; services/executor/CLAUDE.md;
 docs/roadmap/02-architecture.md sections 3 (ibkr-orders-<b>, VAULT zone; one
-client), 4.8 (journal entry), 4.9 (VenueQuote), 6.3.1 (PREVIEW_UNAVAILABLE,
+client), 4.5 and 4.7 (`origin`), 4.8 (journal entry), 4.9 (VenueQuote), 6.3.1 (PREVIEW_UNAVAILABLE,
 LIMIT_OUTSIDE_BAND, QUOTE_STALE, SEND_BLOCKED, LEASE_NOT_HELD), 6.4.1 to 6.4.5,
-11 (G1 to G9, G38, G49, G51), 14; 01-facts.md IB-12, IB-13, IB-16, IB-32, IB-36,
+11 (G1 to G9, G38, G45, G49, G51), 14; 01-facts.md IB-12, IB-13, IB-16, IB-32, IB-36,
 MK-1, MK-7; the 5a0 fact files; the 4d preview gate interface; the 1a broker
 contract and its contract suite; the 1b2 alpaca-orders service as the model of an
 order service; the 1e journal and send disposition; the 5a health check and the
@@ -749,7 +784,9 @@ the contract details and must equal the 2d table (G2).
 1. In py/broker_ibkr, build the order service as an MCP server implementing the
    order tools of the 1a broker contract (place, cancel, replace, get) and the
    read tools the Executor needs, with a default-deny read/write tool table; it
-   refuses to start if a tool is not listed. It offers no preview tool (5c2 puts
+   refuses to start if a tool is not listed. It offers no generic request tool and
+   no global-cancel tool (reqGlobalCancel is never called); a cancel names one
+   recorded order id. It offers no preview tool (5c2 puts
    the preview in the read service). Its read tools include the combination quote
    the Executor needs for its VenueQuote (section 4.9) for entries and exits; the
    Executor reaches no other IBKR service (section 3.2). Run the 5a health check
@@ -767,14 +804,19 @@ the contract details and must equal the 2d table (G2).
    complex 0.05, MK-7). A ticket limit off the tick refuses; the service never
    rounds a limit toward the market or past the ticket's net limit or worst
    acceptable price. A paper rounding is recorded as paper_artifact (2d).
-4. Set orderRef to the journal's client order id and add the origin tag. Use the
-   fixed clientId of the binding.
+4. Set orderRef to the journal's client order id and add the origin tag: the
+   journal entry and the order record carry the `origin` of the Proposal (rules,
+   model or owner, section 4.5; an owner order is D52's, same path, G45) or of the
+   ExitIntent (rules, reconciler or owner, section 4.7). Use the fixed clientId of
+   the binding. IBKR does not deduplicate on orderRef: the journal's reservation
+   and SEND_ATTEMPTED are what prevent a second send, never the broker.
 5. Never auto-confirm a warning. Precautions stay on.
 6. Copy ib_async's error-code tables, keep the licence, and classify every code
    as REJECTED, retry-safe read error, or UNKNOWN. "Retry-safe" applies to reads
    only: no order, modify or cancel is ever re-sent after its first byte (G7). A
-   status is final only from orderStatus, openOrder or completedOrder, never
-   inferred from an error code.
+   code missing from the table fails closed: a read error for a read, UNKNOWN for
+   anything after a first byte. A status is final only from orderStatus, openOrder
+   or completedOrder, never inferred from an error code.
 7. Map send disposition: no connection before the first byte is not sent; any
    doubt after it is UNKNOWN.
 8. In services/executor, route a ticket whose venue is ibkr to ibkr-orders-<b> of
@@ -784,7 +826,9 @@ the contract details and must equal the 2d table (G2).
 
 Tests: the 1a contract suite against this service on cassettes (5a's harness,
 values synthetic); cassette tests for accept, each reject class, timeout after
-send (UNKNOWN), a second client dropped, an unlisted tool at start; Executor tests
+send (UNKNOWN), an error code missing from the table after send (UNKNOWN), a
+second client dropped, an unlisted tool at start, the origin tag on an entry and on an
+exit; Executor tests
 with real Postgres and the fake broker's ibkr personality faults (section 13.6),
 including a crash after SEND_ATTEMPTED. Money-path tests, never quarantined (G51).
 No test calls IBKR (G49).
@@ -812,7 +856,10 @@ order path). The PR carries a rollback plan and a risk assessment.
 - [ ] Non-guaranteed routing is refused.
 - [ ] `outsideRth=false` on every exit, and orderRef equals the client order id.
 - [ ] No status is inferred from an error code.
-- [ ] The service refuses to start with an unlisted tool.
+- [ ] The service refuses to start with an unlisted tool; it has no generic request
+      tool and no global-cancel tool.
+- [ ] An error code missing from the table fails closed (UNKNOWN after a first byte).
+- [ ] Every journal entry carries its `origin`.
 - [ ] Every price this service uses stays in the `src=ibkr` partition.
 
 **Exit.** A sealed ticket reaches IBKR paper (on cassettes and the fake broker) as one
@@ -833,7 +880,7 @@ Read first: CLAUDE.md; py/broker_ibkr/CLAUDE.md; services/validator/CLAUDE.md;
 docs/roadmap/02-architecture.md sections 3.2 (the Validator reaches only
 ibkr-read-<b>), 3.5, 6.3 (the preview, and its place in the order of checks),
 6.3.1 (PREVIEW_REFUSED, PREVIEW_UNAVAILABLE), 11 (G9, G11, G49, G51), 14 (paper
-login weakness), 16; 01-facts.md IB-15, IB-16, IB-32; the 5a0 WhatIf fact file
+login weakness), 16; 01-facts.md IB-5, IB-6, IB-15, IB-16, IB-32; the 5a0 WhatIf fact file
 (probe c); the 4d preview gate interface; the 5b read service; the 5c BAG builder
 and implementation note.
 
@@ -858,16 +905,22 @@ partition inside the record of the order it previewed.
    placeOrder call without whatIf=true. On paper the read session can place orders
    (section 14), so this guard is the only barrier against a second sender there.
 3. An error, empty answer, NaN or warning refuses with PREVIEW_REFUSED or
-   PREVIEW_UNAVAILABLE (the 6.3.1 meanings). Every margin and commission figure
-   leaves the tool as a Decimal string with its currency (G1).
+   PREVIEW_UNAVAILABLE (the 6.3.1 meanings): a reject, a warning, or a margin or
+   commission above the one the Validator computed is PREVIEW_REFUSED; no answer, a
+   timeout, an error, an empty OrderState or a NaN is PREVIEW_UNAVAILABLE. The
+   comparison uses the margin rules 4d computes (IB-5; the account's margin method
+   is not published, IB-6), and the broker's figure decides (G9). Every margin and
+   commission figure leaves the tool as a Decimal string with its currency (G1).
 4. On live, ibgw-read is a read-only API session; whether IBKR accepts whatIf there
-   is unknown. If it refuses, every live entry refuses PREVIEW_UNAVAILABLE. Never
+   is unknown. If it refuses (ib_async's error table names code 321 for a request
+   refused on a read-only API), every live entry refuses PREVIEW_UNAVAILABLE. Never
    turn read-only off and never route the WhatIf through ibkr-orders to work around
    it; record it as a gap for Step 13a in the implementation note.
 5. The WhatIf tool counts against the 5b pacing gate like any other read.
 
 Tests: cassette tests (5a's harness, values synthetic) for a WhatIf with margin and
-commission, empty, NaN, error and warning; a test that a placeOrder without
+commission, margin above the computed one, commission above the computed one, empty,
+NaN, error, timeout, error 321 and warning; a test that a placeOrder without
 whatIf=true is refused by the read service; a test that the order service (5c)
 never sends whatIf=true and the read service never sends whatIf=false; a
 Validator test that each refusal reaches the Verdict as PREVIEW_REFUSED or
@@ -884,6 +937,8 @@ a rollback plan and a risk assessment.
 - [ ] The read service refuses any placeOrder without `whatIf=true`, proved by a test;
       the WhatIf never goes through `ibkr-orders`.
 - [ ] WhatIf error, empty, NaN or warning refuses the entry; exits never call it.
+- [ ] A margin or commission above the computed one is `PREVIEW_REFUSED`; no answer is
+      `PREVIEW_UNAVAILABLE`.
 - [ ] `whatIf=true` and a real order cannot be confused, proved both ways.
 - [ ] A refused live WhatIf on the read-only session leaves live entries refused
       `PREVIEW_UNAVAILABLE`, recorded as a gap for Step 13a.

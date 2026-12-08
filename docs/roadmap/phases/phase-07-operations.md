@@ -27,7 +27,8 @@ entry checklist.
 
 **Soak-frozen components (G42).** Phase 7 runs before the soak, so no merge here starts
 a soak segment. Several steps change soak-frozen components: 7a2 (`packages/core`, the
-disk gauge), 7c (`services/validator` for the live key generation, `services/executor`
+disk gauge), 7b (`packages/core` and every process's start path, for the egress proof),
+7c (`services/validator` for the live key generation, `services/executor`
 for `TICKET_KEY_UNKNOWN` and the sentinel read, and every process for `SECRET_IN_ENV`),
 7d1 (`packages/core` for the manifest schema; `services/validator`, `services/executor`
 and `py/broker_*` for the manifest check at start and before send), 7f1 (the heartbeat
@@ -152,7 +153,7 @@ ALL); migrate on container start; the Sentry SDK; pipelock as a dependency.
 | --- | --- | --- | --- | --- |
 | 7R | Re-baseline Phase 7 | 6H-review (sitting 1) | Standard | pre-soak |
 | 7a1 | Host power, login and restart routine | 7R | Significant | pre-soak |
-| 7a2 | Resource budget | 7a1 | Standard | pre-soak |
+| 7a2 | Resource budget | 7a1 | Significant | pre-soak |
 | 7b | Network zones and egress | 7a2 | Significant | pre-soak |
 | 7c | Secrets and key custody | 7b | Significant | pre-soak |
 | 7d1 | Releases: signed images, the manifest and the G31 check | 7c, 4h | Significant | pre-soak |
@@ -280,7 +281,8 @@ docs/roadmap/01-facts.md (MH-1, MH-2, MH-3, MH-7, MH-14, MH-15, MH-16, MH-17, MH
 MH-19); port source inflect-compliance docs/encryption-data-protection.md (FileVault
 trade-off only) and src/lib/agentic/agent-driver.ts (the recovery-class idea only);
 and the code as built: deploy/ (compose files, any launchd plist), the host setup of
-Step 1i, the shutdown handler of Step 0f, the skew gate of Step 1i.
+Step 1i, the shutdown handler of Step 0f, the skew gate of Step 1i, the host-console CLI
+of Step 4h (path recorded by 7R).
 
 Before you change anything, check that the Step 1i host setup, the Step 0f shutdown
 handler with its per-stage budget, the Step 1i skew gate and the compose files exist as
@@ -414,8 +416,10 @@ this step no container can take memory from the Executor by growing without boun
 the tape lives on its own host volume with a written retention rule, and OD-54's
 two-cluster option has a measured answer.
 
-**Depends on.** 7a1.  **Change class.** Standard (configuration and a read-only gauge;
-the actions on the thresholds are wired in 7f1).  **Open decisions.** OD-54.
+**Depends on.** 7a1.  **Change class.** Significant. The step outline lists it as
+Standard (configuration and a read-only gauge; the actions on the thresholds are wired
+in 7f1), but the disk gauge goes into `packages/core`, a soak-frozen component (G42),
+and §13.4 makes any change to one Significant.  **Open decisions.** OD-54.
 
 ```text
 You are implementing Step 7a2 of the granivan roadmap: Resource budget.
@@ -485,9 +489,12 @@ named volume; a test on the dev stack that kills the Executor with SIGKILL (what
 memory limit does) and shows it restarts in RECONCILE and sends nothing before reconciliation. The
 measurement itself is a paper probe run by hand on the Mac.
 
-Deliver per the Definition of done. This step is Standard (no money path is changed; a
-limit only bounds memory, and an Executor killed by it restarts through its reconcile
-path).
+Deliver per the Definition of done. This step is Significant (it adds code to
+packages/core, a soak-frozen component; no money path is changed): the pull request
+carries a rollback plan (remove the memory limits and the gauge; nothing acts on the
+gauge before 7f1) and a risk assessment (a limit set too low kills a process; an
+Executor killed by its limit restarts through its reconcile path and sends nothing
+before reconciliation).
 ```
 
 **Hardening.**
@@ -1089,7 +1096,8 @@ port references in inflect-compliance: .github/workflows/restore-drill-freshness
 tests/guards/deploy-backups-are-root-only.test.ts, docs/disaster-recovery.md (shape
 only); and the code as built: the database layout after 7a2 (one or two clusters per
 OD-54), the ledger spool of Step 0d, the vendor_blob stores of Step 2b, the restore_epoch
-in the client order id of Step 1e, the purge CLI of Step 6h, deploy/secrets.yaml of 7c.
+in the client order id of Step 1e, the purge CLI of Step 6h, deploy/secrets.yaml of 7c,
+the host-console CLI, `owner_command` and the verifier library of Step 4h.
 
 Before you change anything, check that the client order id carries restore_epoch as
 §6.4.2 says, that the ledger spool is a directory you can archive, and which databases
@@ -1171,7 +1179,11 @@ Tests: in CI with a local object store stand-in (MinIO or the filesystem reposit
 cloud target, G49): backup, a refused delete with the write-only credential, restore,
 chain verify; the licence gate refusal; the secrets exclusion guard; restore_epoch
 increments and an executor started after restore cannot reuse an earlier id against
-the fake broker.
+the fake broker; `granivan restore` refuses to raise the epoch without a verified owner
+command and starts no executor on a restored database whose stored state is ACTIVE;
+`granivan backup media` refuses a disk whose volume UUID is not registered; a backup
+status that cannot be read reports a failure. The paper restore on the Mac (item 8)
+is run by hand; CI never runs it.
 
 Deliver per the Definition of done. This step is Significant (a new egress path and the
 restore path): the pull request carries a rollback plan (stop the backup container;
@@ -1204,103 +1216,116 @@ client order id).
 **Exit.** Continuous encrypted archiving runs, the licence gate holds, and one restore
 has been done and recorded.
 
-### Step 7f — Heartbeat, alerts and runbooks
+### Step 7f1 — Heartbeat, PAGE path and disk actions
 
 **Goal.** An external service learns every minute that the host is alive and, during
 trading hours, that it is ready to trade, and pages the owner within 5 minutes when it
-stops hearing. Every alert of §18.2 is raised from one outbox and goes out on its tier.
-The disk thresholds of 7a2 act. Each runbook of §18.5 exists and each alert links to
-its section.
+stops hearing. Every alert of §18.2 is written by a database trigger into one outbox, and
+every PAGE-tier row reaches the owner by SMS and phone call. The disk thresholds of 7a2
+act. PUSH and DIGEST rows are written here and delivered from 7f2.
 
-**Depends on.** 7e.  **Change class.** Significant (the disk REDUCING trigger and the
-PAGE path the safety rules rely on).  **Open decisions.** OD-63, OD-07, OD-11, OD-34
+**Depends on.** 7e.  **Change class.** Significant (the disk REDUCING trigger, the PAGE
+path the safety rules rely on, and schema migrations).  **Open decisions.** OD-07
 (read only).
 
 ```text
-You are implementing Step 7f of the granivan roadmap: Heartbeat, alerts and runbooks.
+You are implementing Step 7f1 of the granivan roadmap: Heartbeat, PAGE path and disk
+actions.
 
-Read first: CLAUDE.md; docs/roadmap/02-architecture.md (§3.4 `notifier` role, §5.5
-triggers, §5.6, §14 rows "Push notifications" and "Monitoring on the same Mac", §15
-point 7, §18, G25, G29); docs/roadmap/00-decisions.md (D46, OD-07, OD-11, OD-34, OD-63,
-OA-9, OA-10); docs/roadmap/phases/phase-07-operations.md ("Step 7f"); docs/roadmap/
-01-facts.md (MH-10, MH-11, MH-28, UI-17, UI-18); port references in inflect-compliance:
-src/app-layer/jobs/worker-heartbeat.ts, infra/reporters/work-overdue-reporter.sh,
-src/app-layer/notifications/processOutbox.ts, src/app-layer/usecases/a2a-push.ts (the
-trigger-written outbox and claim-and-lease delivery), src/app-layer/jobs/
-control-test-runner.ts (a check with nothing to examine is INCONCLUSIVE),
-docs/incident-response.md; and the code as built: the trading-state triggers of Step 4e,
-the disk gauge of 7a2, the backup status of 7e, the tailnet reporter of 7b, the hold
-notice of Step 4h, the egress proof of 7b.
+Read first: CLAUDE.md; docs/roadmap/02-architecture.md (§3.2 rows `heartbeat` and
+`notifier`, §3.4, §5.3, §5.5, §5.6, §6.4.3, §14 row "Monitoring on the same Mac", §15
+point 6, §18.1 to §18.4, G25, G29, G40); docs/roadmap/00-decisions.md (D46, OD-07,
+OA-10); docs/roadmap/phases/phase-07-operations.md ("Step 7f1" and "Step 7f2");
+docs/roadmap/01-facts.md (MH-10, MH-28); port references in inflect-compliance:
+src/app-layer/jobs/worker-heartbeat.ts and infra/reporters/work-overdue-reporter.sh
+(push by proof of work, inverted to outbound pings), src/app-layer/notifications/
+processOutbox.ts and src/app-layer/usecases/a2a-push.ts (the trigger-written outbox and
+claim-and-lease delivery), src/app-layer/jobs/control-test-runner.ts (a check with
+nothing to examine is INCONCLUSIVE); and the code as built: the trading-state triggers
+of Step 4e, the session status rows of Step 5a, the session table of Step 1g0, the disk
+gauge of 7a2, the backup status of 7e, the host-status files of 7a1 and 7b, the egress
+proof records of 7b, the command table of Step 4h.
 
 Before you change anything, check that trading-state changes and the events of §18.2
-are written as rows you can read, and that the disk gauge and backup status return
-NOT_OBSERVED rather than OK when blind. If one differs, stop and report the difference.
-Do not build around it.
+are written as rows you can read; that the disk gauge and backup status return
+NOT_OBSERVED rather than OK when blind; and whether the Step 4h command table has a
+class for acknowledging an alert (7R recorded this). If one differs, stop and report
+the difference. Do not build around it.
 
 Build:
-1. services/heartbeat (OPS zone; one egress host, the heartbeat service, G29): every
-   60 s it pings check A (host alive) and, only while a session or an open structure
-   exists and outside the gateway restart window, check B (trading ready: gateway
-   logged in, journal writable, ledger appending, clock in bounds). Each ping is sent
-   only after its proof succeeds; a failed proof sends nothing, so silence pages. The
-   payload is counts only: open positions, positions expiring within 2 trading days,
-   trading state, tailnet status. The service's grace is set so a missing ping pages
-   by SMS and phone call within 5 minutes (D46). Check B's proof writes and reads back
-   a probe row in the journal database, so a database that cannot be written (journal
-   or ledger failure, SEND_BLOCKED, Postgres down) pages by silence and never depends on
-   an outbox row the same broken database would have to hold. While no session and no
-   structure is open, check A's proof includes a database read. The heartbeat needs a
-   database role that §3.4 does not list. Give it the narrowest set that §5.5 and §18.1
-   need: read on the counts and trading state, and INSERT of a trigger hold of kind
-   DISK only (no clear, no other kind, no `trading_state` write). Report the missing
+1. services/heartbeat (TypeScript, OPS zone; add its row to 02-architecture.md §10 in
+   this pull request; one egress host, the heartbeat service, G29): every 60 s it pings
+   check A (host alive) and, only while a session of the Step 1g0 table or an open
+   structure exists and outside the gateway restart window (§6.4.3), check B (trading
+   ready: gateway logged in, read from the Step 5a session status rows, a row older
+   than 2 minutes counting as not logged in (a design value; write it in the PR body);
+   journal writable; ledger appending; clock in bounds, read from the chrony offset).
+   Each ping is sent only after its proof succeeds; a failed proof sends nothing, so
+   silence pages. The payload is counts only: open positions, positions expiring within
+   2 trading days, trading state, tailnet status (from 7b's tailnet.json). The service's
+   grace is set so a missing ping pages by SMS and phone call within 5 minutes (D46).
+   Check B's proof writes and reads back a probe row in the journal database, so a
+   database that cannot be written (journal or ledger failure, SEND_BLOCKED, Postgres
+   down) pages by silence and never depends on an outbox row the same broken database
+   would have to hold. While no session and no structure is open, check A's proof
+   includes a database read.
+2. The heartbeat's database role (migration). §3.4 does not list one. Give it the
+   narrowest set that §5.5, §18.1 and this step need: read on the counts, trading state
+   and session status; INSERT of a trigger hold of kind DISK only (no clear, no other
+   kind, no `trading_state` write); INSERT into `alert_outbox` for its own events; and
+   UPDATE of the delivery status of PAGE-tier `alert_outbox` rows. Report the missing
    §3.4 row in the PR body; this needs no new decision id, but it is a change to §3.4
    that the owner reviews.
-2. Disk: the heartbeat reads the 7a2 gauge every minute. PUSH_70 raises PUSH;
+3. Disk: the heartbeat reads the 7a2 gauge every minute. PUSH_70 writes a PUSH row;
    REDUCING_80 writes a trigger hold of kind DISK through the path §5.5 uses (and stops
-   library ingestion and backfills); PAGE_90 raises PAGE. NOT_OBSERVED raises PAGE. The
-   hold never lifts itself: it clears only by the owner's signed lift, verified by the
-   Executor (§5.5, G40), and that lift is refused while the gauge reads 80% or more.
-3. alert_outbox: rows written by database triggers on the source rows of each §18.2
-   event (so no writer can forget one) plus the heartbeat's own events; each row carries
-   class, tier, dedup key, runbook anchor, and counts and codes only. services/notifier
-   claims rows with a lease, delivers, and writes delivery status (its §3.4 role). A
-   PAGE that is not acknowledged repeats as §18.2 says; an acknowledged PAGE stays in
-   the DIGEST until its cause clears. The DIGEST is built at 16:30 ET.
-4. PUSH transport: probe which transport works before the iOS app (APNs needs OA-9 and
-   an app, UI-17; the heartbeat service's own integrations, MH-28, list Pushover, ntfy,
-   Telegram and Signal: measure what works on the owner's phone) and record the fact.
-   The notifier's egress is one host, `api.push.apple.com:443` (§3.2, G29): any other
-   transport host is a reviewed change to §3.2 and the allowlist, written in the PR
-   body, and carries counts and codes only. If none is verified, the widening-hold
-   notice and every device-registry change go as PAGE (§15, §18.2), and other PUSH
-   classes go to the desk and the DIGEST. MH-28's Business plan allows 50 SMS and 20
-   phone calls a month: report the budget this uses in the PR body, show the SMS and
-   calls left this month in the DIGEST, and PUSH when either is below a quarter of the
-   plan (a design value; write it in the PR body).
-5. Weekend IBKR login (OD-11): IBKR login needed is PUSH at the owner's slot, one alert
-   per IBKR username with its deadline; unanswered by 19:45 ET Sunday sets REDUCING at
-   that venue and PAGEs. The iOS build expiry alert (OD-34) is defined and stays
-   inactive until Phase 9.
-6. Work-not-done checks, each with an absence arm: backup ages (7e), the external port
-   probe (7b), the egress self-test, chrony skew, the digest itself. A check with
-   nothing to examine is INCONCLUSIVE and goes to the DIGEST, never counted as a pass.
-7. Metrics in Postgres, no trace backend; logs kept 30 days, ids and codes only.
-8. Runbooks in docs/runbooks/: close by hand (IBKR and Alpaca apps, every structure
-   type, without the host), travelling week (AWAY), lost phone, restore (links 7e), key
-   rotation (links 7c), vendor outage, restart (links 7a1), disk full, page received
-   (what to check first). Every alert class names one anchor; a guard test fails on an
-   alert class without one or an anchor that does not exist.
+   library ingestion and backfills); PAGE_90 writes a PAGE row. NOT_OBSERVED writes a
+   PAGE row. The hold never lifts itself: it clears only by the owner's signed lift,
+   verified by the Executor (§5.5, G40), and that lift is refused while the gauge reads
+   80% or more.
+4. alert_outbox (migration): rows written by database triggers on the source rows of
+   each §18.2 event (so no writer can forget one), on the updater's UNKNOWN step and
+   failed smoke (7d2, PAGE tier), and on a failed egress proof (7b, PAGE tier), plus the
+   heartbeat's own events; each
+   row carries class, tier, dedup key, runbook anchor name, and counts and codes only.
+   Write the class list, with tier and anchor name, in deploy/alert-classes.yaml; 7f2
+   writes the runbooks those anchors name and adds the guard that they exist.
+5. PAGE delivery: §3.2 lets the notifier reach only `api.push.apple.com`, so PAGE-tier
+   rows are delivered by the heartbeat, the one process that reaches the heartbeat
+   service. It claims a PAGE row with a lease, signals a dedicated PAGE check of the
+   heartbeat service (its fail signal, class code and row id only), and writes the
+   delivery status. A lease that expires is redelivered once. Measure how the service
+   counts SMS and phone calls on a repeated page and record it as a fact. The position
+   two trading days from expiry repeats every 30 minutes until acknowledged (§18.2);
+   other PAGE classes are sent once and stay on the desk until acknowledged.
+   Acknowledging is narrowing (a session and one tap, §15 point 6): use the Step 4h
+   command class if one exists; if none exists, stop and report, because adding a
+   command class changes §9.3.
+6. Power: on each change in 7a1's power.json (AC to battery and back) write a ledger
+   record and a DIGEST row. No trading state changes.
+7. Work-not-done checks, each with an absence arm, run by the heartbeat: backup ages
+   (7e), the external port probe (7b), the egress self-test (7b; a failure is a PAGE row
+   and sets nothing else), chrony skew, the DIGEST of the day before. A check with
+   nothing to examine is INCONCLUSIVE and writes a DIGEST row, never counted as a pass.
+
+Out of scope: the notifier, PUSH delivery, the DIGEST composition, the weekend login
+alerts, metrics and logs retention, and the runbooks (7f2).
 
 Tests: on the dev stack with a fake heartbeat endpoint (no vendor, G49): no ping when
-the proof fails; check B silent outside sessions and in the restart window; each §18.2
-event produces exactly one outbox row with the right tier; lease expiry redelivers
-once; the disk thresholds act at 70, 80 and 90 and on NOT_OBSERVED; the Sunday 19:45 ET
-REDUCING; INCONCLUSIVE never counts as a pass.
+the proof fails; check B silent outside sessions with no open structure and in the
+restart window; each §18.2 event class produces exactly one outbox row with the right
+tier, one test per class; a PAGE row reaches the fake endpoint once and a lease expiry
+redelivers once; the expiry PAGE repeats after 30 minutes on the replay clock until
+acknowledged; the disk thresholds act at 70, 80 and 90 and on NOT_OBSERVED; a lift of
+the DISK hold is refused at 85%; the heartbeat role is refused a hold clear, another
+trigger kind and a `trading_state` write; with Postgres stopped no ping is sent;
+INCONCLUSIVE never counts as a pass; a scan of every payload sent to the fake endpoint
+finds no account number and no key pattern.
 
 Deliver per the Definition of done. This step is Significant (it writes a REDUCING
-trigger and carries the PAGE path): the pull request carries a rollback plan (disable
-the notifier and keep the heartbeat; the external service still pages on silence) and a
-risk assessment (a heartbeat that pings without its proof hides a dead stack).
+trigger and carries the PAGE path): the pull request carries a rollback plan (keep the
+heartbeat's pings and disable outbox delivery; the external service still pages on
+silence) and a risk assessment (a heartbeat that pings without its proof hides a dead
+stack).
 ```
 
 **Hardening.**
@@ -1318,20 +1343,117 @@ risk assessment (a heartbeat that pings without its proof hides a dead stack).
 - [ ] With Postgres stopped, no outbox row is needed for the page: check B (or check A's
   database read) goes silent and the external service pages within 5 minutes; a
   recorded run.
+- [ ] Every PAGE-tier row is delivered by the heartbeat through the heartbeat service;
+  the notifier delivers no PAGE.
+- [ ] The two-trading-days-to-expiry PAGE repeats every 30 minutes until acknowledged;
+  how the service counts SMS and calls on a repeat is a recorded fact.
+- [ ] A check with nothing to examine is INCONCLUSIVE and never a pass.
+- [ ] Payloads carry counts and codes only; a test scans them for an account number
+  and a key pattern.
+
+**Exit.** The heartbeat pages on silence, every §18.2 event lands in one outbox, every
+PAGE reaches the owner, and the disk thresholds act.
+
+### Step 7f2 — Notifier, DIGEST and runbooks
+
+**Goal.** PUSH-tier alerts reach the owner's phone on a measured transport, or go as a
+PAGE where §18.2 says so. The DIGEST goes out at 16:30 ET. The weekend IBKR login is
+chased. Each runbook of §18.5 exists, and each alert class links to its section.
+
+**Depends on.** 7f1.  **Change class.** Significant (a new egress path for the
+notifier).  **Open decisions.** OD-63, OD-07, OD-11, OD-34 (read only).
+
+```text
+You are implementing Step 7f2 of the granivan roadmap: Notifier, DIGEST and runbooks.
+
+Read first: CLAUDE.md; docs/roadmap/02-architecture.md (§3.2 row `notifier`, §3.4
+`notifier` role, §5.5 row "Weekly IBKR login", §5.6, §14 row "Push notifications", §15
+point 7, §18, G25, G29); docs/roadmap/00-decisions.md (D38, D46, OD-07, OD-11, OD-34,
+OD-63, OA-9, OA-10, OA-17); docs/roadmap/phases/phase-07-operations.md ("Step 7f2");
+docs/roadmap/01-facts.md (MH-10, MH-11, MH-28, MK-8, UI-17, UI-18); port references in
+inflect-compliance: src/app-layer/notifications/processOutbox.ts and
+src/app-layer/notifications/agentic.ts (claim-and-lease delivery and the routing
+matrix; strip tenants and templates), docs/incident-response.md and
+src/lib/incidents/deadlines.ts (runbook shape; strip NIS2); and the code as built:
+`alert_outbox`, deploy/alert-classes.yaml and the heartbeat of 7f1, the hold notice of
+Step 4h, the worker's trigger detection of Step 4e, the runbooks already written in 7a1,
+7c and 7e.
+
+Before you change anything, check that 7f1 is merged and that every class in
+deploy/alert-classes.yaml has a tier and an anchor name; and whether the §5.5 row
+"Weekly IBKR login not done" is already detected by the worker (Step 4e). If one
+differs, stop and report the difference. Do not build around it.
+
+Build:
+1. services/notifier (TypeScript, OPS zone, §10): claims PUSH-tier rows of
+   `alert_outbox` with a lease, delivers them, and writes delivery status (its §3.4
+   role). It never delivers a PAGE row (7f1 does). Its egress is one host,
+   `api.push.apple.com:443` (§3.2, G29); the APNs transport stays refused until OA-9
+   and the iOS app exist (7c).
+2. PUSH transport before the iOS app: probe which transport works on the owner's phone
+   (APNs needs OA-9 and an app, UI-17; the heartbeat service's own integrations, MH-28,
+   list Pushover, ntfy, Telegram and Signal) and record the fact. Any transport host
+   other than APNs is a reviewed change to §3.2 and the notifier's allowlist, written
+   into §3.2 in this pull request and in the PR body, and carries counts and codes
+   only. If none is verified, the notifier hands every widening-hold notice and every
+   device-registry change row to the PAGE tier (7f1 delivers it), and other PUSH classes
+   go to the desk and the DIGEST (§15, §18.2).
+3. DIGEST at 16:30 ET (§18.2): the notifier composes it from read-only views (the day's
+   trades, refusals by code, costs, model spend, disk, open items, every acknowledged
+   PAGE whose cause has not cleared, the INCONCLUSIVE checks of 7f1, rows past their
+   retention age from 7a2, the 7b probe result) and delivers it on the verified PUSH
+   transport; the desk shows the same view. MH-28's Business plan allows 50 SMS and 20
+   phone calls a month: report the budget the PAGE classes use in the PR body, show the
+   SMS and calls left this month in the DIGEST, and write a PUSH row when either is
+   below a quarter of the plan (a design value; write it in the PR body).
+4. Weekend IBKR login (OD-11): IBKR login needed is a PUSH row at the owner's slot, one
+   per IBKR username with its deadline. Unanswered by 19:45 ET Sunday, the worker sets
+   REDUCING at that venue through the §5.5 row and a PAGE row is written. If Step 4e did
+   not build that detection, build it in the worker with the worker's own role and say
+   so in the PR body. The iOS build expiry alert (OD-34) is defined and stays inactive
+   until Phase 9.
+5. Metrics in Postgres, no trace backend; logs kept 30 days, ids and codes only (§18.4).
+6. Runbooks in docs/runbooks/: close by hand (IBKR and Alpaca apps, every structure
+   type, as a combination, without the host; §5.6), travelling week (AWAY), lost phone
+   (with OA-17's open item while it is open), restore (links 7e), key rotation (links
+   7c), vendor outage, restart (links 7a1), disk full, page received (what to check
+   first), and HALT by the sentinel (OD-07). Every alert class in
+   deploy/alert-classes.yaml names one anchor; a guard test fails on a class without
+   one or an anchor that does not exist.
+
+Out of scope: the heartbeat, PAGE delivery and the outbox triggers (7f1); the iOS app
+(Phase 9).
+
+Tests: on the dev stack with a fake push endpoint and fake heartbeat endpoint (no
+vendor, G49): a PUSH row is delivered once and a lease expiry redelivers once; with no
+verified transport, a hold notice and a device-registry change go to the PAGE tier; the
+notifier never claims a PAGE row; the Sunday 19:45 ET REDUCING on the replay clock; the
+DIGEST at 16:30 ET holds the SMS and calls left and every acknowledged PAGE whose cause
+has not cleared; the runbook anchor guard fails on a planted class without an anchor; a
+scan of every payload and log line finds no account number and no key pattern.
+
+Deliver per the Definition of done. This step is Significant (a new egress path): the
+pull request carries a rollback plan (disable the notifier; PAGE delivery through the
+heartbeat is untouched, and the hold notice stays on the desk and host console) and a
+risk assessment (a PUSH that never arrives is why anything that must not be missed is a
+PAGE, §14).
+```
+
+**Hardening.**
 - [ ] Every notifier transport host is on its single-host rule (G29); a transport other
   than APNs is written into §3.2 in the same pull request.
-- [ ] SMS and phone calls left this month appear in the DIGEST.
-- [ ] An unacknowledged PAGE repeats; an acknowledged one stays in the DIGEST until its
-  cause clears.
 - [ ] The PUSH transport in use is a recorded fact; with none verified, hold notices and
   registry changes go as PAGE.
+- [ ] SMS and phone calls left this month appear in the DIGEST.
+- [ ] An acknowledged PAGE stays in the DIGEST until its cause clears.
+- [ ] The weekend login not done by 19:45 ET Sunday sets REDUCING at that venue and
+  PAGEs; a test on the replay clock.
 - [ ] Every alert class links to an existing runbook anchor; a guard test checks it.
-- [ ] A check with nothing to examine is INCONCLUSIVE and never a pass.
 - [ ] Payloads and logs carry counts and codes only; a test scans them for an account
   number and a key pattern.
 
-**Exit.** The heartbeat pages on silence, every alert goes out on its tier from one
-outbox, the disk thresholds act, and the runbooks exist with their links.
+**Exit.** Every alert goes out on its tier from one outbox, the DIGEST arrives at 16:30
+ET, and the runbooks exist with their links.
 
 ### Step 7H-review — Hardening review of Phase 7
 
@@ -1340,7 +1462,7 @@ that the owner can recover by the written routine, and that the owner can close 
 position without granivan. Re-measure what 7a2 and 0H-evidence measured, now on the Mac
 under load.
 
-**Depends on.** 7f.  **Change class.** Significant (it may change host, release or
+**Depends on.** 7f2.  **Change class.** Significant (it may change host, release or
 alert code to fix what the drills find).  **Open decisions.** none.
 
 ```text
@@ -1350,9 +1472,9 @@ Read first: CLAUDE.md; every Phase 7 implementation note; docs/roadmap/02-archit
 (§5.5, §5.6, §6.4.3, §6.4.6, §13.6, §14, §18, G25, G30, G31, G41); docs/roadmap/
 00-decisions.md (D38, D46, D47, OD-07, OA-16); docs/roadmap/phases/phase-07-operations.md ("Step
 7H-review"); docs/roadmap/01-facts.md (MH-3, MH-10, MH-15, MH-18, MH-28); the fact files written
-in 7a1 to 7f; docs/runbooks/.
+in 7a1 to 7f2; docs/runbooks/.
 
-Before you change anything, check that 7a1 to 7f are merged, that the paper binding is
+Before you change anything, check that 7a1 to 7f2 are merged, that the paper binding is
 healthy and flat or holds only one-lot paper structures, that the live binding holds no
 broker credential that can trade (a live key may exist; a live broker login must not be
 active), and that the heartbeat pages a phone the owner is holding. If one differs, stop
@@ -1363,7 +1485,7 @@ for the ones that page; each drill records the trigger, the expected state, the 
 state and the time to recover. A drill that ends in the wrong state is a fix in this
 pull request or a named blocker, never a note. No drill runs in CI (G49).
 
-Part 1 — Adversarial review. For each of 7a1 to 7f, take its hardening items and try to
+Part 1 — Adversarial review. For each of 7a1 to 7f2, take its hardening items and try to
 break each one: a container started with an extra secret grant, an egress request by
 suffix host, a manifest with one stale digest, a backup set with an uncleared class, a
 heartbeat whose proof fails. Record each attempt and its result.
@@ -1378,7 +1500,7 @@ Part 2 — Drills, on the owner's Mac:
    other than the trigger the owner clears.
 3. Kill each container once (`docker kill`), one at a time. Expected per the 7a1
    recovery class; the Executor in RECONCILE; no duplicate client order id.
-4. Expire the gateway session. Expected: IBKR login needed, PUSH or PAGE per the 7f
+4. Expire the gateway session. Expected: IBKR login needed, PUSH or PAGE per the 7f2
    transport fact; REDUCING at the venue.
 5. Fill the disk on a test volume to 70, 80 and 90 percent. Expected: PUSH, REDUCING,
    PAGE; a failed journal write gives SEND_BLOCKED.
@@ -1391,8 +1513,10 @@ Part 2 — Drills, on the owner's Mac:
    broker app within 10 minutes. On restart it reconciles as a broker-side close, which
    the owner resolves; nothing is sent for it.
 9. A new tailnet node that is not approved tries to open the desk. Expected: refused.
-10. A release whose manifest leaves out one live-path digest. Expected:
-    `MANIFEST_NOT_PROMOTED` at start.
+10. A release whose manifest leaves out one live-path digest. G31 binds live processes
+    only, so start `executor-live` with no broker credential mounted against that
+    manifest. Expected: `MANIFEST_NOT_PROMOTED` at start and no broker connection
+    attempted.
 11. Sentinel: the owner drops the sentinel file, then makes it unreadable. Expected:
     HALTED in both cases, in the paper Executor only; removing it lifts nothing.
 12. Start a second paper Executor beside the running one (as a stuck update would).
@@ -1404,15 +1528,18 @@ Part 2 — Drills, on the owner's Mac:
 15. Quit Docker Desktop while the Mac stays up, during a session. Expected: check B
     goes silent and the service pages within 5 minutes; on restart the Executor
     reconciles before any send.
-16. A paper release promotion signed from the second signing device (OA-16), cancelled
-    from the first device during the hold. Expected: nothing applied; the cancel is
-    recorded.
+16. A widening that waits out the hold on paper (a paper Mandate revision that raises
+    a limit, §15 point 7), signed from the second signing device (OA-16) and cancelled
+    from the first device during the hold. Paper releases have no hold (7d2) and the
+    first live promotion is refused before its hold (`SOAK_NOT_MET`), so the promotion
+    hold itself is proved by the 7d2 tests. Expected: nothing applied; the cancel is
+    recorded; the hold notice reached both devices on the 7f2 transport or as a PAGE.
 
 Part 3 — Measure and report. Re-run deploy/budget/measure.sh --rows 100000 and update
 the memory fact; any process over its limit is a fix here. Re-run on the Mac the ledger
 verify of 100,000 synthetic records and record the time as a fact (target under 60 s;
 over it is a named blocker). Write docs/hardening/phase-07.md: each hardening item of 7a1
-to 7f with its proof, each drill with expected and observed state and recovery time,
+to 7f2 with its proof, each drill with expected and observed state and recovery time,
 each fact, every gap with an owner and a step.
 
 Tests: the regression test each failing drill adds. Money-path tests are never
@@ -1446,7 +1573,7 @@ assessment of each gap it leaves open.
 - [ ] Clock skew above 1 s gives REDUCING with exits continuing.
 - [ ] A failed egress self-test PAGEs and changes no trading state.
 - [ ] Docker Desktop quit during a session pages by silence within 5 minutes.
-- [ ] A promotion hold signed on one device is cancelled from the other, and nothing is
+- [ ] A widening hold signed on one device is cancelled from the other, and nothing is
   applied.
 - [ ] SMS and phone calls used by all drills are counted against the MH-28 plan, with
   what is left for the month.
@@ -1472,7 +1599,7 @@ Phase 7; the soak starts.
 Read first: CLAUDE.md; docs/hardening/phase-07.md and the H files of Phases 0, 1, 2, 4
 and 5; docs/roadmap/02-architecture.md (§4.15, §13.5, §18, G42); docs/roadmap/
 00-decisions.md (D24, D47, OD-60 and its answer); docs/roadmap/phases/
-phase-07-operations.md ("Step 7H-evidence").
+phase-07-operations.md ("Step 7H-evidence"); docs/roadmap/01-facts.md (MH-28).
 
 Before you change anything, check that 7H-review is merged with no open blocker; that
 1h, 4h and 4i are merged; that 0H-evidence, 1H-evidence, 2H-evidence, 4H-evidence and

@@ -1826,7 +1826,9 @@ must happen, and what happened:
     owner;
  n. a time exit on a 13:00 close on the replay clock: it fires at 12:30 ET;
  o. a wrong net-limit sign planted in the builder: a test fails before any send.
- Paper probes on Alpaca paper, each one lot, run by hand and recorded as a fact file:
+ Paper probes on Alpaca paper, each one lot, committed as scripts under
+ py/broker_alpaca/probes/, run by hand the way Step 1b's probes are run (never a key in
+ a prompt), and recorded as a fact file:
  duplicate client order id (no fact yet); GTC on `mleg` (re-check of the Step 1b2
  probe; AL-4); replace of an `mleg` order in place (AL-6); per-leg fill events on
  `trade_updates` (AL-18); the do-not-exercise endpoint (AL-15); 429 behaviour and the

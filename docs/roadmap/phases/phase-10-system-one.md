@@ -46,7 +46,8 @@ if the step it needs is missing.
 **Slots are created by the owner, not by code.** `slot_authority` is written only by
 the `validator` role after it verifies an owner-signed slot authority move (§3.4, §15,
 Step 4h). A slot with no signed row reads OFF and asks nothing. So in Step 10e the
-owner signs one OFF → SHADOW move per slot, with the widening hold, before any shadow
+owner signs one OFF → SHADOW move per slot, with the widening hold (OD-63 default: 10
+minutes, cancellable from any session), before any shadow
 answer can be recorded.
 
 - **Open decisions.**
@@ -61,6 +62,7 @@ answer can be recorded.
 | OD-64 | Development model spend cap (G52) | USD 50 a month for Claude; a request cap for Jev | none: default ships |
 | OD-30 | News scope at first | (a) risk-event flags only | none: default ships. Under (a) the Observer's headline-text question stays OFF behind `OBSERVER_HEADLINE_TEXT_ENABLED = false` (10b) |
 | OD-27 | May Jev probabilities be features in a model fitted to outcomes? | (a) after OA-5 T1 answers | none here; this phase builds no such model (Step 14b) |
+| OD-63 | Widening hold | 10 minutes before an upward slot authority move takes effect, a push to every enrolled device, cancellable from any session; a Mandate policy key the owner may set to 0 | none: default ships; decided by Step 4h. Each OFF → SHADOW move signed after 10e waits out this hold |
 | OD-26 | When does the trained local System 1 start? | When one question has 2,000 labelled examples with 200 in the minority class | none here; 10d reports the counts (Step 14c) |
 
 D43 (OD-49) binds every step: a SHADOW slot's outage is a missing answer and never
@@ -182,8 +184,8 @@ Read first: CLAUDE.md; docs/roadmap/02-architecture.md (§3.2 zone table, §3.4
 database roles, §3.5, §4.3 Snapshot, §4.13 Ledger record, §5.2 Model authority, §5.5
 Triggers, §6 layer table and §6.2, §6.3.1 refusal codes, §7 Models, §10 Repository
 layout, §13, §16 Licence classes, §19.4, §19.5; G4, G17 to G25, G27, G29, G33, G37,
-G42, G43, G46, G47, G49, G52); docs/roadmap/00-decisions.md (D7, D9, D21, D22, D23,
-D28, D33, D39, D40, D43, D49, D51; OD-17, OD-26, OD-27, OD-28, OD-50, OD-51, OD-59,
+G42, G43, G45, G46, G47, G49, G52); docs/roadmap/00-decisions.md (D7, D9, D21, D22, D23,
+D28, D33, D39, D40, D43, D49, D51, D52; OD-17, OD-26, OD-27, OD-28, OD-50, OD-51, OD-59,
 OD-64; OA-3, OA-5, OA-6, OA-14); docs/roadmap/phases/phase-10-system-one.md;
 docs/roadmap/01-facts.md (S1-1 to S1-31, DT-3, DT-5, DT-14, DT-25) and every file in
 docs/facts/ dated after this phase file.
@@ -551,6 +553,7 @@ no new egress host; the client cannot call out while the constant is false).
 - [ ] `jev-latest`, `jev-preview` and unversioned ids are refused at construction.
 - [ ] The fake server's address can be selected only by the dev env module; paper and live configurations reject the flag (guard test).
 - [ ] `JEV_CALLS_ACTIVE` is a `false` literal in a leaf module; the stub returns absent `NOT_ACTIVE`, never a neutral answer.
+- [ ] A guard test fails if a document says Jev calls are live while the constant is `false`, or the reverse; with no key file the external route is the refusing stub.
 - [ ] `noul` requests carry no `statement` member.
 - [ ] Every malformed case listed in the prompt yields a named absence, and no case yields "no".
 - [ ] The response checks are per type: `noul` has no option keys, `score` is checked against its probability-weighted mean (never an argmax), `choice` against its argmax and its `confidence` formula; every question id sent comes back exactly once.
@@ -615,7 +618,9 @@ packages/model-client/jev/questions/. No migration.
 2. G47. The registry refuses at load: a question with any numeric input not on the
    model-view allowlist; a question whose label can be computed by code at ask time
    from its own inputs (the registry entry must state why code cannot answer it); a
-   question with no label definition. The error names the question. Each question
+   question with no label definition; a question whose options are candidate ids
+   (a candidate pre-rank; the Analyzer's candidate choice belongs to System 2, §6).
+   The error names the question. Each question
    has a labelled fixture set in evals/jev-questions/<question id>/ (synthetic or
    `PUBLIC` rows only, no licensed bytes). The computability test builds a lookup
    table from the bucketed view inputs of one half of the rows to their labels, and
@@ -631,7 +636,9 @@ packages/model-client/jev/questions/. No migration.
      otherwise the registry refuses it and the pull request says so.
    - Analyzer: regime class as a `choice` over the buckets of next-5-trading-day
      realised volatility, with bucket edges fixed in the registry and the label
-     computed from `PUBLIC` official closes. No other regime question. Setup quality
+     computed from `PUBLIC` official closes. No other regime question. There is no
+     candidate pre-rank question: Jev never orders or scores the candidate list
+     (§6 layer table). Setup quality
      (`score`) from text or bucketed facts, registered only if docs/facts/ holds a
      passing Step 10a contract run for `score`; otherwise leave it out and say so in
      the pull request.
@@ -674,6 +681,7 @@ no egress change).
 - [ ] The registry refuses a question whose label code can compute, a numeric input off the allowlist, and a question with no label definition.
 - [ ] Every label is defined by rules, the owner or an outcome; none by a model (G24).
 - [ ] The regime question is only the next-5-trading-day realised-volatility bucket, with edges fixed before collection.
+- [ ] No candidate pre-rank question is registered; the registry refuses one.
 - [ ] The Observer headline question is OFF behind `OBSERVER_HEADLINE_TEXT_ENABLED = false` under OD-30 (a).
 - [ ] Every `choice` and `score` question is asked in two registered orders, and both are recorded.
 - [ ] Candidates appear only in keyed-HMAC order; the rules twin's choice never appears.
@@ -706,7 +714,9 @@ docs/roadmap/phases/phase-10-system-one.md ("Step 10c"); docs/roadmap/01-facts.m
 src/app-layer/usecases/legacy-adjudication.ts and prisma/schema/legacy-access.prisma
 (answer XOR reason), src/app-layer/ai/identity-match/adjudication-pass.ts (make it
 per decision; add the drift check; build a real breaker), tests/unit/
-legacy-adjudication-pass.test.ts (concurrency and deadline coupling); bitra judge cache
+legacy-adjudication-pass.test.ts (concurrency and deadline coupling),
+src/lib/agentic/flue/model-decision.ts and src/lib/agentic/flue/tool-decision.ts (a
+row that states its basis; a third-party processing row; pattern only); bitra judge cache
 (MIT, rebuild); lumibot replay cache (GPL, idea only, copy nothing); code as built:
 the model-call record and the replay tool (Step 6c), packages/model-client/jev (Steps
 10a, 10b), the trigger table and its writers (§5.5), the `slot_authority` table.
@@ -726,15 +736,21 @@ apps/worker only. It touches no other soak-frozen component.
    exactly one), latency, cost (exact, currency USD, never a float or whole cents;
    see Step 10a point 6), the `usage` token counts, retention_class (OD-51), the
    licence classes of every field in the view, the view's `plumbing_only` flag, the
-   binding, slot and its authority at the time, cycle id, and the account alias only
-   (G37). Rows are append-only for every role; the `worker` role inserts. The encoded
+   binding, slot and its authority at the time, cycle id, the `origin` of the cycle
+   or Proposal the question was asked about (`rules`, `model` or `owner`, §4.5), and
+   the account alias only (G37). Rows are append-only for every role; the `worker` role inserts. The encoded
    request bytes and the response bytes are stored in `vendor_blob` under every
    licence class of the view and referenced by hash, so a Step 6h purge of a class
    removes them and a replay that needs them reports `unreplayable:
    licence_purged`, never a silent pass (G43). The same migration adds an empty
    `jev_calibration` table for Step 10d (question, version, pin, payload, data window,
    embargo, counts, created at), append-only. Each answer row is referenced from the
-   cycle's ledger record by hash (G25).
+   cycle's ledger record by hash (G25), and each Jev call also writes the Step 6c
+   model-call record through the Recorder's existing writer: vendor, pinned and served
+   id, request and response hashes, measured cost and retention_class (§4.13, §7). If
+   that writer sits in a soak-frozen component, call it, do not change it. Each row
+   states its basis: it was sent derived fields only, named by the view's path list,
+   and the call is a third-party processing by TypeSafe in the US (D28).
 2. Write order. The record is written before the answer is used. If the write fails,
    the answer is discarded and the cycle records the slot as missing; it never blocks
    a rules entry at SHADOW, and never sends anything.
@@ -809,7 +825,8 @@ outage path of §5.5).
 - [ ] The canary's expected answers come from a recorded baseline run at the pin, never written by hand.
 - [ ] An outage at SHADOW sets no trigger; at VETO or SELECT it sets REDUCING, lifted by a canary pass.
 - [ ] A missing answer is never read as "no", "no veto" or "hold".
-- [ ] Each row carries retention_class, the binding, the view's licence classes and `plumbing_only` flag, an exact cost in USD, and the account alias only.
+- [ ] Each row carries retention_class, the binding, the view's licence classes and `plumbing_only` flag, the `origin` of what was asked about, an exact cost in USD, and the account alias only.
+- [ ] Each Jev call also has its Step 6c model-call record in the ledger with measured cost and retention_class (§4.13, §7).
 - [ ] Request and response bytes sit in `vendor_blob` under the view's licence classes; a purge makes replay report `unreplayable: licence_purged` (G43).
 - [ ] The canary sends no licensed market data and no account value.
 - [ ] All Jev calls of a cycle finish before the ticket is signed (G4).
@@ -830,8 +847,8 @@ for any gate. An uncalibrated probability gates nothing (OD-28).
 ```text
 You are implementing Step 10d of the granivan roadmap: Calibration and abstention.
 
-Read first: CLAUDE.md; docs/roadmap/02-architecture.md (§7, §19.2, §19.4, §19.5; G19,
-G24, G27, G36, G47); docs/roadmap/00-decisions.md (D21, D23, D51; OD-17, OD-26, OD-27,
+Read first: CLAUDE.md; docs/roadmap/02-architecture.md (§6.5, §7, §19.2, §19.4, §19.5;
+G16, G19, G24, G27, G36, G45, G47); docs/roadmap/00-decisions.md (D21, D23, D51, D52; OD-17, OD-26, OD-27,
 OD-28); docs/roadmap/phases/phase-10-system-one.md ("Step 10d");
 docs/roadmap/01-facts.md (S1-19, S1-22, S1-23, S1-24, S1-25); port sources: laya
 calibrate.py (Apache-2.0, rebuild: per (type × option count) temperature, abstention
@@ -861,7 +878,11 @@ CALIBRATION_BINS = 5, CALIBRATION_BOOTSTRAP_LEVEL = 0.90.
    evaluation, with results tagged as derived; `IBKR` and `ALPACA_MSA` never. A Jev
    answer is never a label. A label inherits the licence classes of its inputs, and a
    calibration payload inherits them too, so a 6h purge removes it. An answer whose
-   view carried `plumbing_only=true` is excluded from every fit and count (G16).
+   view carried `plumbing_only=true` is excluded from every fit and count (G16). An
+   answer about a Proposal with `origin=owner` is excluded from every fit and count
+   (D52, G45: owner orders are kept out of model evidence). An answer whose label
+   cannot be computed from cleared sources is `unsettleable: licence` (§6.5),
+   excluded and counted, never a label of either class.
    Answers carry their binding; a fit names the bindings it used.
 2. Split by time. Fit on answers before a cut; evaluate on answers after the cut plus
    an embargo equal to the question's label horizon (5 trading days for the regime
@@ -892,7 +913,10 @@ CALIBRATION_BINS = 5, CALIBRATION_BOOTSTRAP_LEVEL = 0.90.
 7. Register every evaluation run before it runs, with its trial count (G27), and state
    its cost (no vendor call is made: all answers are already stored).
 8. Report two figures per question beside the calibration: agreement between the two
-   option orders, and the first-option share (S1-24, S1-25).
+   option orders, and the first-option share (S1-24, S1-25). Also report the choice
+   frequency by shown position with the test the 6f pre-registration names (a
+   non-uniform result at p < 0.01 blocks promotion); the nightly report only shows
+   it, and only a 6f review-date run records it as gate state.
 
 Model rules for this step: inputs are recorded, schema-validated answers only; this
 step makes no model call and has no tool that sends an order or reads a broker; every
@@ -905,7 +929,9 @@ embargo blocks it; known-answer tests for ECE and its bootstrap bound; a questio
 below each count floor stays `UNCALIBRATED`; a payload for another pin is refused; an
 answer inside the band is treated as no answer; the nightly job writes no authority
 state; a run not on a 6f review date cannot write gate state; answers dated before the
-pin's release date are excluded; answers from a `plumbing_only` view are excluded; a
+pin's release date are excluded; answers from a `plumbing_only` view are excluded;
+answers about an `origin=owner` Proposal are excluded; an answer whose label is
+`unsettleable: licence` is excluded and counted; a
 calibration payload whose input list names anything but the question's own
 probabilities is refused. No vendor call in CI (G49).
 
@@ -924,7 +950,9 @@ no egress; it reads stored answers and writes calibration rows).
 - [ ] Every run is registered with its trial count before it runs (G27).
 - [ ] Order agreement and first-option share are reported per question.
 - [ ] The OD-26 counts are in the nightly report.
-- [ ] Answers from `plumbing_only` views are excluded from every fit and count.
+- [ ] Answers from `plumbing_only` views, and answers about `origin=owner` Proposals (D52, G45), are excluded from every fit and count.
+- [ ] An answer whose label cannot be computed on cleared sources is `unsettleable: licence`, excluded and counted.
+- [ ] Choice frequency by shown position is reported per question with the 6f test (p < 0.01 non-uniform blocks promotion).
 - [ ] A calibration map takes only its own question's probabilities; no other answer or feature (OD-27, G24).
 
 **Exit.** Every question has a calibration state bound to its pin, and no uncalibrated
@@ -953,18 +981,21 @@ You are implementing Step 10e of the granivan roadmap: Wiring in SHADOW.
 Read first: CLAUDE.md; docs/roadmap/02-architecture.md (§3.2, §3.4, §3.5, §5.2, §6
 layer table, §6.3.1, §7, §19; G4, G20, G21, G22, G23, G27, G28, G29, G31, G37, G41,
 G42, G46, G49);
-docs/roadmap/00-decisions.md (D9, D22, D33, D43; OD-17, OD-28, OD-51; OA-5);
+docs/roadmap/00-decisions.md (D9, D22, D33, D43, D48, D52; OD-17, OD-28, OD-51, OD-63; OA-5);
 docs/roadmap/phases/phase-10-system-one.md ("Step 10e"); docs/roadmap/01-facts.md
 (S1-6, S1-12, S1-18, S1-21, S1-27) and the OA-5 answer files in docs/facts/; port
 sources: inflect-compliance src/app-layer/ai/identity-match/evaluation-record.ts,
 src/lib/agentic/flue/skills/evaluation-record.ts, scripts/eval-identity-match.ts,
-src/lib/legacy-access/verdict.ts (read-only; rebuild, keep no identity fields); code
+scripts/skills-evaluate.ts, src/lib/legacy-access/verdict.ts (read-only; rebuild, keep no identity fields); code
 as built: services/model-read (10a0), packages/model-client/jev (10a, 10b, 10d), the
 answer store and canary (10c), services/validator-review and `review_verdict` (Step
 4i), `slot_authority` and the G46 guard, the 6f pre-registration record, the egress
 allowlists in deploy/.
 
-Check first: read the code as built for every contract above. Confirm by ledger
+Check first: read the code as built for every contract above. Confirm that
+services/model-read (Step 10a0) is deployed and running on the paper stack, and that
+its start-up register check passed (its log names the register version it read); if
+it is not running, stop and report. Confirm by ledger
 sequence numbers that the 6f pre-registration precedes every `jev_answer` row of an
 active slot (there must be none yet). Confirm that validator-review writes only
 `review_verdict`, that the signer ignores a verdict from a SHADOW slot, and that an
@@ -1000,7 +1031,8 @@ final segment.
    (G46). This pull request writes no `slot_authority` row with any role: only the
    `validator` role writes one, after it verifies an owner-signed slot authority move
    (§3.4, §15, Step 4h). After merge, the owner signs one OFF → SHADOW move per slot
-   that should collect; each move names the pin, waits out the widening hold, and the
+   that should collect; each move names the pin, waits out the widening hold (OD-63,
+   default 10 minutes, a push to every enrolled device), and the
    validator writes the row with that pin. A slot with no verified row reads OFF and
    asks nothing. If `slot_authority` has no pin column, add it in a migration here:
    it starts a soak segment (see Soak above). List in the pull request the moves the
@@ -1020,7 +1052,10 @@ final segment.
 6. Evaluation-record gate. One strict schema (Zod) for every evaluation record in
    granivan: raw answers, labels, registration id and trial count (G27), pin, data
    window. Every figure is recomputed from raw answers when read; a record that stores
-   its own figure is refused; a record with zero answers is never a pass. The ladder
+   its own figure is refused; a record with zero answers is never a pass. The gate
+   code sets the minimum thresholds as named constants; a record that names a lower
+   threshold (0 included) is refused, and a record holds more than one sampled answer
+   per case. The ladder
    (§5.2) reads only this gate. A harness and gate round-trip test: the harness writes
    a record, the gate reads it, and the recomputed figures match.
 7. Verdict lanes. Port the lane idea: a slot's answer lands in exactly one lane
@@ -1041,8 +1076,8 @@ pin makes the slot ask and records the pin; the egress allowlist
 names `api.typesafe.ai` only for the two zones of the paper binding; no live key file
 is mounted into a paper container; a cycle with Jev up, down, slow and
 malformed produces the same Proposals and Verdicts (only the records differ); the
-signer test of point 5; the evaluation-record round-trip; a record with a stored figure
-or zero answers is refused; replay of a cycle reads the store and makes no call. CI
+signer test of point 5; the evaluation-record round-trip; a record with a stored figure,
+zero answers or a threshold below the gate's floor is refused; replay of a cycle reads the store and makes no call. CI
 uses the fake Jev server only (G49).
 
 Rollback: set `JEV_CALLS_ACTIVE` back to `false` and remove the egress host; slots stay
@@ -1058,6 +1093,7 @@ change in a GATE process).
 - [ ] OA-5 T1 to T4 answers are cited from docs/facts/, and every restriction they impose is in the registry.
 - [ ] The two paper key files existed before merge, provisioned by the owner; the session never handled a key value.
 - [ ] The 6f pre-registration's ledger sequence number precedes every recorded shadow answer.
+- [ ] services/model-read was running on the paper stack, with its register check passed, before the wiring merged.
 - [ ] `api.typesafe.ai` is on the allowlist of `worker-paper` and `validator-review-paper` only; no regional host is allowlisted.
 - [ ] Each Jev key is a 0400 secret file in its own zone, never an environment variable; no paper process holds a live key (G28, G41).
 - [ ] The signer never waits past its deadline for a review verdict; a late verdict is absent.
@@ -1067,6 +1103,7 @@ change in a GATE process).
 - [ ] The signer's output is identical with the review verdict present, absent or hostile at SHADOW.
 - [ ] validator-review writes only `review_verdict`; an absence writes an absent verdict.
 - [ ] The evaluation-record gate recomputes every figure, refuses a stored figure, and never passes zero answers.
+- [ ] The gate's threshold floors are its own named constants; a record naming a lower threshold, 0 included, is refused.
 - [ ] The broker read services' client guard still passes; no model tool is a client.
 - [ ] All Jev calls end before ticket signing.
 - [ ] Rollback by the constant and the allowlist is tested.
@@ -1103,8 +1140,9 @@ apps/worker. No soak-frozen component; no migration. Write the rule of point 1 a
 function in packages/model-client and call it from every reader of the rung in the
 model-slot directory and in services/validator-review. Do not change a reader in
 services/validator or packages/core (soak-frozen): if the signer reads the rung there
-itself, record in the implementation note that Step 15's effective-rung function must
-apply the same rule before any slot reaches VETO, and say so in the pull request.
+itself, record in the implementation note that Step 15b (the first promotion to VETO)
+and Step 15e (demotion on a pin change) must apply the same rule in the signer before
+any slot reaches VETO, and say so in the pull request.
 
 1. Forced change. A pin change is forced by a retirement notice (S1-6) or by a served
    id that differs from the pin. The authority reader returns the lower of the stored
@@ -1163,7 +1201,7 @@ no new egress host).
 - [ ] Every bridge run is registered before it runs and ends in a ledger record.
 - [ ] The bridge job has its own budget and never runs in CI.
 - [ ] The rule follows the 6f pre-registration text, with no new threshold.
-- [ ] The lower-of-rung rule is one function called by every reader in the model-slot directory and validator-review; any soak-frozen reader that was left unchanged is named in the implementation note for Step 15.
+- [ ] The lower-of-rung rule is one function called by every reader in the model-slot directory and validator-review; any soak-frozen reader that was left unchanged is named in the implementation note for Steps 15b and 15e.
 
 **Exit.** A forced version change drops authority at once, never raises an OFF slot,
 and moves evidence only by a recorded bridge.
@@ -1308,8 +1346,8 @@ You are running Step 10H-evidence of the granivan roadmap: operational evidence 
 Phase 10. This step cannot be closed by writing code.
 
 Read first: CLAUDE.md; docs/roadmap/02-architecture.md (§5.2, §5.5, §7, §13.1, §19;
-G1, G16, G22, G27, G41, G42, G52); docs/roadmap/01-facts.md (S1-11, S1-13, S1-16,
-S1-17); docs/roadmap/00-decisions.md (D43; OD-28); docs/roadmap/phases/
+G1, G16, G22, G27, G41, G42, G45, G52); docs/roadmap/01-facts.md (S1-11, S1-13, S1-16,
+S1-17); docs/roadmap/00-decisions.md (D43, D52; OD-28); docs/roadmap/phases/
 phase-10-system-one.md ("Step 10H-evidence"); docs/hardening/phase-10.md; the 6f
 pre-registration (the registered count of shadow answers per question); code as
 built: `jev_answer`, the canary records, the trigger table, the replay tool.
@@ -1321,7 +1359,8 @@ changes a component the window observes restarts the window.
 Part 1. Criteria. Each is met only from recorded runs on deployed digests:
 1. For every registered question with its slot at SHADOW, the count of recorded
    shadow answers inside the soak is at least the count registered in 6f. Only
-   answered rows on the paper binding from views with `plumbing_only=false` count; an
+   answered rows on the paper binding from views with `plumbing_only=false`, about
+   cycles or Proposals whose `origin` is not `owner` (D52, G45), count; an
    absence, an abstention or a `MODEL_MISMATCH` row does not.
 2. The canary is green on every trading day of the window. The window is the soak
    segment that Step 13a reviews, at least 4 weeks (G42).
@@ -1366,7 +1405,7 @@ its own pull request).
 - [ ] Zero unexplained egress refusals; zero pin-mismatched answers used.
 - [ ] Daily spend within budget every day.
 - [ ] Latency p50 and p99 from the Mac recorded in docs/facts/ with the call count; p99 only from at least 1,000 calls.
-- [ ] Only answered, non-plumbing paper rows counted toward the registered count.
+- [ ] Only answered, non-plumbing paper rows not about an `origin=owner` Proposal counted toward the registered count.
 - [ ] 429, 529 and `NO_CREDIT` counts per day and any observed rate limits recorded in docs/facts/.
 - [ ] Zero live-binding Jev rows and zero live keys in paper containers.
 

@@ -695,8 +695,8 @@ the fee and tick tables of 2d, the cost function of 2d in py/quant, the parity f
 of 2a, cleared_fields, vendor_blob, and the THETADATA adapter and concurrency key of 2a.
 
 Before you change anything, check that the cost function returns a range for an
-unknown fee and gives no price for one with no bound, that section 6.3 states COST_DRAG as total costs
-both ways (commissions and fees from the fee table, plus expected slippage) above
+unknown fee and gives no price for one with no bound, that section 6.3 states COST_DRAG
+as total costs both ways (commissions and fees from the fee table, plus expected slippage) above
 cost_drag_ratio × credit, and that both THETADATA register rows are signed. If one
 differs, stop and report the difference. Section 6.3 does not define expected
 slippage. This report uses two half-widths of the combination at entry (entry and

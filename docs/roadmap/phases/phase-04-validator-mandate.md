@@ -94,7 +94,7 @@ Licence rules: GPL and AGPL sources are read only. LGPL sources give ideas only.
 
 | Step | Title | Depends on | Change class | Tag |
 | --- | --- | --- | --- | --- |
-| 4R | Re-baseline | 3H-review | Standard | pre-soak |
+| 4R | Re-baseline Phase 4 | 3H-review | Standard | pre-soak |
 | 4a | Rule engine | 4R | Significant | pre-soak |
 | 4b | Envelope, counters and the stage budget | 4a | Significant | pre-soak |
 | 4b2 | Market and order limits and the meters | 4b | Significant | pre-soak |
@@ -105,8 +105,8 @@ Licence rules: GPL and AGPL sources are read only. LGPL sources give ideas only.
 | 4g | Ticket hardening | 4c | Significant | pre-soak |
 | 4h | Owner signing v0 | 4g, 1h | Significant | pre-soak |
 | 4i | GATE model slots | 4a | Significant | pre-soak |
-| 4H-review | Hardening review | 4f, 4h, 4i | Significant | pre-soak |
-| 4H-evidence | Operational evidence | 4H-review | Standard | pre-soak (closes before the soak) |
+| 4H-review | Hardening review of Phase 4 | 4f, 4h, 4i | Significant | pre-soak |
+| 4H-evidence | Operational evidence of Phase 4 | 4H-review | Standard | pre-soak (closes before the soak) |
 
 Rules every build step in this phase follows. They are repeated inside each prompt because a prompt is read alone.
 
@@ -118,14 +118,14 @@ Rules every build step in this phase follows. They are repeated inside each prom
 - No live binding exists in this phase (the live key is made in Step 7c). A test "at live" runs a Validator or Executor configured for the live binding in the test harness with a test-only key, never a real live key.
 - Port sources in inflect-compliance are under `/home/user/inflect-compliance` (read only). The usecase files named by file name alone live in `src/app-layer/usecases/` (`identity-write-breaker.ts`, `external-write-automatic.ts`, `tenant-owner-lock.ts`, `a2a-inbound.ts`, `external-tool-target-populations.ts`, `identity-restore-account.ts`, `external-write-approval.ts`); `spending-authority.ts`, `run-caps.ts`, `circuit-breaker.ts` and `openshell/pinned-release.ts` live in `src/lib/agentic/`; `signature-suite.ts` in `src/lib/security/`; `device-token-auth.ts` in `src/lib/auth/`. clearfills paths are those of `04-port-github.md` rows 1 to 4 and 14 (for example `packages/risk-firewall/src/clearfills_firewall/attestation.py`, `packages/clearfills-desk/src/clearfills_desk/webauthn_verifier.py`).
 
-### Step 4R — Re-baseline
+### Step 4R — Re-baseline Phase 4
 
 **Goal.** Compare what Phases 1 to 3 actually built with what this phase file assumes, and fix the phase file before any code changes.
 
 **Depends on.** 3H-review · **Change class.** Standard (documentation only) · **Open decisions.** re-checks all listed above
 
 ```text
-You are implementing Step 4R of the granivan roadmap: Re-baseline.
+You are implementing Step 4R of the granivan roadmap: Re-baseline Phase 4.
 
 Read first:
 - CLAUDE.md.
@@ -781,7 +781,7 @@ Read first:
 - docs/roadmap/00-decisions.md: D9, D22, D43.
 - This phase file, Step 4i.
 - Port sources: bitra (MIT, idea; github.com/BijectiveLabs/bitra) src/trading_research_agents/risk/gate.py and src/trading_research_agents/llm/providers/typesafe.py (a failed answer is absent, never a "no").
-- The code as built: the 4a rule engine and its review-verdict placeholder (listed in services/validator/src/rules/pending.ts), the egress proxy as 4R found it (the per-zone allowlists of §3.2; Step 7b completes zone networks), the database roles of 0c.
+- The code as built: the 4a rule engine and its review-verdict placeholder (listed in services/validator/src/rules/pending.ts), the database roles of 0c, and deploy/compose.paper.yml from 1i (add the validator-review-paper service there). There is no egress proxy yet; Step 7b builds it.
 
 Before you change anything, check that the 4a engine has a review-verdict placeholder, and that the validator_review database role exists with write access to review_verdict only. If one differs, stop and report the difference. Do not build around it. The egress proxy does not exist yet (Step 7b builds it); do not build it here.
 
@@ -819,7 +819,7 @@ Deliver per the Definition of done. This step is Significant (a new GATE process
 - [ ] Absent at VETO refuses; absent at SHADOW changes nothing.
 - [ ] Output is schema-validated; invalid output is absent.
 - [ ] The model has no tool; the broker-MCP guard passes.
-- [ ] The egress allowlist for validator-review is its own and empty.
+- [ ] The egress allowlist block for validator-review is its own and empty, and until 7b the request builder refuses every request.
 - [ ] Every call is stored for replay.
 - [ ] The signer makes no model call and has no egress.
 - [ ] validator_review writes only review_verdict.
@@ -827,14 +827,14 @@ Deliver per the Definition of done. This step is Significant (a new GATE process
 
 **Exit.** validator-review runs, every slot is at SHADOW and returns absent, and the signer's review check is proven at SHADOW and VETO on recorded answers.
 
-### Step 4H-review — Hardening review
+### Step 4H-review — Hardening review of Phase 4
 
 **Goal.** Attack what this phase built before it carries paper trades: adversarial inputs, property and mutation tests on every limit and hard cap, authority rows written by the wrong roles, and signing drills.
 
 **Depends on.** 4f, 4h, 4i · **Change class.** Significant (it may change soak-frozen services to fix what it finds) · **Blocks.** 4H-evidence and the soak
 
 ```text
-You are implementing Step 4H-review of the granivan roadmap: Hardening review.
+You are implementing Step 4H-review of the granivan roadmap: Hardening review of Phase 4.
 
 Read first:
 - CLAUDE.md and the CLAUDE.md of services/validator, services/validator-review, services/executor, packages/core.
@@ -852,12 +852,13 @@ Part 1. Adversarial review. For each item, write a test that fails before a fix 
 3. Negative and zero combo prices (IB-35) through the band, the exit ladder and the arithmetic: never assume a price is positive or bounded.
 4. Property tests (fast-check) on the envelope arithmetic, the tighten-operation classifier, the §5.4 allowed function and the meters; the arithmetic property test against py/quant (G14) on the same random structures.
 5. Mutation tests on every Validator limit and every Executor hard cap (§13.6). A surviving mutant is a finding.
-6. Authority rows: write each authority row (mandate, trading-state holds and lifts, slot authority, device registry, review_verdict, reservations, counters) with the desk role and with the worker role. Prove GATE and VAULT refuse or ignore each one (§13.6).
+6. Authority rows: write each authority row (mandate, trading_state and trigger-hold clears and lifts, slot authority, device registry, review_verdict, reservations, counters) with the desk role and with the worker role (the outline's DESK and BRAIN roles). Prove GATE and VAULT refuse or ignore each one (§13.6). A trigger hold written by the worker is not in this list: §3.4 lets the worker write the holds it detects, because a hold only narrows.
 7. Concurrency: parallel Proposals against every counter and reservation; parallel tickets against one nonce; two Executors with different epochs.
 8. Wrong account and wrong binding: a ticket, a Mandate and a signed owner command made for paper are presented to live, and ones made for another account alias to the right binding. Each refuses at the zone that acts, and nothing is sent (G37, G41, §15 point 5).
 9. Reservation crash window: kill the Validator after the reservation commits and before the ticket is handed on, and kill the Executor after the nonce is consumed and before the send. In both cases open risk and the structure count still include the entry until the ticket expires unused or the reconciler resolves the order; no slot is released early.
 10. The D37 floor: a one-lot that is not the narrowest spread, a quantity-2 narrowest spread and a one-lot at exactly 2% of NLV each refuse ENVELOPE_PER_TRADE.
 11. Licence class: no IBKR-class value is reachable from the daily-loss mark, the Greeks, a review request or any table outside the src=ibkr ledger partition (G19).
+12. Placeholders: services/validator/src/rules/pending.ts is empty, and every check module of §6.3 has real behaviour and a case file for each code it raises.
 
 Part 2. Drills, run on the paper stack and recorded:
 1. Remove one policy key: entries refuse POLICY_KEY_MISSING, a loss exit passes.
@@ -889,17 +890,18 @@ Deliver per the Definition of done. This step is Significant (its fixes may chan
 - [ ] The expiry drill closes before the last safe close on a full day and an early close.
 - [ ] Every authority row written by desk or worker is refused or ignored.
 - [ ] No surviving mutant on any limit or hard cap.
+- [ ] services/validator/src/rules/pending.ts is empty.
 
 **Exit.** docs/hardening/phase-4.md lists every item with its proof, every finding is fixed or accepted in writing by the owner, and no mutant survives.
 
-### Step 4H-evidence — Operational evidence
+### Step 4H-evidence — Operational evidence of Phase 4
 
 **Goal.** Show on ten paper trading days that the full rule set works on real paper data: every refusal reason seen at least once, zero false approvals in the replay audit.
 
 **Depends on.** 4H-review · **Change class.** Standard (runs and records; no code change unless a finding needs one, which is its own PR) · **Must close before.** the soak start
 
 ```text
-You are implementing Step 4H-evidence of the granivan roadmap: Operational evidence.
+You are implementing Step 4H-evidence of the granivan roadmap: Operational evidence of Phase 4.
 
 Read first:
 - CLAUDE.md.
