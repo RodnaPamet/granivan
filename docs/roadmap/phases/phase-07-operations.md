@@ -1028,11 +1028,17 @@ Build (for OD-33 answer (a); if the owner chose otherwise, stop and report):
 4. Apply, after the hold: wait until no live entry window of the Step 1g0 session table
    is within 10 minutes and no entry order is working (§6.4.1); check before migrating
    that the previous manifest's schema range covers the new schema (else refuse,
-   `ROLLBACK_TARGET_BROKEN`); run forward-only expand migrations; restart live
+   `ROLLBACK_TARGET_BROKEN`); run forward-only expand migrations (expand/contract: a
+   contract migration that drops or narrows what an earlier manifest reads ships only
+   in a later manifest, once no manifest that is still a rollback target needs the old
+   shape, so the previous manifest always runs on the current schema); restart live
    processes by digest, stopping the old Executor and confirming it exited before the
    new one starts (§3.5, §6.4.1; the sender lease refuses a second sender,
-   `LEASE_NOT_HELD`); run the read-only smoke on the Mac; record that this manifest has
-   run on the current schema. The updater sets and lifts no trading state: its role
+   `LEASE_NOT_HELD`); run the read-only smoke on the Mac over the tailnet (the ported
+   smoke-prod pattern: livez and readyz per zone, broker read session up, each live
+   process reports the promoted digest in its digest row, ledger writable and its chain
+   verifying, trading state readable, heartbeat fresh; it never mutates and never places
+   an order); record that this manifest has run on the current schema. The updater sets and lifts no trading state: its role
    cannot (§3.4), HALTED is the owner's (§5.3), and a REDUCING it lifted by itself
    would break §5.5's signed-lift rule. A failed smoke PAGEs (as in item 2) and is
    recorded on the `promotion` row; the owner narrows with one tap or rolls back by
@@ -1058,7 +1064,9 @@ Executor gives `LEASE_NOT_HELD` and no second send at the fake broker; the updat
 killed during a migration leaves UNKNOWN and a PAGE and does not re-run it; a guard
 test that runs the updater's code paths with the `updater` role and proves no write to
 `trading_state` or a trigger table is possible; a rollback to a manifest that never ran
-on the current schema refused; `install-updater` refuses a file that keeps the
+on the current schema refused; a manifest whose contract migration drops a column the
+previous manifest reads refused with `ROLLBACK_TARGET_BROKEN`; the smoke run with a
+read-only database role succeeds and makes no broker call at the fake broker; `install-updater` refuses a file that keeps the
 quarantine attribute or whose signature does not verify.
 
 Deliver per the Definition of done. This step is Significant (the live release path):
@@ -1091,6 +1099,10 @@ migration run twice).
   than 10 trading days or fewer than 10 signed APPROVE_EACH entries (G42), and a
   `tighten_only` manifest never skips that soak or carries a migration.
 - [ ] Rollback to a manifest that never ran on the current schema is refused.
+- [ ] Migrations are expand/contract: a contract migration that breaks the previous
+  manifest is refused with `ROLLBACK_TARGET_BROKEN`, so the previous manifest always
+  runs on the current schema.
+- [ ] The smoke is read-only: it runs under a read-only role and makes no broker call.
 - [ ] The updater plist is refused if it carries the quarantine attribute; the install
   command clears and checks it, and refuses an unsigned binary.
 - [ ] The updater's only egress host is the registry; CI never reaches the Mac.
@@ -1159,7 +1171,9 @@ Build:
    backup is not cleared in the §16 table goes only to owner-held media. Until OA-1 is
    answered, every database holding IBKR-delivered values is in that set. The backup
    container refuses to start if a cloud set holds an uncleared class
-   (`BACKUP_LICENCE_NOT_CLEARED`). Every journal row holds the VenueQuote of its order
+   (`BACKUP_LICENCE_NOT_CLEARED`). Every `vendor_blob` store (Step 2b; `THETADATA`
+   bytes among them) goes only to owner-held media until OD-50 clears cloud storage for
+   its class (the §16 table; the Step 6i register once it exists). Every journal row holds the VenueQuote of its order
    (§16), so until OA-1 answers this covers both trading databases and the ledger
    spool. The owner-held-media set is an encrypted pgBackRest repository on an
    external disk attached to the Mac (not a system a third party can reach, DT-26),
@@ -1177,7 +1191,8 @@ Build:
    are excluded. A guard test reads the backup configuration and fails if a secrets path
    is included.
 6. Backup health is measured, not assumed: last successful archive push, last full,
-   last differential, last media copy; each with an age, written to
+   last differential, last media copy, last verified restore drill; each with an age,
+   written to
    <data directory>/host-status/backup.json and readable by the heartbeat (7f1), which
    turns these into alerts.
    A check that cannot read its status is a failure, never OK.

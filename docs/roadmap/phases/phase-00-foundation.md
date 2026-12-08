@@ -1346,6 +1346,10 @@ UNKNOWN. If one differs, stop and report.
 8. Binding. The Python spool carries the binding and database name like the
    TypeScript one, and the Python sealer refuses a line of the other binding with
    LEDGER_SPOOL_BINDING_MISMATCH.
+9. Egress scan. If Step 0f has merged, its Python egress scanner exists in py/core:
+   the Python seal calls it and refuses a payload with a hit with
+   LEDGER_PAYLOAD_SECRET, as the TypeScript seal does, with a test. If Step 0f has
+   not merged, Step 0f wires it.
 
 Out of scope: Merkle roots (Step 6a), purge (Step 6h), any broker or collector code.
 
@@ -1607,10 +1611,13 @@ this prompt assumes: the process skeletons with livez, readyz and SIGTERM handli
    (the IBKR and Alpaca formats are unknown here: write the shapes you rely on as a
    fact file, and leave a dated marker that Steps 1b and 5b verify them).
    High-entropy rules must not fire on OCC symbols, client order ids or contract ids:
-   a test feeds each. In this step it has two users: the logger runs it on every
-   line after redaction and drops a line that still hits (counted, never written);
-   and the sealing APIs of Step 0d (both languages) refuse a payload with a hit with
-   LEDGER_PAYLOAD_SECRET. Phase 10 hands it the model-view allowlist.
+   a test feeds each. Write it in TypeScript and as a Python twin in py/core, both
+   passing one shared vector file. In this step it has two users: the logger in both
+   languages runs it on every line after redaction and drops a line that still hits
+   (counted, never written); and the TypeScript sealing API of Step 0d refuses a
+   payload with a hit with LEDGER_PAYLOAD_SECRET. The Python sealing API of Step 0d2
+   does the same: whichever of Step 0f and Step 0d2 merges second wires it and adds
+   the test. Phase 10 hands the scanner the model-view allowlist.
 
 Out of scope: any real job (Phase 1 adds them), the metrics store (Step 7f), alerting.
 
@@ -1648,8 +1655,9 @@ spool line is still in the spool and seals on the next start; the queue tables w
 installed by the migrate command and the worker role cannot create an object; the
 egress scanner finds a planted key in a value, in an object key and behind an
 invisible character, does not fire on an OCC symbol or a client order id, and a
-ledger payload carrying a planted key is refused with LEDGER_PAYLOAD_SECRET in both
-languages; a heartbeat limit under 3 times its job's cadence fails the guard; a log
+ledger payload carrying a planted key is refused with LEDGER_PAYLOAD_SECRET (in
+Python too if Step 0d2 is merged); the TypeScript and Python scanners pass the same
+vector file; a heartbeat limit under 3 times its job's cadence fails the guard; a log
 call carrying a planted prompt body fails local/no-raw-prompt-logging.
 
 Rollback plan and risk note: the pull request carries both. Rollback: revert and drop
@@ -1673,7 +1681,7 @@ and the G48 boundary on the order path).
 - [ ] The queue schema is installed by the migrate command; the worker does not install or migrate it at start, and each job class's retry count is a required configuration key.
 - [ ] Shutdown budgets sum below the configured ceiling, checked by a guard.
 - [ ] The egress scanner returns rule ids only, scans keys and values after normalisation, returns a hit past its depth limit, and does not fire on OCC symbols or client order ids.
-- [ ] A ledger payload with a planted key is refused with `LEDGER_PAYLOAD_SECRET` in TypeScript and Python; a log line that still hits after redaction is dropped and counted.
+- [ ] A ledger payload with a planted key is refused with `LEDGER_PAYLOAD_SECRET` in TypeScript, and in Python once Steps 0f and 0d2 are both merged; a log line that still hits after redaction is dropped and counted.
 - [ ] No metric label carries an account id, an alias or an order id; a job's trace carrier never enters a ledger payload.
 
 **Exit.** The worker runs an idempotent sample job on the Postgres queue; the order-path

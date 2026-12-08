@@ -448,7 +448,10 @@ difference. Do not build around it.
    ContractId, including the broker's own contract id.
 2. Read tools: account, positions, orders, completed orders, option chain, quotes,
    activities, an execution stream keyed by execution id with a correction field, and
-   untracked_orders (orders at the broker that no journal row names).
+   untracked_orders (orders at the broker that no journal row names). Add one read the
+   outline does not list: market hours (today's open and close as the broker states
+   them), because 02-architecture.md §17 checks the session table against the broker's
+   own hours every day (Step 1g0).
 3. Order tools: preview (margin delta and commission delta, or the literal
    `unsupported`), place, cancel, replace, get. Place takes a limit price only. There is
    no market order type and no combination stop order in the contract (G5, OD-58).
@@ -643,8 +646,8 @@ difference. Do not build around it.
    trading host is not on any paper zone's allowlist, so a misconfigured paper service
    cannot reach live.
    Clients (§3.5): the Observer's chain and quote read (it stands in for the collector
-   until Step 2a, and reads no account, position or order data), the Validator and the
-   Executor. A guard test lists every MCP client of alpaca-read; any other client, and
+   until Step 2a, and reads no account, position or order data), the worker's
+   market-hours read (Step 1g0), the Validator and the Executor. A guard test lists every MCP client of alpaca-read; any other client, and
    any model tool, fails CI.
 6. Record/replay: CI runs every tool against recorded cassettes (copy alpaca-py's
    recordings, keep the NOTICE) and against the fake broker. Live-paper probes run only
@@ -1387,7 +1390,8 @@ table); docs/roadmap/phases/phase-01-walking-skeleton.md ("Placements this phase
 docs/roadmap/01-facts.md (MK-1, MK-8, MK-9, MK-13, MK-17, MK-18, MK-19, MK-24,
 AL-24); port sources: pandas_market_calendars (MIT), pinned exactly; code as built: py/quant, packages/core
 (canonical JSON, Clock), the session-table reader interface and its test fixture of
-Step 1c, the `trading_trigger` table and reader of Step 1d.
+Step 1c, the `trading_trigger` table and reader of Step 1d, the market-hours read of
+Step 1b.
 
 Before you change anything, check that canonical JSON and the Clock exist in both
 languages as this prompt assumes. If one differs, stop and report the difference. Do
@@ -1420,9 +1424,17 @@ not build around it.
    the caller sets the account to REDUCING with `CALENDAR_NOT_COVERED`. It never
    guesses a normal day.
 5. A CI check regenerates the table and fails on drift.
+6. Daily check against the broker (02-architecture.md §17 and the §5.5 trigger table):
+   once per trading day, before the first entry window, the worker reads today's open
+   and close from alpaca-read's market-hours tool (Step 1b) and compares them with
+   today's row. A disagreement, or a failed read, holds the account REDUCING with
+   `CALENDAR_NOT_COVERED` until the owner signs the lift; the worker never adopts the
+   broker's hours. In CI the answer comes from the fake broker (G49).
 
 Tests: golden rows for a known early close, a known holiday and a known expiry day;
-"not covered" for a date outside the table; the drift check.
+"not covered" for a date outside the table; the drift check; a broker market-hours
+answer that disagrees with today's row, and a failed market-hours read, each hold
+REDUCING with `CALENDAR_NOT_COVERED`.
 
 Deliver per the Definition of done. This step is Significant (packages/core and py/quant
 are soak-frozen components). The pull request carries a rollback plan and a risk note.
@@ -1437,6 +1449,7 @@ are soak-frozen components). The pull request carries a rollback plan and a risk
 - [ ] The calendar library is pinned exactly and its MIT notice is kept.
 - [ ] The SPY option close reads 16:15 ET on a full day; the 2026 and 2027 holidays and 13:00 closes equal MK-17 and MK-18.
 - [ ] Every ex-dividend row names its source and retrieval date; an uncovered range returns "not covered".
+- [ ] The daily comparison with the broker's market hours runs before the first window; a disagreement or a failed read holds REDUCING with `CALENDAR_NOT_COVERED`, and the broker's hours are never adopted.
 
 **Exit.** Every process reads trading sessions from one committed, hashed table, and a
 day the table does not cover sets REDUCING.
