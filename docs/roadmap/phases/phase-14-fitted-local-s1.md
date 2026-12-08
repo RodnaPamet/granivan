@@ -118,16 +118,16 @@ the job that made them; zero is never a pass.
 
 | Step | Title | Depends on | Change class | Tag |
 | --- | --- | --- | --- | --- |
-| 14R | Re-baseline Phase 14 | 13b | STANDARD | post-live |
-| 14a | Labels and datasets | 14R | SIGNIFICANT | post-live |
-| 14b0 | Classical baselines | 14a | STANDARD | post-live |
-| 14b | Fitted layers | 14b0 | STANDARD | post-live |
-| 14c | Local System 1 training | 14b | STANDARD | post-live |
-| 14c2 | Local System 1 serving in SHADOW | 14c | STANDARD | post-live |
-| 14d | The gate | 14c2 | SIGNIFICANT | post-live |
-| 14e | Lessons and memory | 14d | STANDARD | post-live |
-| 14H-review | Hardening review of Phase 14 | 14e | SIGNIFICANT | post-live |
-| 14H-evidence | Operational evidence of Phase 14 | 14H-review | STANDARD | post-live |
+| 14R | Re-baseline Phase 14 | 13b | Standard | post-live |
+| 14a | Labels and datasets | 14R | Significant | post-live |
+| 14b0 | Classical baselines | 14a | Standard | post-live |
+| 14b | Fitted layers | 14b0 | Standard | post-live |
+| 14c | Local System 1 training | 14b | Standard | post-live |
+| 14c2 | Local System 1 serving in SHADOW | 14c | Standard | post-live |
+| 14d | The gate | 14c2 | Significant | post-live |
+| 14e | Lessons and memory | 14d | Standard | post-live |
+| 14H-review | Hardening review of Phase 14 | 14e | Significant | post-live |
+| 14H-evidence | Operational evidence of Phase 14 | 14H-review | Standard | post-live |
 
 14c2 holds the serving half of the outline's 14c scope (the local arm at SHADOW), so
 that training and serving are two reviewable pull requests.
@@ -142,7 +142,7 @@ is a slot move under Phase 15's gate (Step 15b), signed and held.
 decision taken since it was written, and record the real label counts per question,
 before any step of the phase starts.
 
-**Depends on.** 13b  **Change class.** STANDARD  **Open decisions.** OD-17, OD-18, OD-26, OD-27, OD-28, OD-50
+**Depends on.** 13b  **Change class.** Standard  **Open decisions.** OD-17, OD-18, OD-26, OD-27, OD-28, OD-50
 
 ```text
 You are implementing Step 14R of the granivan roadmap: re-baseline Phase 14. This is a
@@ -214,7 +214,7 @@ every difference and the edit made for it.
 
 Tests: none. This pull request changes documentation only.
 
-Deliver per the Definition of done. This step is STANDARD (documentation only).
+Deliver per the Definition of done. This step is Standard (documentation only).
 ```
 
 **Hardening.**
@@ -236,7 +236,7 @@ question from rule, owner and outcome labels only. Every row carries its origin 
 licence classes of all its inputs, the splits are by time with a purge and an embargo,
 and a manifest describes each dataset so it can be rebuilt and purged.
 
-**Depends on.** 14R  **Change class.** SIGNIFICANT  **Open decisions.** OD-50 (default may not ship for training), OD-26
+**Depends on.** 14R  **Change class.** Significant  **Open decisions.** OD-50 (default may not ship for training), OD-26
 
 ```text
 Do not start until the owner has answered OD-50 for the training use of every licence
@@ -358,7 +358,7 @@ length; the same inputs build a byte-identical manifest; a purge of a class list
 manifest that holds it and deletes its dataset directory; a dataset file's sha256 equals
 the manifest entry. CI uses fixtures only, never a vendor (G49).
 
-Deliver per the Definition of done. This step is SIGNIFICANT (it decides which licensed
+Deliver per the Definition of done. This step is Significant (it decides which licensed
 data may train a model, and a wrong rule breaks a vendor's terms). Put a rollback plan
 and a risk note in the pull request. Rollback: revert; delete the datasets built under
 the bad rule with the purge CLI by manifest. Risk note: a row that should have been
@@ -389,7 +389,7 @@ question, and the count report shows where it stands against OD-26.
 same features and the same splits that 14b and 14c will use, and their out-of-time
 results are written as evaluation records. These are the bar the encoder must clear.
 
-**Depends on.** 14a  **Change class.** STANDARD  **Open decisions.** OD-26, OD-28
+**Depends on.** 14a  **Change class.** Standard  **Open decisions.** OD-26, OD-28
 
 ```text
 You are implementing Step 14b0 of the granivan roadmap: classical baselines.
@@ -444,7 +444,7 @@ the register's evaluation column (under the default: `OWN`, `PUBLIC`,
 class, G43, DT-16; never `ALPACA_MSA`, DT-5, and never `IBKR`). A record scored on a
 `THETADATA` row carries that tag.
 
-If this step adds a schema migration (for example a record table), it is SIGNIFICANT
+If this step adds a schema migration (for example a record table), it is Significant
 (§13.4): say so and add a rollback plan and a risk note.
 
 Tests: a fit without a registration is refused; the final window is read exactly once
@@ -455,7 +455,7 @@ seed give the same predictions; a feature not on the allowlist fails the build; 
 all-one-class evaluation window gives no pass (zero is never a pass). CI runs on
 fixtures in under the G50 budget.
 
-Deliver per the Definition of done. This step is STANDARD (offline fits and records; no
+Deliver per the Definition of done. This step is Standard (offline fits and records; no
 slot, no money path).
 ```
 
@@ -477,7 +477,7 @@ thresholds, calibration, and an outcome model on derived features. All run in SH
 and write evaluation records. Jev answers become features only after OD-27 is decided,
 behind a source constant that is off. Claude answers are never features.
 
-**Depends on.** 14b0  **Change class.** STANDARD  **Open decisions.** OD-27 (default may not ship), OD-28
+**Depends on.** 14b0  **Change class.** Standard  **Open decisions.** OD-27 (default may not ship), OD-28
 
 ```text
 You are implementing Step 14b of the granivan roadmap: fitted layers.
@@ -551,9 +551,9 @@ output scored with a parameter file recorded after the cycle's decision time is
 refused; figures in the records are recomputed from raw outputs. CI uses fixtures only
 (G49).
 
-Deliver per the Definition of done. This step is STANDARD (shadow-only layers; no
+Deliver per the Definition of done. This step is Standard (shadow-only layers; no
 authority and no money path). If it adds a schema migration (for example new slot or
-record tables), it is SIGNIFICANT (§13.4): say so and add a rollback plan and a risk
+record tables), it is Significant (§13.4): say so and add a rollback plan and a risk
 note. A model slot at SHADOW does not start a soak segment (G42).
 ```
 
@@ -578,7 +578,7 @@ one registered question, from rule, owner and outcome labels only. Each checkpoi
 training manifest in the ledger, a calibration fitted out of time, and is stored so that
 a class purge removes it. Serving the checkpoint is Step 14c2.
 
-**Depends on.** 14b  **Change class.** STANDARD  **Open decisions.** OD-26 (default may ship)
+**Depends on.** 14b  **Change class.** Standard  **Open decisions.** OD-26 (default may ship)
 
 ```text
 You are implementing Step 14c of the granivan roadmap: local System 1 training.
@@ -670,10 +670,10 @@ checkpoint; a two-step training run on a tiny fixture model is deterministic on 
 CI (CPU wheel of PyTorch, pinned; inside the G50 budget); no test needs a GPU or a
 vendor (G49).
 
-Deliver per the Definition of done. This step is STANDARD (offline training; no slot,
+Deliver per the Definition of done. This step is Standard (offline training; no slot,
 no authority). Training code lives in py/library, which does not start a soak segment
 (G42). If this step adds a schema migration (for example a training-manifest table), it
-is SIGNIFICANT (§13.4): say so and add a rollback plan and a risk note.
+is Significant (§13.4): say so and add a rollback plan and a risk note.
 ```
 
 **Hardening.**
@@ -697,7 +697,7 @@ and its training manifest is in the ledger.
 through a local arm of the System 1 provider seam. Every caller is authenticated, no
 `IBKR` field is accepted, and no rung above SHADOW can be written.
 
-**Depends on.** 14c  **Change class.** STANDARD  **Open decisions.** OD-26
+**Depends on.** 14c  **Change class.** Standard  **Open decisions.** OD-26
 
 ```text
 You are implementing Step 14c2 of the granivan roadmap: local System 1 serving in
@@ -749,10 +749,10 @@ environment variable (a guard test); a malformed or late answer is recorded as a
 with Jev down on a VETO slot in a test, the local arm's answer is not used. CI uses a
 fake library-gpu endpoint; no test needs a GPU or a vendor (G49).
 
-Deliver per the Definition of done. This step is STANDARD (a shadow-only arm; no
+Deliver per the Definition of done. This step is Standard (a shadow-only arm; no
 authority). If the provider seam change touches apps/worker outside its model-slot
 directory, say in the pull request that it starts a soak segment (G42). If it adds a
-schema migration (for example a slot table), it is SIGNIFICANT (§13.4): say so and add
+schema migration (for example a slot table), it is Significant (§13.4): say so and add
 a rollback plan and a risk note.
 ```
 
@@ -774,7 +774,7 @@ slot, on the final out-of-time window, against the better classical baseline and
 the padding and option-order invariance tests. A pass makes it eligible for the fallback
 role under D22; it grants no authority by itself.
 
-**Depends on.** 14c2  **Change class.** SIGNIFICANT  **Open decisions.** OD-17, OD-28; OA-5 T2 (the default may not ship until it is answered)
+**Depends on.** 14c2  **Change class.** Significant  **Open decisions.** OD-17, OD-28; OA-5 T2 (the default may not ship until it is answered)
 
 ```text
 Do not start until the owner has a written answer to OA-5 T2 (whether a locally trained
@@ -866,7 +866,7 @@ outage on a VETO slot still sets REDUCING and no local answer is used; no hostil
 is addressed to the Jev client; the concurrency test fails when latency exceeds the
 timeout. CI uses fixtures only (G49).
 
-Deliver per the Definition of done. This step is SIGNIFICANT (it decides whether a model
+Deliver per the Definition of done. This step is Significant (it decides whether a model
 may later stand in for the vendor model on a live path). Put a rollback plan and a risk
 note in the pull request. Rollback: revert; clear every `fallback_eligible` flag; no
 rung changes because none was granted. Risk note: a leak or a weak margin lets a poor
@@ -897,7 +897,7 @@ poisoning test covers them, only after the owner approves each one, and only at 
 quarterly cohort boundary. Recall is point-in-time. The Validator never reads a lesson,
 and no lesson ever trains.
 
-**Depends on.** 14d  **Change class.** STANDARD  **Open decisions.** OD-18 (default may ship), D51
+**Depends on.** 14d  **Change class.** Standard  **Open decisions.** OD-18 (default may ship), D51
 
 ```text
 You are implementing Step 14e of the granivan roadmap: lessons and memory.
@@ -969,7 +969,7 @@ created at SHADOW and a call its budget refuses is recorded as absent; no hostil
 addressed to a vendor client while OA-13 C3 is unanswered; the A/B records both
 answers. CI uses fakes only (G49).
 
-Deliver per the Definition of done. This step is STANDARD (shadow-first Analyzer input;
+Deliver per the Definition of done. This step is Standard (shadow-first Analyzer input;
 no authority change).
 ```
 
@@ -994,7 +994,7 @@ shadow A/B is recording.
 collapse and seed sensitivity, and run the drills below, before any result of the phase
 is used.
 
-**Depends on.** 14e  **Change class.** SIGNIFICANT  **Open decisions.** OD-26, OD-28, OD-50
+**Depends on.** 14e  **Change class.** Significant  **Open decisions.** OD-26, OD-28, OD-50
 
 **Blocks.** 14H-evidence, and any use of 14d's verdict.
 
@@ -1033,7 +1033,7 @@ is listed with its reason; it is not a pass.
 Tests: a regression test for each finding fixed in Part 1. The drills are recorded runs,
 not CI tests; none calls a vendor (G49).
 
-Deliver per the Definition of done. This step is SIGNIFICANT (it decides whether the
+Deliver per the Definition of done. This step is Significant (it decides whether the
 phase's results may be trusted for a later authority decision). Rollback: a failed drill
 clears `fallback_eligible` and marks the affected records void in the ledger. Risk note:
 a leak found late voids every result built on the leaking manifest.
@@ -1099,7 +1099,7 @@ a leak found late voids every result built on the leaking manifest.
 **Goal.** Produce the out-of-time evaluation report for the local encoder and the fitted
 layers, from recorded runs, so that a later authority decision has evidence to read.
 
-**Depends on.** 14H-review  **Change class.** STANDARD  **Open decisions.** OD-28
+**Depends on.** 14H-review  **Change class.** Standard  **Open decisions.** OD-28
 
 **Must close before.** 14d's verdict is used for any authority, including the D22
 fallback role.
@@ -1145,7 +1145,7 @@ This step reads and reports. It changes no slot and no rung.
 Tests: none new beyond the report's own check that every figure matches a recomputation
 from raw answers.
 
-Deliver per the Definition of done. This step is STANDARD (evidence and reports; no
+Deliver per the Definition of done. This step is Standard (evidence and reports; no
 authority change).
 ```
 

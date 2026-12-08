@@ -160,7 +160,7 @@ commit you read in the NOTICE beside any ported file.
 | 6i | Data-use and licence register | 6a | Significant | in-soak |
 | 6f | Cohorts and the pre-registered tests | 6e, 3f | Significant | in-soak |
 | 6f2 | The registered test engine | 6f | Significant | in-soak |
-| 6H-review | Hardening review of Phase 6 | 6g (sitting 1); 6a, 6d, 6d2, 6e, 6f, 6f2, 6h, 6i (sitting 2) | Significant | pre-soak (sitting 1); in-soak (sitting 2) |
+| 6H-review | Hardening review of Phase 6 | 6g (sitting 2: 6a, 6d, 6d2, 6e, 6f, 6f2, 6h, 6i) | Significant | pre-soak (sitting 2: in-soak) |
 | 6H-evidence | Operational evidence of Phase 6 | 6d2 | Standard | pre-live |
 
 6f2 is a split of 6f. 6f writes and hashes the pre-registration, which 10e and 11c need.
@@ -169,7 +169,7 @@ before the first review date and before Step 15c.
 
 Steps are listed in build order. Sitting 1 is 6R, 6b, 6c, 6g and 6H-review sitting 1.
 
-## Step 6R — Re-baseline Phase 6
+### Step 6R — Re-baseline Phase 6
 
 **Goal.** Bring this file in line with the code as built after Phase 5, before any
 Phase 6 code is written.
@@ -252,7 +252,7 @@ This step is Standard (documentation only).
 **Exit.** This file names the real paths, every difference is in the merged PR body,
 and no safety-rule question is open without an owner answer.
 
-## Step 6b — Trade journal
+### Step 6b — Trade journal
 
 **Goal.** Build the trade journal: every fill grouped into strategy instances and round
 trips, in exact decimals, with expiry, assignment and exercise closing lots, and MAE and
@@ -354,7 +354,7 @@ reads them yet) and a risk assessment in the PR.
 **Exit.** Every paper fill since Phase 1 is in a round trip, a gap or an open lot, and
 the counts are in the implementation note.
 
-## Step 6c — Replay and determinism
+### Step 6c — Replay and determinism
 
 **Goal.** Prove that the deterministic layers give byte-identical proposals from the
 same snapshot and strategy version, that model outputs replay from the record, and that
@@ -466,7 +466,7 @@ risk assessment.
 **Exit.** A replay of the whole recorded paper history runs, and its match, diff and
 unreplayable counts are in the implementation note.
 
-## Step 6g — Reports and the soak report definition
+### Step 6g — Reports and the soak report definition
 
 **Goal.** Produce daily and weekly reports, and define the soak report that Step 13a
 reads, with operational gates only.
@@ -579,7 +579,7 @@ needed, reclassify as Significant).
 **Exit.** The soak report generator produces a correct report from the fixture, and a
 daily report has been produced on paper for at least one session.
 
-## Step 6a — Ledger v1
+### Step 6a — Ledger v1
 
 **Goal.** Make the ledger verifiable: a daily Merkle root, a paged verify tool, the
 fail-stop wiring of G25 and an export envelope.
@@ -708,7 +708,7 @@ build ignores unknown types) and a risk assessment in the PR.
 **Exit.** `granivan ledger verify` passes on the full paper chain, a MERKLE_ROOT record
 exists for every session since the merge, and the new soak segment is recorded.
 
-## Step 6d — Accounting
+### Step 6d — Accounting
 
 **Goal.** Compute fees, lots and realised and unrealised profit and loss per account in
 exact decimals in USD, from the account's own records.
@@ -812,7 +812,7 @@ other step until 6d2) and a risk assessment in the PR.
 total matches the broker's realised figure or the difference is a listed
 reconciliation item.
 
-## Step 6d2 — FX, tax export, reconciliation and retention
+### Step 6d2 — FX, tax export, reconciliation and retention
 
 **Goal.** Convert every amount to EUR at a stored rate, export the tax record from the
 account's own data, reconcile to broker statements to the cent, and write the retention
@@ -933,7 +933,7 @@ EUR columns are additive and nullable) and a risk assessment in the PR.
 **Exit.** A tax export for the paper period exists, and each paper day since the merge
 has a reconciliation result with its break count.
 
-## Step 6e — Outcomes and counterfactuals
+### Step 6e — Outcomes and counterfactuals
 
 **Goal.** Settle every traded structure and every untraded candidate with a pure
 function, and score rejected and no-trade cycles, only from sources whose licence
@@ -1063,7 +1063,7 @@ soak-frozen components; evaluation data under a licence reading). Put a rollback
 **Exit.** Every paper cycle since Phase 1 has outcome rows or reasons for all its
 candidates, and the two fact files are merged.
 
-## Step 6h — Licence purge
+### Step 6h — Licence purge
 
 **Goal.** Delete every byte of one licence class, and everything derived from it, while
 the ledger chain still verifies and replays report the loss.
@@ -1173,7 +1173,7 @@ and a risk assessment in the PR.
 **Exit.** A purge of a copy of the paper database runs inside the shortest vendor
 deadline (5 business days), with the chain verified after it.
 
-## Step 6i — Data-use and licence register
+### Step 6i — Data-use and licence register
 
 **Goal.** Complete `deploy/licences.yaml` for every (licence class, use) in force, mirror
 it to the ledger, and keep the per-source records a vendor may audit.
@@ -1282,7 +1282,7 @@ ledger records stay) and a risk assessment in the PR.
 **Exit.** Every (class, use) in force has a row backed by a vendor answer or a signed
 reading, and the ledger mirror agrees with the file.
 
-## Step 6f — Cohorts and the pre-registered tests
+### Step 6f — Cohorts and the pre-registered tests
 
 **Goal.** Write the tests that decide model authority, with their power table, cohort
 rules and review dates, and hash them into the ledger before any shadow answer exists.
@@ -1428,7 +1428,7 @@ before 10e) and a risk assessment in the PR.
 **Exit.** The PREREGISTRATION record is in the ledger, its hash is in the
 implementation note, and 10e and 11c can start.
 
-## Step 6f2 — The registered test engine
+### Step 6f2 — The registered test engine
 
 **Goal.** Build the code that runs the tests registered in 6f on each review date and
 writes evaluation records whose figures are recomputed from raw answers.
@@ -1555,7 +1555,7 @@ the PR.
 evaluation record for each registered test, and the first real review date is
 scheduled.
 
-## Step 6H-review — Hardening review of Phase 6
+### Step 6H-review — Hardening review of Phase 6
 
 **Goal.** Attack the Phase 6 code, turn each finding into a failing test and a fix, and
 run the failure drills. It sits twice.
@@ -1662,7 +1662,7 @@ separate commit and reverts alone) and a risk assessment in the PR.
 finding has a merged test and fix, and every drill passed or has an owner decision on
 record.
 
-## Step 6H-evidence — Operational evidence of Phase 6
+### Step 6H-evidence — Operational evidence of Phase 6
 
 **Goal.** Show, on running paper accounts, that statements reconcile to the cent and
 that replay matches 100%.

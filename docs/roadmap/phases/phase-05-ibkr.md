@@ -207,7 +207,7 @@ account id with one of the fake ids the harness lists, before commit. A guard te
 fails on a cassette whose account field is not one of the harness's fake ids, or
 whose header lacks the line `values: synthetic`.
 
-## Step 5R — Re-baseline Phase 5
+### Step 5R — Re-baseline Phase 5
 
 **Goal.** Bring this file in line with Phase 4 as built and with the facts 5a0 recorded,
 before any Phase 5 code is written.
@@ -281,7 +281,7 @@ Deliver per the Definition of done. This step is Standard (documentation only).
 **Exit.** This file names the real paths and the 5a0 results, every difference is in the
 merged PR body, and no safety-rule question is open without an owner answer.
 
-## Step 5a0 — IBKR paper XSP probe
+### Step 5a0 — IBKR paper XSP probe
 
 **Goal.** Learn, by hand on IBKR paper, whether XSP put vertical combinations work there
 at all, so that 3a can decide OD-60 on evidence.
@@ -397,7 +397,7 @@ and fact files; no order path, service or schema change).
 **Exit.** Four probe fact files, the sign-convention fact and the two-factor fact exist,
 the paper account is flat, and 3a can decide OD-60 from them.
 
-## Step 5a — IB Gateway on the Mac
+### Step 5a — IB Gateway on the Mac
 
 **Goal.** Run IB Gateway for paper and for live as separate, pinned, private containers,
 each with a health check, a pinned clientId and its market-data subscription recorded.
@@ -525,7 +525,7 @@ assessment.
 **Exit.** Paper and live gateways run pinned and private, each passes its health check,
 and the cassette harness exists for the steps that follow.
 
-## Step 5a2 — Gateway restart window and weekly login
+### Step 5a2 — Gateway restart window and weekly login
 
 **Goal.** Make the daily gateway restart a planned outage in which nothing is sent, and
 make the weekly two-factor login a scheduled owner task with a deadline that sets
@@ -612,7 +612,7 @@ Executor). The PR carries a rollback plan and a risk assessment.
 **Exit.** The restart window and the two-factor deadline set the named states on the
 replay clock, and the owner can see the weekly login count on the desk.
 
-## Step 5b — IBKR read service
+### Step 5b — IBKR read service
 
 **Goal.** Give the Validator fresh, licence-tagged IBKR quotes, chains, account and
 positions, under a pacing gate, and give nothing to any model. The Executor prices from
@@ -734,7 +734,7 @@ plan and a risk assessment.
 **Exit.** The Validator re-read gets fresh IBKR quotes, as decimals with currency, under
 the pacing gate, and a guard test keeps IBKR data inside its partition.
 
-## Step 5c — IBKR order service and WhatIf gate
+### Step 5c — IBKR order service and WhatIf gate
 
 **Goal.** Send one combination per ticket to IBKR as a guaranteed BAG at a limit, with
 every outcome classified. The WhatIf gate of this step's title is built in Step 5c2;
@@ -865,7 +865,7 @@ order path). The PR carries a rollback plan and a risk assessment.
 **Exit.** A sealed ticket reaches IBKR paper (on cassettes and the fake broker) as one
 guaranteed BAG at a limit, and every outcome lands in a classified journal state.
 
-## Step 5c2 — IBKR WhatIf gate
+### Step 5c2 — IBKR WhatIf gate
 
 **Goal.** Run IBKR's WhatIf on the whole combination before the Validator signs an
 entry, in the read service, so that an error, an empty answer or a warning refuses the
@@ -947,7 +947,7 @@ a rollback plan and a risk assessment.
 **Exit.** A paper entry is signed only after a WhatIf on the whole combination answered
 on the read service, and every WhatIf failure refuses the entry and never an exit.
 
-## Step 5d — IBKR reconciler
+### Step 5d — IBKR reconciler
 
 **Goal.** Compare the journal and the ledger with what IBKR holds, on connect, after
 each restart and on a timer, and stop new risk the moment they disagree.
@@ -1078,7 +1078,7 @@ assessment.
 the fake broker's ibkr personality ends in the named state, and no position is adopted
 without the owner.
 
-## Step 5e — Entry supervision
+### Step 5e — Entry supervision
 
 **Goal.** Keep a resting entry inside its ticket and its budgets while it works: modify
 it in place within the reprice budget, and never chase.
@@ -1170,7 +1170,7 @@ prices on the order path). The PR carries a rollback plan and a risk assessment.
 **Exit.** A resting entry on IBKR paper is repriced only by modify inside its budget and
 ticket, and is cancelled rather than chased.
 
-## Step 5e2 — Exit supervision
+### Step 5e2 — Exit supervision
 
 **Goal.** Close a structure at IBKR by walking the exit price ladder, with one working
 exit per structure, and never let an entry rule or a meter stop an exit.
@@ -1285,7 +1285,7 @@ positions at IBKR). The PR carries a rollback plan and a risk assessment.
 **Exit.** On IBKR paper an exit walks the ladder to a fill with one working exit per
 structure, and no entry gate or meter has refused it.
 
-## Step 5f — Live and paper binding
+### Step 5f — Live and paper binding
 
 **Goal.** Make it impossible for a paper binding to reach the live account, or the live
 binding to send a request type that has not first succeeded on paper.
@@ -1383,7 +1383,7 @@ account). The PR carries a rollback plan and a risk assessment.
 **Exit.** Paper cannot reach live, live accepts only request types proved on paper, and
 the binding rules are written where the next agent reads them.
 
-## Step 5H-review — Hardening review of Phase 5
+### Step 5H-review — Hardening review of Phase 5
 
 **Goal.** Measure on IBKR paper what Phase 5 assumed, and break the IBKR path on purpose
 to show that each failure ends in the named state.
@@ -1506,7 +1506,7 @@ a risk assessment.
 **Exit.** Every probe is a fact, every drill ended in its named state (or the fix is
 merged), and `docs/hardening/phase-5.md` lists every gap with an owner.
 
-## Step 5H-evidence — Operational evidence of Phase 5
+### Step 5H-evidence — Operational evidence of Phase 5
 
 **Goal.** Show 10 trading days of IBKR paper trading inside every budget with zero
 reconciliation breaks, before the soak starts.

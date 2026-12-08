@@ -102,12 +102,12 @@ pinned exactly.
 | --- | --- | --- | --- | --- |
 | 15R | Re-baseline Phase 15 | 13b | Standard | post-live |
 | 15a | Confirm the registered tests | 15R | Significant | post-live |
-| 15a2 | Review job and verdict records | 15a | Significant, Live-affecting | post-live |
-| 15b | SHADOW to VETO for System 1 | 15a2 | Significant, Live-affecting | post-live |
-| 15b2 | Blind sample for VETO questions | 15b | Significant, Live-affecting | post-live |
-| 15c | Tier A: SELECT under APPROVE_EACH | 15b | Significant, Live-affecting | post-live |
-| 15d | Tier B: SELECT under AUTOMATIC | 15c | Significant, Live-affecting | post-live |
-| 15e | Demotion | 15c, 15d, 15b2 | Significant, Live-affecting | post-live |
+| 15a2 | Review job and verdict records | 15a | Significant; live-affecting | post-live |
+| 15b | SHADOW to VETO for System 1 | 15a2 | Significant; live-affecting | post-live |
+| 15b2 | Blind sample for VETO questions | 15b | Significant; live-affecting | post-live |
+| 15c | Tier A: SELECT under APPROVE_EACH | 15b | Significant; live-affecting | post-live |
+| 15d | Tier B: SELECT under AUTOMATIC | 15c | Significant; live-affecting | post-live |
+| 15e | Demotion | 15c, 15d, 15b2 | Significant; live-affecting | post-live |
 | 15H-review | Hardening review of Phase 15 | 15e, 15d, 15b2 | Significant | post-live |
 | 15H-evidence | Operational evidence of Phase 15 | 15H-review | Standard | post-live |
 
@@ -322,7 +322,7 @@ Anyone can recompute it and must get the same bytes. Every later promotion and e
 demotion check reads these records. This step is split out of 15a so that the
 confirmation and the statistics are reviewed separately.
 
-**Depends on.** 15a  **Change class.** Significant, Live-affecting  **Open decisions.** OD-16, OD-28, OD-37
+**Depends on.** 15a  **Change class.** Significant; live-affecting  **Open decisions.** OD-16, OD-28, OD-37
 
 ```text
 You are implementing Step 15a2 of the granivan roadmap: the review job and verdict
@@ -453,7 +453,7 @@ signature verified by the Validator signer, and the widening hold. At VETO its a
 refuse an entry and never cause one (D9). This step also builds the general slot-move
 gate and the effective-rung function that Steps 15c to 15e reuse.
 
-**Depends on.** 15a2  **Change class.** Significant, Live-affecting  **Open decisions.** OD-28, OD-63
+**Depends on.** 15a2  **Change class.** Significant; live-affecting  **Open decisions.** OD-28, OD-63
 
 ```text
 You are implementing Step 15b of the granivan roadmap: SHADOW to VETO for System 1
@@ -570,7 +570,7 @@ disagreement on an answer that vetoed, or would have vetoed, an entry narrows th
 question to SHADOW. This is a check on real data that the shadow test cannot give. It is
 split from 15b to keep 15b reviewable.
 
-**Depends on.** 15b  **Change class.** Significant, Live-affecting  **Open decisions.** OD-28
+**Depends on.** 15b  **Change class.** Significant; live-affecting  **Open decisions.** OD-28
 
 ```text
 You are implementing Step 15b2 of the granivan roadmap: the blind sample for VETO
@@ -653,7 +653,7 @@ the owner reviews and signs every pick before it is sent. That review is the "qu
 person" step of Anthropic's high-risk Finance rule (DT-33). The Mandate names the slot
 and its pin.
 
-**Depends on.** 15b  **Change class.** Significant, Live-affecting  **Open decisions.** OD-16, OD-37, OD-59, OD-63
+**Depends on.** 15b  **Change class.** Significant; live-affecting  **Open decisions.** OD-16, OD-37, OD-59, OD-63
 
 ```text
 You are implementing Step 15c of the granivan roadmap: Tier A, SELECT under
@@ -786,7 +786,7 @@ Anthropic answers OA-13 C1, unless the owner signs `AUP_READING_ACCEPTED` (OD-61
 by this step). The code path exists after this step; whether it is ever used is the
 owner's and the evidence's decision.
 
-**Depends on.** 15c  **Change class.** Significant, Live-affecting  **Open decisions.** OD-38, OD-61, OD-63
+**Depends on.** 15c  **Change class.** Significant; live-affecting  **Open decisions.** OD-38, OD-61, OD-63
 
 ```text
 You are implementing Step 15d of the granivan roadmap: Tier B, SELECT under AUTOMATIC.
@@ -887,7 +887,7 @@ of automatic triggers demotes a slot to SHADOW at once. Demotion is a narrowing:
 no signature, takes effect at the next read, and never blocks an exit. Until this monitor
 has a fresh heartbeat, no promotion can take effect (`DEMOTION_MONITOR_STALE`, Step 15b).
 
-**Depends on.** 15c, 15d, 15b2  **Change class.** Significant, Live-affecting  **Open decisions.** OD-16, OD-28, OD-37, OD-51
+**Depends on.** 15c, 15d, 15b2  **Change class.** Significant; live-affecting  **Open decisions.** OD-16, OD-28, OD-37, OD-51
 
 ```text
 You are implementing Step 15e of the granivan roadmap: the demotion monitor.

@@ -110,16 +110,16 @@ All "From" paths are in the read-only inflect-compliance repository. Each port f
 
 | Step | Title | Depends on | Change class | Tag |
 | --- | --- | --- | --- | --- |
-| 13R | Re-baseline Phase 13 | 3H-evidence | STANDARD | pre-live |
-| 13a | Soak review and go/no-go | 13R, 2e, 6h, 6H-evidence, 8H-evidence, 10H-evidence, 11H-evidence, 12H-evidence | SIGNIFICANT | pre-live |
-| 13b | First promotion | 13a | SIGNIFICANT | pre-live |
-| 13c | Fill calibration and live cost reconciliation | 13b | SIGNIFICANT | post-live |
-| 13c2 | APPROVE_EACH to AUTOMATIC | 13c | SIGNIFICANT | post-live |
-| 13d | Live operations: routines, weekly review and monitors | 13c2 | SIGNIFICANT | post-live |
-| 13d2 | Live ticket key rotation | 13d | SIGNIFICANT | post-live |
-| 13d3 | RFC 3161 anchor of the daily Merkle root | 13d2 | SIGNIFICANT | post-live |
-| 13H-review | Hardening review of Phase 13 | 13d3 | SIGNIFICANT | post-live |
-| 13H-evidence | Operational evidence of Phase 13 | 13H-review | STANDARD | post-live |
+| 13R | Re-baseline Phase 13 | 3H-evidence | Standard | pre-live |
+| 13a | Soak review and go/no-go | 13R, 2e, 6h, 6H-evidence, 8H-evidence, 10H-evidence, 11H-evidence, 12H-evidence | Significant | pre-live |
+| 13b | First promotion | 13a | Significant | pre-live |
+| 13c | Fill calibration and live cost reconciliation | 13b | Significant | post-live |
+| 13c2 | APPROVE_EACH to AUTOMATIC | 13c | Significant | post-live |
+| 13d | Live operations: routines, weekly review and monitors | 13c2 | Significant | post-live |
+| 13d2 | Live ticket key rotation | 13d | Significant | post-live |
+| 13d3 | RFC 3161 anchor of the daily Merkle root | 13d2 | Significant | post-live |
+| 13H-review | Hardening review of Phase 13 | 13d3 | Significant | post-live |
+| 13H-evidence | Operational evidence of Phase 13 | 13H-review | Standard | post-live |
 
 Phases 14 and 15 may start after 13b. Phases 16, 17 and 18 start after 13H-review.
 Phase 19 and Step 12f wait for 13H-evidence.
@@ -137,7 +137,7 @@ Where another document says "Step 13d" for the anchor (OD-19, `02-architecture.m
 **Goal.** Bring this phase file in line with the code as built, the soak report and
 Step 3g's edge verdict, before anybody starts Step 13a.
 
-**Depends on** 3H-evidence · **Change class** STANDARD · **Open decisions** none
+**Depends on** 3H-evidence · **Change class** Standard · **Open decisions** none
 
 ```text
 You are implementing Step 13R of the granivan roadmap: Re-baseline Phase 13.
@@ -209,7 +209,7 @@ built".
 
 Tests: none; this step changes no code. The docs lint runs as usual.
 
-Deliver per the Definition of done. This step is STANDARD (documentation only, no
+Deliver per the Definition of done. This step is Standard (documentation only, no
 money path).
 ```
 
@@ -236,7 +236,7 @@ owner.
 record a signed go or no-go.
 
 **Depends on** 13R, 2e, 6h, 6H-evidence, 8H-evidence, 10H-evidence, 11H-evidence,
-12H-evidence · **Change class** SIGNIFICANT · **Open decisions** OD-47, OD-53, OD-60
+12H-evidence · **Change class** Significant · **Open decisions** OD-47, OD-53, OD-60
 (settled before start)
 
 ```text
@@ -324,7 +324,7 @@ the ledger and is superseded by a later NO_GO record.
 Risk: a gate read from the wrong evidence passes by mistake. Each gate cites its
 evidence id, and a missing id is FAIL.
 
-Deliver per the Definition of done. This step is SIGNIFICANT (it decides whether a live
+Deliver per the Definition of done. This step is Significant (it decides whether a live
 binding may be requested and writes a signed ledger record).
 ```
 
@@ -354,7 +354,7 @@ failing gates to their owners.
 **Goal.** Move the XSP rules-only strategy at IBKR from PAPER to LIVE at APPROVE_EACH,
 one lot, and record the first live probes as facts.
 
-**Depends on** 13a · **Change class** SIGNIFICANT · **Open decisions** OD-06, OD-11,
+**Depends on** 13a · **Change class** Significant · **Open decisions** OD-06, OD-11,
 OD-63 (defaults may ship); OA-11
 
 ```text
@@ -464,7 +464,7 @@ measurement stage by the budget. At a small account one one-lot loss can exceed 
 1.5% daily-loss limit by design (OD-53); the limit then stops further entries that
 day.
 
-Deliver per the Definition of done. This step is SIGNIFICANT (it binds the Executor to
+Deliver per the Definition of done. This step is Significant (it binds the Executor to
 a live account and sends real orders).
 ```
 
@@ -497,7 +497,7 @@ and the probe facts are recorded.
 the live median and only in the tightening direction, and reconcile every live
 commission to the fee table. The widening to AUTOMATIC is Step 13c2.
 
-**Depends on** 13b · **Change class** SIGNIFICANT · **Open decisions** none (OD-47 is
+**Depends on** 13b · **Change class** Significant · **Open decisions** none (OD-47 is
 read, not changed)
 
 ```text
@@ -580,7 +580,7 @@ signed policy change. No live order depends on it.
 Risk: a wrong fraction makes backtests look better than live; the rule that it only
 tightens bounds that risk.
 
-Deliver per the Definition of done. This step is SIGNIFICANT (it changes py/quant, a
+Deliver per the Definition of done. This step is Significant (it changes py/quant, a
 soak-frozen component of the cost model, G42).
 ```
 
@@ -610,7 +610,7 @@ APPROVE_EACH to AUTOMATIC inside the signed Mandate: the OD-38 streak, the
 review-quality checks and IBKR's answer to OA-3 I4. The widening command itself is an
 owner act that may come weeks after the merge, when the streak exists.
 
-**Depends on** 13c · **Change class** SIGNIFICANT · **Open decisions** OD-38 (may not
+**Depends on** 13c · **Change class** Significant · **Open decisions** OD-38 (may not
 ship), OD-63; OA-3 I4
 
 ```text
@@ -707,7 +707,7 @@ caps, the daily-loss limit, the defined-risk structure and, at a measurement sta
 loss budget. At a small account one one-lot loss can exceed the daily-loss limit by
 design (OD-53); the limit then stops further entries that day.
 
-Deliver per the Definition of done. This step is SIGNIFICANT (it widens live authority
+Deliver per the Definition of done. This step is Significant (it widens live authority
 and changes the Executor's ladder checks).
 ```
 
@@ -738,7 +738,7 @@ check still blocks it.
 feed it, and run one incident drill end to end. The key rotation is Step 13d2; the RFC
 3161 anchor is Step 13d3.
 
-**Depends on** 13c2 · **Change class** SIGNIFICANT · **Open decisions** OD-11 (default
+**Depends on** 13c2 · **Change class** Significant · **Open decisions** OD-11 (default
 may ship)
 
 ```text
@@ -825,7 +825,7 @@ Rollback: revert; the routines are documents and the jobs are read-only.
 Risk: a monitor that reads GREEN by default hides a problem: missing data is never
 GREEN.
 
-Deliver per the Definition of done. This step is SIGNIFICANT (it changes apps/worker,
+Deliver per the Definition of done. This step is Significant (it changes apps/worker,
 a soak-frozen component, G42).
 ```
 
@@ -851,7 +851,7 @@ signed it, and the incident drill is recorded.
 **Goal.** Rotate the live ticket signing key held by `validator-live`, keep the retired
 public half so old records still verify, and write the routine.
 
-**Depends on** 13d · **Change class** SIGNIFICANT · **Open decisions** OD-63 (default
+**Depends on** 13d · **Change class** Significant · **Open decisions** OD-63 (default
 may ship)
 
 ```text
@@ -925,7 +925,7 @@ retired key.
 Risk: a failed key switch blocks sending; it fails closed and profit-takes rest at the
 broker.
 
-Deliver per the Definition of done. This step is SIGNIFICANT (it changes the ticket
+Deliver per the Definition of done. This step is Significant (it changes the ticket
 trust boundary of the live Executor).
 ```
 
@@ -950,7 +950,7 @@ runbook, and the completion check reports zero tickets under the old key.
 **Goal.** Send only the hash of the daily ledger Merkle root to an RFC 3161 timestamp
 authority, store the signed token, and verify it (OD-19).
 
-**Depends on** 13d2 · **Change class** SIGNIFICANT · **Open decisions** OD-19 (default
+**Depends on** 13d2 · **Change class** Significant · **Open decisions** OD-19 (default
 may ship; the host must be named)
 
 ```text
@@ -1012,7 +1012,7 @@ and remain verifiable.
 Risk: the anchor is a new outbound path from the Mac: one hash a day to one pinned
 host.
 
-Deliver per the Definition of done. This step is SIGNIFICANT (a new egress path and a
+Deliver per the Definition of done. This step is Significant (a new egress path and a
 ledger change).
 ```
 
@@ -1036,7 +1036,7 @@ LIVE, and each gap is shown in the weekly review.
 **Goal.** Run the live drills at one lot with the owner present, and prove that each
 failure leaves the account in the state the design says.
 
-**Depends on** 13d3 · **Change class** SIGNIFICANT · **Open decisions**
+**Depends on** 13d3 · **Change class** Significant · **Open decisions**
 OD-06, OD-11
 
 **Blocks.** Phases 16, 17 and 18, and Step 13H-evidence.
@@ -1088,7 +1088,7 @@ closes by hand if the host cannot.
 Risk: a drill on live money. It is bounded at one lot of a defined-risk structure, with
 the owner present.
 
-Deliver per the Definition of done. This step is SIGNIFICANT (it exercises the live
+Deliver per the Definition of done. This step is Significant (it exercises the live
 Executor and the trading states on real orders).
 ```
 
@@ -1140,7 +1140,7 @@ Executor and the trading states on real orders).
 **Goal.** Show from recorded live evidence that the first 20 live round trips reconcile
 to the cent, recalibrate the fill model from live fills, and decide OD-58.
 
-**Depends on** 13H-review · **Change class** STANDARD · **Open decisions** OD-58
+**Depends on** 13H-review · **Change class** Standard · **Open decisions** OD-58
 (default may ship: no stops until decided)
 
 **Must close before.** Phase 19 and Step 12f.
@@ -1189,7 +1189,7 @@ quote outside its order's records.
 Tests: none new beyond the report's own checks; the reconciliation runs on recorded
 statements. No broker call in CI (G49).
 
-Deliver per the Definition of done. This step is STANDARD (evidence and reports; no
+Deliver per the Definition of done. This step is Standard (evidence and reports; no
 money-path change).
 ```
 

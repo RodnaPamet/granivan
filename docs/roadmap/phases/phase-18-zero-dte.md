@@ -183,7 +183,7 @@ Open each of these in the code as built and compare it with what this phase file
 8. The pricer of Step 3a: how time to expiry is computed and in what unit.
 9. The simulator, fill model, experiment ledger and edge-verdict writer of Steps 3d, 3d2, 3e and 3g: can each take a second strategy version, and at what time resolution does the simulator step?
 10. The collector's live quote path for ALPACA_BROKERAGE and the own tape cadence of Step 2b.
-11. The heartbeat payload and alert tiers of Step 7f; the release manifest and dwell check of Steps 7d1 and 7d2.
+11. The heartbeat payload and alert tiers of Step 7f; the release manifest and dwell check of Steps 7d and 7d2.
 12. The ladder module: the source-constant brakes, and how a new (venue, strategy) pair is created.
 
 13. The Executor's exit checks (§6.4.5): the value of `exit_recon_max_age_s`, how often the reconciler runs, and whether the Executor can reconcile one structure on demand before an exit (a 0DTE exit must not wait for a 5-minute timer).

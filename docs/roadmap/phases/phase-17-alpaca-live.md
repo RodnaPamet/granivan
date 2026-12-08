@@ -117,12 +117,12 @@ No file is copied from a repository without a licence or under GPL (G33).
 | Step | Title | Depends on | Change class | Tag |
 | --- | --- | --- | --- | --- |
 | 17R | Re-baseline Phase 17 | 13H-review | Standard | post-live |
-| 17a | Probes and facts | 17R | Significant, live-affecting | post-live |
-| 17a2 | Alpaca margin gate and the shared order meter | 17a | Significant, live-affecting | post-live |
-| 17b | Expiry, assignment, liquidation | 17a2 | Significant, live-affecting | post-live |
-| 17c | Venue routing rules | 17b | Significant, live-affecting | post-live |
-| 17c2 | Paper dwell gate and promotion to live | 17c | Significant, live-affecting | post-live |
-| 17H-review | Hardening review of Phase 17 | 17c2 | Significant, live-affecting | post-live |
+| 17a | Probes and facts | 17R | Significant; live-affecting | post-live |
+| 17a2 | Alpaca margin gate and the shared order meter | 17a | Significant; live-affecting | post-live |
+| 17b | Expiry, assignment, liquidation | 17a2 | Significant; live-affecting | post-live |
+| 17c | Venue routing rules | 17b | Significant; live-affecting | post-live |
+| 17c2 | Paper dwell gate and promotion to live | 17c | Significant; live-affecting | post-live |
+| 17H-review | Hardening review of Phase 17 | 17c2 | Significant; live-affecting | post-live |
 | 17H-evidence | Operational evidence of Phase 17 | 17H-review | Standard | post-live |
 
 Steps 17a2 and 17c2 are split out of the outline's 17a and 17c so that each pull
@@ -135,7 +135,7 @@ changes the live IBKR path. Such a change reaches live only through a promoted r
 manifest after the D47 dwell (G31), and a merge to a component 17H-evidence observes
 restarts that window.
 
-## Step 17R — Re-baseline Phase 17
+### Step 17R — Re-baseline Phase 17
 
 **Goal.** Bring this phase file in line with the code as built, the facts sheet and
 every decision taken since it was written, before any step of the phase starts.
@@ -206,7 +206,7 @@ Deliver per the Definition of done. This step is Standard (documentation only).
 **Exit.** The pull request is merged, and the phase file names only things that exist
 or that a step of this phase creates.
 
-## Step 17a — Probes and facts
+### Step 17a — Probes and facts
 
 **Goal.** Find out, without sending one order, whether the owner's live Alpaca account
 can trade the routed product, and record each answer as a fact. Place the live keys,
@@ -342,7 +342,7 @@ keys and the live services from the manifest; rows stay, unused) and a risk note
 are in the register, and the product gate says go. Or the gate says stop and the phase
 ends with that fact recorded.
 
-## Step 17a2 — Alpaca margin gate and the shared order meter
+### Step 17a2 — Alpaca margin gate and the shared order meter
 
 **Goal.** Give Alpaca orders the margin gate of OD-14 (a): the universal-spread
 maximum loss checked against a fresh buying-power read, since Alpaca has no margin
@@ -499,7 +499,7 @@ ledger records stay) and a risk note naming the IBKR paths it touches.
 **Exit.** The gate, the reconciler check and the shared meter run on Alpaca paper,
 and the new codes and triggers are in the architecture tables.
 
-## Step 17b — Expiry, assignment, liquidation
+### Step 17b — Expiry, assignment, liquidation
 
 **Goal.** Make every Alpaca structure close well before Alpaca's own expiry-day
 cut-offs, so that Alpaca never has a reason to liquidate it. Detect an
@@ -623,7 +623,7 @@ promoted manifest; Alpaca live stays off. Add a risk note.
 **Exit.** On Alpaca paper, a structure held into the escalation is closed by
 EXPIRY_RULE before the cut-off, and the faults above each end in the stated state.
 
-## Step 17c — Venue routing rules
+### Step 17c — Venue routing rules
 
 **Goal.** Make it impossible for a ticket to reach a venue its account's Mandate does
 not name. Each strategy instance trades at exactly one venue, a structure lives and
@@ -709,7 +709,7 @@ Add a risk note.
 **Exit.** Routing is enforced on paper for both venues, and the routing table is part
 of the signed Mandate.
 
-## Step 17c2 — Paper dwell gate and promotion to live
+### Step 17c2 — Paper dwell gate and promotion to live
 
 **Goal.** Build the evidence record and the gate that a move of an Alpaca strategy
 from PAPER to LIVE must pass. The gate counts evidence from the journal and the ledger;
@@ -829,7 +829,7 @@ manifest; no Alpaca strategy is LIVE until 17H-evidence closes. Add a risk note.
 **Exit.** The gate refuses every incomplete case on paper, and the evidence record is
 computed daily for (alpaca, strategy).
 
-## Step 17H-review — Hardening review of Phase 17
+### Step 17H-review — Hardening review of Phase 17
 
 **Goal.** Attack the Alpaca order path, its expiry handling and the routing rules on
 paper and in the fake broker, and fix what breaks before any Alpaca evidence is
@@ -918,7 +918,7 @@ review, record it as a paper result as well.
 **Exit.** docs/hardening/phase-17.md is merged, every drill passed or its fix is
 merged and re-run, and the tolerance is in the owner-signed Alpaca Mandate.
 
-## Step 17H-evidence — Operational evidence of Phase 17
+### Step 17H-evidence — Operational evidence of Phase 17
 
 **Goal.** Run the exact digests to be promoted on Alpaca paper long enough to show
 the guards working in real sessions, including one expiry escalation, and record the

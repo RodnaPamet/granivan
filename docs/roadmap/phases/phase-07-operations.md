@@ -18,7 +18,7 @@ tells the owner. It proves nothing about fills or edge (D24).
 the ledger; the soak clock starts then (D24, D47).
 
 **Depends on.** 6H-review sitting 1 (6R, 6b, 6c, 6g merged and reviewed). Step 4h (owner
-signing v0) for 7d1. OA-9 and OA-10. 7H-evidence also needs 0H-evidence, 1H-evidence,
+signing v0) for 7d. OA-9 and OA-10. 7H-evidence also needs 0H-evidence, 1H-evidence,
 2H-evidence, 4H-evidence and 5H-evidence closed, and 1h, 4h and 4i merged.
 
 **On the critical path?** Pre-soak. Every step of this phase is on the path to the soak,
@@ -30,8 +30,8 @@ a soak segment. Several steps change soak-frozen components: 7a2 (`packages/core
 disk gauge), 7b (`packages/core` and every process's start path, for the egress proof),
 7c (`services/validator` for the live key generation, `services/executor`
 for `TICKET_KEY_UNKNOWN` and the sentinel read, and every process for `SECRET_IN_ENV`),
-7d1 (`packages/core` for the manifest schema; `services/validator`, `services/executor`
-and `py/broker_*` for the manifest check at start and before send), 7f1 (the heartbeat
+7d (`packages/core` for the manifest schema; `services/validator`, `services/executor`
+and `py/broker_*` for the manifest check at start and before send), 7f (the heartbeat
 role and the `alert_outbox` triggers are schema migrations), and any other step with a
 schema migration. After 7H-evidence closes,
 a change to any of these files starts a new segment, so a fix found in 7H-evidence that
@@ -43,7 +43,7 @@ touches one restarts both the 7H-evidence window and the first soak segment.
 
 | OD | Question | Default | Blocks |
 | --- | --- | --- | --- |
-| OD-33 | How does a release reach a Mac that is only on a VPN? | (a) The Mac pulls signed releases; the updater is a native launchd job under the operator account with egress to the registry only; no container mounts the Docker socket; the live database is migrated only while a promoted manifest is applied (G31); promotion follows the D47 dwell. Default may ship: **no**. | 7d1 and 7d2 (neither starts until the owner answers) |
+| OD-33 | How does a release reach a Mac that is only on a VPN? | (a) The Mac pulls signed releases; the updater is a native launchd job under the operator account with egress to the registry only; no container mounts the Docker socket; the live database is migrated only while a promoted manifest is applied (G31); promotion follows the D47 dwell. Default may ship: **no**. | 7d and 7d2 (neither starts until the owner answers) |
 | OD-54 | Paper and live storage | (b) one Postgres cluster, two databases, separate roles and migration runs; (a) two clusters if 7a2 shows memory headroom. Default may ship: yes. Decide by Step 0c. | none: default ships (Step 0c built it). 7a2 measures the headroom and writes the recommendation; a move to (a) is a separate Significant step |
 | OD-63 | Widening hold | 10 minutes, a policy key in the signed Mandate; PUSH to every enrolled device; one-tap cancel from any session. Default may ship: yes. | none: default ships. 7d2 applies it to a promotion to live; 7f2 routes its notice |
 | OD-07 | Where does HALT live? | A database row read on every send plus the sentinel file, which only narrows; mounted read-only into the Executors (paper and live) only; written by `granivan halt`. Default may ship: yes. | none: default ships. 7c fixes the sentinel mount; 7f2 writes it into the runbooks |
@@ -58,7 +58,7 @@ touches one restarts both the 7H-evidence window and the first soak segment.
 | OA | What | Needed by | Effect if not done |
 | --- | --- | --- | --- |
 | OA-9 | Apple Developer Program enrolment (UI-17, UI-23) | 7a1 per the register; used by 7c (APNs key) and 7f2 (push transport) | 7c leaves the APNs key slot empty and the notifier's APNs transport refuses to start; 7f2 records "no verified PUSH transport" and routes the widening-hold notice and device-registry changes as PAGE (§15, §18.2) |
-| OA-10 | Mac, UPS and a heartbeat-service account that escalates to SMS and phone call (MH-28) | 1i; 7a1 (UPS), 7a2 (memory size), 7f1 (paging) | Phase 7 cannot start: there is no host to measure and nothing can page |
+| OA-10 | Mac, UPS and a heartbeat-service account that escalates to SMS and phone call (MH-28) | 1i; 7a1 (UPS), 7a2 (memory size), 7f (paging) | Phase 7 cannot start: there is no host to measure and nothing can page |
 | OA-1 | The backup question to IBKR (sent with OA-3): does an encrypted off-site copy of journal records that hold IBKR quotes count as "a system accessible by a third party" (DT-26)? | 7e | 7e keeps every database that holds IBKR-delivered values off any cloud target; off-site copies go to owner-held media only. Every journal holds the VenueQuote of its orders (§16), so until OA-1 answers this covers both trading databases and the ledger spool, and the off-site copy is only as recent as the last media rotation |
 | OA-16 | Hardened Apple ID and a second signing device | 4h (already); 7d2 and 7H-review use it | A promotion and the device drills cannot be exercised from two devices |
 | OA-17 | Second IBKR two-factor method | 13a | The lost-phone runbook of 7f2 carries an open item |
@@ -72,13 +72,13 @@ keep it off-site (7e).
 
 | Fact | What it says | Used in |
 | --- | --- | --- |
-| MH-1 | macOS 27 is current; build every image native `linux/arm64` | 7a1, 7d1 |
+| MH-1 | macOS 27 is current; build every image native `linux/arm64` | 7a1, 7d |
 | MH-2 | launchd on macOS 27 does not load a plist that carries the quarantine attribute | 7a1, 7d2 |
 | MH-3 | Docker Desktop is a per-user app; autostart at sign-in; Apple GPU work runs natively, outside containers | 7a1, 7a2 |
 | MH-7 | No Mac container runtime is documented to start at boot without a logged-in user | 7a1 |
-| MH-8 | The IB Gateway image is third-party (gnzsnz), cosign-signed; its `stable` tag is rebuilt weekly so its digest moves; signing covers the image only | 7d1 |
+| MH-8 | The IB Gateway image is third-party (gnzsnz), cosign-signed; its `stable` tag is rebuilt weekly so its digest moves; signing covers the image only | 7d |
 | MK-8 | XSP Global Trading Hours open at 20:15 ET (orders from 20:00) | 7f2 |
-| MH-10 | IB Gateway restarts daily; weekly authentication from Sunday 01:00 ET | 7f1, 7f2, 7H-review |
+| MH-10 | IB Gateway restarts daily; weekly authentication from Sunday 01:00 ET | 7f, 7f2, 7H-review |
 | MH-11 | Every IBKR username needs a human for two-factor; about 3 minutes to acknowledge | 7f2 |
 | MH-14 | Energy settings: prevent sleep, wake for network, start after power failure, UPS options | 7a1 |
 | MH-15 | With FileVault on there is no automatic login; SSH unlock exists on macOS 26+; whether it gives a GUI session is unknown | 7a1 |
@@ -89,12 +89,12 @@ keep it off-site (7e).
 | MH-20 | Memory options of the Mac models | 7a2 |
 | MH-21 | Tailscale: free plan limits, HTTPS certificates publish names in CT logs, Funnel off by default, node keys expire after 180 days unless disabled per device | 7b |
 | MH-22 | Local model stack (mlx); sizes the native GPU reservation as an estimate | 7a2 |
-| MH-24 | Self-hosted runners are unsafe; artifact attestations on private repositories need GitHub Enterprise Cloud; cosign verification checks the digest | 7d1 |
+| MH-24 | Self-hosted runners are unsafe; artifact attestations on private repositories need GitHub Enterprise Cloud; cosign verification checks the digest | 7d |
 | MH-25 | Compose secrets are single files at `/run/secrets/<name>`, granted per service | 7c |
 | MH-26 | Copying a live Postgres data directory is not a backup | 7e |
 | MH-27 | pgBackRest 2.60.1 current; before 2.59.3 weak encryption subkeys; an upgrade does not replace a weak subkey made by `stanza-create` | 7e |
-| MH-28 | Healthchecks.io: SMS and phone only on paid plans (Business: 50 SMS, 20 phone calls a month); a monitor on the Mac cannot report its own death | 7f1, 7f2 |
-| MK-26 | Public failure cases, Knight Capital 2012 among them: a stale binary on part of the live path | 7d1, 7d2 |
+| MH-28 | Healthchecks.io: SMS and phone only on paid plans (Business: 50 SMS, 20 phone calls a month); a monitor on the Mac cannot report its own death | 7f, 7f2 |
+| MK-26 | Public failure cases, Knight Capital 2012 among them: a stale binary on part of the live path | 7d, 7d2 |
 | UI-17 | Push and Time Sensitive need the paid Apple Developer Program | 7c, 7f2 |
 | UI-18 | APNs: outbound HTTPS to `api.push.apple.com:443`, `.p8` token auth, best effort | 7c, 7f2 |
 | UI-28 | The passkey relying-party id is the tailnet host name; renaming the tailnet or machine orphans every passkey | 7b |
@@ -113,11 +113,11 @@ keep it off-site (7e).
 | Whether pf can block outbound traffic by macOS user (`granivan-lib`) | 7b |
 | Whether IB Gateway's connection to IBKR passes through an HTTP CONNECT proxy, and which hosts and ports it uses | 7b |
 | The file mode a Compose secret has inside a container on the runtime OD-32 chose | 7c |
-| How a running container learns the image digest it was started from | 7d1 |
+| How a running container learns the image digest it was started from | 7d |
 | Whether the Tailscale plan in use offers Tailnet Lock | 7b |
 | Which object-store permissions pgBackRest 2.59.3+ needs when the target credential may not delete | 7e |
 | Which PUSH transport works before the iOS app exists | 7f2 |
-| How the heartbeat service counts SMS and phone calls on a repeated page | 7f1 |
+| How the heartbeat service counts SMS and phone calls on a repeated page | 7f |
 | Ledger verify of 100,000 synthetic records on the Mac (CI figure from 0H-evidence: under 60 s) | 7H-review |
 
 ### Ported from
@@ -131,25 +131,25 @@ keep it off-site (7e).
 | Egress allowlist guard: every outbound sink passes the checked dial | inflect-compliance `tests/guards/ssrf-egress-coverage.test.ts` (pattern; the sinks are granivan's) | 7b |
 | Third-party container hygiene: own minimal env file, pin by digest, preflight bind-mount sources | inflect-compliance `deploy/docker-compose.pipelock.yml`, `deploy/openshell/README.md` (pattern; pipelock itself is not ported) | 7b, 7c |
 | Key custody and rotation runbook (rotate at the broker, re-seal, verify read-only, revoke old) | inflect-compliance `docs/epic-b-encryption.md`, `src/app-layer/jobs/key-rotation.ts` (reference; drop tenant fan-out) | 7c |
-| Image build, scan, sign; release identity | inflect-compliance `.github/workflows/ghcr-publish.yml`, `.github/workflows/release.yml`, `.releaserc.json` (adapt: arm64, scan before push, sign; drop Watchtower and `:latest`) | 7d1 |
+| Image build, scan, sign; release identity | inflect-compliance `.github/workflows/ghcr-publish.yml`, `.github/workflows/release.yml`, `.releaserc.json` (adapt: arm64, scan before push, sign; drop Watchtower and `:latest`) | 7d |
 | Fixed host action list and its guard tests | inflect-compliance `deploy/vm-apply/vm.sh`, `deploy/vm-check/remote.sh`, `tests/guards/vm-apply-workflow.test.ts` (pattern; the trigger is a signed promotion, never a workflow reaching the host) | 7d2 |
 | Post-deploy and post-promotion smoke, read-only | inflect-compliance `scripts/smoke-prod.mjs` (drop login probes; run on the Mac over the tailnet only) | 7d2 |
-| Migration safety: no migrate on start; failed and edited migration checks | inflect-compliance `scripts/check-failed-migration.mjs`, `scripts/check-applied-migration-drift.mjs`; `scripts/entrypoint.sh` line 44 as the counter-example | 7d1, 7d2 |
+| Migration safety: no migrate on start; failed and edited migration checks | inflect-compliance `scripts/check-failed-migration.mjs`, `scripts/check-applied-migration-drift.mjs`; `scripts/entrypoint.sh` line 44 as the counter-example | 7d, 7d2 |
 | Restore drill freshness; backup permissions guard; DR runbook shape | inflect-compliance `.github/workflows/restore-drill-freshness.yml`, `tests/guards/deploy-backups-are-root-only.test.ts`, `docs/disaster-recovery.md` (pattern; pgBackRest replaces `pg-dump-to-s3.sh`) | 7e |
-| External push heartbeat by proof of work; host reporters on launchd; work-not-done alerts with an absence arm | inflect-compliance `src/app-layer/jobs/worker-heartbeat.ts`, `infra/reporters/work-overdue-reporter.sh`, `infra/alerts/policies/work-overdue.json` (invert inbound probing to outbound pings) | 7f1 |
-| Trigger-written alert outbox; claim-and-lease delivery; alert routing matrix | inflect-compliance `src/app-layer/usecases/a2a-push.ts`, `src/app-layer/notifications/processOutbox.ts`, `src/app-layer/notifications/agentic.ts` (strip A2A, tenants, templates) | 7f1, 7f2 |
-| Scheduled control tests (a check with nothing to examine is INCONCLUSIVE) | inflect-compliance `src/app-layer/jobs/control-test-runner.ts` | 7f1 |
-| Ledger-tail event feed: followers read committed records by `(account_id, seq)` from a persisted cursor | inflect-compliance `src/app-layer/automation/automation-bus.ts`, `src/app-layer/automation/event-contracts.ts`, `src/app-layer/automation/events.ts` (pattern; drop `RequestContext`, tenants and the `globalThis` bus) | 7f1 |
-| Signed outbound webhook headers and batch id | inflect-compliance `src/app-layer/events/webhook-headers.ts`, `src/app-layer/integrations/webhook-crypto.ts` (lift; rename the `X-Inflect-*` headers) | 7f1, 7f2 |
-| Alert classes held to what code emits, and an always-firing canary | inflect-compliance `tests/unit/prometheus-rules-match-emitted-metrics.test.ts`, `tests/helpers/grafana-alert-rules.ts` (pattern only; no Prometheus or Grafana in v1) | 7f1 |
-| Daily vendor canary that fails, never skips, when not exercised | LuxAlgo/whale-options `scripts/canaries/` (rebuild the idea; MIT; listed in `04-port-github.md`) | 7f1 |
+| External push heartbeat by proof of work; host reporters on launchd; work-not-done alerts with an absence arm | inflect-compliance `src/app-layer/jobs/worker-heartbeat.ts`, `infra/reporters/work-overdue-reporter.sh`, `infra/alerts/policies/work-overdue.json` (invert inbound probing to outbound pings) | 7f |
+| Trigger-written alert outbox; claim-and-lease delivery; alert routing matrix | inflect-compliance `src/app-layer/usecases/a2a-push.ts`, `src/app-layer/notifications/processOutbox.ts`, `src/app-layer/notifications/agentic.ts` (strip A2A, tenants, templates) | 7f, 7f2 |
+| Scheduled control tests (a check with nothing to examine is INCONCLUSIVE) | inflect-compliance `src/app-layer/jobs/control-test-runner.ts` | 7f |
+| Ledger-tail event feed: followers read committed records by `(account_id, seq)` from a persisted cursor | inflect-compliance `src/app-layer/automation/automation-bus.ts`, `src/app-layer/automation/event-contracts.ts`, `src/app-layer/automation/events.ts` (pattern; drop `RequestContext`, tenants and the `globalThis` bus) | 7f |
+| Signed outbound webhook headers and batch id | inflect-compliance `src/app-layer/events/webhook-headers.ts`, `src/app-layer/integrations/webhook-crypto.ts` (lift; rename the `X-Inflect-*` headers) | 7f, 7f2 |
+| Alert classes held to what code emits, and an always-firing canary | inflect-compliance `tests/unit/prometheus-rules-match-emitted-metrics.test.ts`, `tests/helpers/grafana-alert-rules.ts` (pattern only; no Prometheus or Grafana in v1) | 7f |
+| Daily vendor canary that fails, never skips, when not exercised | LuxAlgo/whale-options `scripts/canaries/` (rebuild the idea; MIT; listed in `04-port-github.md`) | 7f |
 | Trading-incident runbook shape | inflect-compliance `docs/incident-response.md`, `src/lib/incidents/deadlines.ts` (strip NIS2) | 7f2 |
 | Mailer provider seam (only if an email transport is chosen) | inflect-compliance `src/lib/mailer.ts` (adapt; pass the transport explicitly) | 7f2 |
 | SLO document format | inflect-compliance `docs/slos.md` (reference; numbers are granivan's) | 7f2 |
 | Runbook skills packaging: diagnostic skills that hold no rules of their own | inflect-compliance `.claude/skills/steward/SKILL.md`, `.claude/skills/identity-chain-diagnostic/SKILL.md`, `.claude/skills/VENDORED.md`, `tests/guardrails/vendored-openshell-skills.test.ts` (reference; content is inflect's) | 7f2 |
-| External heartbeat service | healthchecks/healthchecks, BSD-3-Clause: used as a hosted service under OA-10, no code copied | 7f1 |
+| External heartbeat service | healthchecks/healthchecks, BSD-3-Clause: used as a hosted service under OA-10, no code copied | 7f |
 | Backups | pgBackRest (MIT), dependency pinned at 2.59.3 or later (MH-27) | 7e |
-| Image signing | sigstore cosign (Apache-2.0), dependency | 7d1 |
+| Image signing | sigstore cosign (Apache-2.0), dependency | 7d |
 
 Not ported: Watchtower auto-update (breaks G31); GitHub workflows that reach the host or
 a self-hosted runner on the Mac (OD-33, G30, G32, MH-24); `deploy/init-roles.sh` (grants
@@ -164,17 +164,18 @@ ALL); migrate on container start; the Sentry SDK; pipelock as a dependency.
 | 7a2 | Resource budget | 7a1 | Significant | pre-soak |
 | 7b | Network zones and egress | 7a2 | Significant | pre-soak |
 | 7c | Secrets and key custody | 7b | Significant | pre-soak |
-| 7d1 | Releases: signed images, the manifest and the G31 check | 7c, 4h | Significant | pre-soak |
-| 7d2 | Releases: updater, promotion and rollback | 7d1 | Significant | pre-soak |
+| 7d | Releases: signed images, the manifest and the G31 check | 7c, 4h | Significant | pre-soak |
+| 7d2 | Releases: updater, promotion and rollback | 7d | Significant | pre-soak |
 | 7e | Backups and restore | 7d2 | Significant | pre-soak |
-| 7f1 | Heartbeat, PAGE path and disk actions | 7e | Significant | pre-soak |
-| 7f2 | Notifier, DIGEST and runbooks | 7f1 | Significant | pre-soak |
+| 7f | Heartbeat, PAGE path and disk actions | 7e | Significant | pre-soak |
+| 7f2 | Notifier, DIGEST and runbooks | 7f | Significant | pre-soak |
 | 7H-review | Hardening review of Phase 7 | 7f2 | Significant | pre-soak |
 | 7H-evidence | Operational evidence of Phase 7; the soak starts | 7H-review, 0H-evidence, 1H-evidence, 2H-evidence, 4H-evidence, 5H-evidence | Standard | pre-soak |
 
-Steps 7d and 7f of the step outline are each split in two here (7d1 and 7d2, 7f1 and
-7f2), because each was more than one reviewable pull request. The outline, `README.md`
-and the step list still name 7d and 7f; read 7d as 7d1 plus 7d2 and 7f as 7f1 plus 7f2.
+Steps 7d and 7f of the step outline are each split in two here, because each was more
+than one reviewable pull request. 7d keeps the first part and 7d2 is the second; 7f keeps
+the first part and 7f2 is the second. A reference to Step 7d or Step 7f elsewhere in the
+roadmap means both parts unless it names one.
 
 ### Step 7R — Re-baseline Phase 7
 
@@ -223,21 +224,21 @@ Write down every difference.
    trigger hold) and §18.1 has it read counts. §3.4 also lists no role that may run live
    migrations, yet 7d2's updater must. Record what exists.
 10. Any table or module this phase file names that does not exist yet (for example
-   `alert_outbox` (7f1), the digest-row table of 7d1, `services/notifier` (7f2),
-   `services/heartbeat` (7f1), `services/egress-proxy` (7b)): list it as "to be created
+   `alert_outbox` (7f), the digest-row table of 7d, `services/notifier` (7f2),
+   `services/heartbeat` (7f), `services/egress-proxy` (7b)): list it as "to be created
    by step X".
 11. Where shared Python code lives (a package the Python services already import), the
    path of the host-console CLI, and whether `docs/hardening/` exists. Steps 7b, 7a1,
    7c, 7d2 and 7e add subcommands to that CLI and a Python copy of the egress proof.
 12. Whether the Step 4h command table (§9.3) has a class for acknowledging a PAGE.
-   7f1 needs one; if none exists, list it as a gap for the owner.
+   7f needs one; if none exists, list it as a gap for the owner.
 13. The Step 0f metrics and log interface (7f2 gives it its Postgres store) and the
-   Step 0f egress scanner (7f1 and 7f2 scan alert payloads with it): their paths, and
+   Step 0f egress scanner (7f and 7f2 scan alert payloads with it): their paths, and
    whether a Python copy exists.
 
 Then re-check every open decision and owner action listed above in 00-decisions.md and
 docs/decisions/. If one was settled, cite the file and update this phase file's tables
-and prompts. If OD-33 is still open, keep Steps 7d1 and 7d2 marked "Do not start" as
+and prompts. If OD-33 is still open, keep Steps 7d and 7d2 marked "Do not start" as
 they already are.
 
 Edit docs/roadmap/phases/phase-07-operations.md only. Keep every step id. Put every
@@ -258,7 +259,7 @@ Deliver per the Definition of done. This step is Standard (documentation only).
 - [ ] Every fact cited in this file still exists with the same meaning; a fact written
   after this file was drafted is added where it binds.
 - [ ] The location of `vendor_blob`, the existence of a `heartbeat` database role and
-  the role that runs live migrations are stated explicitly, because 7d2, 7e and 7f1
+  the role that runs live migrations are stated explicitly, because 7d2, 7e and 7f
   depend on them.
 - [ ] No code, configuration or test file changed (the diff touches only this phase
   file).
@@ -359,7 +360,7 @@ Build:
    stop. A host reporter (deploy/host/report-power.sh, a LaunchAgent, every 60 s) writes
    the power source (AC or UPS battery, from `pmset -g batt`) to
    <data directory>/host-status/power.json (<data directory> is the granivan data
-   directory Step 1i made; 7b and 7f1 use the same host-status directory); 7f1 records each change in the ledger and
+   directory Step 1i made; 7b and 7f use the same host-status directory); 7f records each change in the ledger and
    shows it. Running on battery does not change trading state (a new trigger would be a
    design change).
 7. A recovery class per process, declared in one table (deploy/recovery-classes.yaml)
@@ -372,7 +373,7 @@ Build:
    unless-stopped` on every service; no service starts before Postgres is healthy.
 
 Out of scope: memory limits (7a2), networks and pf (7b), secrets (7c), the heartbeat
-(7f1). Do not enable FileVault-off, automatic login, or any unlock device.
+(7f). Do not enable FileVault-off, automatic login, or any unlock device.
 
 Tests: a unit test of check-host.sh's parser on recorded outputs, including a missing
 command (must be NOT_OBSERVED, exit non-zero); a test that every compose service and
@@ -411,7 +412,7 @@ designed outcome, never a resend).
   AWAY step for travel.
 - [ ] Nothing in this step runs `fdesetup authrestart` from a script, a schedule or a
   LaunchAgent; a guard test over `deploy/` fails on one.
-- [ ] The power reporter writes AC or battery every minute (7f1 records and shows it);
+- [ ] The power reporter writes AC or battery every minute (7f records and shows it);
   running on battery does not set or lift any trading state.
 - [ ] The shutdown hook sends no order and cancels no resting order; a test against the
   fake broker counts zero broker calls during the hook.
@@ -429,7 +430,7 @@ two-cluster option has a measured answer.
 
 **Depends on.** 7a1.  **Change class.** Significant. The step outline lists it as
 Standard (configuration and a read-only gauge; the actions on the thresholds are wired
-in 7f1), but the disk gauge goes into `packages/core`, a soak-frozen component (G42),
+in 7f), but the disk gauge goes into `packages/core`, a soak-frozen component (G42),
 and §13.4 makes any change to one Significant.  **Open decisions.** OD-54.
 
 ```text
@@ -473,7 +474,7 @@ Build:
    level among OK, PUSH_70, REDUCING_80, PAGE_90 (§18.3). The watched volumes: Postgres
    data, the ledger spool, the tape volume, logs, the Docker VM disk. An unreadable
    volume returns NOT_OBSERVED, never OK. The thresholds 70, 80 and 90 percent are
-   constants in one file, named for the rule, not policy keys. 7f1 wires the actions:
+   constants in one file, named for the rule, not policy keys. 7f wires the actions:
    PUSH at 70, REDUCING at 80 (§5.5), PAGE at 90.
 4. The tape moves to its own host volume (deploy/compose: a named bind mount under the
    granivan data directory). deploy/retention.yaml states, per licence class, the
@@ -490,7 +491,7 @@ Build:
 6. Re-measure hook: `deploy/budget/measure.sh --rows 100000` seeds 100,000 quote rows in
    the paper database before sampling. 7H-review runs it.
 
-Out of scope: alert routing and the REDUCING write (7f1); backups (7e).
+Out of scope: alert routing and the REDUCING write (7f); backups (7e).
 
 Tests: property tests of the disk gauge (monotone in used bytes; the highest volume
 wins; NOT_OBSERVED for zero or missing totals; exactly 70.0% is PUSH_70); a guard test
@@ -503,7 +504,7 @@ measurement itself is a paper probe run by hand on the Mac.
 Deliver per the Definition of done. This step is Significant (it adds code to
 packages/core, a soak-frozen component; no money path is changed): the pull request
 carries a rollback plan (remove the memory limits and the gauge; nothing acts on the
-gauge before 7f1) and a risk assessment (a limit set too low kills a process; an
+gauge before 7f) and a risk assessment (a limit set too low kills a process; an
 Executor killed by its limit restarts through its reconcile path and sends nothing
 before reconciliation).
 ```
@@ -610,10 +611,10 @@ Build:
    cannot be observed is a failure. Every result, pass or fail, is a ledger record. A
    failure at start refuses the process start, except for `executor-<b>` and the VAULT
    order services and gateways of its binding: a refusal there would also stop every
-   exit (G11, §5.6), so they start, record the failure and PAGE (wired in 7f1). Write
+   exit (G11, §5.6), so they start, record the failure and PAGE (wired in 7f). Write
    this exception in the PR body for the owner to accept or narrow before merge. A
    failure at a session window is the daily egress self-test failure that §14 makes a
-   PAGE (wired in 7f1) and sets nothing else.
+   PAGE (wired in 7f) and sets nothing else.
 4. Native fence: pf rules in deploy/pf/granivan.conf, loaded by a LaunchDaemon, that
    block all outbound traffic of the `granivan-lib` user. Measure first whether pf on
    this macOS version can match by user; record it as a fact. If it cannot, record the
@@ -635,7 +636,7 @@ Build:
    operator account) runs `tailscale status --json` every 10 minutes and writes the
    Mac's own state and every other device's days left before key expiry to
    <data directory>/host-status/tailnet.json (the directory of 7a1), which the heartbeat
-   container (7f1) mounts read-only. The days left are shown on the ops page (Step 8d
+   container (7f) mounts read-only. The days left are shown on the ops page (Step 8d
    item 6); until that page exists, the DIGEST (7f2) lists them.
 8. A guard test, in the pattern of the ported egress coverage guard, that every
    outbound network call in the TypeScript and Python services goes through the proxy
@@ -650,7 +651,7 @@ Build:
    Its result is the job's recorded outcome; a failure is reported to the owner by the
    repository's notifications and, from 7f2 on, in the DIGEST.
 
-Out of scope: secrets (7c), the heartbeat container and alert routing (7f1, 7f2).
+Out of scope: secrets (7c), the heartbeat container and alert routing (7f, 7f2).
 
 Tests: in CI on the dev stack: a container in each zone proves the four facts (the
 allowed host is a local fake upstream; the canary is a second fake host; no test calls
@@ -739,7 +740,7 @@ Build:
    mount it, binding, rotation runbook section). It covers broker write credentials per
    binding, read credentials, model keys (slots left empty until Phase 10 and 11), the
    heartbeat token, the off-site backup credential (filled in 7e), the APNs `.p8`
-   (empty until OA-9), the release-verification public key (filled in 7d1), and the
+   (empty until OA-9), the release-verification public key (filled in 7d), and the
    ticket keys.
    Compose secrets are generated from this file (MH-25): each is a single file at
    `/run/secrets/<name>`, granted only to the services listed, mode 0400 inside the
@@ -787,7 +788,7 @@ Build:
    installed before the old one is removed. Run the paper ticket key rotation and one
    paper broker credential rotation once and attach the transcript.
 
-Out of scope: backup encryption (7e), the release-verification key (7d1).
+Out of scope: backup encryption (7e), the release-verification key (7d).
 
 Tests: guard tests on the generated compose (item 2) that fail on a planted violation;
 the live key path tested on the dev stack with a throwaway binding named live in a test
@@ -832,7 +833,7 @@ zone's key, which the guard tests stop).
 **Exit.** Every secret is a per-zone file at 0400, the live ticket signing key exists
 inside `validator-live`, and the rotation runbooks have been run once on paper.
 
-### Step 7d1 — Releases: signed images, the manifest and the G31 check
+### Step 7d — Releases: signed images, the manifest and the G31 check
 
 **Goal.** CI builds, scans and signs arm64 images and writes a draft release manifest.
 Third-party images on the live path are pinned by digest and re-signed. Every live
@@ -847,13 +848,13 @@ rows).  **Open decisions.** OD-33 (default may ship: no).
 ```text
 Do not start until the owner has answered OD-33.
 
-You are implementing Step 7d1 of the granivan roadmap: Releases: signed images, the
+You are implementing Step 7d of the granivan roadmap: Releases: signed images, the
 manifest and the G31 check.
 
 Read first: CLAUDE.md; docs/roadmap/02-architecture.md (§3.1, §3.3 release-verification
 key, §4.15, §13.4, G29, G31, G32, G41, G42, G49); docs/roadmap/00-decisions.md (D24,
 D47, OD-33 and the owner's answer); docs/roadmap/phases/phase-07-operations.md ("Step
-7d1" and "Step 7d2", so you know what 7d2 builds on this); docs/roadmap/01-facts.md
+7d" and "Step 7d2", so you know what 7d2 builds on this); docs/roadmap/01-facts.md
 (MH-1, MH-8, MH-24, MK-26); port references in inflect-compliance:
 .github/workflows/ghcr-publish.yml, .github/workflows/release.yml, .releaserc.json,
 scripts/check-failed-migration.mjs, scripts/check-applied-migration-drift.mjs, and
@@ -954,7 +955,7 @@ hold, migrates only then, and restarts live processes only outside entry windows
 Rollback is a signed command naming an earlier manifest that has run on the current
 schema.
 
-**Depends on.** 7d1.  **Change class.** Significant (the live release path, live
+**Depends on.** 7d.  **Change class.** Significant (the live release path, live
 migrations, a new egress path for the updater).  **Open decisions.** OD-33 (default may
 ship: no), OD-63.
 
@@ -973,18 +974,18 @@ OA-16); docs/roadmap/phases/phase-07-operations.md ("Step 7d2"); docs/roadmap/
 deploy/vm-apply/vm.sh, deploy/vm-check/remote.sh, tests/guards/vm-apply-workflow.test.ts
 (the fixed action list and its guard), scripts/smoke-prod.mjs (read-only smoke); and the
 code as built: the release workflow, manifest schema, digest rows and migration apply
-token of Step 7d1, the verifier library, `promotion` table, `updater` role and
+token of Step 7d, the verifier library, `promotion` table, `updater` role and
 `owner_command` of Step 4h, the sender lease of Step 1e and the pinned clientId of Step
-5a, the session table of Step 1g0, the host-console CLI, the compose files after 7d1.
+5a, the session table of Step 1g0, the host-console CLI, the compose files after 7d.
 
 Before you change anything, check that OD-33 has an answer and that this prompt matches
-it; that 7d1 is merged; that the Step 4h verifier verifies a release promotion payload
+it; that 7d is merged; that the Step 4h verifier verifies a release promotion payload
 class; and how a promotion reaches the `promotion` table today. If one differs, stop
 and report the difference. Do not build around it.
 
 Build (for OD-33 answer (a); if the owner chose otherwise, stop and report):
 1. deploy/updater (TypeScript; §10 puts the updater under deploy/): a native process
-   packaged by the 7d1 release workflow as one Node single executable application for
+   packaged by the 7d release workflow as one Node single executable application for
    darwin/arm64, so the operator account needs no Node install (§3.5: no development
    tooling); the workflow signs the binary with the release key (`cosign sign-blob`).
    It runs from a LaunchDaemon as the operator account, installed by a new `granivan
@@ -998,15 +999,15 @@ Build (for OD-33 answer (a); if the owner chose otherwise, stop and report):
    verify the owner's signature with the Step 4h library, wait out the hold, migrate,
    apply, smoke, record. No other input selects an action. It holds the `updater`
    database role, which writes `promotion` only (§3.4), and writes no trading state.
-   It also writes the digest rows of the third-party images it starts (7d1 item 3);
+   It also writes the digest rows of the third-party images it starts (7d item 3);
    add that grant and list it in the PR body. Running live migrations needs DDL rights
    that role does not have and §3.4 names no role for: use the migration credential of
-   Step 0c for the live database, with the 7d1 apply token, mounted only into the
+   Step 0c for the live database, with the 7d apply token, mounted only into the
    updater and used only inside an apply, and report the missing §3.4 row in the PR
    body; never widen `updater`. A verifier that cannot read the device registry refuses
    (§15). The updater never retries a step: a migration or apply step cut off mid-way
    (crash, dropped connection) is recorded as UNKNOWN on the `promotion` row, raises a
-   PAGE (through `alert_outbox` once 7f1 exists; until then on the desk and the host
+   PAGE (through `alert_outbox` once 7f exists; until then on the desk and the host
    console), and waits for the owner; it is never run a second time on its own.
 3. Promotion: the desk builds the promotion object (manifest hash, target binding
    live, nonce, expiry) and carries the owner's assertion. The updater refuses unless:
@@ -1053,8 +1054,8 @@ Build (for OD-33 answer (a); if the owner chose otherwise, stop and report):
    down-migrations. Whether rollback waits out the hold is not stated in §15: apply
    the hold and record the question in the PR body.
 
-Out of scope: the CI workflow, the manifest schema and the G31 checks (7d1); alert
-routing (7f1, 7f2).
+Out of scope: the CI workflow, the manifest schema and the G31 checks (7d); alert
+routing (7f, 7f2).
 
 Tests: updater refusals, one per code, on the dev stack with a local registry and test
 keys (no real registry, G49), each showing no hold starts; a promotion signed for
@@ -1196,7 +1197,7 @@ Build:
 6. Backup health is measured, not assumed: last successful archive push, last full,
    last differential, last media copy, last verified restore drill; each with an age,
    written to
-   <data directory>/host-status/backup.json and readable by the heartbeat (7f1), which
+   <data directory>/host-status/backup.json and readable by the heartbeat (7f), which
    turns these into alerts.
    A check that cannot read its status is a failure, never OK.
 7. docs/runbooks/restore.md and a new `granivan restore --target <empty volume>`
@@ -1221,7 +1222,7 @@ Build:
 9. Restore drill freshness (the ported restore-drill-freshness pattern): a monthly
    scheduled restore of the paper database into a scratch volume on the Mac, run by a
    LaunchAgent with every executor of the scratch copy stopped, that verifies the ledger
-   chain end to end and writes its date into backup.json. The heartbeat (7f1) alerts
+   chain end to end and writes its date into backup.json. The heartbeat (7f) alerts
    when the last verified drill is older than its limit (a design value, at most 35
    days; write it in the PR body). The drill never starts an executor and never touches
    the running databases.
@@ -1271,14 +1272,14 @@ client order id).
 - [ ] `vendor_blob` stores go only to owner-held media until OD-50 clears their class
   for cloud storage.
 - [ ] The scheduled restore drill writes its date to backup.json, starts no executor,
-  and an overdue drill raises an alert (7f1).
+  and an overdue drill raises an alert (7f).
 - [ ] Every backup file the deploy writes is readable by the operator account only; a
   guard test fails on a planted wider mode.
 
 **Exit.** Continuous encrypted archiving runs, the licence gate holds, and one restore
 has been done and recorded.
 
-### Step 7f1 — Heartbeat, PAGE path and disk actions
+### Step 7f — Heartbeat, PAGE path and disk actions
 
 **Goal.** An external service learns every minute that the host is alive and, during
 trading hours, that it is ready to trade, and pages the owner within 5 minutes when it
@@ -1291,13 +1292,13 @@ path the safety rules rely on, and schema migrations).  **Open decisions.** OD-0
 (read only).
 
 ```text
-You are implementing Step 7f1 of the granivan roadmap: Heartbeat, PAGE path and disk
+You are implementing Step 7f of the granivan roadmap: Heartbeat, PAGE path and disk
 actions.
 
 Read first: CLAUDE.md; docs/roadmap/02-architecture.md (§3.2 rows `heartbeat` and
 `notifier`, §3.4, §5.3, §5.5, §5.6, §6.4.3, §14 row "Monitoring on the same Mac", §15
 point 6, §18.1 to §18.4, G25, G29, G40); docs/roadmap/00-decisions.md (D46, OD-07,
-OA-10); docs/roadmap/phases/phase-07-operations.md ("Step 7f1" and "Step 7f2");
+OA-10); docs/roadmap/phases/phase-07-operations.md ("Step 7f" and "Step 7f2");
 docs/roadmap/01-facts.md (MH-10, MH-28); port references in inflect-compliance:
 src/app-layer/jobs/worker-heartbeat.ts and infra/reporters/work-overdue-reporter.sh
 (push by proof of work, inverted to outbound pings), src/app-layer/notifications/
@@ -1464,7 +1465,7 @@ PAGE reaches the owner, and the disk thresholds act.
 PAGE where §18.2 says so. The DIGEST goes out at 16:30 ET. The weekend IBKR login is
 chased. Each runbook of §18.5 exists, and each alert class links to its section.
 
-**Depends on.** 7f1.  **Change class.** Significant (a new egress path for the
+**Depends on.** 7f.  **Change class.** Significant (a new egress path for the
 notifier).  **Open decisions.** OD-63, OD-07, OD-11, OD-34 (read only).
 
 ```text
@@ -1483,11 +1484,11 @@ shape), src/lib/mailer.ts (provider seam, only if an email transport is chosen),
 .claude/skills/steward/SKILL.md, .claude/skills/identity-chain-diagnostic/SKILL.md and
 .claude/skills/VENDORED.md (runbook skills packaging; the content is inflect's); and the
 code as built: the metrics and log interface of Step 0f,
-`alert_outbox`, deploy/alert-classes.yaml and the heartbeat of 7f1, the hold notice of
+`alert_outbox`, deploy/alert-classes.yaml and the heartbeat of 7f, the hold notice of
 Step 4h, the worker's trigger detection of Step 4e, the runbooks already written in 7a1,
 7c and 7e.
 
-Before you change anything, check that 7f1 is merged and that every class in
+Before you change anything, check that 7f is merged and that every class in
 deploy/alert-classes.yaml has a tier and an anchor name; and whether the §5.5 row
 "Weekly IBKR login not done" is already detected by the worker (Step 4e). If one
 differs, stop and report the difference. Do not build around it.
@@ -1495,7 +1496,7 @@ differs, stop and report the difference. Do not build around it.
 Build:
 1. services/notifier (TypeScript, OPS zone, §10): claims PUSH-tier rows of
    `alert_outbox` with a lease, delivers them, and writes delivery status (its §3.4
-   role). It never delivers a PAGE row (7f1 does). Its egress is one host,
+   role). It never delivers a PAGE row (7f does). Its egress is one host,
    `api.push.apple.com:443` (§3.2, G29); the APNs transport stays refused until OA-9
    and the iOS app exist (7c).
 2. PUSH transport before the iOS app: probe which transport works on the owner's phone
@@ -1504,13 +1505,13 @@ Build:
    other than APNs is a reviewed change to §3.2 and the notifier's allowlist, written
    into §3.2 in this pull request and in the PR body, and carries counts and codes
    only. If none is verified, the notifier hands every widening-hold notice and every
-   device-registry change row to the PAGE tier (7f1 delivers it), and other PUSH classes
+   device-registry change row to the PAGE tier (7f delivers it), and other PUSH classes
    go to the desk and the DIGEST (§15, §18.2).
 3. DIGEST at 16:30 ET (§18.2): the notifier composes it from read-only views (the day's
    trades, refusals by code, costs, model spend, disk, open items, every acknowledged
-   PAGE whose cause has not cleared, the INCONCLUSIVE checks of 7f1, rows past their
+   PAGE whose cause has not cleared, the INCONCLUSIVE checks of 7f, rows past their
    retention age from 7a2, the 7b probe result, every tailnet device's days left before
-   key expiry from 7b until the Step 8d ops page shows them, and the 7f1 canary row) and
+   key expiry from 7b until the Step 8d ops page shows them, and the 7f canary row) and
    delivers it on the verified PUSH
    transport; the desk shows the same view. MH-28's Business plan allows 50 SMS and 20
    phone calls a month: report the budget the PAGE classes use in the PR body, show the
@@ -1549,7 +1550,7 @@ Build:
    explicitly (no module-level singleton), and add its SMTP host to the notifier's
    allowlist as in item 2; otherwise build no email.
 
-Out of scope: the heartbeat, PAGE delivery and the outbox triggers (7f1); the iOS app
+Out of scope: the heartbeat, PAGE delivery and the outbox triggers (7f); the iOS app
 (Phase 9).
 
 Tests: on the dev stack with a fake push endpoint and fake heartbeat endpoint (no

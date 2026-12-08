@@ -681,7 +681,7 @@ the window dates, each run's counts, the dwell record ids, the reconciliation co
 log count, and pass or fail per item.
 
 Part 3: on a fail. The finding becomes a failing test, then a fix pull request under
-the 19H-review rules (Significant, Live-affecting, promoted after the D47 dwell). The
+the 19H-review rules (Significant; live-affecting, promoted after the D47 dwell). The
 window restarts from the first trading day after that fix manifest is promoted.
 ```
 

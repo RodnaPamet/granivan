@@ -46,9 +46,9 @@ table in `phases/phase-00-foundation.md` (Step 0-pre) maps them.
   facts sheet and every decision taken since the file was written.
 - **The hardening checklist is the acceptance test.** Copy it into the pull-request
   body and tick each item beside the test or recorded run that proves it.
-- **Each step has a class.** STANDARD, or SIGNIFICANT (a schema migration, a new egress
+- **Each step has a class.** Standard, or Significant (a schema migration, a new egress
   path, a security boundary, or any change to the Validator, the Executor, the ticket,
-  the journal, the ledger or a soak-frozen component). A SIGNIFICANT pull request
+  the journal, the ledger or a soak-frozen component). A Significant pull request
   carries a rollback plan and a risk assessment.
 - **Never start a step before its dependencies are merged.** Each step in its phase
   file lists them under "Depends on"; `05-step-index.md` collects them.

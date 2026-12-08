@@ -166,7 +166,7 @@ classes Significant; the outline lists both as Standard.
 
 ---
 
-## Step 0-pre — Facts, decisions and phase files as repository files
+### Step 0-pre — Facts, decisions and phase files as repository files
 
 **Goal.** The roadmap stays correct while the build runs: facts and settled decisions
 are files, the step index is generated, and a script fails when a cited id does not
@@ -361,7 +361,7 @@ on the real roadmap; CI wiring is left to Step 0a.
 
 ---
 
-## Step 0a — Monorepo and toolchains
+### Step 0a — Monorepo and toolchains
 
 **Goal.** One repository that builds, lints, type-checks and tests TypeScript and
 Python in CI, with exact pins and no vendor call.
@@ -501,7 +501,7 @@ green, with no vendor reachable from a pull-request run.
 
 ---
 
-## Step 0a2 — Repository rules, guard helpers and CLAUDE.md
+### Step 0a2 — Repository rules, guard helpers and CLAUDE.md
 
 **Goal.** Fresh sessions find the rules where they apply, secrets and wrong licences
 cannot enter the repository, and later guards have one way to read the source tree.
@@ -625,7 +625,7 @@ check and the guard helpers are green on `main`; the similarity scan has run onc
 
 ---
 
-## Step 0b — Canonical JSON, content ids and the schema pipeline
+### Step 0b — Canonical JSON, content ids and the schema pipeline
 
 **Goal.** TypeScript and Python produce the same bytes and the same SHA-256 id for
 every hashed object, and every schema is written once.
@@ -743,7 +743,7 @@ are merged with green cross-language vectors.
 
 ---
 
-## Step 0b2 — Money, quantity, contract identity, clock and display vectors
+### Step 0b2 — Money, quantity, contract identity, clock and display vectors
 
 **Goal.** A wrong currency, a missing multiplier or a direct wall-clock read does not
 compile, and every client renders money the same way.
@@ -869,7 +869,7 @@ vectors are merged with green type tests and cross-language vectors.
 
 ---
 
-## Step 0c — Database, the account seam and the test harness
+### Step 0c — Database, the account seam and the test harness
 
 **Goal.** Two databases with per-zone roles whose grants are proved by tests, an
 append-only helper, and a real-Postgres harness every later test uses.
@@ -1031,7 +1031,7 @@ languages.
 
 ---
 
-## Step 0c2 — Migration safety and schema hygiene guards
+### Step 0c2 — Migration safety and schema hygiene guards
 
 **Goal.** A broken, edited or drifting migration, and an unindexed or unbounded query,
 fail CI before they reach a database that holds records.
@@ -1102,7 +1102,7 @@ are green on `main` with empty exemption lists.
 
 ---
 
-## Step 0d — Ledger core
+### Step 0d — Ledger core
 
 **Goal.** An append-only, hash-chained ledger in Postgres with a crash-safe spool in
 front, a paged verifier, the `vendor_blob` interface and a writable signal.
@@ -1314,7 +1314,7 @@ passes on a valid chain and names the first break on a tampered one.
 
 ---
 
-## Step 0d2 — Python ledger client and the cross-language chain
+### Step 0d2 — Python ledger client and the cross-language chain
 
 **Goal.** Python processes seal into the same chain as TypeScript, and both verifiers
 agree on every chain.
@@ -1411,7 +1411,7 @@ verifiers agree on it.
 
 ---
 
-## Step 0e — Process skeletons and the paper/live split in configuration
+### Step 0e — Process skeletons and the paper/live split in configuration
 
 **Goal.** Every order-path process exists once per binding, reads only its own zone's
 configuration, and refuses to start on a missing, foreign or live value.
@@ -1546,7 +1546,7 @@ readiness, and refuse every live, foreign or missing configuration value.
 
 ---
 
-## Step 0f — Postgres job queue, observability interface and shutdown
+### Step 0f — Postgres job queue, observability interface and shutdown
 
 **Goal.** BRAIN runs idempotent jobs on a Postgres queue; the Executor and the
 Validator cannot take work from it; every process logs with redaction and stops in a
@@ -1717,7 +1717,7 @@ processes are proved unable to use it; logs redact; shutdown is bounded.
 
 ---
 
-## Step 0H-review — Hardening review of Phase 0
+### Step 0H-review — Hardening review of Phase 0
 
 **Goal.** A fresh session tries to break the types, the canonical JSON and the ledger,
 and the drills show the stated outcomes.
@@ -1836,7 +1836,7 @@ Phase 1.
 
 ---
 
-## Step 0H-evidence — Operational evidence of Phase 0
+### Step 0H-evidence — Operational evidence of Phase 0
 
 **Goal.** The ledger verifier and pull-request CI meet their time budgets on the CI
 runner, measured, not assumed.

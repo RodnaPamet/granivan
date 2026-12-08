@@ -142,8 +142,8 @@ phase reads no IBKR data.
 | 2c | XSP coverage, liquidity and cost report | 2b, 2d | Standard | pre-soak |
 | 2c2 | Full history ingest and cleaning | 2c, 7H-evidence | Significant | in-soak |
 | 2e | Risk events and news flags | 2a, 7H-evidence | Significant | in-soak |
-| 2H-review | Hardening review of Phase 2 (sitting 1: 2a, 2b, 2d, 2c; sitting 2: 2c2, 2e) | 2d, 2c (sitting 2: 2c2, 2e) | Significant | pre-soak |
-| 2H-evidence | Operational evidence of Phase 2 | 2H-review sitting 1 | Standard | pre-soak |
+| 2H-review | Hardening review of Phase 2 (sitting 1: 2a, 2b, 2d, 2c; sitting 2: 2c2, 2e) | 2d, 2c (sitting 2: 2c2, 2e) | Significant | pre-soak (sitting 2: in-soak) |
+| 2H-evidence | Operational evidence of Phase 2 | 2H-review | Standard | pre-soak |
 
 Every step of this phase runs code a live process will run, so each also reaches live
 only through a promoted release manifest (G31) after the D47 dwell.

@@ -143,7 +143,7 @@ permissive repository keeps its licence notice.
 | 3e | Experiment ledger and statistics | 3d2 | Significant | in-soak |
 | 3f | Baselines and the first registered backtest | 3e | Significant | in-soak |
 | 3g | Edge verdict | 3f | Significant | pre-live |
-| 3H-review | Hardening review of Phase 3 (two sittings) | 3c (sitting 1); 3g (sitting 2) | Significant | pre-soak |
+| 3H-review | Hardening review of Phase 3 (two sittings) | 3c (sitting 2: 3g) | Significant | pre-soak (sitting 2: in-soak) |
 | 3H-evidence | Operational evidence of Phase 3 | 3g | Standard | pre-live |
 
 Every step in `py/quant` or `services/validator` is Significant: both are soak-frozen
@@ -160,7 +160,7 @@ takes its inputs (snapshot, policy-key values, positions, history rows) as argum
 and returns values. Database reads and ledger writes happen in the caller: the worker
 for the live cycle, and the backtest runner (3d) for backtests.
 
-## Step 3R — Re-baseline Phase 3
+### Step 3R — Re-baseline Phase 3
 
 **Goal.** Bring this file in line with Phase 2 as built, the 5a0 probe result and every
 decision taken since it was written.
@@ -237,7 +237,7 @@ Open one pull request with the diff and a short list of every contract that diff
 
 **Exit.** The phase file is merged and every 3a–3g prompt names contracts as built.
 
-## Step 3a — Pricing and Greeks (European)
+### Step 3a — Pricing and Greeks (European)
 
 **Goal.** Price XSP options and compute implied volatility and first-order Greeks in
 `py/quant`, with every value carrying its source, model and as-of time.
@@ -374,7 +374,7 @@ Greek for it, G14).
 **Exit.** `py/quant` prices XSP options and returns typed IV outcomes and Greeks with
 provenance, merged and green.
 
-## Step 3b — Structure arithmetic and candidates
+### Step 3b — Structure arithmetic and candidates
 
 **Goal.** Compute the risk of verticals and 1-wide iron condors exactly, and generate
 deterministic candidates for a strategy version on one snapshot.
@@ -515,7 +515,7 @@ the Validator read these types, so revert them together) and a risk assessment.
 **Exit.** Candidates with exact risk, costs and deterministic ids come out of
 `py/quant`, and the shared vectors exist for the Validator.
 
-## Step 3c — Strategy definition: the XSP rules twin v1
+### Step 3c — Strategy definition: the XSP rules twin v1
 
 **Goal.** Define the rules twin v1 as an immutable, hashed strategy version, with a
 registry, so that the same version can be backtested, paper-traded and later
@@ -697,7 +697,7 @@ additive; revert the code and leave the empty table) and a risk assessment.
 **Exit.** The XSP rules twin v1 exists as a SUBMITTED, hashed version in the registry,
 or the owner holds a written report that no permitted cell clears COST_DRAG.
 
-## Step 3d0 — Validator backtest instance
+### Step 3d0 — Validator backtest instance
 
 **Goal.** Run the Validator's own rule code as a backtest instance that the simulator
 can ask for a Verdict, with no signing key, no broker session and no database, so that
@@ -788,7 +788,7 @@ the live one makes every backtest answer a different question).
 **Exit.** The Validator's rules can be asked from a backtest with no key, broker or
 database, merged and green.
 
-## Step 3d — Simulator: event loop and expiry settlement
+### Step 3d — Simulator: event loop and expiry settlement
 
 **Goal.** A thin event simulator in `py/quant` that replays history and the tape,
 asks the same Validator rules as live, and settles expiries from the official SPX
@@ -952,7 +952,7 @@ produces a false edge verdict in 3g).
 **Exit.** The simulator replays history through the live Validator rules and settles
 expiries from the official close, merged and green.
 
-## Step 3d2 — Fill model, fees and the parity contract test
+### Step 3d2 — Fill model, fees and the parity contract test
 
 **Goal.** Fill simulated combination orders conservatively, charge the published fees,
 and prove that the same snapshot gives the same intents live and in the backtest.
@@ -1073,7 +1073,7 @@ creates a false edge).
 **Exit.** The simulator fills conservatively at three fractions with published fees,
 and live and backtest produce the same intents from the same snapshot.
 
-## Step 3e — Experiment ledger and statistics
+### Step 3e — Experiment ledger and statistics
 
 **Goal.** Register every backtest before it runs, count every trial, keep a sealed
 holdout, and compute honest statistics from the stored results.
@@ -1232,7 +1232,7 @@ request, with a rollback plan (revert; no verdict exists yet) and a risk assessm
 **Exit.** Every backtest is registered, counted and recomputable, and the holdout is
 sealed.
 
-## Step 3f — Baselines and the first registered backtest
+### Step 3f — Baselines and the first registered backtest
 
 **Goal.** Run the first registered backtest of the rules twin v1 against baselines, at
 three fill fractions, and record it whatever it shows.
@@ -1366,7 +1366,7 @@ the recorded result stays in the ledger, which is append-only) and a risk assess
 **Exit.** The first registered backtest of the rules twin v1 and its baselines are in
 the experiment ledger at three fill fractions.
 
-## Step 3g — Edge verdict
+### Step 3g — Edge verdict
 
 **Goal.** Write one edge verdict for the rules twin v1 into the ledger, net of costs,
 from its registered backtest (D42).
@@ -1510,7 +1510,7 @@ stage's budget limit).
 **Exit.** The ledger holds one edge verdict for the rules twin v1, and Step 13a has a
 reader for it.
 
-## Step 3H-review — Hardening review of Phase 3
+### Step 3H-review — Hardening review of Phase 3
 
 **Goal.** A fresh session tries to break Phase 3's numbers and records what it found.
 
@@ -1634,7 +1634,7 @@ Sitting 2:
 recorded result, and no high-severity finding is open. Sitting 1 unblocks Phase 4;
 sitting 2 closes before Step 13a.
 
-## Step 3H-evidence — Operational evidence of Phase 3
+### Step 3H-evidence — Operational evidence of Phase 3
 
 **Goal.** Show from real runs, not tests, that the registered backtest reproduces and
 that the simulator's plumbing agrees with the first paper fills.
