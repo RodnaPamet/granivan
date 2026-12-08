@@ -505,6 +505,8 @@ the Validator read these types, so revert them together) and a risk assessment.
 - [ ] `cost_round_trip` covers all legs both ways, uses the premium tier of each leg
   and the per-order minimum (IB-36), and matches the fee table in a test; a missing
   fee row refuses, never costs zero.
+- [ ] The cost model's units test passes: known costs in minor units, the multiplier
+  applied exactly once.
 - [ ] No candidate comes from a non-decision-grade snapshot unless it is marked
   `plumbing_only` (G16).
 - [ ] Flipping one leg's side in the arithmetic breaks a test (mutation drill).
@@ -536,7 +538,8 @@ rules twin v1.
 
 Read as built first. Read 02-architecture.md §3.2 and §3.4 (zones, database roles),
 §4.4, §6.3 and §6.3.1 (COST_DRAG), §6.4.5 (exits) and §11 (G1, G12, G13, G14, G38,
-G41); 00-decisions.md D6, D32, D33, D34, D37, D38, D41 and OD-41, OD-47; the candidate
+G41); 00-decisions.md D6, D32, D33, D34, D37, D38, D41 and OD-41, OD-47; 01-facts.md
+MK-1 (multiplier, settlement) and IB-36 (commissions); the candidate
 generator and structure types (Step 3b), the skeleton strategy and its "skeleton
 only" parameter file (Step 1c), the envelope configuration of the Validator v0 (Step
 1d), the Prisma schema folder prisma/schema/ and the migrate command (Step 0c), the
@@ -623,11 +626,16 @@ Build:
    (G31).
 
 Pattern source (read, no code copied): inflect-compliance
-src/lib/agentic/agent-profile.ts, src/app-layer/usecases/agent-profiles.ts and
-prisma/migrations/20261026100000_agent_profiles/migration.sql. Strip tenancy, roles
-and the second-person approval CHECK: there is one operator (D1). Port the invariant
-tests as behaviour from tests/integration/agent-profiles.test.ts: a version's content
-cannot change; a re-hash on every load must equal the stored hash; a mismatch refuses.
+src/lib/agentic/agent-profile.ts, src/app-layer/usecases/agent-profiles.ts,
+prisma/migrations/20261026100000_agent_profiles/migration.sql and
+prisma/schema/agentic.prisma. Strip tenancy, roles, field encryption and the
+second-person approval CHECK: there is one operator (D1). Port the invariant tests as
+behaviour, rewritten against granivan's tables (no tenant fixtures; a test fails when
+behaviour regresses, never by matching source text), from
+tests/integration/agent-profiles.test.ts (a version's content cannot change; a re-hash
+on every load must equal the stored hash; a mismatch refuses) and
+tests/integration/workflow-run-skill-pin.test.ts (a pin is written once and never
+changes; here, the strategy version hash a run or backtest names).
 
 Licence classes. The strategy reads only the decision snapshot (non-IBKR, D39) and
 PUBLIC tables. It reads no IBKR-class field.

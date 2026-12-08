@@ -368,7 +368,8 @@ vendor or model client; the egress scanner rejects a request carrying a raw bid;
 snapshot carrying NLV, positions and P&L as `OWN` yields none of them; a field whose
 row forbids a retaining processor is absent from a `jev` view; a value with quality
 `stale` is never served; a view built from a `plumbing_only=true` snapshot carries
-the flag. A precision test: from every field of one view (strike, width, the
+the flag; a request with an unknown argument member is refused, and a request over the
+per-cycle cap is refused before any table is read. A precision test: from every field of one view (strike, width, the
 credit-to-width ratio rounded to 0.05, the bands), compute the narrowest interval
 the credit can be rebuilt to and record it in the pull request beside the venue's
 tick for that product; if it is one tick or less, stop and ask the owner before
@@ -423,7 +424,8 @@ OD-64; OA-5); docs/roadmap/phases/phase-10-system-one.md ("Step 10a");
 docs/roadmap/01-facts.md (S1-1 to S1-10, S1-12, S1-15 to S1-17, S1-24, S1-25, S1-31);
 port sources: inflect-compliance src/app-layer/ai/identity-match/systemone-wire.ts,
 transport.ts, types.ts, index.ts, stub-provider.ts, jev-provider.ts,
-src/lib/legacy-access/adjudication-mode.ts, tests/guards/ai-residency-enforcement.test.ts
+src/lib/legacy-access/adjudication-mode.ts, tests/guards/ai-residency-enforcement.test.ts,
+tests/guards/current-state-stays-true.test.ts, src/lib/agentic/flue/model-selection.ts
 (read-only; adapt, keep no tenant code); bitra Jev client discipline (MIT, rebuild);
 code as built: services/model-read (Step 10a0), the fake Jev server in
 deploy/compose.dev.yml (Step 1a2), packages/model-client if Step 11a has created it,
@@ -456,7 +458,11 @@ migration.
    While it is false the provider factory returns the refusing stub before it builds
    any transport; the stub returns absent with reason `NOT_ACTIVE`, never a neutral
    answer. Only Step 10e may change the literal. Port the residency guard: a test
-   reads the leaf module and fails on anything but a literal.
+   reads the leaf module and fails on anything but a literal. Port the current-state
+   guard too: a test fails if a document in docs/ says Jev calls are live while the
+   constant is `false`, or the reverse. The provider factory has two named routes, a
+   local one (refused until Step 14d's record passes, D21) and the external Jev one;
+   with no key file the external route is the refusing stub.
 3. Codec. Typed request builders for `noul` (no `statement` member, S1-3), `choice`
    (1 to 255 options) and `score` (2 to 10 levels). The body is encoded only from a
    tagged tree from model-read plus a registered question (Step 10b); no free string

@@ -368,7 +368,7 @@ You are implementing Step 1a of the granivan roadmap: Broker contract and the fa
 Read first: CLAUDE.md; docs/roadmap/02-architecture.md (§3.2 zones, §4.8 journal
 events, §4.9 VenueQuote, §6.4 order path, §11 G5, G8, G28, G32, G33, G49, §13.6);
 docs/roadmap/00-decisions.md (D30, OD-14, OD-57, OD-58); docs/roadmap/phases/
-phase-01-walking-skeleton.md ("Step 1a"); docs/roadmap/01-facts.md (AL-5, AL-16, AL-18,
+phase-01-walking-skeleton.md ("Placements this phase fixes", "Step 1a"); docs/roadmap/01-facts.md (AL-5, AL-16, AL-18,
 IB-12, IB-15); port sources: inflect src/lib/mcp/protocol.ts, wire-transport.ts,
 external-tool-name.ts, tool-manifest.ts, pinned-definition.ts,
 tool-write-classification.ts, tool-annotations.ts, tool-output-schemas.ts,
@@ -466,7 +466,7 @@ You are implementing Step 1a2 of the granivan roadmap: Dev stack.
 
 Read first: CLAUDE.md; docs/roadmap/02-architecture.md (§3.1 bindings, §3.2 zones,
 §10 repository layout, §11 G3, G12, G49, G50, §13.6); docs/roadmap/00-decisions.md
-(D45, OD-32); docs/roadmap/phases/phase-01-walking-skeleton.md ("Step 1a2");
+(D45, OD-32); docs/roadmap/phases/phase-01-walking-skeleton.md ("Placements this phase fixes", "Step 1a2");
 docs/roadmap/01-facts.md (MH-3, MH-7); code as built: deploy/, the fake broker from
 Step 1a, the Clock in packages/core, the env modules of Step 0e, the database harness
 of Step 0c.
@@ -530,7 +530,7 @@ You are implementing Step 1b of the granivan roadmap: alpaca-read service.
 Read first: CLAUDE.md; docs/roadmap/02-architecture.md (§3.1 bindings, §3.2 zones,
 §4.3 Snapshot fields, §4.9 VenueQuote, §11 G8, G16, G17, G18, G19, G28, G29, G33, G49,
 §14 the Alpaca read key weakness, §16 licence classes); docs/roadmap/00-decisions.md
-(D30, OD-57); docs/roadmap/phases/phase-01-walking-skeleton.md ("Step 1b" and "Licence
+(D30, OD-57); docs/roadmap/phases/phase-01-walking-skeleton.md ("Placements this phase fixes", "Step 1b" and "Licence
 classes in this phase"); docs/roadmap/01-facts.md (AL-3, AL-16, AL-17, AL-21, AL-25,
 AL-30, DV-10, DV-13); port sources: alpaca-py (Apache-2.0), in particular
 alpaca/common/rest.py, and its consumer_checks/recordings; inflect
@@ -633,7 +633,7 @@ You are implementing Step 1b2 of the granivan roadmap: alpaca-orders service.
 Read first: CLAUDE.md; docs/roadmap/02-architecture.md (§3.1 bindings, §3.4 roles,
 §4.8 journal events, §6.4 order path, §11 G5, G6, G7, G8, G28, G32, G49); docs/roadmap/
 00-decisions.md (D30, OD-57, OD-58); docs/roadmap/phases/phase-01-walking-skeleton.md
-("Step 1b2"); docs/roadmap/01-facts.md (AL-4, AL-5, AL-6, AL-9, AL-10, AL-11, AL-16,
+("Placements this phase fixes", "Step 1b2"); docs/roadmap/01-facts.md (AL-4, AL-5, AL-6, AL-9, AL-10, AL-11, AL-16,
 AL-18, AL-24, AL-27, AL-29, AL-30); port sources: alpaca-py (Apache-2.0); jevbot (ideas only, no licence); code as
 built: the broker contract, the fake broker and its contract suite of Step 1a, the read
 service, its paper-host check and its probe scripts of Step 1b.
@@ -735,7 +735,7 @@ skeleton strategy.
 Read first: CLAUDE.md; docs/roadmap/02-architecture.md (§4.3 Snapshot, §4.4
 CandidateSet, §4.5 Proposal, §11 G13, G16, G17, G18, G19, G45, G46, §16);
 docs/roadmap/00-decisions.md (D27, D31, D37); docs/roadmap/phases/phase-01-walking-
-skeleton.md ("Step 1c" and "Licence classes in this phase"); docs/roadmap/01-facts.md
+skeleton.md ("Placements this phase fixes", "Step 1c" and "Licence classes in this phase"); docs/roadmap/01-facts.md
 (AL-23, AL-25, MK-5, MK-7, MK-13, MK-17, MK-18, DV-13); the Step 1b fact file on the
 free-plan chain fields (delta, implied volatility); port sources: whale-options (MIT)
 snapshot contract; code as built: canonical JSON and content ids, ContractId, Money,
@@ -854,7 +854,7 @@ Read first: CLAUDE.md; services/validator/CLAUDE.md; docs/roadmap/02-architectur
 (§3.2 zones, §3.4 roles, §4.5 Proposal, §4.6 Verdict, §4.9 VenueQuote, §4.12 Ticket,
 §6.3 Validator and §6.3.1 refusal codes, §11 G1, G2, G9, G12, G13, G14, G16, G28, G39,
 G41, G48); docs/roadmap/00-decisions.md (D34, D37, OD-08, OD-14, OD-53); docs/roadmap/
-phases/phase-01-walking-skeleton.md ("Step 1d"); docs/roadmap/01-facts.md (AL-7, AL-25,
+phases/phase-01-walking-skeleton.md ("Placements this phase fixes", "Step 1d"); docs/roadmap/01-facts.md (AL-7, AL-25,
 DV-13, MK-5, MK-7); port
 sources: inflect src/lib/integrations/parameter-constraints.ts, open-fields.ts,
 src/app-layer/usecases/identity-write-target.ts; bitra (MIT) risk gate; clearfills (Apache-2.0) ticket; canary (MIT) preview token idea;
@@ -998,7 +998,7 @@ Read first: CLAUDE.md; services/executor/CLAUDE.md; docs/roadmap/02-architecture
 (§3.4 roles, §4.7 ExitIntent, §4.8 journal events, §4.9 VenueQuote, §4.12 Ticket, §5.1
 and §5.3 to §5.5 trading state, §6.4.1 to §6.4.5, §11 G5, G6, G7, G8, G11, G16, G25,
 G28, G38, G39, G41, G48); docs/roadmap/00-decisions.md (D38, OD-06, OD-08, OD-58);
-docs/roadmap/phases/phase-01-walking-skeleton.md ("Step 1e"); docs/roadmap/01-facts.md
+docs/roadmap/phases/phase-01-walking-skeleton.md ("Placements this phase fixes", "Step 1e"); docs/roadmap/01-facts.md
 (AL-16, AL-29, MK-22); port sources: inflect src/app-layer/usecases/external-write-
 journal.ts, identity-write-journal.ts, external-write-dispatch.ts, external-prior-state-
 read.ts, identity-disable-account.ts, providers/write-refusal.ts, src/app-layer/domain/
@@ -1130,7 +1130,7 @@ You are implementing Step 1e2 of the granivan roadmap: Reconciler v0.
 Read first: CLAUDE.md; services/executor/CLAUDE.md; docs/roadmap/02-architecture.md
 (§4.8 journal events, §5.3 to §5.5 trading state and triggers, §6.4.5 exits, §6.4.6
 Reconciler, §11 G7, G8, G10, G11, G38); docs/roadmap/00-decisions.md (D38, OD-06,
-OD-12); docs/roadmap/phases/phase-01-walking-skeleton.md ("Step 1e2"); docs/roadmap/
+OD-12); docs/roadmap/phases/phase-01-walking-skeleton.md ("Placements this phase fixes", "Step 1e2"); docs/roadmap/
 01-facts.md (AL-11, AL-12, AL-16, AL-17, AL-30, MK-5); port sources: inflect src/app-layer/usecases/external-
 write-reconcile.ts; gatekeeper (ideas only, no licence); code as built: the journal,
 the transition table and the exit path of Step 1e, the `trading_trigger` table of Step
@@ -1236,7 +1236,7 @@ You are implementing Step 1f of the granivan roadmap: Recorder v0.
 Read first: CLAUDE.md; packages/ledger/CLAUDE.md; docs/roadmap/02-architecture.md
 (§4.3 to §4.8, §4.13 Ledger, §6.5 Recorder, §11 G19, G25, G26, G43, §16);
 docs/roadmap/00-decisions.md (D27, D31); docs/roadmap/phases/phase-01-walking-
-skeleton.md ("Step 1f" and "Licence classes in this phase"); docs/roadmap/01-facts.md
+skeleton.md ("Placements this phase fixes", "Step 1f" and "Licence classes in this phase"); docs/roadmap/01-facts.md
 (AL-30); port sources: inflect decision-log and run-ledger shape; whale-options (MIT)
 packages/core/test/determinism.test.ts; code as built: the ledger, its sealing API,
 payload_refs and vendor_blob of Step 0d; the Snapshot, CandidateSet, Proposal, Verdict,
@@ -1311,7 +1311,7 @@ You are implementing Step 1g0 of the granivan roadmap: Session table.
 
 Read first: CLAUDE.md; docs/roadmap/02-architecture.md (§11 G3, G12, G18, §16 PUBLIC,
 §17 Time); docs/roadmap/00-decisions.md (OD-31, which the scheduler reads from this
-table); docs/roadmap/phases/phase-01-walking-skeleton.md ("Step 1g0");
+table); docs/roadmap/phases/phase-01-walking-skeleton.md ("Placements this phase fixes", "Step 1g0");
 docs/roadmap/01-facts.md (MK-1, MK-8, MK-9, MK-13, MK-17, MK-18, MK-19, MK-24,
 AL-24); port sources: pandas_market_calendars (MIT), pinned exactly; code as built: py/quant, packages/core
 (canonical JSON, Clock), the session-table reader interface and its test fixture of
@@ -1391,7 +1391,7 @@ Read first: CLAUDE.md; services/executor/CLAUDE.md; docs/roadmap/02-architecture
 (§5.1 execution binding and authority, §5.3 trading state, §5.4 what each state allows,
 §5.5 triggers, §9.3 commands, §11 G3, G7, G10, G11, G12, G25, G39, G40, G41);
 docs/roadmap/00-decisions.md (D36, OD-07, OD-31); docs/roadmap/phases/phase-01-walking-
-skeleton.md ("Step 1g"); docs/roadmap/01-facts.md (AL-24, MK-1, MK-8, MK-17, MK-18);
+skeleton.md ("Placements this phase fixes", "Step 1g"); docs/roadmap/01-facts.md (AL-24, MK-1, MK-8, MK-17, MK-18);
 port sources: inflect src/lib/integrations/external-write-ladder.ts (adapt),
 src/app-layer/usecases/external-write-policy.ts, src/app-layer/usecases/identity-write-
 policy.ts, src/app-layer/integrations/identity-writer-factory.ts, src/app-layer/
@@ -1514,7 +1514,7 @@ You are implementing Step 1g2 of the granivan roadmap: Exits v0 through ExitInte
 Read first: CLAUDE.md; services/executor/CLAUDE.md; docs/roadmap/02-architecture.md
 (§4.7 ExitIntent, §4.9 VenueQuote, §5.4, §6.4.5 exits, §11 G5, G8, G11, G12, G38);
 docs/roadmap/00-decisions.md (D38, OD-12, OD-58); docs/roadmap/phases/phase-01-walking-
-skeleton.md ("Step 1g2" and "Step 1c"); docs/roadmap/01-facts.md (AL-4, AL-5, AL-6, AL-10, AL-11,
+skeleton.md ("Placements this phase fixes", "Step 1g2" and "Step 1c"); docs/roadmap/01-facts.md (AL-4, AL-5, AL-6, AL-10, AL-11,
 AL-12, AL-16, AL-20, MK-7, MK-13, MK-17, MK-18); the Step 1b2 fact files (GTC on
 `mleg`, net-limit sign); code as built: the ExitIntent checks of Step 1e, the Reconciler
 and its profit-take ExitIntent function of Step 1e2, the scheduler and trading state of
@@ -1618,7 +1618,7 @@ You are implementing Step 1h of the granivan roadmap: View API v0 and desk v0.
 
 Read first: CLAUDE.md; docs/roadmap/02-architecture.md (§3.4 roles, §9.2 streaming
 rules, §9.3 commands, §11 G30, G40, G44); docs/roadmap/00-decisions.md (OD-07, OD-36);
-docs/roadmap/phases/phase-01-walking-skeleton.md ("Step 1h"); docs/roadmap/01-facts.md
+docs/roadmap/phases/phase-01-walking-skeleton.md ("Placements this phase fixes", "Step 1h"); docs/roadmap/01-facts.md
 (UI-2, UI-3, UI-9, UI-11, UI-12, MH-21); port sources: inflect @asteasolutions/zod-to-
 openapi 9.1.0, src/lib/openapi/registry.ts, scripts/generate-openapi.ts, src/lib/agentic/
 open-run-streams.ts, the minimal shell and DataTable; code as built: apps/desk, the
@@ -1704,7 +1704,7 @@ You are implementing Step 1i of the granivan roadmap: Minimal host.
 Read first: CLAUDE.md; docs/roadmap/02-architecture.md (§5.5 clock-skew trigger, §5.6
 no failover, §14 what one host cannot isolate, §17 Time, §11 G3, G28, G30);
 docs/roadmap/00-decisions.md (D46, OD-32, OA-10); docs/roadmap/phases/phase-01-walking-
-skeleton.md ("Step 1i"); docs/roadmap/01-facts.md (MH-3, MH-7, MH-14, MH-15, MH-18,
+skeleton.md ("Placements this phase fixes", "Step 1i"); docs/roadmap/01-facts.md (MH-3, MH-7, MH-14, MH-15, MH-18,
 MH-28); code as built: deploy/, the zone services and their health endpoints, the
 trading-state triggers of Step 1g.
 
@@ -1775,7 +1775,7 @@ Phase 1.
 Read first: CLAUDE.md; services/executor/CLAUDE.md; services/validator/CLAUDE.md;
 docs/roadmap/02-architecture.md (§4.7, §4.8, §4.12, §5, §6.3, §6.4, §11 all G-rules,
 §13.1, §14); docs/roadmap/00-decisions.md (OD-06, OD-07, OD-08, OD-12, OD-58);
-docs/roadmap/phases/phase-01-walking-skeleton.md (all steps); docs/roadmap/01-facts.md
+docs/roadmap/phases/phase-01-walking-skeleton.md (all steps, and "Placements this phase fixes"); docs/roadmap/01-facts.md
 (AL-4, AL-6, AL-10, AL-11, AL-15, AL-16, AL-17, AL-18, AL-21, AL-30, MK-26); port sources: inflect
 tests/stress/*.stress.test.ts; code as built: services/validator, services/executor,
 py/broker_alpaca, apps/worker, packages/core, packages/ledger, apps/desk, deploy/.
