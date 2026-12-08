@@ -40,6 +40,106 @@ files, `04-port-github.md` and its appendix) still cite the earlier ids. The old
 new-id table in `phases/phase-00-foundation.md` (Step 0-pre) maps them, and the roadmap
 id check accepts an old id only in those files.
 
+| Version 1 | Version 2 | What changed |
+| --- | --- | --- |
+| (none) | 0-pre | New. Facts and decisions become files; the step-index generator and the roadmap id check are added. |
+| (none) | 1R … 19R | New. One re-baseline step opens each phase from Phase 1 on. |
+| 0a | 0a, 0a2 | Split: monorepo and toolchains / repository rules, guard helpers and CLAUDE.md. OD-32 stays in 0a. |
+| 0b | 0b, 0b2 | Split: canonical JSON and the schema pipeline / money, quantity, contract id, clock and display vectors. |
+| 0c | 0c, 0c2 | Split while drafting the Phase 0 file: database, roles, account seam and test harness / migration safety and schema hygiene guards. |
+| 0d | 0d, 0d2 | Split while drafting the Phase 0 file: TypeScript ledger core / Python ledger client and the cross-language chain. |
+| 0e (key generation) | 1d, 7c | Moved: the paper signing key is made in 1d; the live key and key custody in 7c. |
+| 0e (compose zone networks) | 7b | Moved. |
+| 0f (job queues) | 0f | Scope changed: a Postgres-backed queue (D45). |
+| 0H | 0H-review, 0H-evidence | Split. The "20 consecutive green merges" criterion moved to 2H-evidence. |
+| 1b | 1b, 1b2 | Split: alpaca-read / alpaca-orders. |
+| 1e | 1e, 1e2 | Split: executor send path / reconciler v0. |
+| 1g | 1g, 1g2 | Split: scheduler, ladders and trading state / exits v0 through ExitIntent. |
+| 2d (exchange calendar) | 1g0 | Moved: the versioned session table is built in Phase 1. 2d keeps settlement, ticks, strikes, fees and corporate actions. |
+| 1h | 1h | Renamed "View API v0 and desk v0". OpenAPI generation, the error envelope and the SSE ledger tail moved here from 8a. |
+| (none) | 1a2, 1i | New: dev stack; minimal host. |
+| 7a (operator account, runtime at login, sleep, time sync) | 1i, 7a1 | Moved: the minimum in 1i; hardening in 7a1. |
+| 1H | 1H-review, 1H-evidence | Split. |
+| 2c | 2c, 2c2 | Split: XSP coverage and cost report (before the soak) / full history ingest and cleaning (during the soak). |
+| 2f | 10a0 | Moved to Phase 10: "Model read layer and model-view schema". |
+| 2H | 2H-review, 2H-evidence | Split. |
+| 3d | 3d, 3d2 | Split: event loop and expiry settlement / fill model, fees and parity test. Both now run during the soak. |
+| 3e, 3f | 3e, 3f | Now run during the soak. |
+| (none) | 3g | New: the edge verdict (D42). |
+| 3H | 3H-review, 3H-evidence | Split. |
+| 4b | 4b, 4b2 | Split: envelope and counters / market and order limits, meters. |
+| 4d (IBKR WhatIf gate) | 5c | Moved. 4d keeps the preview interface, the Alpaca rule and the fake preview. |
+| 4g (key rotation) | 13d | Moved. |
+| 8g (passkey and verifier core) | 4h | Moved: owner signing v0 lands in Phase 4. 8g keeps sessions and device management. |
+| (none) | 4i | New: GATE model slots in `validator-review`. |
+| 4H | 4H-review, 4H-evidence | Split. |
+| (none) | 5a0 | New: IBKR paper XSP probe; runs during Phase 2. |
+| 5e | 5e, 5e2 | Split: entry supervision / exit supervision. |
+| 5H | 5H-review, 5H-evidence | Split. |
+| 6a (RFC 3161 timestamp) | 13d | Moved (OD-19). 6a keeps Merkle roots and the verifier. |
+| 6d | 6d, 6d2 | Split: fees, lots, realised and unrealised / FX, tax export, statement reconciliation, retention table. |
+| (none) | 6h, 6i | New: licence purge; data-use and licence register. |
+| 6H | 6H-review, 6H-evidence | Split. |
+| 7a | 7a1, 7a2 | Split: host power, login and restart routine / resource budget. |
+| 7H | 7H-review, 7H-evidence | Split. The soak starts when 7H-evidence closes. |
+| 8a (OpenAPI machinery) | 1h | Moved. 8a is now API v1 completion and the SSE rules. |
+| 8b | 8b1, 8b2, 8b3 | Split: fork of the UI package and tokens / shells and navigation / DataTable subset and overlays. |
+| (none) | 8f2 | New: owner order form (D52). |
+| 8H | 8H-review, 8H-evidence | Split. |
+| 9e | 9c | Merged: HALT and FLATTEN from the phone join the approvals step. |
+| 9H | 9H-review, 9H-evidence | Split. Phase 9 leaves the critical path (D48). |
+| (none) | 10f | New: version bridge. |
+| 10H | 10H-review, 10H-evidence | Split. |
+| 11e | 11e, 11e2, 11e3 | Split: Observer triage / Recorder nightly / execution supervisor. |
+| 11H | 11H-review, 11H-evidence | Split. |
+| 12c | 12c, 12c2 | Split: chunking / local embeddings and index. |
+| 12f | 12f | Moved in time: built after Phase 13 (OD-25); tag post-live. |
+| (none) | 12h | New: library ablation. |
+| 12H | 12H-review, 12H-evidence | Split. |
+| 13H | 13H-review, 13H-evidence | Split. |
+| (none) | 14b0 | New: classical baselines on the same labels. |
+| 14H | 14H-review, 14H-evidence | Split. |
+| 15a | 6f, 15a | The promotion test is written and hashed in 6f. 15a only confirms it and may only tighten it. |
+| 15c | 15c, 15d | Split by D44: Tier A (SELECT under APPROVE_EACH) / Tier B (SELECT under AUTOMATIC). |
+| 15c (demotion rule) | 15e | Moved: demotion, review dates and the drill. |
+| 15H | 15H-review, 15H-evidence | Split. |
+| 16H, 17H, 18H | NH-review, NH-evidence | Split. |
+| 19a, 19b | 19a | Merged. |
+| 19H | 19H-review, 19H-evidence | Split. |
+| 3d | 3d0, 3d | Split while the phase file was written: validator backtest instance / simulator: event loop and expiry settlement. |
+| 5a | 5a, 5a2 | Split while the phase file was written: IB Gateway on the Mac / gateway restart window and weekly login. |
+| 5c | 5c, 5c2 | Split while the phase file was written: IBKR order service / IBKR WhatIf gate. |
+| 6f | 6f, 6f2 | Split while the phase file was written: cohorts and the pre-registered tests / the registered test engine. |
+| 7d | 7d, 7d2 | Split while the phase file was written: releases: signed images, the manifest and the G31 check / releases: updater, promotion and rollback. |
+| 7f | 7f, 7f2 | Split while the phase file was written: heartbeat, PAGE path and disk actions / notifier, DIGEST and runbooks. |
+| 9a | 9a, 9a2 | Split while the phase file was written: project and API client / keys, enrolment and sessions. |
+| 12a | 12a, 12a2 | Split while the phase file was written: upload, storage and the document record / antivirus scan and admission. |
+| 12b | 12b, 12b2 | Split while the phase file was written: local parsing and page accounting / parser bake-off (OD-22, OD-24). |
+| 12e | 12e, 12e2 | Split while the phase file was written: retrieval core / retrieval in the model calls. |
+| 13c | 13c, 13c2 | Split while the phase file was written: fill calibration and live cost reconciliation / APPROVE_EACH to AUTOMATIC. |
+| 13d | 13d, 13d2, 13d3 | Split while the phase file was written: live operations: routines, weekly review and monitors / live ticket key rotation / RFC 3161 anchor of the daily Merkle root. |
+| 14c | 14c, 14c2 | Split while the phase file was written: local System 1 training / local System 1 serving in SHADOW. |
+| 15a | 15a, 15a2 | Split while the phase file was written: confirm the registered tests / review job and verdict records. |
+| 15b | 15b, 15b2 | Split while the phase file was written: SHADOW to VETO for System 1 / blind sample for VETO questions. |
+| 16a | 16a, 16a2, 16a3 | Split while the phase file was written: scope and facts / american pricing with QuantLib / single-stock instruments and data. |
+| 16b | 16b, 16b2, 16b3 | Split while the phase file was written: strategy: wheel structures and the assignment state / order path for the wheel / the wheel rules twin. |
+| 16d | 16d0, 16d, 16d2 | Split while the phase file was written: simulator: American exercise, assignment and dividends / backtest, paper, promotion gate / live promotion at one lot. |
+| 17a | 17a, 17a2 | Split while the phase file was written: probes and facts / alpaca margin gate and the shared order meter. |
+| 17c | 17c, 17c2 | Split while the phase file was written: venue routing rules / paper dwell gate and promotion to live. |
+| 18a | 18a, 18a2, 18a3 | Split while the phase file was written: facts and 0DTE scope in the Mandate and the Validator / latency instrumentation, latency report and the probe strategy / the first paper latency sample and the proposed budget. |
+| 18b | 18b, 18b2, 18b3 | Split while the phase file was written: intraday pricer with second-resolution time / the 0DTE exit loop in the worker / executor side: fast exit pickup, 0DTE exit ladder, dead-man exit. |
+| 18c | 18c, 18c2 | Split while the phase file was written: strategy: the XSP 0DTE rules twin v1 / registered backtest, edge verdict and paper start. |
+| (none) | 8f3 | New: the stage-1 brakes and the go record, merged before the final soak segment (OD-65). |
+
+Facts sheet "Binds" re-mapping for ids that no longer exist: `1b` binds 1b and 1b2;
+`1e` binds 1e and 1e2; `1g` binds 1g0, 1g and 1g2; `2f` binds 10a0; the `4d` fact on
+IBKR WhatIf (IB-15) binds 5c; `6a` OD-19 binds 13d; `7a` binds 1i, 7a1 and 7a2; `8b`
+binds 8b1 to 8b3; `9e` binds 9c; `11e` binds 11e to 11e3; `12c` binds 12c and 12c2;
+`0d` binds 0d and 0d2; `NH` binds NH-review (drills, probes) or NH-evidence (run
+windows). Facts whose content moved to a split sibling: `4b` facts on order meters and
+OER (IB-17, MK-20, AL-20, DT-11) bind 4b2; `2d` calendar facts (MK-8, MK-24) bind
+1g0; `3d` fill facts (MK-21) bind 3d2.
+
 ## How to use this roadmap
 
 - **One step, one pull request, one fresh session.** Paste the step's prompt into a
@@ -47,6 +147,12 @@ id check accepts an old id only in those files.
 - **Every prompt first reads the code as built.** If a contract the prompt relies on
   differs from what the prompt assumes, the session stops and reports. It does not
   bend the code to the prompt or the prompt to the code (OD-62).
+- **Three scripts keep the roadmap consistent** (Node built-ins only):
+  - `node scripts/roadmap/build-facts.mjs` rebuilds `01-facts.md` from `docs/facts/`. Add a
+    measured fact as a dated file there; never edit `01-facts.md` by hand.
+  - `node scripts/roadmap/build-step-index.mjs` rebuilds `05-step-index.md` from the phase files.
+  - `node scripts/roadmap/check-ids.mjs` fails on any cited id that does not resolve.
+  - Their tests run with `node --test 'scripts/roadmap/test/*.test.mjs'`.
 - **Every phase opens with its `NR` step** (`1R` … `19R`; Phase 0 opens with `0-pre`).
   It is documentation only. It re-bases the phase file against the code as built, the
   facts sheet and every decision taken since the file was written.
