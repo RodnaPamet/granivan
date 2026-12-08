@@ -803,10 +803,19 @@ differs, stop and report.
 Out of scope: the database (Step 0c); session table and holidays (Step 1g0); FX
 sources (later steps).
 
+Decimal library: 04-port-github.md ("Added by the coverage critic") lists
+MikeMcl/decimal.js (MIT) as the candidate for the TypeScript core. Check its licence
+against the allowlist of Step 0a2 and its latest release, and record the choice in
+the implementation note.
+
 Ported from: clearfills/clearfills (Apache-2.0),
 packages/risk-firewall/src/clearfills_firewall/policy.py, as a lesson only: its notional
 ignored the 100x multiplier. No code is copied. The relative test clock follows the
 idea of inflect-compliance tests/guards/observation-clock-is-relative.test.ts.
+Reference only from inflect-compliance for money discipline:
+src/lib/agentic/spending-authority.ts and tests/guards/tenant-money-formatter.test.ts
+(inflect has no decimal library and no decimal column; granivan builds its own types
+with shared golden vectors, G1, G2).
 
 Tests: type tests (tsd or expect-type) proving the cross-currency add and the notional
 without multiplier do not compile; fast-check and hypothesis properties for Money
@@ -895,7 +904,11 @@ report.
    Column-level SELECT on broker_account_number is granted to validator and executor
    only; every other role gets column-level SELECT on account_id, alias and binding.
    No view and no SECURITY DEFINER function returns broker_account_number to another
-   role. A helper requires account_id on every table that belongs to an account; a
+   role. The BRAIN roles (worker, model_read) and validator_review therefore see only
+   the opaque account_id and the alias, never the account number: that is the alias
+   rule of section 3.4 and G37. If the code as built needs an account identifier for
+   these roles that differs from account_id, stop and report rather than widen a
+   grant. A helper requires account_id on every table that belongs to an account; a
    guard reads the Prisma schema and fails when an account table lacks it.
    Paper and live never mix: each database holds a one-row table database_binding
    (PAPER in granivan_paper, LIVE in granivan_live), written by the migration and not
@@ -945,7 +958,12 @@ tests/helpers/test-db-checkout.js, tests/helpers/resolve-test-database-url.js,
 scripts/reap-test-databases.ts (mechanism only; not tests/helpers/db.ts);
 prisma/migrations/20260324010000_audit_log_immutable_trigger (trigger shape);
 tests/guardrails/rls-coverage.test.ts (role setup and derived-list test only, no tenant
-policies).
+policies). Layer and repository conventions, pattern only:
+src/app-layer/repositories/FindingRepository.ts, src/app-layer/usecases/finding.ts and
+tests/unit/no-direct-prisma.test.ts (every repository query filters by account_id
+where tenantId stood; Prisma is called only from repositories; trading records have no
+delete path). Reference only: prisma/schema/agentic.prisma (the "ten standing rules"
+are mostly G rules already; drop tenantId, RLS and the compliance relations).
 
 Tests (real Postgres, no mocks of the database): each role's permitted write succeeds
 and each forbidden write is refused with SQLSTATE 42501; desk INSERT on owner_command
@@ -975,6 +993,7 @@ the per-role grant boundary).
 - [ ] A migration granting INSERT on `mandate` to `desk` or `worker` fails the migration guard.
 - [ ] `broker_account_number` is unreadable to `worker`, `desk`, `validator_review` and `model_read`, including through `SELECT *`; no application role holds table-level SELECT on `account`.
 - [ ] `account_id` is random, never derived from or a hash of the broker number.
+- [ ] The `worker`, `model_read` and `validator_review` roles hold column SELECT on `account_id`, `alias` and `binding` of `account` and nothing more (§3.4 alias rule, G37); `desk` and `worker` writing a fixture authority table are refused with SQLSTATE 42501.
 - [ ] A LIVE account in `granivan_paper`, and a PAPER account in `granivan_live`, are refused with `ACCOUNT_BINDING_MISMATCH`.
 - [ ] No application role can create an object in any schema; the migrator credential is mounted in no service.
 - [ ] UPDATE, DELETE and TRUNCATE on an append-only table fail for every role, the table owner included.
@@ -1027,7 +1046,12 @@ scripts/check-applied-migration-drift.mjs, scripts/check-fresh-db-schema-drift.m
 tests/guardrails/enum-member-order-matches-migrations.test.ts,
 tests/guardrails/schema-index-coverage.test.ts and
 tests/guardrails/query-shape-guardrails.test.ts (tenantId becomes account_id; empty
-lists). Never migrate on start.
+lists), tests/helpers/prisma-schema-models.ts (the schema parser),
+tests/guardrails/schema-drift-gate-runs-in-ci.test.ts and
+scripts/check-prisma-client-fresh.mjs (the drift job must exist in ci.yml and the
+generated client must match the schema), docs/runbooks/failed-migration-recovery.md
+(adapt as docs/runbooks/failed-migration-recovery.md for both bindings). Never migrate
+on start.
 
 Tests: each check has a planted failure on a fixture that turns it red: a failed
 migration row, an applied migration whose file was edited, a schema change with no
@@ -1120,7 +1144,9 @@ differs, stop and report.
    well, or a crash can lose the file's directory entry with every acknowledged line
    in it. Spool files live under <spool root>/<binding>/<process name>/, and one
    directory belongs to one process: the sealer takes an exclusive lock on its own
-   directory (the lock idea of the TradingAgents store below) and refuses a spool
+   directory (the lock idea of the TradingAgents store below: a lock file keyed on
+   the PID and the process start time, so a reused PID cannot inherit a dead
+   sealer's lock) and refuses a spool
    file outside it with LEDGER_SPOOL_NOT_OWNED. The writer reaches the file system
    through an injected interface, so tests can kill or fail it between write and
    fsync and between fsync and seal. A background sealer moves
@@ -1175,7 +1201,12 @@ differs, stop and report.
 8. Sealing API in TypeScript: seal(tx, {chainId, type, schemaVersion, payload,
    payloadRefs}) through the spool, and sealInTransaction for callers that must commit
    the record with their own write. Record types are registered with a Zod schema;
-   an unregistered type is refused (LEDGER_TYPE_UNKNOWN).
+   an unregistered type is refused (LEDGER_TYPE_UNKNOWN). A record is never amended:
+   a correction is a new record that names the one it corrects. One writer seam: a
+   guard (population from repo-files, non-empty) fails if any file outside
+   packages/ledger and the Python ledger client of Step 0d2 names ledger_append,
+   ledger_record or ledger_status in a write; an opaque write it cannot classify
+   fails closed, and there is no allowlist.
 
 Out of scope: the Python client (Step 0d2); the journal (Step 1e); Merkle roots (Step
 6a); RFC 3161 timestamps (Step 13d); purge (Step 6h); trading-state changes (Step 1g).
@@ -1195,7 +1226,17 @@ tenant ids, actor foreign keys and erasure tolerance. From TauricResearch/Tradin
 copied with their SPDX headers and the licence text added to THIRD_PARTY_LICENSES;
 add the per-line hash and the schema check on read. From nautilus_trader (LGPL-3.0):
 the domain-separated, length-prefixed hash and the fail-stop recorder are ideas only;
-copy no code (G33).
+copy no code (G33). From BichengWang/RL-pricing (MIT, rl/bench/ledger.py) and
+mnemox-ai/tradememory-protocol (MIT, src/tradememory/audit/chain.py): the idea of a
+record sealed before the order may be sent, with the hash over ALL fields (tradememory
+hashes only input fields: do not repeat that defect). Reference only from
+inflect-compliance: src/lib/audit/org-audit-writer.ts and org-canonical-hash.ts (more
+than one chain, each with its own writer: here the per-account chains and the system
+chain) and src/lib/audit/erasure-record.ts (its erasure semantics do not apply; a
+ledger record is never amended); tests/guards/audit-chain-order-is-total.test.ts (the
+verifier reads in a total order by (chain_id, seq));
+tests/guards/employee-status-single-write-seam.test.ts (the single-writer guard idea;
+rewrite the matcher, keep population from git and fail closed).
 
 Tests (real Postgres): edit, delete and reorder of a stored row are each detected by
 the verifier with the right code (edits made under tests/tamper/ through the harness
@@ -1242,6 +1283,8 @@ packages/ledger, schema migration).
 - [ ] A new spool file's directory is fsync'd; a spool file is deleted only when every line in it is sealed.
 - [ ] IBKR-class blobs are readable only by `validator` and `executor` (G19); `model_read` holds no privilege on any `vendor_blob` table.
 - [ ] The verifier reads in pages and never loads a whole chain into memory.
+- [ ] A planted write to `ledger_record` outside `packages/ledger` and the Python ledger client fails the single-writer guard.
+- [ ] A spool lock held by a dead process whose PID was reused is not mistaken for a live sealer.
 
 **Exit.** A TypeScript caller can seal a record through the spool; the verifier CLI
 passes on a valid chain and names the first break on a tampered one.
@@ -1389,7 +1432,12 @@ and report.
    connection, on a missing key, an empty string (treated as unset), an unknown key,
    and the same secret value configured for two different keys (CONFIG_REFUSED with
    the key name, never the value). A pydantic-settings helper in py/core gives Python
-   services the same rules; its first user is Step 1b.
+   services the same rules; its first user is Step 1b. Each schema has three
+   profiles: dev (the dev stack of Step 1a2), paper and live. A key declared only in
+   the dev profile (for example a flag that selects a fake server) is an unknown key
+   in the paper and live profiles and refuses start, so no paper or live
+   configuration can select a dev-only behaviour; a guard test proves it for one
+   planted dev-only key.
 5. Secrets per zone (G28, MH-25). Secret paths are /run/secrets/<name>, one file per
    secret, mode 0400. Each process declares the secret names it may read; reading any
    other name is refused (SECRET_NOT_IN_ZONE). Every secret name of an order-path
@@ -1418,7 +1466,17 @@ generation (Steps 1d, 7c); the job queue (Step 0f); any broker service.
 Ported from inflect-compliance: src/env.ts (the pattern only: plain Zod, drop its
 variables), src/lib/security/startup-encryption-check.ts (fail fast before serving),
 src/app/api/livez/route.ts and src/app/api/readyz/route.ts (not the legacy health
-route), src/lib/errors/types.ts (drop the env read and compliance codes).
+route), src/lib/errors/types.ts (drop the env read and compliance codes),
+tests/guardrails/encryption-key-enforcement.test.ts (the guard that every process
+entry runs the boot refusal). Reference only: src/lib/security/encryption.ts and
+encryption-constants.ts (key-domain separation: one key, one purpose, a named domain
+string per use; no field encryption is built in Phase 0), and
+src/lib/auth/api-key-auth.ts, src/lib/auth/api-key-path-scope.ts and
+src/lib/agentic/agent-authority.ts (each process has its own identity: its own
+database role and its own declared secret names; the MCP trust boundary between the
+TypeScript and Python services is built in Step 1a, and the Validator's signed
+single-use ticket stays the only capability to submit an order). Compose files and
+zone networks are Step 7b's, not this step's.
 
 Tests: each refusal code in items 2 to 5 has a test that starts the process (or its
 loader) with the bad input and asserts the code and a non-zero exit; a paper process
@@ -1449,6 +1507,7 @@ the paper/live security boundary).
 - [ ] The secret binding check matches a whole token: a name containing "delivery" passes, `signing-key-live` in a paper process refuses.
 - [ ] Only the two validator signer processes can declare a signing key path (G28).
 - [ ] A paper process connected to a database whose `database_binding` row reads LIVE refuses with `DATABASE_BINDING_MISMATCH`, whatever the database name.
+- [ ] A key declared only in the dev profile refuses start in the paper and the live profile.
 
 **Exit.** All five process kinds start for paper (desk as its single process), report
 readiness, and refuse every live, foreign or missing configuration value.
@@ -1510,15 +1569,26 @@ this prompt assumes: the process skeletons with livez, readyz and SIGTERM handli
 4. Heartbeat: each worker process writes a proof-of-work row (process, last job
    finished, at) in Postgres after real work, not on a timer alone; readyz reports
    WORKER_STALE when it is older than a configured limit (a required key, no
-   default).
+   default). One row per job class, not one global row. The limit is at least 3 times
+   the cadence of the job class it watches (a guard checks it). This is liveness only,
+   not the dead-man switch: the heartbeat that runs off the Mac is Step 7f's.
 5. Logging: one structured logger per language (JSON lines). The same field names in
    TypeScript and Python, listed in one schema file. Redaction by key name and by
    value pattern, using the .secret-patterns file of Step 0a2; account numbers are
    redacted by pattern too. No console.log or print in application code (lint and
-   ruff rules).
+   ruff rules). Failure codes in log lines come from the closed code union of Step
+   0e, never free text. A lint rule local/no-raw-prompt-logging refuses passing a
+   model request or response body, or a field named as prompt or completion text, to
+   the logger; no model call exists yet, so it ships with its scope globs (the
+   worker's model-slot directory, services/validator-review, any model client
+   package) and a RuleTester test.
 6. Metrics and traces: emit through an interface (counter, histogram, gauge, span).
    This step ships a no-op sink and an in-memory sink for tests; Step 7f picks the
-   store. No exporter, no network endpoint.
+   store. No exporter, no network endpoint. A job carries its trace context from the
+   enqueue to the run through an explicit carrier in the job row; the carrier never
+   enters a ledger payload. Metrics count outcomes per pass (records sealed, jobs
+   done, jobs refused), not wrapper calls, and no account id, alias or order id is a
+   metric label.
 7. Graceful shutdown: an ordered list of stages per process (stop taking work, finish
    or release the current job, stop the sealer after its current append, flush logs),
    each with a budget. Shutdown never waits to seal the whole spool: every
@@ -1527,6 +1597,20 @@ this prompt assumes: the process skeletons with livez, readyz and SIGTERM handli
    in milliseconds from configuration, and a total under the container grace period
    (a required key). A stage that overruns is cut and logged; a throwing stage never
    skips the next. A guard checks the budgets sum below the ceiling.
+8. Egress scanner, the egress half (port plan: Step 0f; Step 10a0 and Step 11b build
+   on it and do not write a second one). A pure function in
+   packages/core/egress-scan: scan(value) -> list of rule ids, never the matched
+   text. It first normalises the input (Unicode NFKC, invisible and bidirectional
+   control characters removed) and scans object keys as well as values; past a
+   fixed nesting depth it returns a hit, never a pass. Rules: the .secret-patterns
+   families of Step 0a2, Ed25519 private keys, and broker account-number shapes
+   (the IBKR and Alpaca formats are unknown here: write the shapes you rely on as a
+   fact file, and leave a dated marker that Steps 1b and 5b verify them).
+   High-entropy rules must not fire on OCC symbols, client order ids or contract ids:
+   a test feeds each. In this step it has two users: the logger runs it on every
+   line after redaction and drops a line that still hits (counted, never written);
+   and the sealing APIs of Step 0d (both languages) refuse a payload with a hit with
+   LEDGER_PAYLOAD_SECRET. Phase 10 hands it the model-view allowlist.
 
 Out of scope: any real job (Phase 1 adds them), the metrics store (Step 7f), alerting.
 
@@ -1535,7 +1619,25 @@ src/lib/observability/job-runner.ts, src/app-layer/jobs/executor-registry.ts,
 src/app-layer/jobs/schedules.ts, src/app-layer/jobs/queue.ts,
 tests/guardrails/runtime-wiring-coverage.test.ts, src/lib/observability/logger.ts (drop
 tenant enrichment), src/lib/observability/shutdown.ts, shutdown-budget.ts,
-tests/guardrails/shutdown-budget-sanity.test.ts.
+tests/guardrails/shutdown-budget-sanity.test.ts; src/app-layer/jobs/worker-heartbeat.ts,
+scripts/worker-healthcheck.ts and tests/guards/worker-heartbeat-wiring.test.ts (proof of
+work, one row per job class); src/app-layer/jobs/drain-pages.ts,
+src/app-layer/jobs/fan-out.ts, src/lib/agentic/failure-isolation.ts and
+tests/guards/fan-out-bucket-matches-schedule.test.ts (per-item failure isolation; the
+dedupe key changes every period, held by the bucket test; drop tenant buckets and the
+integration-metrics import); src/app-layer/jobs/register-schedules.ts and
+tests/guards/scheduler-orphan-reconciliation.test.ts (a schedule removed from the
+table is removed from the queue); src/app-layer/jobs/types.ts (one retry-policy row
+per job class); src/lib/observability/job-trace.ts and instrumentation.ts (explicit
+carrier, no Next.js hook); src/lib/observability/metrics.ts (the shape only; about
+4,000 lines of compliance instruments stay behind); src/app-layer/context-system.ts
+and tests/guards/worker-import-graph.test.ts (a job re-reads what it acts on when it
+runs and never trusts a snapshot in its payload; retarget the graph test to per-zone
+import rules, of which the G48 guard is one);
+src/app-layer/ai/guard/egress-scanner.ts, normalize.ts, patterns.ts,
+src/lib/text/invisible-chars.ts and tests/unit/egress-high-entropy-paths.test.ts (the
+egress half only; replace inflect's secret list); eslint-rules/rules/no-raw-prompt-logging.js
+(rewrite its scope globs and field names for granivan).
 
 Tests (real Postgres): a duplicate scheduled enqueue in one period runs once; a
 rolled-back transaction leaves no job and no ledger record; the import guard fails on
@@ -1543,7 +1645,12 @@ a planted import under services/executor; the executor role is refused on the qu
 tables; a planted secret in a log field is redacted in both languages; a shutdown
 stage that hangs is cut at its budget, later stages still run, and every acknowledged
 spool line is still in the spool and seals on the next start; the queue tables were
-installed by the migrate command and the worker role cannot create an object.
+installed by the migrate command and the worker role cannot create an object; the
+egress scanner finds a planted key in a value, in an object key and behind an
+invisible character, does not fire on an OCC symbol or a client order id, and a
+ledger payload carrying a planted key is refused with LEDGER_PAYLOAD_SECRET in both
+languages; a heartbeat limit under 3 times its job's cadence fails the guard; a log
+call carrying a planted prompt body fails local/no-raw-prompt-logging.
 
 Rollback plan and risk note: the pull request carries both. Rollback: revert and drop
 the queue tables; no job runs yet. Risk to state: a path by which the Executor or the
@@ -1565,6 +1672,9 @@ and the G48 boundary on the order path).
 - [ ] A hanging shutdown stage is cut at its budget and later stages still run; no acknowledged spool line is lost by the cut.
 - [ ] The queue schema is installed by the migrate command; the worker does not install or migrate it at start, and each job class's retry count is a required configuration key.
 - [ ] Shutdown budgets sum below the configured ceiling, checked by a guard.
+- [ ] The egress scanner returns rule ids only, scans keys and values after normalisation, returns a hit past its depth limit, and does not fire on OCC symbols or client order ids.
+- [ ] A ledger payload with a planted key is refused with `LEDGER_PAYLOAD_SECRET` in TypeScript and Python; a log line that still hits after redaction is dropped and counted.
+- [ ] No metric label carries an account id, an alias or an order id; a job's trace carrier never enters a ledger payload.
 
 **Exit.** The worker runs an idempotent sample job on the Postgres queue; the order-path
 processes are proved unable to use it; logs redact; shutdown is bounded.

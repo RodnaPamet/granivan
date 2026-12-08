@@ -106,7 +106,8 @@ the note at the end of this file.
 | --- | --- | --- |
 | Content-addressed snapshot record with per-field provenance; `FeedAdapter` with `capabilities()` and explicit nulls; vendor canaries that fail when not run | LuxAlgo/whale-options (MIT; ideas only, rebuilt). Strip the 16-hex short hash (use full SHA-256) and the canary that skips green without secrets | 2a, 2H-review |
 | Quality vocabulary (zero, null, stale, unavailable are different); parity-implied forward (median over strikes, minimum pair count) | khakhasshi/OptionWorkstation (Apache-2.0; rebuilt). Strip its conversion of missing open interest to 0 and its request-coordinate ids | 2a |
-| Sentinel and quote-readiness hygiene (−1 and 0 sentinels become null with a reason; timestamp must change; live data only) | Hellek1/ib-mcp (BSD-3-Clause; idea only). Applied to the non-IBKR adapters; nothing IBKR is read here | 2a |
+| Sentinel and quote-readiness hygiene (NaN, −1 and 0 sentinels become null with a reason; timestamp must change; live data only) | Hellek1/ib-mcp (BSD-3-Clause; idea only) and ib-api-reloaded/ib_async `ib_async/ticker.py` (BSD-2-Clause; idea only). Applied to the non-IBKR adapters; nothing IBKR is read here | 2a |
+| Four-state measure, rebuilt as the field quality state `ok`, `stale`, `unavailable`, `indicative` | inflect-compliance `src/lib/agentic/report-measures.ts` (ADAPT; refuse NaN and Infinity) | 2a |
 | Recorder idea for a cadence tape | DuFanYin/optra (Apache-2.0; idea only) | 2b |
 | Chain cleaning gates: crossed markets, flat prints, foreign roots, impossible time value, expiration conventions | lambdaclass/options_portfolio_backtester `options_portfolio_backtester/data/cleaning.py` (MIT; copy with licence and a changed-file mark). 2c may not change py/quant, so it uses only its own usable-quote rule; the gates land in 2c2 | 2c2 |
 | ThetaData v3 parameter and quirk map (what to pin for reproducible pulls) | userFRM/ThetaDataDx (Apache-2.0; read only, never a dependency: it presents itself as the vendor's terminal, DV-9) | 2c, 2c2 |
@@ -115,14 +116,20 @@ the note at the end of this file.
 | Failure isolation in fan-out (one bad root neither stops the pass nor disappears) | inflect-compliance `src/lib/agentic/failure-isolation.ts` (ADAPT; drop `ContextIntegrityError` and logger imports) | 2b |
 | Throttle handling and credential host allowlist for the Python collectors | inflect-compliance `src/app-layer/integrations/http-resilience.ts`, `allowed-host.ts`, `bounded-fetch.ts` (PATTERN; drop vendor host lists and metrics; never imported by an order path) | 2c, 2c2 |
 | Bounded staleness of cached contract facts | inflect-compliance `src/lib/agentic/a2a/card-cache.ts` (REFERENCE; the age is a config key, not 15 minutes) | 2d |
+| Plain-text sanitiser for text taken from publisher pages and news flags | inflect-compliance `src/lib/security/sanitize.ts` (LIFT; drop `sanitizePolicyContent` and the rich-text allowlist) | 2e |
 
 Not taken in this phase: inflect-compliance's AI guard (`src/app-layer/ai/guard/`), the
 injection corpus (`tests/fixtures/prompt-injection-corpus.ts`) and content provenance
 (`src/lib/agentic/content-provenance.ts`). The port documents placed them at 2e, but no
 model reads news in this phase (OD-30), so they arrive with the first step that lets a
 model read untrusted text (Phases 10 and 11). The open-source suggestion to mount
-Alpaca's MCP server read-only (`04-port-github.md`, market data row 10) is overruled by
-the OD-57 default.
+Alpaca's MCP server read-only (`04-port-github.md`, market data row 10, and Alpaca
+row 7) is overruled by the OD-57 default. Three more items the port documents tag for
+Phase 2 are not built here: the own MCP server shell (inflect-compliance) and the
+store-then-query read tools (`04-port-github.md`, market data row 8) belong to the model
+read layer, which moved to Step 10a0; the IBKR pacing gate (`04-port-github.md`,
+Interactive Brokers row 10) belongs to the IBKR read service (Step 5b), because this
+phase reads no IBKR data.
 
 ## Steps
 
@@ -872,9 +879,9 @@ THETADATA, and readable as of any time. The simulator (3d) reads it. A bad print
 refused with its reason, never smoothed over.
 
 **Depends on.** 2c, 7H-evidence.  **Change class.** Significant  **Open decisions.**
-OD-50 (THETADATA backtest row, signed before 2c), OD-03 (as settled in 2c). **Owner
-action.** OA-6 (its answer, or the signed reading that stands in for it, covers bulk
-history storage, T-D4).
+OD-50 (THETADATA backtest row, signed before 2c), OD-03 (as settled in 2c); OA-6
+(its answer, or the signed reading that stands in for it, covers bulk history storage,
+T-D4).
 
 ```text
 You are implementing Step 2c2 of the granivan roadmap: Full history ingest and
@@ -1012,7 +1019,12 @@ request.
    py/collector fetches the published schedule pages through the egress proxy; add
    only those publishers' hosts to the DATA-zone allowlist (G29). A page that does not
    parse adds no rows and is recorded as a failure, so coverage (item 2) runs out
-   rather than a wrong row being written. If a publisher's page cannot be fetched or
+   rather than a wrong row being written. Text taken from a publisher's page (an event
+   title) is stored only after the plain-text sanitiser, lifted from inflect-compliance
+   src/lib/security/sanitize.ts (decode entities, then strip, repeated until nothing
+   changes; drop sanitizePolicyContent and the rich-text allowlist). It is not a
+   prompt-injection defence, and no model reads it in this phase. If a publisher's
+   page cannot be fetched or
    parsed at all, stop and ask the owner whether rows may be entered by a host-console
    command from the publisher's page, each with its URL and read date. Licence class
    PUBLIC. A row without a source is refused.
@@ -1034,7 +1046,9 @@ request.
    existing EXIT_NO_VENUE_QUOTE incident applies (PAGE; the profit-take stays). Record
    the Level 3 resumption rule as a fact from the rule filing.
 5. News. News reaches the system only as typed flags (for example EARNINGS_DATE,
-   INDEX_REBALANCE) with a source and a time. Raw text is stored local_only, is never
+   INDEX_REBALANCE) with a source and a time. Earnings flags for single stocks are
+   not built here: they come with single-stock trading (Phase 16). Raw text is stored
+   local_only, passes the same sanitiser at write time, is never
    placed in a snapshot, a prompt or a log line, and never decides anything. No Alpaca
    news source is enabled until OA-14 A2 is answered.
 6. No Alpaca MCP server (OD-57, AL-27, DT-10). A guard test fails if any process
@@ -1056,7 +1070,8 @@ that an exit during a halt is not blocked by the halt flag; a halt refused with 
 code, not EVENT_BLACKOUT; a validator test that refuses an entry the worker was forced to generate; a coverage
 test that sets REDUCING; a halt test; a test that raw news text never reaches a
 snapshot or a log; the MCP guard test with a planted config; a risk-event row without
-a source refused; a recorded publisher page that does not parse adds no row; a missing
+a source refused; a recorded publisher page that does not parse adds no row; a
+recorded page with encoded markup stored as plain text after the sanitiser; a missing
 blackout window key refuses entries (G12); no Alpaca news source enabled while OA-14
 A2 is open. Recorded fixtures only (G49).
 
@@ -1076,6 +1091,7 @@ that merging restarts the soak segment.
 - [ ] A risk-event row without a source is refused.
 - [ ] An uncovered risk-event calendar sets REDUCING with `CALENDAR_NOT_COVERED` and a detail naming it.
 - [ ] Raw news text never appears in a snapshot, a prompt or a log line.
+- [ ] Text from a publisher's page is stored only after the plain-text sanitiser; a recorded page with encoded markup is stored as plain text.
 - [ ] No Alpaca news source is enabled while OA-14 A2 is open.
 - [ ] A planted mount of the Alpaca MCP server fails the guard test.
 - [ ] The pull request states that it restarts the soak segment.

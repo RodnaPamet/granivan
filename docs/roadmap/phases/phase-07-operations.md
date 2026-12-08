@@ -128,17 +128,25 @@ keep it off-site (7e).
 | Recovery class declared per job (re-collect, reconcile, or pause for the owner) | inflect-compliance `src/lib/agentic/agent-driver.ts`, `src/lib/agentic/drivers/checkpoint-store.ts` (pattern; drop `Record<AgentDriver>` and checkpoint tables) | 7a1, 7H-review |
 | Zone confinement: one internal network per zone, CONNECT egress proxy, four-fact proof at start and each session window | inflect-compliance `deploy/docker-compose.harness-scanner.yml`, `docs/implementation-notes/2026-11-08-harness-scanner-egress-proxy.md` (design only: the proxy code left that repository; write it new) | 7b |
 | CIDR checks over parsed addresses (the v6 and mapped-v4 gaps listed in the port) | inflect-compliance `src/app-layer/automation/webhook-safety.ts`, `src/lib/security/egress-allowlist.ts` (rewrite; drop the billing gate) | 7b |
+| Egress allowlist guard: every outbound sink passes the checked dial | inflect-compliance `tests/guards/ssrf-egress-coverage.test.ts` (pattern; the sinks are granivan's) | 7b |
 | Third-party container hygiene: own minimal env file, pin by digest, preflight bind-mount sources | inflect-compliance `deploy/docker-compose.pipelock.yml`, `deploy/openshell/README.md` (pattern; pipelock itself is not ported) | 7b, 7c |
 | Key custody and rotation runbook (rotate at the broker, re-seal, verify read-only, revoke old) | inflect-compliance `docs/epic-b-encryption.md`, `src/app-layer/jobs/key-rotation.ts` (reference; drop tenant fan-out) | 7c |
 | Image build, scan, sign; release identity | inflect-compliance `.github/workflows/ghcr-publish.yml`, `.github/workflows/release.yml`, `.releaserc.json` (adapt: arm64, scan before push, sign; drop Watchtower and `:latest`) | 7d1 |
 | Fixed host action list and its guard tests | inflect-compliance `deploy/vm-apply/vm.sh`, `deploy/vm-check/remote.sh`, `tests/guards/vm-apply-workflow.test.ts` (pattern; the trigger is a signed promotion, never a workflow reaching the host) | 7d2 |
-| Post-deploy smoke, read-only | inflect-compliance `scripts/smoke-prod.mjs` (drop login probes; run on the Mac) | 7d2 |
+| Post-deploy and post-promotion smoke, read-only | inflect-compliance `scripts/smoke-prod.mjs` (drop login probes; run on the Mac over the tailnet only) | 7d2 |
 | Migration safety: no migrate on start; failed and edited migration checks | inflect-compliance `scripts/check-failed-migration.mjs`, `scripts/check-applied-migration-drift.mjs`; `scripts/entrypoint.sh` line 44 as the counter-example | 7d1, 7d2 |
 | Restore drill freshness; backup permissions guard; DR runbook shape | inflect-compliance `.github/workflows/restore-drill-freshness.yml`, `tests/guards/deploy-backups-are-root-only.test.ts`, `docs/disaster-recovery.md` (pattern; pgBackRest replaces `pg-dump-to-s3.sh`) | 7e |
 | External push heartbeat by proof of work; host reporters on launchd; work-not-done alerts with an absence arm | inflect-compliance `src/app-layer/jobs/worker-heartbeat.ts`, `infra/reporters/work-overdue-reporter.sh`, `infra/alerts/policies/work-overdue.json` (invert inbound probing to outbound pings) | 7f1 |
 | Trigger-written alert outbox; claim-and-lease delivery; alert routing matrix | inflect-compliance `src/app-layer/usecases/a2a-push.ts`, `src/app-layer/notifications/processOutbox.ts`, `src/app-layer/notifications/agentic.ts` (strip A2A, tenants, templates) | 7f1, 7f2 |
 | Scheduled control tests (a check with nothing to examine is INCONCLUSIVE) | inflect-compliance `src/app-layer/jobs/control-test-runner.ts` | 7f1 |
+| Ledger-tail event feed: followers read committed records by `(account_id, seq)` from a persisted cursor | inflect-compliance `src/app-layer/automation/automation-bus.ts`, `src/app-layer/automation/event-contracts.ts`, `src/app-layer/automation/events.ts` (pattern; drop `RequestContext`, tenants and the `globalThis` bus) | 7f1 |
+| Signed outbound webhook headers and batch id | inflect-compliance `src/app-layer/events/webhook-headers.ts`, `src/app-layer/integrations/webhook-crypto.ts` (lift; rename the `X-Inflect-*` headers) | 7f1, 7f2 |
+| Alert classes held to what code emits, and an always-firing canary | inflect-compliance `tests/unit/prometheus-rules-match-emitted-metrics.test.ts`, `tests/helpers/grafana-alert-rules.ts` (pattern only; no Prometheus or Grafana in v1) | 7f1 |
+| Daily vendor canary that fails, never skips, when not exercised | LuxAlgo/whale-options `scripts/canaries/` (rebuild the idea; MIT; listed in `04-port-github.md`) | 7f1 |
 | Trading-incident runbook shape | inflect-compliance `docs/incident-response.md`, `src/lib/incidents/deadlines.ts` (strip NIS2) | 7f2 |
+| Mailer provider seam (only if an email transport is chosen) | inflect-compliance `src/lib/mailer.ts` (adapt; pass the transport explicitly) | 7f2 |
+| SLO document format | inflect-compliance `docs/slos.md` (reference; numbers are granivan's) | 7f2 |
+| Runbook skills packaging: diagnostic skills that hold no rules of their own | inflect-compliance `.claude/skills/steward/SKILL.md`, `.claude/skills/identity-chain-diagnostic/SKILL.md`, `.claude/skills/VENDORED.md`, `tests/guardrails/vendored-openshell-skills.test.ts` (reference; content is inflect's) | 7f2 |
 | External heartbeat service | healthchecks/healthchecks, BSD-3-Clause: used as a hosted service under OA-10, no code copied | 7f1 |
 | Backups | pgBackRest (MIT), dependency pinned at 2.59.3 or later (MH-27) | 7e |
 | Image signing | sigstore cosign (Apache-2.0), dependency | 7d1 |
@@ -539,7 +547,11 @@ docs/roadmap/01-facts.md (MH-21, UI-28); port sources in inflect-compliance:
 docs/implementation-notes/2026-11-08-harness-scanner-egress-proxy.md and
 deploy/docker-compose.harness-scanner.yml (design only; the proxy code is not there),
 src/app-layer/automation/webhook-safety.ts and src/lib/security/egress-allowlist.ts (the
-address checks, to be rewritten as CIDR over parsed addresses); and the code as built:
+address checks, to be rewritten as CIDR over parsed addresses),
+tests/guards/ssrf-egress-coverage.test.ts (the guard that every outbound sink uses the
+checked path), deploy/docker-compose.pipelock.yml and deploy/openshell/README.md
+(third-party container hygiene: own minimal env file, pin by digest, preflight every
+bind-mount source; pipelock itself is not ported); and the code as built:
 deploy/ compose files, the zone env modules of Step 0e, the in-deployment dial of Step
 1e, the TLS terminator chosen in Step 1h, the native stub of Step 7a1.
 

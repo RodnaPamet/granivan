@@ -200,6 +200,65 @@ Repositories with no licence or a copyleft licence are read for ideas only.
 | SSE stream pattern | inflect `src/lib/agentic/open-run-streams.ts` | 1h |
 | Minimal shell, DataTable | inflect UI | 1h |
 | Stress tests | inflect `tests/stress/*.stress.test.ts` | 1H-review |
+| Crash points scripted into a fake server | inflect `tests/helpers/managed-agents-faux.ts` (pattern) | 1a |
+| Tool definition drift refusal (use site) | inflect `src/app-layer/usecases/external-mcp-tools.ts` | 1a |
+| Credential placement and host binding | inflect `src/app-layer/integrations/config-schema.ts`, `allowed-host.ts`, `tests/guards/integration-credential-placement.test.ts` | 1b, 1b2 |
+| Check the account named in every response; exactly one connection, never fall back | inflect `src/lib/agentic/managed-agents/workspace-header.ts`, `src/lib/ai/anthropic-workspace.ts`, `src/lib/agentic/managed-agents/store.ts`, `workspace.ts` (patterns) | 1b, 1b2 |
+| Two-process broker MCP split | canary (MIT) `internal/mcp/catalogue.go`, `tools.go` (idea) | 1b, 1b2 |
+| Live-account gating | optra (Apache-2.0) `engine/assembly/live.cpp` (idea) | 1b |
+| `mleg` builder rules | alpaca-py (Apache-2.0) `alpaca/trading/requests.py`, `enums.py` | 1b2 |
+| Scripted one-lot paper probes | jevbot (no licence: ideas only) `docs/design/DESIGN.md` section 11.11 | 1b, 1b2, 1H-review |
+| Required-input refusal; one validated reader per sidecar payload | inflect `src/lib/agentic/workflows/required-input.ts`, `src/lib/risk/per-risk-results.ts` | 1c |
+| Cycle pin at admission (write-once) | inflect `src/app-layer/usecases/workflow-runs.ts`, `src/lib/agentic/tool-runner/execute.ts` (pattern) | 1c, 1f |
+| Invariant tests to port as behaviour | inflect `tests/integration/workflow-run-skill-pin.test.ts`, `agent-profile-run-triggers.test.ts` (reference) | 1c |
+| Proposal, verdict, ticket lifecycle | inflect `src/app-layer/usecases/agent-proposals.ts`, `src/lib/agentic/proposal-diff.ts`, `proposal-guard-state.ts`, `external-write-proposal.ts` (pattern) | 1d |
+| Outcome order (precondition, FAIL, untestable, PASS); envelope breach detection | inflect `src/lib/agentic/audit-procedure-library.ts`, `src/app-layer/usecases/risk-appetite.ts` | 1d |
+| Four-state Measure figure type | inflect `src/lib/agentic/report-measures.ts`, `pack-document.ts` | 1d |
+| Pure decision plan apart from IO | inflect `src/lib/agentic/flue/driver-plan.ts` (pattern) | 1d |
+| Risk envelope and caps; approval windows and expiry | inflect `src/lib/agentic/spending-authority.ts`, `run-caps.ts`, `approval-tiering.ts`, `approval-window.ts`, `proposal-expiry.ts` (patterns) | 1d |
+| Advisory lock before a count-then-write check | inflect `src/app-layer/usecases/tenant-owner-lock.ts` (pattern) | 1d |
+| Ticket statement and verification | inflect `src/lib/agentic/a2a/receipt.ts`, `signer-key.ts`, `src/lib/security/signature-suite.ts` (pattern) | 1d |
+| Spread arithmetic as the binding check | OptionStratLib (MIT) `bull_put_spread.rs` (idea; check every leg's quantity) | 1d |
+| Alpaca margin gate (universal-spread maximum loss against fresh options buying power) | clearfills (Apache-2.0) `clearfills_desk/mcp_server.py` (idea; gate before the ticket, never advisory after it) | 1d |
+| Order lifecycle with an UNKNOWN window | bitra (MIT) `execution/unknown.py`, `trading/dispatch.py` (idea) | 1e |
+| Single ordered send gate; HALT and caps read before every broker write | inflect `src/lib/mcp/authorize.ts`, `src/lib/agentic/agent-authority.ts`, `src/lib/agentic/kill-switch.ts`, `src/lib/agentic/flue/execute.ts` (patterns) | 1e |
+| Banned capabilities as data plus an import ban | inflect `src/lib/agentic/flue/refused-capabilities.ts`, `runtime-tools.ts` (pattern) | 1e |
+| Egress allowlist and sink coverage guard | inflect `src/lib/security/egress-allowlist.ts`, `src/lib/ai/in-deployment-service.ts`, `tests/guards/ssrf-egress-coverage.test.ts` | 1e |
+| Single-use consumption by unique insert | inflect `src/app-layer/usecases/a2a-messages.ts` (pattern) | 1e |
+| Three outcomes for an open call after a crash | inflect `src/lib/agentic/managed-agents/reconnect.ts`, `src/lib/agentic/drivers/checkpoint-store.ts`, `tests/unit/agentic/managed-agents-reconnect-plan.test.ts` (pattern) | 1e |
+| Stuck-work watchdog and reaper | inflect `src/app-layer/jobs/agent-run-reaper.ts`, `sla-monitor.ts` (pattern) | 1e |
+| Status mapping beside the transition table | inflect `src/app-layer/domain/entity-status-mapping.ts` | 1e |
+| Invariant tests for the lifted ladder and reconcile code | inflect `tests/unit/external-write-ladder.test.ts`, `external-write-reconcile.test.ts`, `external-write-evidence-count.test.ts` | 1e, 1e2, 1g |
+| Stranded-write reconcile | inflect `src/app-layer/usecases/identity-disable-account.ts` (`reconcileStrandedWrite`) | 1e2 |
+| Fill and position truth rules | gatekeeper (no licence: ideas only) | 1e2 |
+| Step ledger writer and settlement seam | inflect `src/lib/agentic/drivers/step-recorder.ts`, `run-settlement.ts`, `run-store.ts` (pattern) | 1f |
+| Trade-lifecycle taxonomy over the ledger envelope | inflect `src/lib/audit/event-schema.ts`, `types.ts`, `event-builder.ts` (pattern) | 1f |
+| Sealed before send; fail-stop when the ledger cannot write | RL-pricing (MIT) `rl/bench/ledger.py`; nautilus (LGPL: ideas only) event-store halt | 1f |
+| Identity ladder (second copy, read only) | inflect `src/lib/identity/write-ladder.ts`, `docs/implementation-notes/2026-09-02-remove-propose-rung.md` | 1g |
+| Run gates re-checked when an owner command runs | inflect `src/app-layer/usecases/identity-pass-requester.ts` | 1g |
+| Switches that only narrow; HALT and kill scopes; breaker latch | inflect `src/lib/agentic/managed-agents-switch.ts`, `src/lib/agentic/agent-switches-policy.ts`, `src/app-layer/usecases/agent-kill-switch.ts`, `src/lib/agentic/circuit-breaker.ts`, `circuit-breaker-store.ts` | 1g |
+| Ladder arithmetic (ceiling) | inflect `src/lib/agentic/autonomy-ceiling.ts` | 1g |
+| Cycle admission, queued execution, pipeline as a static workflow | inflect `src/app-layer/usecases/workflow-runs.ts`, `src/lib/agentic/run-concurrency.ts`, `src/lib/agentic/drivers/static-driver.ts`, `drivers/types.ts` (patterns) | 1g |
+| Strategy run resolution (named trigger, hash recompute) | inflect `src/app-layer/usecases/agent-profile-runs.ts` (pattern) | 1g |
+| Halt model ACTIVE / REDUCING / HALTED, latching kill switch | nautilus (LGPL: ideas only); clearfills (Apache-2.0) `killswitch.py`, `heartbeat.py` (ideas) | 1g |
+| CSP, security headers and safe URL; CSP nonce | inflect `src/lib/security/csp.ts`, `headers.ts`, `safe-url.ts`, `src/middleware.ts` | 1h |
+| Cursor pagination | inflect `src/lib/pagination.ts` | 1h |
+| Number, price and time formatters and their golden vectors | inflect `packages/ui/src/lib/number-format.ts`, `format-date.ts`, `tests/unit/lib/number-format.test.ts` | 1h |
+| Root layout, top chrome, tokens, core primitives, status tone, self-hosted font | inflect `src/components/layout/AppShellFrame.tsx`, `TopChrome.tsx`, `src/styles/tokens.css`, `packages/ui/src/components/ui/button-variants.ts`, `src/lib/design/status-tone.ts`, `src/app/globals.css` | 1h |
+| DataTable core subset | inflect `src/components/ui/table/data-table.tsx`, `table.tsx`, `sort-rows.ts`, `types.ts` | 1h |
+| Fetch client, data hooks, session expiry | inflect `src/lib/api-client.ts`, `src/lib/swr-keys.ts`, `src/lib/auth/session-expiry.ts` | 1h |
+| Ledger-cursor SSE tail | inflect `src/app/api/t/[tenantSlug]/agent-runs/[id]/stream/route.ts`, `src/lib/notifications/notification-sse.ts` | 1h |
+| Client import-graph guard | inflect `tests/helpers/client-import-graph.ts` | 1h |
+| Playwright projects and isolated-state fixture | inflect `playwright.config.ts`, `tests/e2e/fixtures.ts` | 1h |
+| Cycle timeline, order journal with the UNKNOWN queue, HALT control, Validator-computed risk rows | inflect `src/lib/agentic/run-step-projection.ts`, `src/app/t/[tenantSlug]/(app)/admin/identity-write-journal/JournalClient.tsx`, `src/app/t/[tenantSlug]/(app)/agents/[agentId]/AgentKillSwitchAction.tsx`, `src/components/ui/charts/chart-frame.tsx` (patterns) | 1h |
+| Heartbeat service | healthchecks (BSD-3-Clause) or uptime-kuma (MIT): pick one | 1i |
+| Kill drill that proves absence | inflect `src/lib/agentic/openshell/kill-drill.ts` (pattern) | 1H-review |
+| Crash scenario tables; crash and duplicate-delivery tests | inflect `tests/helpers/driver-conformance.ts`, `tests/integration/run-lease-one-executor.test.ts`, `retried-segment-pauses.test.ts` (patterns) | 1H-review |
+| Stress tests for dispatch, locks and resume-reconcile | inflect `tests/stress/integration-dispatch-fanout.stress.test.ts`, `integration-sync-lock-contention.stress.test.ts`, `identity-sync-resume-reconcile.stress.test.ts` | 1H-review |
+
+Each row above names a pattern or a file to adapt. Before copying, read the row's "Strip or
+change" column in `03-port-inflect.md` (part files) or `04-port-github.md`: tenant context,
+Prisma, `RequestContext`, model-agent vocabulary and every numeric threshold are stripped.
 
 Not ported: inflect's `safeFetch`, trust-on-first-use pins, `mustRefuse` gating (gate on
 `status === 'APPROVED'` instead), Prisma tenant context, `RequestContext`,
@@ -219,8 +278,8 @@ Step 1a starts. A step never picks a different placement on its own.
 | How `apps/worker` calls `py/quant` | `py/quant` runs as the `quant` container and serves its pure functions over HTTP on the quant zone's private network, request and response bodies in canonical JSON. It opens no outbound connection and holds no database role (§3.2). Only the worker calls it. In tests the worker calls the same functions through the same HTTP interface | 1c |
 | The skeleton strategy's parameter file | One JSON file, `py/quant/skeleton/spy_skeleton.json`, marked "skeleton only" by a top-level field `"skeleton_only": true`. Python and TypeScript both read it as data (the Executor's Reconciler in 1e2 and the worker's exit rules in 1g2 need its exit parameters) | 1c |
 
-**What "page" means in this phase.** The PAGE tier of §18.2 is delivered by Steps 7f1
-(the PAGE path) and 7f2 (the notifier) and by the heartbeat of Step 1i. Until then, a prompt
+**What "page" means in this phase.** The PAGE tier of §18.2 is delivered by Step 7f
+(heartbeat, alerts and runbooks) and by the heartbeat of Step 1i. Until then, a prompt
 here that says "pages" means: write one structured log line at level `PAGE` with the
 refusal or trigger code, through the Step 0f logger. A test asserts the log line. Most
 paging conditions also set a held trigger, which the desk shows from Step 1h; that
@@ -1727,7 +1786,7 @@ the difference. Do not build around it.
 5. Write deploy/compose.paper.yml, the paper stack on the Mac (the services of this
    phase, images built on the Mac from the repository's Dockerfiles; add a command that
    prints the digest of every running paper image, which Step 1H-evidence records).
-   There is no image registry or updater yet (Steps 7d1, 7d2). Every paper service has `restart: unless-stopped`
+   There is no image registry or updater yet (Step 7d). Every paper service has `restart: unless-stopped`
    and a health check (the Step 0e /readyz). Zone networks and the egress proxy are
    later work; do not build them here.
 6. The heartbeat: a process on the Mac pings the external service every minute, with
