@@ -521,8 +521,8 @@ Questions:
 
 ### OA-10 Hardware and the heartbeat account
 
-- **What.** Buy the Mac with the memory size from Step 7a2's estimate (MH-20 lists the
-  options), a UPS, and open an account at a heartbeat service that escalates to SMS or
+- **What.** Buy the Mac (MH-20 lists the memory options; Step 7a2 later measures the
+  resource budget and says whether more memory is needed), a UPS, and open an account at a heartbeat service that escalates to SMS or
   a phone call (on Healthchecks.io SMS and phone are not on the free plan, MH-28).
 - **Why.** D38 and D46. The skeleton's five unattended days in Step 1i need the host.
 - **Needed by.** Step 1i. **Wait.** Days, for delivery.

@@ -640,7 +640,7 @@ order when it returns (G25). If the order journal cannot be written, nothing is 
    SHA-256(0x00 || record_hash), node hash is SHA-256(0x01 || left || right). Do not
    use the Bitcoin rule of duplicating the last odd node, which the RL-pricing and
    tradememory sources use. Store the root, the first and last seq and the leaf count
-   as a ledger record of type MERKLE_ROOT. The RFC 3161 timestamp is Step 13d (OD-19);
+   as a ledger record of type MERKLE_ROOT. The RFC 3161 timestamp is Step 13d3 (OD-19);
    do not add it. Only a hash may ever leave the Mac.
 2. Record hash. record_hash covers every field of the record (type, schema_version,
    payload, payload_refs, prev_hash, seq, written_at) in canonical JSON. The ported

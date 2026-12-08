@@ -179,7 +179,7 @@ You edit only this phase file. You change no code, no other roadmap file and no 
 6. Update this phase file where a path, a function name or a contract differs and the difference does not change a safety rule.
 7. Record what an exit does when one of its policy keys (exit_step_s, exit_max_min, exit_recon_max_age_s, leg_skew_s) is missing. G12 refuses entries on a missing key and G11 says an exit is never blocked by an entry gate; if §6.4.5 and the code do not say how both hold, list it for the owner.
 8. The 4e daily HALT drill writes HALTED on a dedicated paper drill account alias; §5.3 names this one exception to "only the owner sets HALTED". Record whether a second broker paper account for that alias exists in the account table (OA-26); if not, ask the owner to open one before 4e.
-9. Record, for each §5.5 trigger, whether its detector exists as built (and note that the Phase 4 outline names a heartbeat-gap trigger that §5.5 has no row for; list it for the owner), and for every prompt below that says "page", whether a PAGE path exists as built (see the "Page before Step 7f" rule above).
+9. Record, for each §5.5 trigger, whether its detector exists as built (§5.5 has no heartbeat-gap row on purpose: when the host is down nothing can write a trigger, and the external service pages, §18.1), and for every prompt below that says "page", whether a PAGE path exists as built (see the "Page before Step 7f" rule above).
 
 Stop and ask the owner, without editing the phase file for that item, where a difference would change a safety rule: the order of checks, a limit value, who verifies what (G39), what a failure sets, or whether exits pass.
 

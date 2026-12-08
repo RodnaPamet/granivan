@@ -526,7 +526,7 @@ carries the vendor, the pinned and the served model id, request and response has
 the measured cost and the `retention_class` (OD-51).
 
 The chain verifies with referenced blobs absent. A daily Merkle root is computed from
-Step 6a; the RFC 3161 timestamp over it is added in Step 13d (OD-19).
+Step 6a; the RFC 3161 timestamp over it is added in Step 13d3 (OD-19).
 
 ### 4.14 Device registry entry
 
@@ -711,7 +711,7 @@ table in the same pull request (Phases 16, 17 and 18 do).
 ### 5.6 No failover
 
 When the Mac or its database is down, granivan sends nothing. The broker's own app is
-the exit channel; the runbook (Step 7f) says how to close a structure by hand as a
+the exit channel; the runbook (Step 7f2) says how to close a structure by hand as a
 combination in each broker's app. A resting profit-take stays at the broker (D38).
 
 ## 6. The layers in detail
@@ -1403,7 +1403,7 @@ names a test, that test is the rule's guard.
   migrated only while a promoted manifest is applied.
 - G42. The soak is bound to digests. The soak record names the paper digests of each
   soak-frozen component (`services/validator`, `services/executor`, `packages/core`,
-  `packages/ledger`, `py/broker_ibkr`, `py/broker_alpaca`, `py/quant`, `apps/worker`
+  `packages/ledger`, `py/core`, `py/broker_ibkr`, `py/broker_alpaca`, `py/quant`, `apps/worker`
   outside its model-slot directory, and the schema version); a merge that changes one
   starts a new soak segment. The first live promotion needs one contiguous segment of
   at least 4 weeks on the digests it names (D24, D47), containing at least 10 trading
@@ -1585,7 +1585,7 @@ claims more.
    a rotation of a ticket key. At the start of the hold
    every enrolled device gets a PUSH naming the change; one tap from any session
    cancels, and a cancel needs no signature because it only narrows. Until the iOS app
-   exists, PUSH uses the transport Step 7f records; if none is verified, the hold notice
+   exists, PUSH uses the transport Step 7f2 records; if none is verified, the hold notice
    and every device-registry change are sent as a PAGE. Other widening commands (lifts
    from REDUCING or HALTED, unfreeze, `ADOPT_POSITION`, exit cancels and replaces, an
    owner order) take effect when verified. When a hold ends, the verifier checks again
@@ -1715,7 +1715,7 @@ An acknowledged PAGE stays in the digest until its cause clears. PAGE-tier event
 delivered by the `heartbeat` process, the only one that reaches the external service
 (§3.2). A daily vendor canary result is DIGEST tier.
 
-Until the iOS app exists, PUSH uses the transport Step 7f records. If none is verified,
+Until the iOS app exists, PUSH uses the transport Step 7f2 records. If none is verified,
 the widening-hold notice and every device-registry change are sent as a PAGE, and any
 desk session can cancel the hold (§15).
 

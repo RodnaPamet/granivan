@@ -277,7 +277,7 @@ soak-frozen component. If one differs, stop and report.
    credential) that reads each gate from stored evidence and prints PASS, FAIL or
    MISSING with the evidence id. Missing evidence is FAIL, never PASS. Put it in a path
    outside every soak-frozen component of G42 (services/validator, services/executor,
-   packages/core, packages/ledger, py/broker_ibkr, py/broker_alpaca, py/quant,
+   packages/core, packages/ledger, py/core, py/broker_ibkr, py/broker_alpaca, py/quant,
    apps/worker outside its model-slot directory, and the schema): a merge into one of
    those starts a new soak segment and would itself fail gate 2. apps/desk is outside
    that list; a command there may import packages/core and packages/ledger without

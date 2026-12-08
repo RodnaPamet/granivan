@@ -30,7 +30,7 @@ dependency lists of the step outline; this file adds them.
 
 **Soak note for every step.** Changes to `apps/desk` and `ios/` do not start a new soak
 segment (G42). A step that also changes `services/validator`, `services/executor`,
-`packages/core`, `packages/ledger`, `py/broker_ibkr`, `py/broker_alpaca`, `py/quant`,
+`packages/core`, `packages/ledger`, `py/core`, `py/broker_ibkr`, `py/broker_alpaca`, `py/quant`,
 `apps/worker` outside its model-slot directory, or the schema version (any migration)
 does start one (G42; rule 4 of the outline).
 Each prompt below says which of these it may touch. Such steps must merge before the
