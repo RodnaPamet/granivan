@@ -624,12 +624,20 @@ Build:
    HTTPS port on the Mac and to nothing else. Key expiry disabled on the Mac node only
    (MH-21). Neutral machine and tailnet names, because HTTPS certificates publish them in
    Certificate Transparency logs (MH-21); do not rename after 4h's enrolment unless the
-   runbook's re-enrol procedure runs (UI-28). Tailscale admin login on a hardware key
+   runbook's re-enrol procedure runs (UI-28). HTTPS certificates for tailnet names
+   (MagicDNS on, MH-21) serve the desk through the terminator Step 1h chose; check that
+   the certificate name is the relying-party id the 4h passkeys were enrolled on
+   (UI-28). Tailscale admin login on a hardware key
    (an owner action). No Tailscale SSH, no Funnel. A read-only host reporter (launchd,
    operator account) runs `tailscale status --json` every 10 minutes and writes the
    Mac's own state and every other device's days left before key expiry to
    <data directory>/host-status/tailnet.json (the directory of 7a1), which the heartbeat
-   container (7f1) mounts read-only.
+   container (7f1) mounts read-only. The days left are shown on the ops page (Step 8d
+   item 6); until that page exists, the DIGEST (7f2) lists them.
+8. A guard test, in the pattern of the ported egress coverage guard, that every
+   outbound network call in the TypeScript and Python services goes through the proxy
+   variables or the Step 1e checked dial, and that every host on an allowlist has its
+   row in docs/egress-hosts.md.
 6. macOS application firewall on, stealth mode on; checked by check-host.sh (7a1).
 7. The weekly external port probe (G30): a scheduled CI job (never on a pull request,
    G49) on a hosted runner, outside the tailnet. It needs the Mac's public IPv4 and IPv6
@@ -649,7 +657,8 @@ Python proofs run against the same case table and give the same results; parser 
 the allowlist (wildcards and suffixes refused; an empty file refuses everything); CIDR
 property tests including every address form named in the port notes; a guard that no
 compose `ports:` entry binds a non-loopback address and that every loopback entry is
-listed. On the Mac by hand: the pf proof, the Tailnet Lock probe, a connection attempt
+listed; the item 8 egress coverage guard, failing on a planted direct call. On the Mac
+by hand: the pf proof, the Tailnet Lock probe, a connection attempt
 from a non-enrolled tailnet device (must fail), and one run of the external probe.
 
 Deliver per the Definition of done. This step is Significant (a new egress path and a
@@ -684,6 +693,11 @@ design).
   the job never runs on a pull request.
 - [ ] No Tailscale SSH and no Funnel: checked by the reporter's output, not only
   written in the runbook.
+- [ ] The desk is served on a tailnet HTTPS certificate whose name is the passkeys'
+  relying-party id (UI-28); every other device's days left before key expiry reach the
+  DIGEST until the Step 8d ops page shows them.
+- [ ] Every outbound sink goes through the proxy or the checked dial; the guard test
+  fails on a planted direct `fetch` or socket.
 
 **Exit.** Every zone's egress goes through its allowlist with a proof at start, the
 desk is reachable only from enrolled devices, and the first external probe is clean.

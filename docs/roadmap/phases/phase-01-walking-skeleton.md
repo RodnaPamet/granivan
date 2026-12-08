@@ -433,8 +433,10 @@ external-tool-name.ts, tool-manifest.ts, pinned-definition.ts,
 tool-write-classification.ts, tool-annotations.ts, tool-output-schemas.ts,
 src/app-layer/integrations/mcp/client.ts, packages/sap-mcp-stub/src/handler.ts and
 definitions.ts, tests/helpers/legacy-mcp-fake-server.ts, tests/helpers/json-schema-subset.ts,
-and the MCP tests named in the "Ported from" table; tradememory-protocol (MIT)
-tests/proxy/test_brake.py and fake_alpaca.py; code as built: packages/core (schemas,
+and the MCP tests named in the "Ported from" table; inflect
+tests/helpers/managed-agents-faux.ts (crash points scripted into a fake server, pattern)
+and src/app-layer/usecases/external-mcp-tools.ts (where drift is refused); tradememory-protocol (MIT)
+tests/proxy/test_brake.py and fake_alpaca.py; canary (MIT) twssim (idea); code as built: packages/core (schemas,
 ContractId, Money, canonical JSON), the Zod to JSON Schema to pydantic pipeline.
 
 Before you change anything, check that ContractId, Money, Quantity, the schema pipeline
@@ -593,7 +595,15 @@ Read first: CLAUDE.md; docs/roadmap/02-architecture.md (§3.1 bindings, §3.2 zo
 classes in this phase"); docs/roadmap/01-facts.md (AL-3, AL-16, AL-17, AL-21, AL-25,
 AL-30, DV-10, DV-13); port sources: alpaca-py (Apache-2.0), in particular
 alpaca/common/rest.py, and its consumer_checks/recordings; inflect
-src/app-layer/integrations/identity-write-readiness.ts (pattern); gatekeeper (ideas
+src/app-layer/integrations/identity-write-readiness.ts (pattern),
+src/app-layer/integrations/config-schema.ts, allowed-host.ts and
+tests/guards/integration-credential-placement.test.ts (credential placement and host
+binding), src/lib/agentic/managed-agents/workspace-header.ts and
+src/lib/ai/anthropic-workspace.ts (check the account named in every response),
+src/lib/agentic/managed-agents/store.ts and workspace.ts (exactly one connection, never
+fall back); canary (MIT) internal/mcp/catalogue.go (two-process read/order split, idea);
+optra (Apache-2.0) engine/assembly/live.cpp (live-account gating, idea); jevbot
+docs/design/DESIGN.md section 11.11 (scripted probes, ideas only); gatekeeper (ideas
 only, no licence); code as built: the broker contract, the fake broker and its contract
 suite of Step 1a, py/broker_alpaca, the pydantic-settings helper in py/core and the
 secret-file rules (/run/secrets/<name>-paper, mode 0400) of Step 0e.
@@ -604,8 +614,11 @@ difference. Do not build around it.
 
 1. Build the read service in py/broker_alpaca as an MCP server that implements the read
    tools of the broker contract: account, positions, orders (status `all` over a time
-   window), completed orders, option chain, quotes, and activities polling for OPASN,
-   OPEXC, OPEXP and OPTRD.
+   window), completed orders, option chain, quotes, activities polling for OPASN,
+   OPEXC, OPEXP and OPTRD, and market hours (today's open and close as Alpaca states
+   them; Step 1g0 compares them with the session table). Record in a fact file which
+   Alpaca endpoint serves market hours and what it returns. Tag the market-hours answer
+   with the narrowest class `ALPACA_MSA`; it is used only for that comparison.
 2. Pin alpaca-py exactly. Construct its clients with retry_attempts=0. alpaca-py's
    rest.py retries POST on 429 and 504; wrap every call so no request is retried by the
    library, and set your own deadline on each call. A timeout is a failed read, never
