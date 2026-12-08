@@ -90,11 +90,15 @@ Licence rules: GPL and AGPL sources are read only. LGPL sources give ideas only.
 | Approval seam | inflect `external-write-approval.ts` (pattern) | 4g |
 | Context integrity between layers | inflect `src/lib/agentic/context-integrity.ts` (adapt) | 4g |
 | Ed25519 ticket attestation | clearfills `attestation.py` (Apache-2.0, idea) | 4g |
+| Ticket statement and verification: verify against the configured public key, never one the ticket names; recompute the digest from exact bytes | inflect `src/lib/agentic/a2a/receipt.ts`, `src/lib/agentic/a2a/signer-key.ts` (pattern; the 1d port, hardened here) | 4g |
+| Single-use ticket consumed in the journal transaction; approval bound to the Proposal and Snapshot hashes | osauer/canary `internal/daemon/order_token_redemption.go` (MIT, idea); OptionWorkstation `rust-backend/src/strategy.rs` (Apache-2.0, idea) | 4g |
+| Margin pre-check that is never the authority | QuantConnect/Lean `Common/Securities/Option/OptionStrategyPositionGroupBuyingPowerModel.cs` (Apache-2.0, idea; keep NOTICE if translated) | 4d |
 | Signature suite (Ed25519 now, a named P-256 suite later) | inflect `signature-suite.ts` (adapt) | 4g, 4h |
 | WebAuthn verifier | clearfills `webauthn_verifier.py` (Apache-2.0, idea) | 4h |
 | Device credentials | inflect `device-token-auth.ts` (pattern) | 4h |
 | Auth security events | inflect `src/lib/auth/security-events.ts` (adapt) | 4h |
 | Pre-trade gate | bitra (MIT, idea) | 4i |
+| Adversarial Validator cases (missing, NaN, inf, wrong type; a self-declared defined-risk naked call) | mrnetwork0001/Deflow `tests/test_risk_gate.py` (MIT, idea) | 4H-review |
 
 ## Steps
 
@@ -262,7 +266,7 @@ Read first:
 - docs/roadmap/00-decisions.md: D34, D37, D41, D42, OD-53 (the owner's answer), OD-47 (the owner's answer, docs/decisions/OD-47.md).
 - docs/roadmap/01-facts.md: MK-1, IB-16, IB-26, IB-36, AL-8, DV-3, RG-5, DT-29.
 - This phase file, Step 4b.
-- Port sources: inflect src/app-layer/usecases/identity-write-breaker.ts (batch breaker); inflect src/app-layer/usecases/external-write-automatic.ts (check and reservation in one transaction under a per-account lock); inflect src/app-layer/usecases/tenant-owner-lock.ts (advisory lock before count-then-write); inflect src/lib/agentic/spending-authority.ts and src/lib/agentic/run-caps.ts (reserve, do not just check). Read countInboundTasksSince in inflect src/app-layer/usecases/a2a-inbound.ts as what not to copy: count-then-compare overshoots under concurrency.
+- Port sources: inflect src/app-layer/usecases/identity-write-breaker.ts (batch breaker); inflect src/app-layer/usecases/external-write-automatic.ts (check and reservation in one transaction under a per-account lock); inflect src/app-layer/usecases/tenant-owner-lock.ts (advisory lock before count-then-write); inflect src/lib/agentic/spending-authority.ts and src/lib/agentic/run-caps.ts (reserve, do not just check). Read countInboundTasksSince in inflect src/app-layer/usecases/a2a-inbound.ts as what not to copy: count-then-compare overshoots under concurrency. inflect src/app-layer/usecases/risk-snapshot.ts and src/app-layer/jobs/risk-snapshot-jobs.ts (one account snapshot per session date, idempotent on a unique key; it supplies the peak and previous-equity baselines; key by session date, never the UTC day, G3; a missing snapshot means the limit cannot be tested, so entries refuse). optra engine/core/risk/risk_engine.cpp (Apache-2.0, idea: contract caps counting working orders, closed defaults).
 - The code as built: services/validator/src/rules/, the 3b structure arithmetic, the Executor hard-caps reader.
 
 Before you change anything, check that the envelope check module from 4a, the structure maximum-loss function from 3b, the broker re-read values (NLV, buying power, positions, open orders) and the Executor hard-caps file exist as this prompt assumes. If one differs, stop and report the difference. Do not build around it.

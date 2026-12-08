@@ -453,7 +453,8 @@ Port nothing that calls a vendor.
 
 Tests: every guard in items 3, 4, 5, 6, 8 and 10 has a planted failure that turns it
 red (a range pin, an unpinned base image, a vendor secret in a pull_request workflow,
-an expired quarantine entry, a quarantined money-path test). CI is green on the
+an expired quarantine entry, a quarantined money-path test, an Action pinned by tag,
+a test job that ran zero files). CI is green on the
 branch and its wall time is recorded.
 
 Deliver per the Definition of done. This step is Standard (tooling and CI only; no
@@ -470,6 +471,9 @@ money path, schema or security boundary).
 - [ ] An expired quarantine entry and a quarantined money-path test each fail CI.
 - [ ] Removing a required job from `ci.yml` fails the required-check guard.
 - [ ] `npm audit` and `pip-audit` block, and lowering their level fails the strictness guard.
+- [ ] A third-party Action pinned by tag or branch, not by commit SHA, fails CI.
+- [ ] A test job that runs zero test files, or fewer than its pinned population, fails CI.
+- [ ] `deploy/dev-model-budget.yaml` without the Claude or the Jev cap fails the loader (OD-64, G52).
 - [ ] The roadmap job fails when `01-facts.md` or `05-step-index.md` is edited by hand.
 - [ ] The CI-time script runs once from the branch and its p90, with the number of runs it covers, is recorded as a fact file; the weekly workflow calls the same script.
 
@@ -563,7 +567,10 @@ tests/guardrails/no-secrets.test.ts (new patterns, inflect skip paths dropped);
 tests/helpers/repo-files.ts, source-blocks.ts, strict-mock.ts (as is);
 eslint-rules/README.md and index.js layout (inflect rule bodies stay behind);
 scripts/check-significant-change-analysis.mjs and .github/PULL_REQUEST_TEMPLATE.md
-(new path rules); the shape of CLAUDE.md, never its text.
+(new path rules); the shape of CLAUDE.md, never its text;
+.claude/skills/steward/SKILL.md and .claude/skills/VENDORED.md (reference for skill
+packaging: a skill holds no rule of its own, it points at the G rule or CLAUDE.md
+line; vendored skill text is pinned by commit and hash and checked in CI).
 
 Tests: a planted fake key in each pattern family is caught by the hook and by CI; a
 dependency with GPL-3.0 fails the licence check; CLAUDE.md at 301 lines fails; a

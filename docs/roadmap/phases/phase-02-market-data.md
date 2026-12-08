@@ -678,6 +678,9 @@ carries a rollback plan and a risk assessment.
 - [ ] A root whose deliverable changed is refused with its reason, not traded.
 - [ ] The strike grid is read from a chain with a date; no code holds a fixed interval.
 - [ ] Tick band edges at 2.99, 3.00 and 3.01 price to the right tick per venue and binding.
+- [ ] Complex-order increments are separate rows: a combination limit is checked against the complex row, an SPX complex limit at 0.05 (MK-7).
+- [ ] Each broker expiry-day window row (IB-19, AL-11) cites its fact and is marked an upper bound where the fact says so.
+- [ ] An expiry date is taken from the listed chain; a test with a Monday or Wednesday expiry (MK-6) reads it, and no code holds a weekday rule.
 - [ ] The IBKR paper tick row reads "unverified" until a 5a0 fact exists.
 - [ ] A sub-tick paper fill is flagged `paper_artifact` and excluded from evidence.
 - [ ] An unknown fee gives a range, and the candidate's `cost_round_trip` (which Step 4b2's COST_DRAG reads) uses its upper bound.
@@ -869,14 +872,16 @@ THETADATA, and readable as of any time. The simulator (3d) reads it. A bad print
 refused with its reason, never smoothed over.
 
 **Depends on.** 2c, 7H-evidence.  **Change class.** Significant  **Open decisions.**
-OD-50 (THETADATA backtest row, signed before 2c), OD-03 (as settled in 2c).
+OD-50 (THETADATA backtest row, signed before 2c), OD-03 (as settled in 2c). **Owner
+action.** OA-6 (its answer, or the signed reading that stands in for it, covers bulk
+history storage, T-D4).
 
 ```text
 You are implementing Step 2c2 of the granivan roadmap: Full history ingest and
 cleaning.
 
 Read first: CLAUDE.md; docs/roadmap/02-architecture.md (5.5, 6.5, 16, 17, 18.3; rules G1, G2,
-G16, G17, G19, G29, G42, G43, G49); docs/roadmap/00-decisions.md (OD-03, OD-50);
+G16, G17, G19, G29, G42, G43, G49); docs/roadmap/00-decisions.md (OD-03, OD-50; OA-6);
 docs/roadmap/01-facts.md (MK-1, MK-19, DV-5, DV-7, DV-9, DT-14, DT-15, DT-16, DT-19); the 2c report and its
 coverage facts; docs/roadmap/phases/phase-02-market-data.md ("Step 2c2", "Ported
 from"); lambdaclass/options_portfolio_backtester options_portfolio_backtester/data/
@@ -895,7 +900,8 @@ not in pieces.
 1. Ingest. Pull the usable XSP window from 2c through the same Terminal v3 REST read
    path, at 5-minute resolution over regular hours, into vendor_blob and the THETADATA
    history partition, at no more than the shared ThetaData concurrency key (at most 4,
-   DV-5). Prices are minor units with currency, never a float (G1). The pull is
+   DV-5), with the throttle handling and host allowlist 2c built. If OA-6 has answered
+   T-D4 (archiving and local storage) with a no, stop and ask the owner. Prices are minor units with currency, never a float (G1). The pull is
    resumable by day; a day is complete only when every interval is present or recorded
    as missing with its cause.
 2. Disk. The 80% level of section 18.3 sets REDUCING for the whole host (§5.5), which
