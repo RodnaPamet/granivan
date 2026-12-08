@@ -338,7 +338,7 @@ This step touches no soak-frozen component (G42): only `ios/`, CI workflows and 
 Linux CI check of item 2.
 
 Tests: Swift unit tests in CI: every golden vector and every display vector; the decimal
-wrapper refuses `1e3`, `+1`, ` 1`, `1.`, `1,5`, an empty string and a JSON number in place
+wrapper refuses `"1e3"`, `+1`, ` 1`, `1.`, `1,5`, an empty string and a JSON number in place
 of a string; a property test that formats and re-parses random decimal strings within
 each type's scale; a minor-units amount of 12345 in USD renders as 123.45 USD and in a
 zero-exponent currency as 12345; the compile-failure script of item 9; the error

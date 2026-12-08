@@ -11,8 +11,8 @@ file cites a fact here by id (`IB-4`, `MK-12`) instead of restating it. Decision
   snippet, a page that conflicts with another primary page, a vendor page written for a
   different product line) or a fact inferred from primary sources or from the absence of
   a statement. **low** = a community report or a single third-party measurement.
-- **Binds:** the decision, rule or step the fact constrains. Step ids follow the phase
-  outline (`1b`, `5H`, ...).
+- **Binds:** the decision, rule or step the fact constrains. Step ids are the current
+  ids of `05-step-index.md` (`1b`, `5H-review`, ...).
 - **Unknown** means no primary source answers it. Each section ends with the unknowns
   and the step or owner action that settles them. A step that measures a fact writes it
   here with its date (`02-architecture.md` §13).
