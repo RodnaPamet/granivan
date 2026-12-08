@@ -129,8 +129,10 @@ path (G7); `src/lib/canonical-json.ts` and the `@rodnapamet/scanent-contract` pa
 Sentry SDK of `src/lib/observability/sentry.ts` (its pinned-posture idea is read only;
 the metrics and log store is Step 7f's); the `assertion-reach` ratchets; tenant and
 organisation machinery (D1). Taken later, not here: the repo-canonical compose files
-and zone networks (`deploy/docker-compose.prod.yml`, `deploy/check-drift.sh`) in Step
-7b; the guard-coverage tests of model calls (`tests/guards/ai-guard-coverage.test.ts`)
+and zone networks (`deploy/docker-compose.prod.yml`, `deploy/check-drift.sh`) and zone
+confinement behind an egress proxy (`deploy/docker-compose.harness-scanner.yml`) in
+Step 7b, proved in Step 7H-review; third-party container hygiene
+(`deploy/docker-compose.pipelock.yml`) with the IB Gateway container in Step 5a; the guard-coverage tests of model calls (`tests/guards/ai-guard-coverage.test.ts`)
 with the first model call in Phase 10.
 
 ## Steps
@@ -406,7 +408,10 @@ and report.
 5. CI (.github/workflows/ci.yml), triggered on pull_request and push to main: jobs
    lint, typecheck, test-ts, test-py, roadmap (runs the three 0-pre scripts; any drift
    in 01-facts.md or 05-step-index.md fails). Required checks are listed by name in a
-   guard test so a removed job fails CI.
+   guard test so a removed job fails CI; a required check that never ran counts as
+   failed, never as passed. A failed run on main opens an issue (a small workflow on
+   the main-branch run, after inflect-compliance
+   .github/workflows/main-ci-failure-notice.yml).
 6. G49: CI never calls a broker, a data vendor or a model vendor. Enforce it twice:
    (a) the Jest and pytest setups refuse every outbound socket that is not loopback or
    the CI database service that Step 0c adds (a test proves that a connection attempt
@@ -886,7 +891,11 @@ report.
 1. Postgres version pinned exactly (image by digest). Add a Postgres service, the same
    image, to the test-ts and test-py jobs of ci.yml, and allow its host and port in
    the outbound-socket guard of Step 0a (nothing else is added to that allowance).
-   Prisma with a multi-file
+   The database client takes its pool size and its connect, lock-wait and
+   transaction timeouts as required constructor options, each with a written reason
+   in the implementation note (inflect-compliance src/lib/db/concurrency-limits.ts and
+   src/lib/prisma.ts, pattern only); an automatic side write runs on the caller's
+   transaction client, never on a second connection. Prisma with a multi-file
    schema folder prisma/schema/ (base.prisma holds the generator and datasource
    only). Migrations are forward-only: no down migrations; a fix is a new migration.
    No process migrates on start; migration is an explicit command.
@@ -1472,7 +1481,12 @@ and report.
    until then.
 6. Typed errors with stable codes in packages/core/errors: a closed union of codes;
    every refusal in this step uses it. A guard fails on a thrown string or a bare
-   Error in services/.
+   Error in services/. Actor context in packages/core: built once per entry point and
+   passed explicitly (actor id, nullable; actor type OPERATOR, DEVICE, JOB, SERVICE or
+   SYSTEM; zone; binding; account_id where it applies). An absent optional field
+   only narrows and never grants; a job or system actor has a null actor id plus its
+   type, never a made-up person id (inflect-compliance src/app-layer/types.ts and
+   src/app-layer/context.ts, pattern only).
 7. readyz for the executor and the worker includes the ledger check: UNKNOWN or
    UNWRITABLE from readLedgerWritable reports LEDGER_UNWRITABLE. The ledger's required
    options of Step 0d (the two staleness limits, the lock timeout, the spool root)
@@ -1726,12 +1740,13 @@ report.
 You are a reviewer whose job is to break Phase 0, not to confirm it. Work in this
 order and record every finding, fixed or not, in the implementation note.
 
-1. Mutation testing. Port inflect-compliance scripts/mutation-proof.ts and add a reader
-   for the pytest summary. Run it on: canonicalJson and canonical_json (key order,
+1. Mutation testing. Port inflect-compliance scripts/mutation-proof.ts (with its
+   tests/helpers/jest-summary.ts reader) and add a reader for the pytest summary. Run it on: canonicalJson and canonical_json (key order,
    number refusal, string escaping, decimal-string grammar); contentId (domain tag,
    separator byte); Money (currency check, rounding mode, minor-unit scale); notional
    (the multiplier); the ledger hash (field order, length prefix, the zero prev_hash);
-   the verifiers (each failure code). Every surviving mutant is a finding: add the
+   the verifiers (each failure code); the egress scanner of Step 0f (normalisation,
+   key scanning, the depth limit). Every surviving mutant is a finding: add the
    test that kills it, or write down why the mutant is equivalent.
 2. Cross-language attack. Generate at least 10,000 random JSON values (fast-check and
    hypothesis, seeded) and require byte-equal canonical output and equal ids in both
@@ -1807,7 +1822,7 @@ packages/core and their schema).
 
 **Hardening.**
 
-- [ ] No surviving mutant in canonical JSON, content ids, Money, notional, the ledger hash or the verifiers, or each survivor is written down as equivalent.
+- [ ] No surviving mutant in canonical JSON, content ids, Money, notional, the ledger hash, the verifiers or the egress scanner, or each survivor is written down as equivalent.
 - [ ] 10,000 seeded random values give equal bytes or equal refusals in both languages.
 - [ ] Every tamper case is reported by both verifiers with the expected code.
 - [ ] Every forbidden role action, including disabling a trigger, `session_replication_role`, replacing `ledger_append` and creating a shadowing function, fails.

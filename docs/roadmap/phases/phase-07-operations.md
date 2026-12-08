@@ -231,6 +231,9 @@ Write down every difference.
    7c, 7d2 and 7e add subcommands to that CLI and a Python copy of the egress proof.
 12. Whether the Step 4h command table (§9.3) has a class for acknowledging a PAGE.
    7f1 needs one; if none exists, list it as a gap for the owner.
+13. The Step 0f metrics and log interface (7f2 gives it its Postgres store) and the
+   Step 0f egress scanner (7f1 and 7f2 scan alert payloads with it): their paths, and
+   whether a Python copy exists.
 
 Then re-check every open decision and owner action listed above in 00-decisions.md and
 docs/decisions/. If one was settled, cite the file and update this phase file's tables
@@ -248,7 +251,7 @@ Deliver per the Definition of done. This step is Standard (documentation only).
 ```
 
 **Hardening.**
-- [ ] Every contract in items 1 to 12 is listed in the pull-request body with "matches"
+- [ ] Every contract in items 1 to 13 is listed in the pull-request body with "matches"
   or the difference found.
 - [ ] Every OD and OA row in "Before you start" was re-read in `00-decisions.md` and in
   `docs/decisions/`; a settled one cites its file.
@@ -1300,7 +1303,14 @@ src/app-layer/jobs/worker-heartbeat.ts and infra/reporters/work-overdue-reporter
 (push by proof of work, inverted to outbound pings), src/app-layer/notifications/
 processOutbox.ts and src/app-layer/usecases/a2a-push.ts (the trigger-written outbox and
 claim-and-lease delivery), src/app-layer/jobs/control-test-runner.ts (a check with
-nothing to examine is INCONCLUSIVE); and the code as built: the trading-state triggers
+nothing to examine is INCONCLUSIVE), src/app-layer/automation/automation-bus.ts and
+src/app-layer/automation/event-contracts.ts (ledger-tail followers by persisted
+cursor), src/app-layer/events/webhook-headers.ts and
+src/app-layer/integrations/webhook-crypto.ts (signature header and batch id),
+tests/unit/prometheus-rules-match-emitted-metrics.test.ts (alert classes held to what
+code emits; the canary rule); docs/roadmap/04-port-github.md (LuxAlgo/whale-options
+daily vendor canary, rebuilt); and the code as built: the egress scanner of Step 0f,
+the trading-state triggers
 of Step 4e, the session status rows of Step 5a, the session table of Step 1g0, the disk
 gauge of 7a2, the backup status of 7e, the host-status files of 7a1 and 7b, the egress
 proof records of 7b, the command table of Step 4h.
@@ -1347,12 +1357,30 @@ Build:
    heartbeat's own events; each
    row carries class, tier, dedup key, runbook anchor name, and counts and codes only.
    Write the class list, with tier and anchor name, in deploy/alert-classes.yaml; 7f2
-   writes the runbooks those anchors name and adds the guard that they exist.
+   writes the runbooks those anchors name and adds the guard that they exist. The list
+   covers every row of §18.2. PAGE: missing heartbeat (by silence, item 1), HALTED, an
+   order in UNKNOWN, a reconciliation break, a journal or ledger write failure,
+   SEND_BLOCKED, disk at 90%, a hard-cap disagreement, an exit that cannot be priced, a
+   broker event (assignment, corporate action), `USD_CASH_SHORT`, a position two trading
+   days from expiry. PUSH: approval needed, IBKR login needed, REDUCING entered, disk at
+   70%, iOS build 14 days from expiry (inactive until Phase 9, OD-34), a widening hold
+   started, a device registry change. DIGEST: the daily composition of 7f2. A §18.2
+   event whose source row does not exist yet is listed with the step that will create
+   it, and its test is marked pending with that step id, never deleted. Where a source
+   is a ledger record rather than a table row, the outbox is fed by a follower that
+   reads committed ledger records by `(account_id, seq)` from a persisted cursor (the
+   ported ledger-tail pattern), so an alert exists only if its record committed. A
+   guard test holds deploy/alert-classes.yaml equal to the classes the triggers and the
+   heartbeat can write: a class nothing emits, or an emitted class not in the file,
+   fails.
 5. PAGE delivery: §3.2 lets the notifier reach only `api.push.apple.com`, so PAGE-tier
    rows are delivered by the heartbeat, the one process that reaches the heartbeat
    service. It claims a PAGE row with a lease, signals a dedicated PAGE check of the
    heartbeat service (its fail signal, class code and row id only), and writes the
-   delivery status. A lease that expires is redelivered once. Measure how the service
+   delivery status. If the service accepts a signature header on a ping, the signal
+   carries an HMAC header and a batch id derived from the row ids (the ported
+   webhook-headers pattern, renamed headers); if it does not, record that as a fact and
+   rely on the ping URL token in deploy/secrets.yaml. A lease that expires is redelivered once. Measure how the service
    counts SMS and phone calls on a repeated page and record it as a fact. The position
    two trading days from expiry repeats every 30 minutes until acknowledged (§18.2);
    other PAGE classes are sent once and stay on the desk until acknowledged.
@@ -1362,9 +1390,17 @@ Build:
 6. Power: on each change in 7a1's power.json (AC to battery and back) write a ledger
    record and a DIGEST row. No trading state changes.
 7. Work-not-done checks, each with an absence arm, run by the heartbeat: backup ages
-   (7e), the external port probe (7b), the egress self-test (7b; a failure is a PAGE row
-   and sets nothing else), chrony skew, the DIGEST of the day before. A check with
-   nothing to examine is INCONCLUSIVE and writes a DIGEST row, never counted as a pass.
+   (7e), the restore drill age (7e), the external port probe (7b), the egress self-test
+   (7b; a failure is a PAGE row and sets nothing else), chrony skew, the DIGEST of the
+   day before, and a daily vendor canary per data vendor in use (one recorded read that
+   proves the feed answered; it fails, never skips, when it was not exercised or its
+   credentials are absent). A check with nothing to examine is INCONCLUSIVE and writes a
+   DIGEST row, never counted as a pass.
+8. Canary: one row of a `CANARY` class is written to the outbox every day at a fixed
+   time through the same trigger path, on the DIGEST tier; from 7f2 on the DIGEST must
+   contain it, and the work-not-done check of item 7 writes a PAGE row when the previous
+   DIGEST did not (before 7f2 merges, this check is INCONCLUSIVE). A silent alert path is then itself detected. No canary goes through SMS or
+   phone, so it costs none of the MH-28 budget.
 
 Out of scope: the notifier, PUSH delivery, the DIGEST composition, the weekend login
 alerts, metrics and logs retention, and the runbooks (7f2).
@@ -1377,8 +1413,11 @@ redelivers once; the expiry PAGE repeats after 30 minutes on the replay clock un
 acknowledged; the disk thresholds act at 70, 80 and 90 and on NOT_OBSERVED; a lift of
 the DISK hold is refused at 85%; the heartbeat role is refused a hold clear, another
 trigger kind and a `trading_state` write; with Postgres stopped no ping is sent;
-INCONCLUSIVE never counts as a pass; a scan of every payload sent to the fake endpoint
-finds no account number and no key pattern.
+INCONCLUSIVE never counts as a pass; a scan of every payload sent to the fake endpoint,
+with the Step 0f egress scanner, finds no account number and no key pattern; the
+alert-class guard fails on a planted class nothing emits and on an emitted class not
+in the file; the daily canary row is written once a day on the replay clock; a vendor
+canary with no credentials fails rather than skips.
 
 Deliver per the Definition of done. This step is Significant (it writes a REDUCING
 trigger and carries the PAGE path): the pull request carries a rollback plan (keep the
@@ -1409,6 +1448,12 @@ stack).
 - [ ] A check with nothing to examine is INCONCLUSIVE and never a pass.
 - [ ] Payloads carry counts and codes only; a test scans them for an account number
   and a key pattern.
+- [ ] deploy/alert-classes.yaml covers every §18.2 row and equals what the code can
+  emit; a guard test fails both ways.
+- [ ] The daily canary row is written through the trigger path, and a DIGEST without it
+  raises a PAGE row from 7f2 on.
+- [ ] Each vendor in use has a daily canary that fails, never skips, when not exercised.
+- [ ] The restore drill age (7e) is a work-not-done check with an absence arm.
 
 **Exit.** The heartbeat pages on silence, every §18.2 event lands in one outbox, every
 PAGE reaches the owner, and the disk thresholds act.
@@ -1433,7 +1478,11 @@ docs/roadmap/01-facts.md (MH-10, MH-11, MH-28, MK-8, UI-17, UI-18); port referen
 inflect-compliance: src/app-layer/notifications/processOutbox.ts and
 src/app-layer/notifications/agentic.ts (claim-and-lease delivery and the routing
 matrix; strip tenants and templates), docs/incident-response.md and
-src/lib/incidents/deadlines.ts (runbook shape; strip NIS2); and the code as built:
+src/lib/incidents/deadlines.ts (runbook shape; strip NIS2), docs/slos.md (SLO document
+shape), src/lib/mailer.ts (provider seam, only if an email transport is chosen),
+.claude/skills/steward/SKILL.md, .claude/skills/identity-chain-diagnostic/SKILL.md and
+.claude/skills/VENDORED.md (runbook skills packaging; the content is inflect's); and the
+code as built: the metrics and log interface of Step 0f,
 `alert_outbox`, deploy/alert-classes.yaml and the heartbeat of 7f1, the hold notice of
 Step 4h, the worker's trigger detection of Step 4e, the runbooks already written in 7a1,
 7c and 7e.
@@ -1460,7 +1509,9 @@ Build:
 3. DIGEST at 16:30 ET (§18.2): the notifier composes it from read-only views (the day's
    trades, refusals by code, costs, model spend, disk, open items, every acknowledged
    PAGE whose cause has not cleared, the INCONCLUSIVE checks of 7f1, rows past their
-   retention age from 7a2, the 7b probe result) and delivers it on the verified PUSH
+   retention age from 7a2, the 7b probe result, every tailnet device's days left before
+   key expiry from 7b until the Step 8d ops page shows them, and the 7f1 canary row) and
+   delivers it on the verified PUSH
    transport; the desk shows the same view. MH-28's Business plan allows 50 SMS and 20
    phone calls a month: report the budget the PAGE classes use in the PR body, show the
    SMS and calls left this month in the DIGEST, and write a PUSH row when either is
@@ -1472,13 +1523,31 @@ Build:
    so in the PR body. The iOS build expiry alert (OD-34) is defined and stays inactive
    until Phase 9.
 5. Metrics in Postgres, no trace backend; logs kept 30 days, ids and codes only (§18.4).
+   This is the store Step 0f left open: implement 0f's metrics interface (counter,
+   histogram, gauge) as Postgres writes and its span calls as no-ops; change no caller.
+   docs/slos.md, in the shape of the ported SLO document: heartbeat freshness,
+   reconcile lag, snapshot freshness and loop latency, each with its number, how it is
+   measured from the Postgres metrics, and the alert class in deploy/alert-classes.yaml
+   it maps to. The numbers are granivan's; one without a measurement says "to be
+   measured" and names the step.
 6. Runbooks in docs/runbooks/: close by hand (IBKR and Alpaca apps, every structure
-   type, as a combination, without the host; §5.6), travelling week (AWAY), lost phone
-   (with OA-17's open item while it is open), restore (links 7e), key rotation (links
-   7c), vendor outage, restart (links 7a1), disk full, page received (what to check
-   first), and HALT by the sentinel (OD-07). Every alert class in
-   deploy/alert-classes.yaml names one anchor; a guard test fails on a class without
-   one or an anchor that does not exist.
+   type, as a combination, without the host; §5.6), travelling week (AWAY; exits only;
+   DIGEST to the phone), lost phone (revoke the device from another enrolled device or
+   the host console, then re-enrol, §18.5; with OA-17's open item while it is open),
+   restore (links 7e), key rotation (links 7c), vendor outage, restart (links 7a1),
+   disk full, page received (what to check first), and HALT by the sentinel (OD-07).
+   Every alert class in deploy/alert-classes.yaml names one anchor; a guard test fails
+   on a class without one or an anchor that does not exist.
+7. Runbook skills, in the ported skill-packaging shape: .claude/skills/ diagnostic
+   skills for a development session ("why no trade today", "broker versus ledger
+   break", "page received"), each a pointer into its docs/runbooks/ section. A skill
+   holds no rule of its own and no command that writes; a guard test fails on a skill
+   that names a runbook anchor that does not exist or that contains a write command
+   (`granivan halt` excepted, which only narrows).
+8. Email: §18.2 names no email leg. If the item 2 probe chooses an email transport,
+   put it behind one provider interface (the ported mailer seam), pass the transport
+   explicitly (no module-level singleton), and add its SMTP host to the notifier's
+   allowlist as in item 2; otherwise build no email.
 
 Out of scope: the heartbeat, PAGE delivery and the outbox triggers (7f1); the iOS app
 (Phase 9).
@@ -1489,7 +1558,10 @@ verified transport, a hold notice and a device-registry change go to the PAGE ti
 notifier never claims a PAGE row; the Sunday 19:45 ET REDUCING on the replay clock; the
 DIGEST at 16:30 ET holds the SMS and calls left and every acknowledged PAGE whose cause
 has not cleared; the runbook anchor guard fails on a planted class without an anchor; a
-scan of every payload and log line finds no account number and no key pattern.
+scan of every payload and log line, with the Step 0f egress scanner, finds no account
+number and no key pattern; the DIGEST holds the canary row and the tailnet days left;
+the skills guard fails on a planted skill with a write command or a dead anchor; the
+Postgres metrics store passes 0f's interface tests unchanged.
 
 Deliver per the Definition of done. This step is Significant (a new egress path): the
 pull request carries a rollback plan (disable the notifier; PAGE delivery through the
@@ -1508,6 +1580,10 @@ PAGE, §14).
 - [ ] The weekend login not done by 19:45 ET Sunday sets REDUCING at that venue and
   PAGEs; a test on the replay clock.
 - [ ] Every alert class links to an existing runbook anchor; a guard test checks it.
+- [ ] Metrics go to Postgres through the Step 0f interface with no caller changed; logs
+  are kept 30 days; docs/slos.md maps each SLO to an alert class.
+- [ ] Runbook skills hold no rule and no write command; each points at an existing
+  runbook anchor.
 - [ ] Payloads and logs carry counts and codes only; a test scans them for an account
   number and a key pattern.
 

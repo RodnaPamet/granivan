@@ -556,7 +556,8 @@ difference. Do not build around it.
    with its real env module; missing configuration fails the start (G12).
 5. Wire one CI integration job that runs the stack and a smoke test. The job must not
    reach the internet: give the compose network no egress and assert it in the smoke
-   test (G49).
+   test (G49). The desk's Playwright tests (Step 1h) and Phase 8's end-to-end tests run
+   on this same stack; do not build a second one for them.
 6. Document the stack in deploy/README.md: services, ports, how to replay a different
    day.
 
@@ -943,7 +944,22 @@ G41, G48); docs/roadmap/00-decisions.md (D34, D37, OD-08, OD-14, OD-53); docs/ro
 phases/phase-01-walking-skeleton.md ("Placements this phase fixes", "Step 1d"); docs/roadmap/01-facts.md (AL-7, AL-25,
 DV-13, MK-5, MK-7); port
 sources: inflect src/lib/integrations/parameter-constraints.ts, open-fields.ts,
-src/app-layer/usecases/identity-write-target.ts; bitra (MIT) risk gate; clearfills (Apache-2.0) ticket; canary (MIT) preview token idea;
+src/app-layer/usecases/identity-write-target.ts; inflect patterns:
+src/app-layer/usecases/agent-proposals.ts, src/lib/agentic/proposal-guard-state.ts
+(proposal, verdict, ticket lifecycle), src/lib/agentic/audit-procedure-library.ts (outcome
+order: precondition, FAIL, untestable, PASS), src/app-layer/usecases/risk-appetite.ts
+(envelope breach detection), src/lib/agentic/report-measures.ts (four-state figure: a
+missing input is never 0), src/lib/agentic/flue/driver-plan.ts (pure decision plan apart
+from IO), src/lib/agentic/spending-authority.ts and run-caps.ts (envelope and caps),
+src/lib/agentic/approval-window.ts and proposal-expiry.ts (expiry), src/app-layer/
+usecases/tenant-owner-lock.ts (advisory lock before a count-then-write check: take it
+before the open-risk and structure-count reads), src/lib/agentic/a2a/receipt.ts,
+signer-key.ts and src/lib/security/signature-suite.ts (signed statement and its
+verification); bitra (MIT) src/trading_research_agents/risk/gate.py, checks.py,
+approval.py (risk gate); clearfills (Apache-2.0) attestation.py and canonical.py
+(ticket) and clearfills_desk/mcp_server.py (the margin gate sits before the ticket,
+never after); OptionStratLib (MIT) bull_put_spread.rs (spread arithmetic, idea; read
+the quantity of every leg); canary (MIT) preview token idea;
 code as built: canonical JSON, Money, ContractId, the Ed25519 signature suite of Step
 0b in packages/core, the Proposal schema of Step 1c, the read service of Step 1b, the
 database harness and roles of Step 0c, the validator-paper skeleton of Step 0e and its
@@ -990,6 +1006,8 @@ differs, stop and report the difference. Do not build around it.
    VenueQuote for each leg, from alpaca-read. Any difference in positions, orders or
    legs from the snapshot, or a net liquidation value difference above 0.5%, refuses
    `SNAPSHOT_DISAGREES_WITH_BROKER`. A failed read refuses `BROKER_READ_FAILED`.
+   Every envelope limit and the buying-power check are computed from these re-read
+   values (NLV, buying power, positions, open orders), never from the snapshot.
 5. Data grade (G16): at binding PAPER a snapshot marked `plumbing_only=true` may pass,
    and the ticket says so. At binding LIVE the same snapshot is refused
    `DATA_NOT_DECISION_GRADE`. A guard test proves the LIVE refusal in the Validator and
@@ -1052,6 +1070,7 @@ ticket can be produced without validator-paper) and a risk note on the key.
 - [ ] A mutation test per envelope limit flips the verdict at one minor unit.
 - [ ] Validator max loss equals py/quant max loss on generated legs, and the Validator imports nothing from py/quant.
 - [ ] A position, order or leg difference, and an NLV difference above 0.5%, each refuse `SNAPSHOT_DISAGREES_WITH_BROKER`; a failed read refuses `BROKER_READ_FAILED`.
+- [ ] Envelope limits use the re-read NLV, not the snapshot's: a test with a snapshot NLV 0.4% higher than the broker's computes every limit from the broker's figure.
 - [ ] A `plumbing_only` snapshot passes at PAPER and is refused `DATA_NOT_DECISION_GRADE` at LIVE.
 - [ ] Changing any one ticket field breaks verification.
 - [ ] Ticket expiry follows the database clock when the process clock is skewed by an hour.
@@ -1088,8 +1107,23 @@ docs/roadmap/phases/phase-01-walking-skeleton.md ("Placements this phase fixes",
 (AL-16, AL-29, MK-22); port sources: inflect src/app-layer/usecases/external-write-
 journal.ts, identity-write-journal.ts, external-write-dispatch.ts, external-prior-state-
 read.ts, identity-disable-account.ts, providers/write-refusal.ts, src/app-layer/domain/
-task-status.ts, tests/unit/external-write-*.test.ts; canary (MIT) pkg/ibkr/
-send_disposition.go; nautilus (ideas only, LGPL); code as built: the ticket and nonce
+task-status.ts, src/app-layer/domain/entity-status-mapping.ts, tests/unit/external-write-*.test.ts
+(including external-write-ladder.test.ts and external-write-evidence-count.test.ts);
+inflect patterns: src/lib/mcp/authorize.ts and src/lib/agentic/agent-authority.ts (one
+ordered send gate), src/lib/agentic/kill-switch.ts and flue/execute.ts (HALT and caps read
+before every broker write), src/lib/agentic/flue/refused-capabilities.ts and
+runtime-tools.ts (banned capabilities as data plus an import ban),
+src/lib/security/egress-allowlist.ts, src/lib/ai/in-deployment-service.ts and
+tests/guards/ssrf-egress-coverage.test.ts (the Executor dials only its allowlisted order
+service; a guard covers every outbound sink), src/app-layer/usecases/a2a-messages.ts
+(single use by a unique insert: the nonce), src/lib/agentic/managed-agents/reconnect.ts,
+src/lib/agentic/drivers/checkpoint-store.ts and tests/unit/agentic/managed-agents-
+reconnect-plan.test.ts (three outcomes for a call open at a crash), src/app-layer/jobs/
+agent-run-reaper.ts and sla-monitor.ts (a watchdog that turns a stuck RESERVED or
+SEND_ATTEMPTED row into UNKNOWN and pages, never into a resend); canary (MIT) pkg/ibkr/
+send_disposition.go; bitra (MIT) src/trading_research_agents/execution/unknown.py and
+trading/dispatch.py (order lifecycle with an UNKNOWN window, idea); nautilus (ideas
+only, LGPL); code as built: the ticket and nonce
 table of Step 1d, the `trading_trigger` table and its reader of Step 1d, the order
 service and its client token of Step 1b2, the read service of Step 1b, the ledger and
 its unwritable signal of Step 0d, the executor-paper skeleton of Step 0e, the fake
@@ -1111,13 +1145,19 @@ differs, stop and report the difference. Do not build around it.
    and nothing is reserved or sent.
 3. Journal before send (G6): mint the client order id `<binding>-<restore_epoch>-
    <uuidv7>` (§6.4.2), write RESERVED, then commit SEND_ATTEMPTED before the first
-   byte leaves. The journal is separate from the ledger.
+   byte leaves. The journal is separate from the ledger. The restore epoch is a stored
+   value, 0 at the first start; only the restore procedure raises it, under an owner
+   signature (§4.8). No code in this phase raises it, and a test proves the Executor
+   reads it and never writes it.
 4. Classify every send as `definitely_unsent`, `may_have_written` or `unknown`.
-   Anything not definitely unsent becomes UNKNOWN until broker evidence says otherwise.
+   Only an entry with no SEND_ATTEMPTED row is `definitely_unsent`. Anything not
+   definitely unsent becomes UNKNOWN until broker evidence says otherwise.
    An UNKNOWN is never retried and never ages out (G7).
-5. RECONCILED_ABSENT only when all hold: two lookups by client order id, the second at
-   least 60 s after the attempt and after a fresh connection; positions unchanged; and
-   the Alpaca status=all order list does not contain it.
+5. RECONCILED_PRESENT needs one broker record carrying the client order id.
+   RECONCILED_ABSENT only when all hold: two lookups by client order id, the second at
+   least 60 s after the attempt and after a fresh connection; positions unchanged
+   against the pre-send record; and the Alpaca status=all order list for the window
+   does not contain it.
 6. While any order is UNKNOWN, apply the OD-06 default behind a named setting
    (UNKNOWN_SCOPE): the account goes to REDUCING and the structure to FROZEN. Every
    trigger this step sets is a held row in the `trading_trigger` table of Step 1d,
@@ -1141,7 +1181,9 @@ differs, stop and report the difference. Do not build around it.
    `LIMIT_OUTSIDE_BAND`. One combination order, limit only, never legs (G5).
 9. Data grade: a ticket built from a `plumbing_only` snapshot is refused at binding LIVE
    with `DATA_NOT_DECISION_GRADE`, as in the Validator.
-10. ExitIntent checks (§6.4.5 points 1 to 5) with their `EXIT_*` codes. An exit needs
+10. ExitIntent checks (§6.4.5 points 1 to 5) with their `EXIT_*` codes; point 1 reads
+    `exit_recon_max_age_s` (a required policy key, no code default) and refuses
+    `EXIT_RECON_STALE` when the structure was not broker-reconciled within it. An exit needs
     no ticket. A failed check pages and never falls back to the Validator. At most one
     working exit per structure (G38). Exits are never blocked by an entry gate, by
     REDUCING or by a model outage (G11); only HALTED, FROZEN and SEND_BLOCKED stop one.
@@ -1186,7 +1228,9 @@ note.
 - [ ] A ticket whose cycle record is not sealed, or whose seal cannot be read, reserves and sends nothing.
 - [ ] A kill at each journal state ends, after restart, in a recorded state; nothing is ever sent twice.
 - [ ] An UNKNOWN is never retried and is still UNKNOWN after a week of simulated time without broker evidence.
-- [ ] RECONCILED_ABSENT is never set before 60 s and a fresh connection.
+- [ ] RECONCILED_ABSENT is never set before 60 s and a fresh connection, nor while positions differ from the pre-send record; RECONCILED_PRESENT needs a broker record carrying the client order id.
+- [ ] A RESERVED row with no SEND_ATTEMPTED row is the only `definitely_unsent` case; the restore epoch is read, never raised, by the Executor.
+- [ ] An exit for a structure not reconciled within `exit_recon_max_age_s` is refused `EXIT_RECON_STALE`; a missing key stops the start.
 - [ ] A second Executor on the same database reserves and sends nothing (`LEASE_NOT_HELD`).
 - [ ] A ticket replayed, expired or tampered is refused with its code.
 - [ ] Each hard cap has a mutation test; a disagreement pages and sets REDUCING.
@@ -1218,7 +1262,11 @@ Read first: CLAUDE.md; services/executor/CLAUDE.md; docs/roadmap/02-architecture
 Reconciler, §11 G7, G8, G10, G11, G38); docs/roadmap/00-decisions.md (D38, OD-06,
 OD-12); docs/roadmap/phases/phase-01-walking-skeleton.md ("Placements this phase fixes", "Step 1e2"); docs/roadmap/
 01-facts.md (AL-11, AL-12, AL-16, AL-17, AL-30, MK-5); port sources: inflect src/app-layer/usecases/external-
-write-reconcile.ts; gatekeeper (ideas only, no licence); code as built: the journal,
+write-reconcile.ts, src/app-layer/usecases/identity-disable-account.ts
+(`reconcileStrandedWrite`), tests/unit/external-write-reconcile.test.ts; gatekeeper
+(ideas only, no licence: agent/loop.py reconcile, and the fill and position truth rules
+of agent/manage.py: close size from broker holdings, filled quantity and average price
+recorded beside the requested order, unknown P&L is null, never zero); code as built: the journal,
 the transition table and the exit path of Step 1e, the `trading_trigger` table of Step
 1d, the typed broker events and the two fact files (GTC on `mleg`, net-limit sign) of
 Step 1b2, the read service of Step 1b, the reconciled-records table and the skeleton
@@ -1251,8 +1299,10 @@ and report the difference. Do not build around it.
 5. A position change with no journal fill and no typed event is a break. A break sets
    REDUCING and FROZEN on the structures it touches. If attribution to structures
    fails, every structure at that venue is FROZEN (G10).
-6. Journal settlement: RECONCILED_PRESENT and RECONCILED_ABSENT only on broker evidence
-   and the 1e rule; an UNKNOWN is never settled by a timer (G7).
+6. Journal settlement: RECONCILED_PRESENT (one broker record carrying the client order
+   id) and RECONCILED_ABSENT only on broker evidence and the 1e rule; an UNKNOWN is never
+   settled by a timer (G7). Record the filled quantity and average price beside the
+   requested order; a figure the broker did not give is recorded as missing, never 0.
 7. Missing profit-take repair: every open structure has exactly one working exit or a
    recorded reason (G38). If a structure has a fill and no working profit-take, the
    Reconciler emits an ExitIntent with reason RECONCILER_REPAIR through the Executor's
@@ -1323,8 +1373,16 @@ Read first: CLAUDE.md; packages/ledger/CLAUDE.md; docs/roadmap/02-architecture.m
 (§4.3 to §4.8, §4.13 Ledger, §6.5 Recorder, §11 G19, G25, G26, G43, §16);
 docs/roadmap/00-decisions.md (D27, D31); docs/roadmap/phases/phase-01-walking-
 skeleton.md ("Placements this phase fixes", "Step 1f" and "Licence classes in this phase"); docs/roadmap/01-facts.md
-(AL-30); port sources: inflect decision-log and run-ledger shape; whale-options (MIT)
-packages/core/test/determinism.test.ts; code as built: the ledger, its sealing API,
+(AL-30); port sources: inflect decision-log and run-ledger shape
+(src/app-layer/usecases/ai-decision-log.ts, workflow-run-steps.ts, shapes only), its
+step ledger writer and settlement seam (src/lib/agentic/drivers/step-recorder.ts,
+run-settlement.ts, run-store.ts, pattern), its event taxonomy over the envelope
+(src/lib/audit/event-schema.ts, types.ts, event-builder.ts, pattern: one typed record
+per trade-lifecycle event), and its write-once cycle pin
+(src/app-layer/usecases/workflow-runs.ts, pattern); whale-options (MIT)
+packages/core/test/determinism.test.ts; RL-pricing (MIT) rl/bench/ledger.py (sealed
+before the send, idea); nautilus (ideas only, LGPL) event-store halt (stop new risk when
+the ledger cannot write); code as built: the ledger, its sealing API,
 payload_refs and vendor_blob of Step 0d; the Snapshot, CandidateSet, Proposal, Verdict,
 ticket and journal of Steps 1c to 1e; the Executor's seal check and the `granivan` CLI
 of Step 1e; the dev stack and its replay clock of Step 1a2.
@@ -1486,13 +1544,26 @@ state v0.
 Read first: CLAUDE.md; services/executor/CLAUDE.md; docs/roadmap/02-architecture.md
 (§5.1 execution binding and authority, §5.3 trading state, §5.4 what each state allows,
 §5.5 triggers, §9.3 commands, §11 G3, G7, G10, G11, G12, G25, G39, G40, G41);
-docs/roadmap/00-decisions.md (D36, OD-07, OD-31); docs/roadmap/phases/phase-01-walking-
+docs/roadmap/00-decisions.md (D36, D45, OD-07, OD-31, OD-63); docs/roadmap/phases/phase-01-walking-
 skeleton.md ("Placements this phase fixes", "Step 1g"); docs/roadmap/01-facts.md (AL-24, MK-1, MK-8, MK-17, MK-18);
 port sources: inflect src/lib/integrations/external-write-ladder.ts (adapt),
-src/app-layer/usecases/external-write-policy.ts, src/app-layer/usecases/identity-write-
+src/lib/identity/write-ladder.ts and docs/implementation-notes/2026-09-02-remove-propose-
+rung.md (read only: why an unknown or retired rung reads as the lowest; one ladder module
+only), src/app-layer/usecases/external-write-policy.ts, src/app-layer/usecases/identity-write-
 policy.ts, src/app-layer/integrations/identity-writer-factory.ts, src/app-layer/
-usecases/identity-leaver-pass.ts, src/lib/agentic/agent-switches.ts, tests/guards/
-external-write-clamp-is-pinned.test.ts; nautilus (ideas only) ACTIVE/REDUCING/HALTED;
+usecases/identity-leaver-pass.ts and identity-pass-requester.ts (an owner command's
+signature is re-checked when it runs, not when it is queued), src/lib/agentic/agent-switches.ts,
+agent-switches-policy.ts and managed-agents-switch.ts (switches that only narrow, one
+reader), src/lib/agentic/kill-switch.ts and src/app-layer/usecases/agent-kill-switch.ts
+(HALT scopes), src/lib/agentic/circuit-breaker.ts and circuit-breaker-store.ts (a latched
+trigger stays held until a signed lift), src/lib/agentic/autonomy-ceiling.ts (ladder
+arithmetic), src/app-layer/usecases/workflow-runs.ts, src/lib/agentic/run-concurrency.ts,
+src/lib/agentic/drivers/static-driver.ts and drivers/types.ts (cycle admission and the
+pipeline as a declared static workflow), src/app-layer/usecases/agent-profile-runs.ts
+(named trigger, hash recompute at run time), tests/unit/external-write-ladder.test.ts,
+tests/guards/external-write-clamp-is-pinned.test.ts; nautilus (ideas only)
+ACTIVE/REDUCING/HALTED; clearfills (Apache-2.0) killswitch.py (missing or corrupt reads
+as halted, idea);
 code as built: the session table of Step 1g0, the `trading_trigger` table and reader of
 Step 1d, the Executor and Reconciler of Steps 1e and 1e2, the hard-caps stub signer and
 the `granivan` CLI of Step 1e, the job queue of Step 0f, the database roles and the
@@ -1650,7 +1721,8 @@ and report the difference. Do not build around it.
    Both are policy keys with no code default (G12), checked when executor-paper and the
    worker start: a missing key stops the start and pages, so the gap is found before a
    structure needs an exit, never at the moment one is due. Never pay more than the
-   width to close a credit spread. Never a market order (G5). Each reprice is a new
+   width to close a credit spread, and never accept less than zero to close a debit
+   spread (§6.4.5; the skeleton holds only credit spreads, but the ladder is shared). Never a market order (G5). Each reprice is a new
    order or a replace and counts toward the 390 rule (AL-20); record the count per day.
 6. No fresh VenueQuote: send nothing, page `EXIT_NO_VENUE_QUOTE`, and leave the
    profit-take resting.
@@ -1717,7 +1789,26 @@ rules, §9.3 commands, §11 G30, G40, G44); docs/roadmap/00-decisions.md (OD-07,
 docs/roadmap/phases/phase-01-walking-skeleton.md ("Placements this phase fixes", "Step 1h"); docs/roadmap/01-facts.md
 (UI-2, UI-3, UI-9, UI-11, UI-12, MH-21); port sources: inflect @asteasolutions/zod-to-
 openapi 9.1.0, src/lib/openapi/registry.ts, scripts/generate-openapi.ts, src/lib/agentic/
-open-run-streams.ts, the minimal shell and DataTable; code as built: apps/desk, the
+open-run-streams.ts, the minimal shell and DataTable (src/components/layout/AppShellFrame.tsx,
+TopChrome.tsx, src/components/ui/table/data-table.tsx, table.tsx, sort-rows.ts,
+types.ts); and, taking only what this step's scope needs (the rest lands in Phase 8):
+src/lib/security/csp.ts, headers.ts, safe-url.ts and src/middleware.ts (CSP with a nonce
+and security headers), src/lib/pagination.ts (cursor pagination),
+packages/ui/src/lib/number-format.ts, format-date.ts and tests/unit/lib/number-format.test.ts
+(formatters and their golden vectors, beside the Step 0b2 display vectors),
+src/styles/tokens.css, packages/ui/src/components/ui/button-variants.ts,
+src/lib/design/status-tone.ts and src/app/globals.css (tokens, core primitives, status
+tone, a self-hosted font: no request to a font CDN), src/lib/api-client.ts,
+src/lib/swr-keys.ts and src/lib/auth/session-expiry.ts (fetch client and session expiry),
+src/app/api/t/[tenantSlug]/agent-runs/[id]/stream/route.ts and
+src/lib/notifications/notification-sse.ts (ledger-cursor SSE tail),
+tests/helpers/client-import-graph.ts (client import-graph guard, beside the G44 lint
+rule), playwright.config.ts and tests/e2e/fixtures.ts (Playwright on the dev stack of
+Step 1a2), src/lib/agentic/run-step-projection.ts (cycle timeline),
+src/app/t/[tenantSlug]/(app)/admin/identity-write-journal/JournalClient.tsx (journal
+with the UNKNOWN queue), src/app/t/[tenantSlug]/(app)/agents/[agentId]/AgentKillSwitchAction.tsx
+(HALT control, pattern), src/components/ui/charts/chart-frame.tsx (risk figures shown
+are the Validator's, never recomputed in the desk); code as built: apps/desk, the
 owner_command table and the desk database role of Step 0c, the ledger of Step 0d, the
 display vectors of Step 0b2, the trading state and the Executor's owner_command poll of
 Step 1g.
@@ -1829,7 +1920,9 @@ the difference. Do not build around it.
 6. The heartbeat: a process on the Mac pings the external service every minute, with
    the two checks of §18.1 (host alive; trading ready: journal writable, ledger
    appending, clock in bounds). The service escalates to SMS or a call when pings stop
-   for 5 minutes. A free plan without SMS is not enough (MH-28). Its check URLs are a
+   for 5 minutes. A free plan without SMS is not enough (MH-28). Use one service, either
+   healthchecks (BSD-3-Clause) or uptime-kuma (MIT), hosted off the Mac (04-port-github.md,
+   coverage critic list); pick one, not both, and record the choice. Its check URLs are a
    secret file of the `heartbeat` process only; never commit them.
 7. Mount secrets per zone at 0400. No container mounts the Docker socket (§14).
 8. Write a short runbook: how to start, stop, HALT from the console, and what to do
@@ -1873,7 +1966,15 @@ docs/roadmap/02-architecture.md (§4.7, §4.8, §4.12, §5, §6.3, §6.4, §11 a
 §13.1, §14); docs/roadmap/00-decisions.md (OD-06, OD-07, OD-08, OD-12, OD-58);
 docs/roadmap/phases/phase-01-walking-skeleton.md (all steps, and "Placements this phase fixes"); docs/roadmap/01-facts.md
 (AL-4, AL-6, AL-10, AL-11, AL-15, AL-16, AL-17, AL-18, AL-21, AL-30, MK-26); port sources: inflect
-tests/stress/*.stress.test.ts; code as built: services/validator, services/executor,
+tests/stress/integration-dispatch-fanout.stress.test.ts, integration-sync-lock-contention.
+stress.test.ts and identity-sync-resume-reconcile.stress.test.ts (stress on dispatch,
+locks and resume-reconcile), tests/helpers/driver-conformance.ts (crash scenario tables:
+write drill a as a table of kill points, each with its expected journal state),
+tests/integration/run-lease-one-executor.test.ts and retried-segment-pauses.test.ts
+(crash and duplicate-delivery tests), src/lib/agentic/openshell/kill-drill.ts (a kill
+drill that proves absence: after the kill, read the broker and the journal and show the
+order is not there twice); jevbot docs/design/DESIGN.md section 11.11 (probe list, ideas
+only); code as built: services/validator, services/executor,
 py/broker_alpaca, apps/worker, packages/core, packages/ledger, apps/desk, deploy/.
 
 Before you change anything, check that every step of this phase is merged and that the
@@ -2029,6 +2130,12 @@ Alpaca's paper app and records it; code never trades shares. The test spread is 
 lot, chosen by the owner, and runs wholly outside the window: settled and lifted
 before the window starts, or started after it ends.
 
+Also record, as a fact file, how Alpaca paper filled the window's orders
+(02-architecture.md §13 says its fill behaviour is unverified and is probed here): for
+each fill, the net limit sent, the combination mid and natural from the VenueQuote at
+send, the fill price, and the time from send to fill. This is a plumbing observation
+only (AL-30): it is never used as fill calibration for the backtest or the simulator.
+
 Part 3. On a fail. Write a failing test that reproduces the failure, fix it in its own
 pull request, and restart the window from day 1. A merge to any component the window
 observes (services/validator, services/executor, packages/core, packages/ledger,
@@ -2055,6 +2162,7 @@ fix is its own pull request with its own class).
 - [ ] Every order in Alpaca's `status=all` list for the window has a journal row, is a limit `mleg` order with its ticket's quantity; zero untracked orders.
 - [ ] No structure open at the start of its expiry day.
 - [ ] The assignment test (owner-signed, outside the window) is recorded as a fact.
+- [ ] Alpaca paper fill behaviour over the window (limit, mid and natural at send, fill price, time to fill) is recorded as a fact file and marked plumbing only.
 
 **Exit.** `docs/hardening/phase-1.md` records a passing 5-day window on stated digests
 and the assignment fact.
