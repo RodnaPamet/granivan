@@ -1056,8 +1056,9 @@ directory, apps/desk.
 Before you change anything, check that the index and `library_index_revision`, the
 cohort snapshot, the `library` service's `library-gpu` token bound to embed and rerank
 (12R question (b)), the pinned reranker of 12c2, the desk path of 12R question (l)
-and the worker's model-slot directory exist as this prompt assumes. If one differs, stop and report the difference. Do not build
-around it.
+the worker's model-slot directory, and the input shape of the 11b evidence call
+(where retrieved chunks and citation ids will enter it in 12e2) exist as this prompt
+assumes. If one differs, stop and report the difference. Do not build around it.
 
 If this step needs a change to packages/core, packages/ledger, apps/worker outside
 its model-slot directory, or the trading schema, stop and report (G42).
