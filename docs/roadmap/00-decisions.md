@@ -306,6 +306,7 @@ in the licence register, and a phase's `NR` step updates `01-facts.md` from it.
 | OA-27 | Fund the live Alpaca account | Step 17c | days (transfer) |
 | OA-28 | Product questions to vendors and counsel, only if OD-40 is "go": commercial data licences, redistribution, other people's data at Anthropic and TypeSafe, distribution rights of the relicensed UI, data-protection duties | after Step 19a | unknown, likely months |
 | OA-29 | Each quarter, with the cohort review, read the vendors' policy pages (Anthropic's usage policy first) and record any new version as a fact | from Step 15d | minutes a quarter |
+| OA-30 | Protect `main` in GitHub: require a pull request, require the CI checks Step 0a lists by name, block force pushes and deletion | Step 0a2 (after Step 0a's first green run) | minutes |
 
 ### OA-1 IBKR statement and settings
 
@@ -647,7 +648,7 @@ Questions:
 - **Why.** Step 8b1 forks the package as `@granivan/ui`.
 - **Needed by.** Step 8b1. **Wait.** Hours.
 
-### OA-19 to OA-29 Owner tasks found while the phase files were written
+### OA-19 to OA-30 Owner tasks found while the phase files were written
 
 Each of these is an act only the owner can do. None is a written question, so none has
 a question list.
@@ -681,6 +682,13 @@ a question list.
 - **OA-29 Policy pages.** A model cannot see that a vendor changed its policy. An
   owner-signed `AUP_READING_ACCEPTED` (OD-61) lapses when the recorded version is no
   longer the published one. **Needed by.** From Step 15d, each quarter.
+- **OA-30 Protect `main`.** CI reports, but nothing stops a red merge until the branch is
+  protected, and only the repository owner can change that setting. Once Step 0a's pull
+  request has run its CI once, protect `main`: require a pull request, require each
+  check that Step 0a's pull request lists by name, block force pushes and deletion. A
+  check required before it has ever run blocks every merge, so the order matters. Each
+  later step that adds a required job (for example Step 0c2's migration safety) says so
+  in its pull request, and the owner adds it. **Needed by.** Step 0a2.
 
 ### Start on day one
 
@@ -706,6 +714,7 @@ first:
 | 15 | OA-12 subscriber status | Standing; answer each questionnaire as it comes. |
 | 16 | OA-11 funding | Before Step 13b, after OD-47's floor is known. |
 | 17 | OA-19, OA-20 development keys and the Alpaca paper account | Needed by Steps 0a and 1b, in the first weeks. |
+| 17a | OA-30 protect `main` | Right after Step 0a's first green CI run; before Step 0a2 merges. |
 | 18 | OA-21 data subscriptions | Needed by Step 2a. |
 | 19 | OA-26 second paper account | Needed by Step 4e. |
 | 20 | OA-23 backup custody | Needed by Steps 7b and 7e. |

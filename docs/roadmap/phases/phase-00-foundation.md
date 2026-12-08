@@ -19,7 +19,7 @@ with both verifiers; the facts and settled decisions live as files and the roadm
 check passes; and the paper and live process names, key paths and database names exist
 in configuration and a paper process refuses any live value.
 
-**Depends on.** Nothing. The owner actions OA-1 to OA-29 that can start on day one do so in parallel
+**Depends on.** Nothing. The owner actions OA-1 to OA-30 that can start on day one do so in parallel
 (`00-decisions.md`, "Start on day one"). OA-6, OA-14, OA-3, OA-13, OA-5 and OA-15 have
 long vendor and counsel waits and go first.
 
@@ -44,10 +44,11 @@ and 0H-review blocks the money-path steps of Phase 1.
 
 | OA | What | Needed by | In this phase |
 | --- | --- | --- | --- |
-| OA-1 to OA-29 | Every owner action | as listed in `00-decisions.md` | Start all of them on day one, in the order of "Start on day one". No Phase 0 step waits for one. |
+| OA-1 to OA-30 | Every owner action | as listed in `00-decisions.md` | Start all of them on day one, in the order of "Start on day one". No Phase 0 step waits for one except on OA-30. |
 | OA-10 | Hardware and a heartbeat service account | Step 1i | Not needed here. 0H-evidence measures on the CI runner; the Mac figure is taken in Step 7H-review. |
 | OA-18 | Written relicence of inflect-compliance `packages/ui` | Step 8b1 | Not needed here. Phase 0 ports no file from `packages/ui`. |
 | OA-19 | Create separate development keys for Claude and Jev with a monthly cap (G52, §3.3 "Model keys (development)") | Step 0a writes the cap; no Phase 0 test uses a key | The owner creates the keys in each vendor's console. They never enter CI (G49). |
+| OA-30 | Protect `main`: require a pull request and the CI checks by name; block force pushes and deletion | Step 0a2 | After Step 0a's first green run, the owner turns on protection with the check names Step 0a's pull request lists. Every later Phase 0 step merges under it. |
 
 **Facts this phase rests on.**
 
@@ -146,6 +147,7 @@ default where "default may ship" is yes, and record that in the pull request.
 | --- | --- |
 | OD-64 | The Jev development request cap now has a default figure |
 | OA-19 | Development model keys |
+| OA-30 | Protecting `main` with the CI checks required by name |
 
 ## Steps
 
@@ -447,7 +449,9 @@ and report.
    guard test so a removed job fails CI; a required check that never ran counts as
    failed, never as passed. A failed run on main opens an issue (a small workflow on
    the main-branch run, after inflect-compliance
-   .github/workflows/main-ci-failure-notice.yml).
+   .github/workflows/main-ci-failure-notice.yml). The pull request lists the exact
+   check names the owner is to require when protecting main (OA-30); do not ask the
+   owner to require a check before it has run once.
 6. G49: CI never calls a broker, a data vendor or a model vendor. Enforce it twice:
    (a) the Jest and pytest setups refuse every outbound socket that is not loopback or
    the CI database service that Step 0c adds (a test proves that a connection attempt
