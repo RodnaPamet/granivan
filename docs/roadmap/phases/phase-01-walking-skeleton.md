@@ -2131,7 +2131,7 @@ lot, chosen by the owner, and runs wholly outside the window: settled and lifted
 before the window starts, or started after it ends.
 
 Also record, as a fact file, how Alpaca paper filled the window's orders
-(02-architecture.md §13 says its fill behaviour is unverified and is probed here): for
+(02-architecture.md §12 says its fill behaviour is unverified and is probed here): for
 each fill, the net limit sent, the combination mid and natural from the VenueQuote at
 send, the fill price, and the time from send to fill. This is a plumbing observation
 only (AL-30): it is never used as fill calibration for the backtest or the simulator.
