@@ -148,7 +148,7 @@ and the reprice budget (Step 4b2), OD-06 (Step 1e; applied at IBKR in 5d), OD-14
 | Cancel by recorded ids only; not-found may mean filled | inflect-compliance `src/lib/agentic/managed-agents/cleanup.ts`, `session-ledger.ts` (PATTERN) | 5d |
 | Protected rows; an untracked item is never adopted | inflect-compliance `src/app-layer/usecases/identity-account-protection.ts` (PATTERN) | 5d |
 | Read-after-write reconciliation and the expiry sweep (a read by client id moves a state; DAY orders and expiring legs proved gone, or escalated) | inflect-compliance `src/app-layer/usecases/external-write-reconcile.ts`, `src/app-layer/usecases/identity-disable-account.ts` (`reconcileStrandedWrite`) (PATTERN, P0; its "break sets HALT" is REDUCING here, G10) | 5d |
-| Reconcile delta classes (matched, unknown fill, orphan order, ambiguous mid-order); no drift booked while an order is in flight | HKUDS/Vibe-Trading `agent/src/live/runtime/reconcile.py` (MIT; rebuild the idea) | 5d |
+| Reconcile delta classes (matched, unknown fill, orphan order, ambiguous mid-order); its HALT is REDUCING and FROZEN here | HKUDS/Vibe-Trading `agent/src/live/runtime/reconcile.py` (MIT; rebuild the idea) | 5d |
 | Booking edge cases as fixtures: out-of-order fill, duplicate execution, late fill after cancel, terminal status before fills; cumulative fills only grow; an unexplained position is never adopted | nautilus_trader reconciliation (LGPL; ideas only, copy nothing) | 5d |
 | Flex XML parsing (trades, exercises and assignments, cash, FX) | csingley/ibflex (MIT; depend, pin) | 5d |
 | Quote readiness: the ticker timestamp must change; a monotonic freshness clock; batch size from the market-data line budget | Hellek1/ib-mcp `ib_mcp/server.py` (BSD-3; rebuild the idea; invert its delayed-frozen default) | 5b |
@@ -965,8 +965,11 @@ RECONCILED_ABSENT, UNKNOWN), 5.3 to 5.5, 6.4.5 (one working exit per structure),
 IB-18, IB-19, MK-1, MH-25; OD-06, OD-12; the
 1e2 Reconciler v0 and the fake broker faults of 1a; inflect-compliance
 src/lib/agentic/managed-agents/definition.ts, cleanup.ts, session-ledger.ts,
-src/app-layer/usecases/identity-account-protection.ts and
-external-write-reconcile.ts (read only).
+src/app-layer/usecases/identity-account-protection.ts,
+external-write-reconcile.ts and identity-disable-account.ts (reconcileStrandedWrite)
+(read only); HKUDS/Vibe-Trading agent/src/live/runtime/reconcile.py (MIT, idea);
+nautilus_trader's reconciliation fixture list (LGPL, ideas only, copy nothing);
+csingley/ibflex (MIT) for Flex XML.
 
 Before you change anything, check that Reconciler v0 does contract-net first and
 structure attribution second, that the journal has RECONCILED_PRESENT and
@@ -996,11 +999,15 @@ them used to repair an exit is class IBKR and stays in the src=ibkr partition.
    fact file shows the master client id does not see another clientId's orders,
    stop and report.
 2. Deduplicate executions by execId root and apply corrections. Process fills
-   before orders.
+   before orders. Book a BAG execution per leg. Match a commission report that
+   arrives after its execution by execId. Cumulative filled quantity may only grow;
+   a report that would shrink it is a break.
 3. Keep an untracked broker orders list. An order with no orderRef in the
    journal is never adopted and never cancelled by guess; it pages.
 4. Contract-net first, then structure attribution. A leg imbalance inside
-   leg_skew_s (policy key, start 10 s) is IN_FLIGHT, not a break.
+   leg_skew_s (policy key, start 10 s) is IN_FLIGHT, not a break. A break sets
+   REDUCING and FROZEN on the structures it touches; if attribution to structures
+   fails, every structure at that venue is FROZEN (section 5.5).
 5. RECONCILED_ABSENT only by the rule of section 4.8: two lookups by orderRef
    across open, completed and executions; the second at least 60 s after the send
    attempt and after a fresh connect; positions unchanged. Otherwise the order
@@ -1011,12 +1018,19 @@ them used to repair an exit is class IBKR and stays in the src=ibkr partition.
 7. Compare resting exits with what was sent (price, quantity, legs, OCA group). A
    drift sets REDUCING and FROZEN, never a halt.
 8. Flex as a slow cross-check, async, with Decimal amounts, each with the currency
-   the statement gives (G1). The Flex query runs in ibkr-orders-<b> (VAULT; it
+   the statement gives (G1). Parse the XML with csingley/ibflex pinned to one exact
+   version, or a rewrite of it; no float survives the parse. The Flex query runs in ibkr-orders-<b> (VAULT; it
    reaches the broker only, through its egress allowlist, G29), never in the
    Executor, which has no internet egress. The Flex token is a secret file of that
    service only (MH-25), never an environment variable, a log or a prompt.
 9. No automated exercise or lapse (OD-12). Typed broker events (assignment,
-   expiry, liquidation) are explained changes and a trigger.
+   exercise, expiry activity, auto-liquidation, an administrative order) are
+   explained changes with their activity id and a trigger: REDUCING, FROZEN on that
+   structure and a PAGE (section 5.5). A position change with no such event is a
+   break.
+10. The expiry sweep (the reconcileStrandedWrite pattern): after an expiry, prove
+   that every DAY order and every expiring leg of the structure is gone, by broker
+   evidence; otherwise escalate as a break. Never adopt a broker position.
 
 Tests: cassette tests (5a's harness, values synthetic) and Executor tests with
 real Postgres and the fake broker's ibkr personality faults: leg B 8 s after leg A
@@ -1025,7 +1039,11 @@ order not found for 20 s never reaches ABSENT; a duplicate execution counts once
 correction replaces; two structures sharing a contract; an untracked order pages;
 the final position is flat and never reversed; leg B 12 s after leg A is a
 break; a typed expiry or liquidation event (IB-19) sets REDUCING, FROZEN and a
-page; an UNKNOWN 7 days old is still UNKNOWN. Money-path, never quarantined
+page; a position change with no typed event is a break; a failed attribution freezes
+every structure at the venue; an out-of-order fill, a late fill after a cancel, a
+terminal status before its fills and a late commission report each book once; a BAG
+execution books per leg; an expired leg still listed after expiry escalates; an
+UNKNOWN 7 days old is still UNKNOWN. Money-path, never quarantined
 (G51). No test calls IBKR (G49).
 
 Deliver per the Definition of done. This step is Significant (it decides when the
@@ -1050,6 +1068,11 @@ assessment.
 - [ ] A typed broker event (assignment, expiry, liquidation) sets REDUCING, FROZEN and a
       page, and is recorded as an explained change.
 - [ ] A break sets REDUCING and FROZEN; nothing in this step sets HALTED.
+- [ ] A position change with no typed broker event is a break; a failed attribution
+      freezes every structure at the venue.
+- [ ] Out-of-order fills, late fills after a cancel, terminal status before fills and
+      late commission reports each book once, proved on fixtures.
+- [ ] The expiry sweep proves every DAY order and expiring leg gone, or escalates.
 
 **Exit.** The reconciler runs on connect, restart and timer on IBKR paper, every fault of
 the fake broker's ibkr personality ends in the named state, and no position is adopted

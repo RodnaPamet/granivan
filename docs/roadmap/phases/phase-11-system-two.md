@@ -24,7 +24,8 @@ read of it) before 11d.
 
 **On the critical path?** Yes (pre-live). 11H-evidence must close before Step 13a,
 because the soak review needs shadow decisions for every cycle and a clean egress
-record. Step 12e2 needs 11b, 11c and 11H-review (library chunks reach a model only
+record. Step 12e2 (the Phase 12 file's digit-suffix split of Step 12e, which itself
+depends on 11b) needs 11b, 11c and 11H-review (library chunks reach a model only
 through the guard and the evidence call). Steps 12h and 15b to 15e consume the shadow records this phase writes; without them no
 model can ever be tested for authority.
 
@@ -53,7 +54,7 @@ Schedule every migration of this phase before the final soak segment of at least
 | OD-51 | Retention at model vendors | (a) accept standard retention and record `retention_class` per call; under (a) no field whose licence row forbids a retaining processor is sent. Default may ship. Decide by 11a; (b) would drop Fable 5.2 and the Batch API from D26, so 11a stops if (b) is chosen. | 11a, 11b, 11e2 |
 | OD-57 | May the official Alpaca MCP server be mounted? | (a) no. Default may ship. | 11c (guard test only) |
 | OD-59 | How is size shown to a model? | (a) three buckets only (`small`, `medium`, `at_limit`); never a quantity, account value, profit figure or fraction. Default may ship. | 11b |
-| OD-61 | Model SELECT under AUTOMATIC | (c) refused until OA-13 C1 or an owner-signed `AUP_READING_ACCEPTED` record. Decided by 15d. | none here (nothing in this phase reaches SELECT) |
+| OD-61 | Model SELECT under AUTOMATIC | (c) refused until OA-13 C1 or an owner-signed `AUP_READING_ACCEPTED` record. Decide by 15d. | none here (nothing in this phase reaches SELECT) |
 | OD-64 | Spend cap on development keys | (a) USD 50 a month per development key. Default may ship. | 11a |
 
 Four settings this phase needs have no OD id yet. They are built behind named
