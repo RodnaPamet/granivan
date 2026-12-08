@@ -691,6 +691,7 @@ the merge; no state is written) and a risk note on the read key.
 - [ ] The free-plan chain-field probe (delta, implied volatility) is recorded as a fact file.
 - [ ] A guard test proves the read service has no path to an order endpoint.
 - [ ] The read-only-key probe and the rate-limit probe are recorded as fact files.
+- [ ] The market-hours read is served, tagged `ALPACA_MSA`, and its Alpaca endpoint is recorded in a fact file.
 - [ ] No pull-request CI job calls Alpaca (G49).
 
 **Exit.** The read service serves every read tool of the contract on Alpaca paper, with
@@ -1147,7 +1148,7 @@ differs, stop and report the difference. Do not build around it.
    <uuidv7>` (§6.4.2), write RESERVED, then commit SEND_ATTEMPTED before the first
    byte leaves. The journal is separate from the ledger. The restore epoch is a stored
    value, 0 at the first start; only the restore procedure raises it, under an owner
-   signature (§4.8). No code in this phase raises it, and a test proves the Executor
+   signature (§6.4.2). No code in this phase raises it, and a test proves the Executor
    reads it and never writes it.
 4. Classify every send as `definitely_unsent`, `may_have_written` or `unknown`.
    Only an entry with no SEND_ATTEMPTED row is `definitely_unsent`. Anything not
