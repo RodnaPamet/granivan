@@ -1450,11 +1450,14 @@ Part 2 — Drills. For each: the trigger, the expected state, the observed state
 5. The read-only username logged out while the order username is live. Paper has
    one username (section 14), so run it on the fake broker's ibkr personality
    wired as the live binding (separate read and order sessions), and by hand on
-   the live gateways with no order sent. Expected: REDUCING at the venue (section
-   5.5); the Validator's re-read refuses entries with BROKER_READ_FAILED; exits
+   the live gateways with no order sent. Expected: the read side fails closed:
+   REDUCING at the venue (section 5.5); the Validator's re-read refuses entries with
+   BROKER_READ_FAILED; exits
    still price from the order session. The Observer reads no IBKR data (D39), so
    its snapshot is not affected.
-6. A profit-take fills during a loss exit's modify: flat, never reversed.
+6. A profit-take fills during a loss exit's modify, and (on the fake broker's ibkr
+   personality with modify switched off) during its cancel: flat, never reversed,
+   and no replacement is sent after a cancel refused for a fill.
 7. The live account id placed in the paper binding's configuration (and a
    second account in managedAccounts): every send on that session is refused,
    exits included, REDUCING and a page.
@@ -1489,7 +1492,8 @@ a risk assessment.
 - [ ] Duplicate execution reports change the position once.
 - [ ] Read-only username logged out: REDUCING at the venue, entries refused with
       `BROKER_READ_FAILED`; exits still price from the order session.
-- [ ] Profit-take fill during a loss exit ends flat, never reversed.
+- [ ] Profit-take fill during a loss exit's modify or cancel ends flat, never
+      reversed.
 - [ ] A wrong account on a session refuses every send, exits included.
 - [ ] A second Executor sends nothing (`LEASE_NOT_HELD`).
 - [ ] An exit due inside the restart window pages and sends nothing.

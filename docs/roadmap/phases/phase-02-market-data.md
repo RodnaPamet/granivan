@@ -313,9 +313,15 @@ Step 2R recorded them. If one differs, stop and report the difference.
    not reach the paper keys, stop and ask the owner, and never hand a live key to a
    paper-binding process (G41). Collectors page to completion under one as-of, store
    raw responses in vendor_blob under their class (G43), and write records with src,
-   licence, event_time, receipt_time (database clock) and quality.
-4. Quality: ok, stale, unavailable or indicative. A per-adapter sentinel map turns
-   sentinel values into null with a reason; a real zero bid stays zero. stale when the
+   licence, event_time, receipt_time (database clock) and quality. The paged read
+   follows the pattern of inflect-compliance src/lib/mcp/client/index.ts and
+   src/lib/mcp/client/errors.ts (read only, rebuilt): exactly one completion, as a type,
+   so an unfinished read is never reported complete.
+4. Quality: ok, stale, unavailable or indicative (the four-state idea of
+   inflect-compliance src/lib/agentic/report-measures.ts, rebuilt as a field state; a
+   NaN or Infinity is never a value). A per-adapter sentinel map turns sentinel values
+   (−1, 0 where the vendor uses it for "no value", NaN) into null with a reason; a real
+   zero bid stays zero. stale when the
    receipt age or the vendor event_time age, both measured on the database clock (G3),
    exceeds quote_max_age_s, a required config key with no code default; a re-delivered
    old quote is stale even with a fresh receipt_time. A crossed quote is unavailable.
@@ -323,7 +329,9 @@ Step 2R recorded them. If one differs, stop and report the difference.
    carries its multiplier from the vendor's contract record, and a contract whose
    multiplier differs from its root's (USD 100 for XSP, MK-1; Step 2d moves this into
    the settlement table) is unavailable with a reason (G2).
-   A freshness gauge per feed ages from creation if the feed never succeeded.
+   A freshness gauge per feed ages from creation if the feed never succeeded (pattern:
+   inflect-compliance src/lib/observability/connection-freshness.ts, rebuilt without
+   Prisma and posture providers).
 5. Snapshot v1 per section 4.3, built in apps/worker from collector records.
    decision_grade is false if any required field is not ok; plumbing_only is true for
    any indicative source. Uncleared and IBKR fields are refused (guard test). The
@@ -335,7 +343,8 @@ Step 2R recorded them. If one differs, stop and report the difference.
    or the index plan's level (OD-03), never an IBKR value. The index plan's level enters
    the snapshot only while the THETADATA decision_snapshot row is cleared; otherwise the
    forward is used.
-7. FX: fx.base_per_usd from account records (OWN); absent while USD-based.
+7. FX: fx.base_per_usd from account records (OWN), with its source and time; absent
+   while USD-based.
 8. Stale data: a snapshot that is stale or unavailable at an entry window raises the
    stale-data trigger: REDUCING, never HALTED, and exits price from the VenueQuote
    (G11). At PAPER a snapshot whose only non-ok quality is indicative may run with

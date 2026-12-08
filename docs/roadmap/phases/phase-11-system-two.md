@@ -547,7 +547,10 @@ onwards), the Batch flow (11e2), the desk view of egress records (11f).
    11H-evidence.
 5. Untrusted text (news, filings, library chunks) is normalised (NFKC), neutralised,
    size-bounded and fenced between labelled markers (G21), and passes the injection
-   scanner. A flag from the injection scanner is returned to the caller as a guard
+   scanner. Every leaf carries a content-provenance label (ported
+   content-provenance.ts): a source not on the provenance list is untrusted, only
+   the system prompt may carry instruction, and combining sources only lowers trust.
+   A flag from the injection scanner is returned to the caller as a guard
    flag (11c latches the cycle on it); it never sends the request with the text
    removed.
 6. Two calls (OD-42 a). First an evidence call with the snapshot view and candidates
@@ -621,6 +624,9 @@ egress path). Put a rollback plan (switch every model path off) and a risk asses
       class makes its replay report `unreplayable: licence_purged`.
 - [ ] An injection pattern inside fenced untrusted text returns a guard flag to the
       caller; the text is never silently dropped from a sent request.
+- [ ] Every leaf carries a content-provenance label; an unlisted source is treated as
+      untrusted and fenced, and no leaf other than the system prompt is labelled as
+      instruction.
 - [ ] When the three calls of a decision do not fit the budget, none is sent.
 
 **Exit.** Every model request in the code goes through the builder and the scanner,
@@ -1131,7 +1137,9 @@ layer. If they differ from this prompt, stop and report.
    viewer (OD-20 a).
 2. Filters: slot, reason, date range, ABSENT only, egress refusals only. Show counts:
    answers, ABSENT by reason, disagreement rate of the two decision calls, unmatched
-   figures, the reviewer's hypothetical veto rate per day, cost against cap per path
+   figures, the reviewer's hypothetical veto rate per day, the Analyzer's choice
+   frequency by shown position (the 6f pre-registration blocks promotion when it is
+   non-uniform at p < 0.01; this page only reports it), cost against cap per path
    and day.
 3. Contamination label. Each recorded answer carries IN_TRAINING_WINDOW or
    AFTER_CUTOFF from the snapshot's America/New_York session date against the pinned
@@ -1316,6 +1324,8 @@ soak. In it:
    line and excluded from this rate.
 4. The disagreement rate of the two decision calls is reported beside the 80%
    agreement bar of section 19.2; it is evidence for Phase 15, not a pass rule here.
+   The Analyzer's choice frequency by shown position is reported the same way, beside
+   the p < 0.01 non-uniformity bar of the 6f pre-registration.
 5. Daily cost per path never exceeded its cap, and the model spend of every calendar
    month in the window stayed within MODEL_MONTHLY_CEILING_MICRO_USD of 11a (inside
    D15).
