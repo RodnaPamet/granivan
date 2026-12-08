@@ -114,6 +114,17 @@ recorded run; every figure is recomputed from raw answers, and a record that sto
 own figure is refused; records are committed through a reviewed pull request, never by
 the job that made them; zero is never a pass.
 
+### Register entries added after the phase reviews
+
+The reviews of the phase files found points that had no decision id. The register
+(`00-decisions.md`) now holds them. Where a step below says a point has no id, or tells
+you to stop and ask the owner about it, read the entry first. Apply its recommended
+default where "default may ship" is yes, and record that in the pull request.
+
+| Id | Covers |
+| --- | --- |
+| OD-80 | Parameters of the fitted local System 1 |
+
 ## Steps
 
 | Step | Title | Depends on | Change class | Tag |

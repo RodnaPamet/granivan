@@ -14,7 +14,7 @@ the ones that will carry live money. The phase proves that the host fails safe a
 tells the owner. It proves nothing about fills or edge (D24).
 
 **Ends when.** 72 hours unattended on IBKR paper with every 7H-review drill logged in
-`docs/hardening/phase-07.md`, and the owner's signed soak entry checklist recorded in
+`docs/hardening/phase-7.md`, and the owner's signed soak entry checklist recorded in
 the ledger; the soak clock starts then (D24, D47).
 
 **Depends on.** 6H-review sitting 1 (6R, 6b, 6c, 6g merged and reviewed). Step 4h (owner
@@ -63,10 +63,9 @@ touches one restarts both the 7H-evidence window and the first soak segment.
 | OA-16 | Hardened Apple ID and a second signing device | 4h (already); 7d2 and 7H-review use it | A promotion and the device drills cannot be exercised from two devices |
 | OA-17 | Second IBKR two-factor method | 13a | The lost-phone runbook of 7f2 carries an open item |
 
-Owner actions this phase needs that have **no OA id** (reported in the step outline's
-return value, not invented here): an off-site backup target account (7e); a hardware
-security key on the Tailscale admin login (7b); owner-held backup media and a place to
-keep it off-site (7e).
+OA-23 covers three more owner acts this phase needs: an off-site backup target account
+(7e); a hardware security key on the Tailscale admin login (7b); owner-held backup
+media and a place to keep it off-site (7e).
 
 ### Facts this phase rests on
 
@@ -154,6 +153,21 @@ keep it off-site (7e).
 Not ported: Watchtower auto-update (breaks G31); GitHub workflows that reach the host or
 a self-hosted runner on the Mac (OD-33, G30, G32, MH-24); `deploy/init-roles.sh` (grants
 ALL); migrate on container start; the Sentry SDK; pipelock as a dependency.
+
+### Register entries added after the phase reviews
+
+The reviews of the phase files found points that had no decision id. The register
+(`00-decisions.md`) now holds them. Where a step below says a point has no id, or tells
+you to stop and ask the owner about it, read the entry first. Apply its recommended
+default where "default may ship" is yes, and record that in the pull request.
+
+| Id | Covers |
+| --- | --- |
+| OD-72 | Whether a release rollback waits out the widening hold |
+| OD-73 | How release images are signed |
+| OD-74 | Where the backup cipher pass lives (default may not ship) |
+| OD-75 | Acknowledging and muting alerts; PUSH routing before the iOS app; UPS; paging credit |
+| OA-23 | Backup target, backup media, and a security key on the Tailscale admin login |
 
 ## Steps
 
@@ -1165,7 +1179,7 @@ Build:
    on the FileVault volume and pgBackRest's cipher is symmetric (aes-256-cbc, MH-27),
    so the container must hold it to encrypt. Say so in the PR body as a reading for the
    owner to accept or narrow; no backup set pushes a byte until the owner has accepted
-   it in the PR. This reading has no decision id: report it.
+   it in the PR. The reading is OD-74, whose default may not ship: wait for the owner.
 3. The off-site credential may write and read but not delete or overwrite. Measure,
    with a test bucket, which object-store permissions pgBackRest needs when delete is
    refused, and record the fact; retention expiry then happens in the target's own
@@ -1674,7 +1688,7 @@ Part 2 — Drills, on the owner's Mac:
 Part 3 — Measure and report. Re-run deploy/budget/measure.sh --rows 100000 and update
 the memory fact; any process over its limit is a fix here. Re-run on the Mac the ledger
 verify of 100,000 synthetic records and record the time as a fact (target under 60 s;
-over it is a named blocker). Write docs/hardening/phase-07.md: each hardening item of 7a1
+over it is a named blocker). Write docs/hardening/phase-7.md: each hardening item of 7a1
 to 7f2 with its proof, each drill with expected and observed state and recovery time,
 each fact, every gap with an owner and a step.
 
@@ -1716,7 +1730,7 @@ assessment of each gap it leaves open.
 - [ ] Memory at 100,000 quote rows and the 100,000-record ledger verify time are facts.
 
 **Exit.** Every drill ended in its named state or its fix is merged, and
-`docs/hardening/phase-07.md` lists every gap with an owner.
+`docs/hardening/phase-7.md` lists every gap with an owner.
 
 ### Step 7H-evidence — Operational evidence of Phase 7; the soak starts
 
@@ -1732,7 +1746,7 @@ starts on the recorded digests.
 You are implementing Step 7H-evidence of the granivan roadmap: Operational evidence of
 Phase 7; the soak starts.
 
-Read first: CLAUDE.md; docs/hardening/phase-07.md and the H files of Phases 0, 1, 2, 4
+Read first: CLAUDE.md; docs/hardening/phase-7.md and the H files of Phases 0, 1, 2, 4
 and 5; docs/roadmap/02-architecture.md (§4.15, §13.5, §18, G42); docs/roadmap/
 00-decisions.md (D24, D47, OD-60 and its answer); docs/roadmap/phases/
 phase-07-operations.md ("Step 7H-evidence"); docs/roadmap/01-facts.md (MH-28).
@@ -1756,7 +1770,7 @@ ages; disk and memory peaks against the 7a2 limits (no container killed by its
 limit); the egress self-test results; the external port probe result; reconciliation
 breaks (target zero); UNKNOWN orders (each resolved by the reconciler or the owner,
 none retried, G7); every state change with its trigger; SMS and phone calls used
-against the MH-28 plan. Write them into docs/hardening/phase-07.md as a table.
+against the MH-28 plan. Write them into docs/hardening/phase-7.md as a table.
 
 Part 3 — Soak entry. Prepare docs/soak/entry-checklist.md: the merged steps, the closed
 evidence steps, the venue per OD-60, the paper digest of each soak-frozen component and

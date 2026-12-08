@@ -90,6 +90,19 @@ eligibility (9d drafts the request; Time Sensitive is the plan).
 | SSE decoding in Swift | apple/swift-openapi-runtime (UI-15); licence checked by the CI licence check (G33) | 9b |
 | Assertion bound to the hash of the exact order, pinned keys | clearfills/clearfills `packages/clearfills-desk/src/clearfills_desk/webauthn_verifier.py`, Apache-2.0; idea only, the queue is built locally | 9c |
 
+### Register entries added after the phase reviews
+
+The reviews of the phase files found points that had no decision id. The register
+(`00-decisions.md`) now holds them. Where a step below says a point has no id, or tells
+you to stop and ask the owner about it, read the entry first. Apply its recommended
+default where "default may ship" is yes, and record that in the pull request.
+
+| Id | Covers |
+| --- | --- |
+| OD-77 | The phone as a signing device: live enrolment and what it shows |
+| OA-25 | The critical-alerts request to Apple |
+| OA-3 | New questions I7 to I10 (WhatIf on a read-only username, expiration-day liquidation, the phone as a display device, the minimum commission) |
+
 ## Steps
 
 | Step | Title | Depends on | Change class | Tag |
@@ -1044,7 +1057,7 @@ happened, and whether it matched the expected outcome.
     challenge equal to the hash of a lift command, then posts that signature as the
     lift. Expected: the executor refuses it; the trading state is unchanged.
 
-Part 3: write `docs/hardening/phase-09.md`: each finding with its test and fix commit,
+Part 3: write `docs/hardening/phase-9.md`: each finding with its test and fix commit,
 each drill with how it was caused, the observed result, the expected result and pass or
 fail, and the list of Phase 9 merges that touched a soak-frozen component. A drill that
 fails is a finding: failing test, fix, run the drill again.
@@ -1069,7 +1082,7 @@ verifier, the executor or the schema; each such fix states its soak effect (G42)
 - [ ] A session-key signature presented as a lift is refused.
 - [ ] A widening hold started while APNs is blocked: how the owner learned of it is recorded.
 
-**Exit.** `docs/hardening/phase-09.md` is merged with every finding fixed and every
+**Exit.** `docs/hardening/phase-9.md` is merged with every finding fixed and every
 drill passed; this opens 9H-evidence.
 
 ### Step 9H-evidence — Operational evidence of Phase 9
@@ -1086,7 +1099,7 @@ window of Phase 9.
 
 Read first: CLAUDE.md; docs/roadmap/02-architecture.md (§4.10, §4.12, §12, §13.1, §18.2;
 rules G5, G41); docs/roadmap/00-decisions.md (D48, OD-08, OD-38); docs/roadmap/phases/phase-09-ios.md;
-docs/hardening/phase-09.md; docs/roadmap/01-facts.md (UI-18, UI-19, UI-23, MH-21).
+docs/hardening/phase-9.md; docs/roadmap/01-facts.md (UI-18, UI-19, UI-23, MH-21).
 
 Part 1: what must be observed. Over at least 5 consecutive trading days on IBKR paper,
 every ApprovalRequest issued to the paper binding is handled from the phone: signed,
@@ -1123,7 +1136,7 @@ signatures, verdicts and tickets of the window, and from the journal the orders 
 from them with their limits; export the `alert_outbox` rows and their
 delivery status; read the app-reported card-opened times through the 9c review-quality
 read. Write the tables, the counts and the start and end dates in
-`docs/hardening/phase-09.md`, section "Operational evidence".
+`docs/hardening/phase-9.md`, section "Operational evidence".
 
 Part 3: on a fail. The finding becomes a failing test and a fix in its own pull request.
 The window restarts on the first trading day after that fix is deployed. A merge that
@@ -1147,5 +1160,5 @@ This step writes no code. Deliver the evidence section per the Definition of don
 - [ ] Build under 60 days old and tailnet node key valid for the whole window.
 - [ ] Latencies, expired and stale counts and review-quality figures recorded.
 
-**Exit.** The evidence section of `docs/hardening/phase-09.md` records a passing window
+**Exit.** The evidence section of `docs/hardening/phase-9.md` records a passing window
 on the digests that were deployed during it.

@@ -147,7 +147,7 @@ names the decision that closed it. Rows are in id order.
 | Id | Question | Options | Recommended default | Default may ship | Decide by | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | OD-01 | Does the Executor layer get models at all? | (a) an execution supervisor beside the sender: System 1 and System 2 may only ask for a working entry order to be cancelled or for REDUCING; (b) no model near execution | (a). The sender itself never calls a model. The supervisor slots are created at SHADOW like every other slot (G46). | yes | Step 11e3 | Open |
-| OD-02 | What is the backtester built on? | (a) our own thin options simulator in the sidecar that calls the same Validator rules; (b) nautilus_trader; (c) LEAN | (a). Two implementations of the limits drift apart. | no | Step 3d | Open |
+| OD-02 | What is the backtester built on? | (a) our own thin options simulator in the sidecar that calls the same Validator rules; (b) nautilus_trader; (c) LEAN | (a). Two implementations of the limits drift apart. | no | Step 3d0 | Open |
 | OD-03 | Where does SPX history for XSP backtests come from? | (a) a forward implied by put-call parity from option quotes; (b) ThetaData's index tier (DV-6); (c) both, one checking the other | (a), plus (b) if its price is small (OA-6). Fills and marks use XSP's own quotes; SPX options may inform the forward and volatility only. Expiry settlement uses the official SPX close divided by 10 (MK-1) from an independent public daily source (licence class `PUBLIC`). The parity forward at 15:59 ET is checked against it; a difference above 0.05 index points marks the day unsettleable. | yes | Step 2c | Open |
 | OD-04 | Pricing library | (a) vollib Black-76 on a parity forward for XSP now, QuantLib for the wheel (MK-25); (b) QuantLib everywhere | (a) | yes | Step 3a | Open |
 | OD-05 | Do Greek limits join the envelope? | (a) hard limits now; (b) shadow during paper, then set from observed values; (c) never | (b) | yes | Step 4b2 | Open |
@@ -156,7 +156,7 @@ names the decision that closed it. Rows are in id order.
 | OD-08 | How long do approvals and tickets live? | 60 s / 120 s / 10 min, per object | In APPROVE_EACH the owner signs an ApprovalRequest (`02-architecture.md` §4.10) that expires at the earlier of issue time + 10 minutes and the end of the entry window. After a valid signature GATE re-validates on a fresh snapshot and signs a 120 s single-use ticket bound to the ApprovalRequest hash, only if the candidate id is unchanged and the VenueQuote price is inside the request's price bound; otherwise the result is `APPROVAL_STALE` and a new request. In AUTOMATIC the ticket lives 120 s, single use, bound to the snapshot hash. Every expiry is checked against the database clock. | yes | Step 1d (ticket); Step 4h (ApprovalRequest) | Open |
 | OD-09 | IB Gateway channel under ib_async 3.x | (a) latest, pinned by digest; (b) stable | (a). Stable is below the minimum ib_async 3.x needs (IB-29, MH-8). | yes | Step 5a | Open |
 | OD-10 | A second IBKR username for the read-only session | yes / no | Yes (OA-2). Confirm the market-data fee for the second username and whether the commission waiver covers it (IB-21, IB-22). Its weekly login joins the OD-11 slot. | no | Step 5a | Open |
-| OD-11 | Who answers the weekly IBKR two-factor prompt? | (a) the owner taps, with an alert and no new risk until done; (b) time-based code automation | (a) (MH-11). Every IBKR username (live, read-only, and paper if it asks) re-authenticates in one weekend slot the owner chooses: default Sunday 18:00 owner-local, before XSP Global Trading Hours open at 20:15 ET (MK-8). One alert per username, with a deadline. A login not answered by 19:45 ET on Sunday (30 minutes before XSP Global Trading Hours open at 20:15 ET, MK-8) sets REDUCING at that venue and pages again. The desk, and the iOS app once it exists (Phase 9), show "IBKR login n of m done". Step 5a measures the number of prompts per week. | yes | Step 5a | Open |
+| OD-11 | Who answers the weekly IBKR two-factor prompt? | (a) the owner taps, with an alert and no new risk until done; (b) time-based code automation | (a) (MH-11). Every IBKR username (live, read-only, and paper if it asks) re-authenticates in one weekend slot the owner chooses: default Sunday 18:00 owner-local, before XSP Global Trading Hours open at 20:15 ET (MK-8). One alert per username, with a deadline. A login not answered by 19:45 ET on Sunday (30 minutes before XSP Global Trading Hours open at 20:15 ET, MK-8) sets REDUCING at that venue and pages again. The desk, and the iOS app once it exists (Phase 9), show "IBKR login n of m done". Step 5a measures the number of prompts per week. | yes | Step 5a2 | Open |
 | OD-12 | Automate option exercise? | never / only when it reduces risk | never | yes | Step 5d | Open |
 | OD-13 | Which feed builds the decision snapshot? | (a) Alpaca free plan, indicative feed (AL-25); (b) Alpaca Algo Trader Plus, OPRA, USD 99 a month (AL-25, DV-10); (c) ThetaData Standard real-time XSP option NBBO through the Terminal (DV-5) | Phase 1 only: (a), every record `plumbing_only=true` (G16), paper only. From Step 2a: (b), unless OA-6 confirms that ThetaData Standard streams real-time XSP option NBBO through the Terminal and OD-50 clears it for decisions; then (c). IBKR data never builds the snapshot (D39). | no | Step 2a | Open |
 | OD-14 | Alpaca has no margin preview: what gates an Alpaca order? | (a) the documented universal-spread maximum loss plus a fresh buying-power read; (b) no Alpaca live trading | (a), live only after a paper soak with zero buying-power mismatches | yes | Step 17a | Open |
@@ -164,7 +164,7 @@ names the decision that closed it. Rows are in id order.
 | OD-16 | Unit of evidence for model authority (D33) | (a) realised trades; (b) candidate-level paired comparison against the rules twin on the same snapshot, scored on settled outcomes; (c) both | The unit is one decision opportunity: a session window with a free slot, or a forced-hypothetical slot when all four are full. It is scored as the chosen action's outcome divided by its maximum loss, NO_TRADE = 0, net of the model's measured API cost for that decision. Both arms are scored by the same simulator on the recorded tape with the rules twin's exits; realised results are never compared with simulated ones. Inference is by cluster, one cluster per expiry date (block bootstrap over expiry weeks, or HAC with lag = the longest holding period). Baselines: the rules twin, a keyed-random candidate from the same set, and NO_TRADE; promotion must beat the rules twin and the random baseline. A missing answer scores as the fallback action. The full shadow book under its own four-slot cap is descriptive only. The unit serves both tiers of D44. | no | Step 6f | Open |
 | OD-17 | May a model layer be backtested? | (a) never for an authority decision, only forward after its training cutoff; (b) historical replay for debugging only | Both: (a) for authority, (b) for plumbing. For a model with no published training cutoff the cutoff is its release date (`jev-1.14.0`: 2026-10-14, S1-6). A forced pin change runs the version bridge (Step 10f). | yes | Step 6f | Open |
 | OD-18 | May lessons and memory change behaviour? | (a) off until a poisoning test covers it; then Analyzer only, after owner review; never the Validator | (a). An approved lesson reaches the Analyzer only as part of a new cohort on the first trading day of a quarter (D51), never mid-cohort. | yes | Step 14e | Open (timing fixed by D51) |
-| OD-19 | Where is the tamper-evidence anchor? | (a) none; (b) a git push; (c) an RFC 3161 timestamp over a daily Merkle root | (a) until Phase 13: daily Merkle roots are computed and stored from Step 6a. (c) is added in Step 13d. Only a hash leaves the Mac. | yes | Step 13d | Open |
+| OD-19 | Where is the tamper-evidence anchor? | (a) none; (b) a git push; (c) an RFC 3161 timestamp over a daily Merkle root | (a) until Phase 13: daily Merkle roots are computed and stored from Step 6a. (c) is added in Step 13d3. Only a hash leaves the Mac. The owner names the timestamp authority host and the certificate to pin in this decision's file before Step 13d3; the implementer does not choose one. | yes | Step 13d3 | Open |
 | OD-20 | Trace viewer for model calls | (a) none, the desk shows them; (b) Langfuse on the private network | (a) | yes | Step 11f | Open |
 | OD-21 | Library store | (a) Postgres with pgvector and BM25; (b) an embedded store per layer | (a) | yes | Step 12a | Open |
 | OD-22 | PDF parser | (a) docling (MH-23); (b) the winner of a bake-off on the owner's own worst pages | (a) to start, (b) decides | yes | Step 12b | Open |
@@ -175,9 +175,9 @@ names the decision that closed it. Rows are in id order.
 | OD-27 | May Jev probabilities be features in a model fitted to realised outcomes? | (a) yes, shadow only, after TypeSafe confirms in writing; (b) no | (a), after OA-5 T1 answers (S1-21). Claude answers are never features (G24; OA-13 C2). | no | Step 14b | Open |
 | OD-28 | When may a System 1 probability gate anything? | minimum count, maximum calibration error on the latest out-of-time window, and an abstain band | A probability may gate only if its question has (a) a label defined in the question registry before collection; (b) at least 500 out-of-time labelled answers with at least 100 in the minority class; (c) reliability over five bins with a bootstrap 90% interval whose upper ECE bound is at most 0.05; (d) an abstain band. A question labelled only by trade P&L cannot gate before (b) holds. Rechecked on the fixed review dates of Step 6f, not nightly for promotion. | yes | Step 10d | Open |
 | OD-29 | Analyzer roles in version 1 | (a) one Analyzer plus one reviewer; (b) analyst debate roles | (a) | yes | Step 11c | Open |
-| OD-30 | News scope at first | (a) risk-event flags only; (b) full news through the untrusted path | (a) | yes | Step 2e | Open |
+| OD-30 | News scope at first | (a) risk-event flags only; (b) full news through the untrusted path | (a). If the owner later chooses (b), headline text needs its own licence row in the §16 register before it reaches any model. | yes | Step 2e | Open |
 | OD-31 | Session windows | (a) two entry windows a day plus a position check every 5 minutes in regular hours; (b) one window; (c) owner-defined per strategy | (a): entry windows at open + 45 minutes and close − 90 minutes on the session table (10:15 and 14:30 ET on a full day; 10:15 and 11:30 ET on a 13:00 close). A window is skipped when the session is too short for it. No entry from 30 minutes before to 90 minutes after a scheduled FOMC statement, CPI release or jobs report. Position checks every 5 minutes from 09:30 ET to the product's own close (16:15 ET for XSP, MK-8). All times America/New_York (G3). | yes | Step 1g | Open |
-| OD-32 | Container runtime on the Mac | set from `01-facts.md`, section "Mac host" | see that section | yes | Step 0a | Open |
+| OD-32 | Container runtime on the Mac | set from `01-facts.md`, section "Mac host" | Docker Desktop for Mac, as the facts read today (MH-3 to MH-7). Step 0a applies this and writes `docs/decisions/OD-32.md` marked "default applied"; the owner may still answer otherwise. | yes | Step 0a | Open |
 | OD-33 | How does a release reach a Mac that is only on a VPN? | (a) the Mac pulls signed releases; (b) a self-hosted runner on the Mac | (a). The machine that holds broker credentials runs no code pushed to it (MH-24). The updater is a native launchd job under the operator account with egress to the registry only. No container mounts the Docker socket. The live database is migrated only while applying a promoted manifest (G31). Promotion follows the dwell of D47. | no | Step 7d | Open |
 | OD-34 | iOS distribution | (a) Apple Developer Program, internal TestFlight; (b) free provisioning | (a) (OA-9). A GitHub-hosted macOS runner builds and uploads to internal TestFlight on every merge that touches `ios/` and at least every 30 days. The App Store Connect key lives in GitHub secrets, never on the trading Mac. TestFlight builds last 90 days (UI-23): the app shows its build date and warns from day 60, and an alert fires 14 days before expiry. Ad hoc distribution with a one-year profile is the fallback. Phase 9 is off the critical path to live (D48). | no | Step 9a | Open |
 | OD-35 | Web price charts | set from `01-facts.md`, section "Desk UI" | see that section (UI-4, UI-5, UI-6) | yes | Step 8c | Open |
@@ -185,8 +185,8 @@ names the decision that closed it. Rows are in id order.
 | OD-37 | Thresholds of the promotion test | written into the pre-registration | The promotion tests are written and hashed into the ledger in Step 6f, before any shadow answer is recorded: the primary metric and unit (OD-16), clustering, alpha, minimum detectable effect, minimum number of independent clusters, fixed review dates, demotion rule, missing-answer handling, the veto test and the Holm family. Both D44 tests are written: Tier A (SELECT under APPROVE_EACH, about 40 decision opportunities) and Tier B (SELECT under AUTOMATIC, about 100 independent expiry clusters). Step 15a may only tighten them and records that its author had seen shadow data. | no | Step 6f | Open |
 | OD-38 | What moves live stage 1 from approve-each to automatic? | (a) 20 consecutive approved trades with no override and no reconciliation break; (b) time only; (c) owner's call with a report | (a), and the owner signs the mandate. An expired ApprovalRequest (`NO_TRADE: OWNER_ABSENT`) is neither an approval nor an override and does not break the streak; an explicit rejection does. | no | Step 13c | Open |
 | OD-39 | FX and tax records | FX source and lot matching | The FX rate and source the adviser names under OA-8. Until then the ECB reference rate as republished by the BNB, with the source URL stored per date (RG-11). Amounts are stored in EUR minor units with the original USD amount and an `fx_source` field. Lots first-in first-out. Rework is expected when OA-8 answers. | yes | Step 6d2 | Open |
-| OD-40 | The product, later | Offering automatic trading to other people is portfolio management and needs a licence (RG-3, RG-4). Every data plan is personal-use. IBKR, TypeSafe and Anthropic terms all change. | No product work before Phase 19's gate | n/a | Phase 19 | Open |
-| OD-41 | Exit rules for XSP credit spreads | take profit at 50% of credit; close at the 21 → 7 DTE boundary; loss exit at 2× credit | As listed, then tuned only through a pre-registered backtest. The listed values count as trials in the experiment ledger. Tuning uses data before the holdout (Step 3e) only. | yes | Step 3c | Open |
+| OD-40 | The product, later | Offering automatic trading to other people is portfolio management and needs a licence (RG-3, RG-4). Every data plan is personal-use. IBKR, TypeSafe and Anthropic terms all change. | No product work before Phase 19's gate. If counsel has not answered OA-7 question 3 or OA-15 K3 when Step 19a writes its dossier, the dossier recommends no-go. | n/a | Phase 19 | Open |
+| OD-41 | Exit rules for XSP credit spreads | take profit at 50% of credit; close at the 21 → 7 DTE boundary; loss exit at 2× credit | As listed, then tuned only through a pre-registered backtest. The listed values count as trials in the experiment ledger. Tuning uses data before the holdout (Step 3e) only. How the listed values are read until the owner says otherwise: the loss exit fires when the cost to close reaches 2× the entry credit (a loss of one credit); the time exit closes a structure when 7 trading days remain to expiry, the same line `EXPIRY_TOO_NEAR` uses for entries; 21 days to expiry is a second value the pre-registered backtest may test. The owner writes the reading in `docs/decisions/OD-41.md` before Step 3c. | yes | Step 3c | Open |
 | OD-42 | Claude call shape | (a) two calls: an evidence call with citations, then a decision call with structured output; (b) one call | (a) | yes | Step 11b | Open |
 | OD-43 | Job queue store | (a) a Postgres queue (graphile-worker or pg-boss, enqueue in the same transaction as the journal or ledger write); (b) a separate queue store outside Postgres | (a) | no | Step 0f | Decided: D45 |
 | OD-44 | Restart policy with FileVault | (a) FileVault on; after a reboot the stack is down until the owner unlocks; AWAY while travelling; (b) FileVault on plus a small always-on LAN device that only sends the FileVault SSH unlock; (c) FileVault off with automatic login | (a) | no | Step 7a1 | Decided: D46 |
@@ -195,21 +195,42 @@ names the decision that closed it. Rows are in id order.
 | OD-47 | XSP stage-1 structure and the smallest account value | Structure: (a) verticals only; (b) verticals and 1-wide condors under D37. Floor: a stage-1 minimum account value, or none | Structure decided by D41: (b). Still open: the smallest account value at which stage 1 clears `COST_DRAG`. The Step 2c cost report computes it. Default: no entry is sent below it. | no | Step 3c | Decided in part: D41 (structure). Open: the account-value floor |
 | OD-48 | Wheel envelope. A cash-secured put's maximum loss is strike × 100 − premium, so under D34 no listed stock fits at USD 25k. | (a) a separate wheel envelope (assigned notional at most X% of the account, one name at a time); (b) a protected wheel (a short put plus a long put below it: a spread that fits D34); (c) no wheel until the account reaches a stated value | (b) until the account supports (a). Until answered, Step 16a is facts only. | no | Step 16a | Open |
 | OD-49 | Does a SHADOW slot's outage change trading state? | (a) D22 and the model-outage trigger apply only to slots at VETO or SELECT; (b) keep D22 for every slot | (a) | no | Step 10e | Decided: D43 |
-| OD-50 | Data-licence readings: which sources may feed decisions, the tape, backtests, model requests, evaluations and training? | Per (licence class, use): (a) wait for the vendor's written answer; (b) proceed under an owner-signed `TERMS_READING_ACCEPTED` ledger record naming the clause and the reading; (c) buy a licence that permits the use | The table "OD-50 default" below. A class with no register row for a use is refused for that use (`LICENCE_NOT_CLEARED`). | no | Step 2a (decision snapshot and tape); Step 10a0 (model input); Step 6e (evaluation); Step 14a (training) | Open |
+| OD-50 | Data-licence readings: which sources may feed decisions, the tape, backtests, model requests, evaluations and training? | Per (licence class, use): (a) wait for the vendor's written answer; (b) proceed under an owner-signed `TERMS_READING_ACCEPTED` ledger record naming the clause and the reading; (c) buy a licence that permits the use | The table "OD-50 default" below. A class with no register row for a use is refused for that use (`LICENCE_NOT_CLEARED`). | no | Step 2a (decision snapshot and tape); Step 3f (backtest); Step 10a0 (model input); Step 6e (evaluation); Step 14a (training) | Open |
 | OD-51 | Retention at model vendors | (a) accept standard retention and record `retention_class` per call; (b) Anthropic zero data retention (drops Fable 5.2 and the Batch API from D26) plus a TypeSafe custom plan | (a). Anthropic deletes API inputs and outputs within 30 days (DT-36); the Batch API keeps them up to 29 days (DT-37); Fable 5.2 is a Covered Model that requires 30-day retention (DT-38). TypeSafe runs in the US only (S1-12) and offers zero retention only on a custom plan (S1-18). Under (a) no field whose licence row forbids a retaining processor is sent. | yes | Step 11a | Open |
 | OD-52 | Paper dwell before a promotion | (a) at least 5 trading days on paper with zero reconciliation breaks and every exit path exercised; (b) no dwell; (c) a full new soak | (a) | no | Step 7d | Decided: D47 |
 | OD-53 | Daily-loss marking and the one-lot floor | Daily P&L = realised since the session-labelled baseline + the change in unrealised, marked at combo mid from a decision-grade snapshot; a structure whose quote is not ok is marked at its maximum loss; compared with 1.5% of the baseline account value; a breach sets REDUCING. At USD 5k the daily limit is USD 75 (1.5% under D34), and a 1-wide one-lot can lose up to USD 100 less its credit (multiplier USD 100, MK-1). | Confirm that a single one-lot loss may exceed the 1.5% daily limit by design; the limit then stops further entries that day. | no | Step 4b | Open |
 | OD-54 | Paper and live storage | (a) two Postgres clusters on the Mac; (b) one cluster, two databases with separate roles and separate migration runs | (b), and (a) if Step 7a2 shows memory headroom. (b) can become (a) without a schema change. | yes | Step 0c | Open |
-| OD-55 | 0DTE exits | (a) amend D11 for Phase 18 only: 0DTE exits run on a quote-driven code loop (no model) with a latency budget measured in Step 18a; (b) no 0DTE. A 1-wide 0DTE XSP spread can lose its maximum between two 5-minute checks. | (a), with no 0DTE entry after 14:00 ET | no | Step 18a | Open |
+| OD-55 | 0DTE exits | (a) amend D11 for Phase 18 only: 0DTE exits run on a quote-driven code loop (no model) with a latency budget measured in Step 18a; (b) no 0DTE. A 1-wide 0DTE XSP spread can lose its maximum between two 5-minute checks. | (a), with no 0DTE entry after 14:00 ET. If the owner chooses (a), the amendment of D11 is recorded as the next free D id and the Phase 18 file is updated to cite it. | no | Step 18a | Open |
 | OD-56 | Cohort boundary | (a) first trading day of each quarter; (b) monthly; (c) owner-declared | (a). Library snapshot, prompts and lessons are frozen per cohort; changes wait in a staging snapshot until the boundary. The pre-registration (Step 6f) lists which changes are non-material and poolable across a boundary: library additions on shelves other than the Analyzer's. Any other change makes the boundary non-poolable. | yes | Step 6f | Decided: D51 |
 | OD-57 | Alpaca's official MCP server (D30) | (a) not mounted for models; news enters through the collector as typed flags (OD-30 (a)); (b) mounted read-only for news only, after OA-14 A2 answers | (a). For a brokerage customer its data is governed by the brokerage agreements (DT-2, DT-10), so mounting it is not a breach by default, but it would give models a broker path outside the snapshot layer. | yes | Step 2e | Open |
-| OD-58 | Broker-side combination stops (D38) | (a) STP LMT only, with the limit at most the structure's width, decided on live one-lot evidence; (b) decided on paper evidence | (a). Whether IBKR accepts a resting combo stop on XSP, and how it triggers and fills, is unknown (IB-14); paper fills at top of book with limited combo trading (IB-32), so paper success does not prove live behaviour. How a combo stop triggers is unverified, to be probed in Step 5H-evidence and decided in Step 13H-evidence. G5 forbids a market order for a combination, so a stop, if used, is STP LMT only. | yes (no stops until decided) | Step 13H-evidence | Open |
+| OD-58 | Broker-side combination stops (D38) | (a) STP LMT only, with the limit at most the structure's width, decided on live one-lot evidence; (b) decided on paper evidence | (a). Whether IBKR accepts a resting combo stop on XSP, and how it triggers and fills, is unknown (IB-14); paper fills at top of book with limited combo trading (IB-32), so paper success does not prove live behaviour. How a combo stop triggers is unverified, to be probed in Step 5H-review and decided in Step 13H-evidence. G5 forbids a market order for a combination, so a stop, if used, is STP LMT only. | yes (no stops until decided) | Step 13H-evidence | Open |
 | OD-59 | Sizing in model requests (D28) | (a) no quantity, account value or P&L figure reaches a model; size at most as one of three buckets (`small`, `medium`, `at_limit`), never with a dollar maximum loss; (b) keep fractions | (a). Fractions plus legs reveal the account value exactly (value = maximum loss ÷ fraction), and the vendor knows whose API account it is. | yes | Step 11b | Open |
 | OD-60 | Soak venue if IBKR paper refuses XSP combinations | (a) IBKR paper with SPX at its complex ticks as a plumbing proxy; (b) shorter paper, longer one-lot live stage; (c) Alpaca SPY | (a). (c) exercises neither BAG orders nor IBKR reconciliation. Step 5a0 probes XSP on IBKR paper first (IB-32). | no | Step 3a, after Step 5a0 | Open |
 | OD-61 | Model SELECT under AUTOMATIC | (a) refused by a source constant until Anthropic answers OA-13 C1; (b) allowed after an owner-signed `AUP_READING_ACCEPTED` ledger record (D25); (c) (a) unless (b) is signed | (c). Anthropic's usage policy has no consumer-only limit and asks that a qualified person meaningfully review a high-risk finance recommendation before it implements a decision; the fixed-rule exclusion fits the rules twin, not a model that chooses (DT-32, DT-33, DT-34). D44 Tier A (SELECT under APPROVE_EACH) is not held by this. | yes (refusal is the default) | Step 15d | Open |
 | OD-62 | Write every step prompt now, or one phase ahead? | (a) all now; (b) phases 0 and 1 now, each later phase one phase ahead; (c) all now as drafts with a stop-and-report opening | All prompts are written now. Every step prompt begins by reading the code as built and stops to report if a contract it relies on differs from what the prompt assumes. Every phase from Phase 1 on opens with `NR`, a documentation-only re-baseline step that updates the phase file against the code as built, `01-facts.md` and any decision taken since. | n/a | Before the prompts are written | Decided by ruling |
 | OD-63 | Widening hold | A hold before a widening takes effect: 0 minutes, 10 minutes, or another value | 10 minutes for every widening except a trade approval: a Mandate revision that raises a limit, a ladder move upward, a slot authority move upward, a release promotion to live, a device enrolment. At the start of the hold every enrolled device gets a push; one tap from any session cancels. A trade approval (ApprovalRequest) has no hold; the signed Mandate and the Executor's hard caps bound it. The length is a policy key in the signed Mandate; the owner may set 0. | yes | Step 4h | Open |
-| OD-64 | Development model spend cap (G52) | (a) USD 50 a month for Claude inside D15's budget; (b) USD 50 a month outside D15's budget; (c) another figure. Jev development calls get a request cap. | (a) | yes | Step 0a | Open |
+| OD-64 | Development model spend cap (G52) | (a) USD 50 a month for Claude inside D15's budget; (b) USD 50 a month outside D15's budget; (c) another figure. Jev development calls get a request cap. | (a). The Jev request cap is 2,000 requests a day (a design value; about USD 0.40 a day at S1-15's measured cost). Production budgets are OD-67. | yes | Step 0a | Open |
+| OD-65 | The live brake and the soak freeze. The first live promotion must run the exact digests the soak covered (D47, G42), yet a source constant holds LIVE at `DISABLED` and owner orders on PAPER, and both sit in soak-frozen components. | (a) Step 8f3 raises both constants to their stage-1 values before the final soak segment; from then on LIVE is held by the stored authority (an owner-signed, held ladder move), the manifest check (G31) and a verified GO record that `executor-live` requires; (b) Step 13b raises them and a new 4-week soak follows | (a) (02-architecture §5.1). Step 13b then changes no source file. | yes | Step 8f3 | Open |
+| OD-66 | Does IBKR answer a WhatIf on the read-only live username? Paper cannot show it. | (a) the owner runs one WhatIf on the live read-only username before Step 13a; it places no order and the result is recorded as a fact; (b) wait for IBKR's written answer (OA-3 I7) | (a), and (b) is asked as well. Until one answers, every live entry refuses `PREVIEW_UNAVAILABLE`. | yes (refusal is the default) | Step 13a | Open |
+| OD-67 | Production model budgets inside D15 | A monthly ceiling for all model calls, and a daily cap per model path | Ceiling: USD 100 a month until the data subscriptions are fixed (OD-13). Daily caps, each a named constant in micro-dollars: Analyzer System 2 USD 2.00; Validator review USD 1.00; every other Claude path USD 0.50 together; all Jev paths USD 0.50 together. A path at its cap gives no answer (G22); at VETO or SELECT that is an outage (D43). All are design values the owner confirms. | yes | Step 10a (Jev); Step 11a (Claude) | Open |
+| OD-68 | Three model routing details D26 leaves open | (1) What is a "large entry" that sends the Validator review to claude-fable-5-2; (2) which model the execution supervisor uses; (3) whether one model's answer may be an input to another model's request | (1) Off: every review uses claude-sonnet-5-5 until the owner sets a threshold. (2) No pin: the path stays off and records `PATH_NOT_PINNED`. (3) No. | yes | Step 11b (3); Step 11d (1); Step 11e3 (2) | Open |
+| OD-69 | Rules for the backtest verdict (D42) that no decision states | (1) the smallest number of independent expiry clusters below which a statistic is not reported and the verdict cannot be `EDGE`; (2) whether the verdict rests on the sealed holdout; (3) what a licence purge does to a verdict; (4) how unsettleable days count; (5) when a verdict may be replaced | (1) 30. (2) Yes: Step 3f's registration names the holdout as the confirmation window, and each strategy version reads it once. (3) After a purge of a class the verdict used, Step 13a reads the verdict as `NO_EVIDENCE` until a registered backtest on cleared data exists. (4) They are left out of results, shown, and capped by a share written in the registration. (5) Only for a stated defect, with a new registration that carries every earlier trial; the worst verdict that is not replaced is the one that counts. | yes | Step 3e (1); Step 3f (2 to 5) | Open |
+| OD-70 | What counts as a clean day in an evidence window | Each `NH-evidence` step counts days; some days are unclear | A day with REDUCING caused by a planned, recorded outage (the daily gateway restart, the weekly login slot) counts. A reconciliation break counts as a break unless the owner signs that the broker's own statement was wrong, with the broker's correction attached. A replay or parity difference must be explained in the report; one unexplained difference keeps the window open. For 10H-evidence, a day counts when every vendor failure that day took the designed path (a missing answer recorded and scored as the fallback); the missing-answer share is reported against the 5% line of §19.2. | yes | Step 5H-evidence | Open |
+| OD-71 | Library storage and rules that D50 does not state | (1) where the library's tables live; (2) how the BRAIN worker and the `library` container reach `library-gpu`; (3) what confirms a shelf; (4) file types; (5) excerpt caps; (6) summaries of `local_only` chunks; (7) parser candidates; (8) default egress flag of owner-authored text; (9) whether a rulebook rule may skip the D47 dwell; (10) how library events reach the trading ledger | (1) A database of its own with its own migration run, so no library migration changes the soak-frozen schema version. (2) Each caller has its own token; `library` may call `library-gpu` for embeddings and reranking. (3) A session act recorded in the ledger; raising a document's egress flag is a signed widening. (4) PDF, and Markdown or text the owner wrote; no EPUB in version 1. (5) 1,200 characters an excerpt and 6 excerpts a call, as policy keys. (6) None: until a local model is pinned, only citation ids are sent. (7) `marker` is not a bake-off arm unless the owner signs a reading of its licence. (8) `excerpt_ok`, after the owner attests the text holds no market data or account figure and a scan agrees. (9) No. (10) The worker writes them: the library never holds a role in a trading database. | yes | Step 12a | Open |
+| OD-72 | Does a release rollback wait out the widening hold? | (a) yes, like a promotion; (b) no hold when rolling back to the manifest promoted just before | (a). HALT and REDUCING are instant, so a rollback is never the emergency brake. | yes | Step 7d | Open |
+| OD-73 | How are release images signed? | (a) a cosign key pair, private half in CI secrets; (b) keyless signing, which writes to a public transparency log | (a) | yes | Step 7d | Open |
+| OD-74 | Where is the backup repository's cipher pass? pgBackRest's cipher is symmetric (MH-27), so the process that writes backups must hold it, while §3.3 says the backup key is never on the Mac's disk unencrypted. | (a) a secret file on the FileVault volume, mounted only into the `backup` container, with a copy in the owner's custody; (b) a second layer of public-key encryption before upload, private half off the Mac | (a), read as: the disk is encrypted at rest and the pass never leaves the Mac except in the owner's copy. | no (Step 7e waits for the owner to accept the reading) | Step 7e | Open |
+| OD-75 | Alert handling details | (1) what acknowledging a PAGE needs; (2) limits on muting; (3) where PUSH-tier alerts go before the iOS app exists; (4) UPS on battery; (5) the low-credit warning for the paging plan | (1) A session and one tap; it stops the repeat of that one page only. (2) A mute is a signed widening with an end time of at most 24 hours; a missing heartbeat, HALTED, an UNKNOWN order and SEND_BLOCKED cannot be muted. (3) The desk and the daily digest; a widening-hold notice and a device-registry change go as PAGE (§15). (4) Recorded only, no trading-state change. (5) A PUSH when a quarter of the plan's SMS and calls is left. | yes | Step 4f (1); Step 7f (2 to 5) | Open |
+| OD-76 | Owner order form details (D52) | (1) which signature; (2) may the owner change the quantity; (3) the form on a rung that builds no sender; (4) where an approval may be signed | (1) The signed ApprovalRequest is the only signature. (2) No: the quantity is computed from the envelope. (3) Refused on `DISABLED` and `DRY_RUN` (`OWNER_ORDER_NOT_ALLOWED`). (4) Approve and deny work on every page width, the 390 px emergency page included; the order form itself needs the full desk. | yes | Step 8f2 | Open |
+| OD-77 | The phone as a signing device | (1) when the Secure Enclave key may be enrolled on the live stack; (2) what the phone shows | (1) After 9H-evidence closes; until then the phone signs on paper only. Enrolment on live is its own held widening, so this needs no code. (2) What the web desk shows, under the same subscriber status (OA-12; OA-3 I9 asks IBKR). | yes | Step 9a2 | Open |
+| OD-78 | Gates before AUTOMATIC on live (OD-38) | (1) the rubber-stamp signal; (2) the smallest sample and lowest agreement rate of the owner's after-the-fact review; (3) AUTOMATIC during a `NO_EVIDENCE` measurement stage | (1) A burst of 5 approvals inside 60 seconds, or an approval under 5 seconds, is flagged; no estimate is made below 10 approvals. (2) At least 20 reviewed entries with at least 90% agreement. (3) Not allowed. (1) and (2) are owner-signed Mandate policy keys. | yes | Step 13c2 | Open |
+| OD-79 | Model promotion parameters that Step 6f's registration must fix | (1) `blind_sample_rate`; (2) `tier_b_review_rate`; (3) a paper dwell before a live slot move; (4) re-promotion after an operational demotion; (5) further demotion triggers; (6) which slots are promoted at all | (1) 10% of VETO answers. (2) 20% of model-selected AUTOMATIC entries. (3) 5 trading days at the new rung on paper first. (4) A full new sample, unless the registration says otherwise. (5) A refused vendor credential and a monthly spend cap reached both demote to SHADOW; a blind-sample disagreement is reported and demotes only if the registration lists it. (6) The execution supervisor and the Observer slots stay at SHADOW. | yes | Step 6f | Open |
+| OD-80 | Parameters of the fitted local System 1 (D8, OD-26, OD-28) | (1) the margin by which it must beat the better classical baseline out of time; (2) the embargo; (3) collapse and seed-spread limits; (4) mixing paper and live labels; (5) the first question if no input class of the news flag may train; (6) the encoder as a fallback during a Jev outage | (1) The owner signs the number in the Step 14d registration before scoring. (2) The largest days-to-expiry at entry in the signed Mandate's band, in calendar days, and never shorter than the label horizon. (3) Written into the registration before the drill. (4) Allowed only when the registration names both bindings. (5) A question whose inputs are `OWN` or `PUBLIC`. (6) Not without an owner amendment of D22, taken at Step 15b. | yes | Step 14a | Open |
+| OD-81 | Wheel details beyond OD-48 | (1) a cash account; (2) a legged exit where IBKR refuses a stock-plus-option combination; (3) state after an expected assignment; (4) the wheel's paper dwell; (5) how OD-48 (a) counts against D34; (6) rolling the protective put; (7) the wheel while AWAY | (1) No wheel in a cash account; converting to margin is the owner's act. (2) Refused (`EXIT_SHAPE_NOT_PROVEN`) until the owner accepts a written exception to G5. (3) As today: REDUCING and FROZEN with a signed lift. (4) 20 trading days, 5 entries, 3 closed round trips and one reconciled assignment, or the owner's record that live will see the first assignment. (5) Undecided: every entry under (a) refuses `WHEEL_SCOPE_UNDECIDED`. (6) Not built. (7) No wheel entry while AWAY. | yes | Step 16a | Open |
+| OD-82 | Alpaca live details beyond OD-14 | (1) what trades if XSP is not eligible; (2) a combined cap across the two accounts; (3) the OD-47 floor at Alpaca's fees; (4) the same contract at both venues; (5) the soak before the first Alpaca promotion; (6) the tolerance of a buying-power mismatch | (1) Nothing: the phase stops after Step 17a. (2) None: one envelope per account. (3) Recomputed; Step 17c2 stops if it differs. (4) Refused (`CROSS_VENUE_OVERLAP`). (5) 10 trading days on the promoted digests; D47's 4 weeks is read as the first go-live at IBKR. (6) A signed tolerance key; zero mismatches above it. | yes | Step 17a | Open |
+| OD-83 | 0DTE details beyond OD-55 | (1) the quote source of the exit loop; (2) an Executor dead-man exit; (3) entries on event days; (4) the stage's loss budget; (5) a verdict resting on an SPXW proxy; (6) models; (7) the latency share; (8) time exits; (9) the live latency sample | (1) A feed whose licence row clears `decision_snapshot`, never IBKR. (2) Yes, with origin `reconciler`. (3) No entry. (4) A budget of its own, signed in the 0DTE Mandate. (5) May not clear Step 18d. (6) SHADOW only. (7) Latency loss at most 10% of maximum loss. (8) Time exit 15:30 ET, flat by 15:45 ET. (9) The owner sets the floor in the Step 18a registration; 100 live exit sends is not required. | no (OD-55 comes first) | Step 18a | Open |
+| OD-84 | When does granivan move off IBC? IBC is archived (MH-9). | (a) when a Gateway release breaks it; (b) on a date | (a). Step 5a writes the plan; a broken IBC is a REDUCING outage at IBKR until the plan is carried out. | yes | Step 5a | Open |
+| OD-85 | Does the Recorder sign its checkpoints? | (a) no key: checkpoints are unsigned and the outside witness is the OD-19 anchor; (b) a recorder key | (a) | yes | Step 6a | Open |
 
 ### OD-50 default: licence classes and uses
 
@@ -257,22 +278,33 @@ in the licence register, and a phase's `NR` step updates `01-facts.md` from it.
 | --- | --- | --- | --- |
 | OA-1 | Read the IBKR statement and settings; one question to IBKR | Step 5a0 | under an hour; the question as OA-3 |
 | OA-2 | Create a second IBKR username; note the paper credentials | Step 5a0 | unknown, likely days |
-| OA-3 | Written questions to IBKR (I1 to I6); certifications when asked | Step 5b; closed before Step 13a | unknown, likely weeks |
-| OA-4 | Written questions to Alpaca on index options and assignment | Step 17a | unknown, likely weeks |
+| OA-3 | Written questions to IBKR (I1 to I10); certifications when asked | Step 5b; closed before Step 13a | unknown, likely weeks |
+| OA-4 | Written questions to Alpaca on index options and assignment | Step 17a; question 4 also Step 2d | unknown, likely weeks |
 | OA-5 | Written questions to TypeSafe (T1 to T4) | Step 10e; T2 also Step 14d | unknown, likely weeks |
 | OA-6 | Written questions to ThetaData (T-D1 to T-D6) | Step 2a | unknown, likely weeks |
 | OA-7 | Bulgarian counsel: own-account exemption and "product later" | Step 13a | unknown, likely weeks |
 | OA-8 | Tax adviser (X1 to X5) | Step 6d2 (default may ship); closed before Step 13a | unknown, likely weeks |
-| OA-9 | Enrol in the Apple Developer Program | Step 7a1 | unknown |
+| OA-9 | Enrol in the Apple Developer Program | Step 7c (the APNs key); Step 7f (push transport); Step 9a | unknown |
 | OA-10 | Hardware and a heartbeat service account | Step 1i | days (delivery) |
 | OA-11 | Fund the IBKR account for live stage 1 | Step 13b | days (transfer) |
 | OA-12 | Stay a personal, non-professional subscriber; answer subscriber questionnaires truthfully | always | none |
 | OA-13 | Written questions to Anthropic (C1 to C3) | Step 11H-review (C3); Step 14b (C2); Step 15d (C1) | unknown, likely weeks |
-| OA-14 | Written questions to Alpaca on data terms (A0 to A4) | Step 2a (A0, A3); Step 2e (A2); Step 4b2 (A4); Step 6e (A1) | unknown, likely weeks |
-| OA-15 | Bulgarian counsel on copyright (K1 to K3) | Step 12a | unknown, likely weeks |
+| OA-14 | Written questions to Alpaca on data terms (A0 to A4) | Step 2a (A0, A3); Step 2e (A2); Step 4b2 (A4); Step 6e (A1); also read by Steps 11b and 17a | unknown, likely weeks |
+| OA-15 | Bulgarian counsel on copyright (K1 to K4) | Step 12a | unknown, likely weeks |
 | OA-16 | Harden the Apple ID that syncs the passkeys; enrol a second signing device | Step 4h | hours; days if a security key must be bought |
 | OA-17 | Register a second IBKR two-factor method for each username | Step 13a | hours, after OA-3 I6 answers |
 | OA-18 | Confirm in writing the relicence of inflect-compliance's `packages/ui` | Step 8b1 | hours |
+| OA-19 | Create development model keys for Claude and Jev, each with a cap (G52, OD-64) | Step 0a | under an hour |
+| OA-20 | Open the Alpaca paper account with options level 3; create its paper keys | Step 1b | hours to days |
+| OA-21 | Buy the data subscriptions: Alpaca Algo Trader Plus, ThetaData Options Standard, and the ThetaData index plan if OD-03 takes it | Step 2a; Step 2c | under an hour each |
+| OA-22 | Open the production model accounts and make the key files: TypeSafe (credit, a key for the scheduled job, keys for the paper stack) and Anthropic | Step 10a; Step 11a | hours |
+| OA-23 | Backup custody: an off-site backup target account, owner-held backup media and a place to keep it, and a hardware security key on the Tailscale admin login | Step 7b; Step 7e | days |
+| OA-24 | Library: supply the first 20 documents with how each was acquired and its egress flag (D50); mark the golden worst pages and their critical tokens | Step 12a; Step 12b2 | hours of the owner's time |
+| OA-25 | Send Apple the critical-alerts entitlement request that Step 9d drafts | Step 9d | unknown |
+| OA-26 | Open a second paper account for drills and probes, so that a drill never runs on the account the paper stack reconciles | Step 4e; Step 16a | hours to days |
+| OA-27 | Fund the live Alpaca account | Step 17c | days (transfer) |
+| OA-28 | Product questions to vendors and counsel, only if OD-40 is "go": commercial data licences, redistribution, other people's data at Anthropic and TypeSafe, distribution rights of the relicensed UI, data-protection duties | after Step 19a | unknown, likely months |
+| OA-29 | Each quarter, with the cohort review, read the vendors' policy pages (Anthropic's usage policy first) and record any new version as a fact | from Step 15d | minutes a quarter |
 
 ### OA-1 IBKR statement and settings
 
@@ -342,10 +374,19 @@ Questions:
   threshold of the Order Efficiency Ratio that apply to my account (IB-17)?"
 - **I6.** "Which second two-factor method can complete an IB Gateway API login when the
   phone that holds IB Key is unavailable (MH-11)?"
+- **I7.** "Does a `whatIf` order request return margin and commission figures on a
+  username that has read-only API access, without placing an order (IB-15)?" (OD-66)
+- **I8.** "For a short index option spread that expires today, at what times and under
+  which conditions does IBKR liquidate or restrict the position on expiration day in my
+  account type (IB-19)?" (Phase 18)
+- **I9.** "If I view my own account's quotes and orders in a private app on my own phone,
+  does the phone count as a further display device under my market-data subscription?"
+- **I10.** "Is the USD 1.00 minimum commission charged for each combination order or for
+  each leg of it (IB-36)?"
 
 ### OA-4 Written questions to Alpaca on index options and assignment
 
-- **What.** Send the two questions below. Alpaca's data-terms questions are OA-14.
+- **What.** Send the four questions below. Alpaca's data-terms questions are OA-14.
 - **Why.** Decides Alpaca's live role (OD-14) and its wheel role (OD-15).
 - **Needed by.** Step 17a. **Wait.** Unknown, likely weeks.
 
@@ -357,6 +398,10 @@ Questions:
 2. "If a short option on a US ETF is assigned in my account and I am a resident of the
    European Union, may I hold the delivered shares, sell them later and write covered
    calls against them?"
+3. "How does an assignment, and the account restriction that follows it, appear in the
+   Trading API?"
+4. "Do the expiration-day cut-off and auto-liquidation times you publish for the Broker
+   API (AL-11) apply to XSP on a self-directed Trading API account?"
 
 ### OA-5 Written questions to TypeSafe
 
@@ -456,7 +501,8 @@ Questions:
 - **X2.** "Bulgaria adopted the euro on 2026-01-01 (RG-11). Which FX rate and source
   must my return cite for USD amounts: the ECB reference rate, its BNB republication,
   or another?"
-- **X3.** "How long must I keep trade records and broker statements?"
+- **X3.** "How long must I keep trade records and broker statements?" Until this is
+  answered, granivan deletes none of its own trade records (Step 6d2).
 - **X4.** "Does BNB Ordinance No 27 require me to report accounts at Interactive
   Brokers Ireland and at Alpaca Securities, and above what threshold (RG-13)?"
 - **X5.** "How are dividends on US stock delivered by assignment withheld under the
@@ -470,7 +516,8 @@ Questions:
   TestFlight distribution (OD-34) needs it. Enrolment time is unknown, and native push is
   wanted for the notifier and the soak's approval drill. Web push from the desk covers
   the drill if enrolment is late, because Phase 9 is off the critical path to live (D48).
-- **Needed by.** Step 7a1. Enrolment time is unknown. **Wait.** Unknown.
+- **Needed by.** Step 7c for the APNs key and Step 7f for the push transport; Phase 9
+  cannot start without it. Enrolment time is unknown. **Wait.** Unknown.
 
 ### OA-10 Hardware and the heartbeat account
 
@@ -571,6 +618,8 @@ Questions:
   that retains them for up to 30 days, for my private analysis?"
 - **K3.** "Could a model trained on features derived from these books be offered to
   other people?"
+- **K4.** "Does the answer to K2 change if the provider does not publish how long it
+  keeps the text?" (TypeSafe, S1-18)
 
 ### OA-16 Harden the Apple ID and enrol a second signing device
 
@@ -597,9 +646,45 @@ Questions:
 - **Why.** Step 8b1 forks the package as `@granivan/ui`.
 - **Needed by.** Step 8b1. **Wait.** Hours.
 
+### OA-19 to OA-29 Owner tasks found while the phase files were written
+
+Each of these is an act only the owner can do. None is a written question, so none has
+a question list.
+
+- **OA-19 Development model keys.** Create one Claude key and one Jev key for
+  development and the scheduled evaluation job, each with the OD-64 cap set at the
+  vendor (G52). They are never the production keys. **Needed by.** Step 0a.
+- **OA-20 Alpaca paper account.** Open it, ask for options level 3, create the paper
+  key pair, and put it where Step 1b's prompt says. **Needed by.** Step 1b.
+- **OA-21 Data subscriptions.** Alpaca Algo Trader Plus and ThetaData Options Standard;
+  the ThetaData index plan only if OD-03 takes it. Buy each as a personal,
+  non-professional subscriber (OA-12). **Needed by.** Steps 2a and 2c.
+- **OA-22 Production model accounts.** TypeSafe: an account with credit, one key for the
+  scheduled job (Step 10a) and the paper stack's keys (Step 10e). Anthropic: the
+  production keys of Step 11a with the OD-67 caps. **Needed by.** Steps 10a and 11a.
+- **OA-23 Backup custody.** An account at the off-site backup target with a write-only
+  credential; backup media the owner keeps, and a place away from the Mac to keep it; a
+  hardware security key on the Tailscale admin login. **Needed by.** Steps 7b and 7e.
+- **OA-24 Library material.** The first 20 documents, each with how it was acquired and
+  its egress flag (D50), and the hardest pages marked with the tokens a parser must not
+  get wrong. **Needed by.** Steps 12a and 12b2.
+- **OA-25 Critical alerts.** Send Apple the request Step 9d drafts. **Needed by.** Step
+  9d; the app works without it, with Time Sensitive alerts.
+- **OA-26 A second paper account.** For the daily HALT drill of Step 4e and the probes
+  of Step 16a. If the venue allows only one, the drill runs on the fake broker and the
+  step records that. **Needed by.** Step 4e.
+- **OA-27 Alpaca funding.** At or above the OD-47 floor as recomputed at Alpaca's fees
+  (OD-82). **Needed by.** Step 17c.
+- **OA-28 Product questions.** Drafted by Step 19a. Sent only if the owner's answer to
+  OD-40 is "go".
+- **OA-29 Policy pages.** A model cannot see that a vendor changed its policy. An
+  owner-signed `AUP_READING_ACCEPTED` (OD-61) lapses when the recorded version is no
+  longer the published one. **Needed by.** From Step 15d, each quarter.
+
 ### Start on day one
 
-Every owner action starts on day one. Order by lead time, longest first:
+Every owner action that can start on day one starts then. Order by lead time, longest
+first:
 
 | Order | Action | Why it comes here |
 | --- | --- | --- |
@@ -608,10 +693,10 @@ Every owner action starts on day one. Order by lead time, longest first:
 | 3 | OA-3 IBKR, with the OA-1 question | Needed by Step 5b; every answer before Step 13a. |
 | 4 | OA-13 Anthropic | C3 is needed by Step 11H-review. |
 | 5 | OA-5 TypeSafe | Needed by Step 10e. |
-| 6 | OA-15 counsel, copyright, with OA-7 | Needed by Step 12a and Step 13a. |
+| 6 | OA-15 counsel, copyright, with OA-7 | OA-15 is needed by Step 12a; OA-7 by Step 13a. |
 | 7 | OA-8 tax adviser | Step 6d2 ships on the default; closed before Step 13a. |
 | 8 | OA-4 Alpaca index options | Needed only by Step 17a; send with OA-14. |
-| 9 | OA-9 Apple Developer Program | Enrolment time unknown. |
+| 9 | OA-9 Apple Developer Program | Enrolment time unknown; first used by Step 7c. |
 | 10 | OA-10 hardware and heartbeat account | Delivery time; needed by Step 1i. |
 | 11 | OA-1 and OA-2 IBKR settings and second username | Step 5a0 runs during Phase 2. |
 | 12 | OA-16 Apple ID and second device | Needed by Step 4h. |
@@ -619,3 +704,9 @@ Every owner action starts on day one. Order by lead time, longest first:
 | 14 | OA-17 second IBKR two-factor method | After OA-3 I6 answers; before Step 13a. |
 | 15 | OA-12 subscriber status | Standing; answer each questionnaire as it comes. |
 | 16 | OA-11 funding | Before Step 13b, after OD-47's floor is known. |
+| 17 | OA-19, OA-20 development keys and the Alpaca paper account | Needed by Steps 0a and 1b, in the first weeks. |
+| 18 | OA-21 data subscriptions | Needed by Step 2a. |
+| 19 | OA-26 second paper account | Needed by Step 4e. |
+| 20 | OA-23 backup custody | Needed by Steps 7b and 7e. |
+| 21 | OA-22, OA-24 model accounts and library material | Needed by Steps 10a and 12a, during the soak. |
+| 22 | OA-25, OA-27, OA-28, OA-29 | Each is tied to a later step; none can start on day one. |

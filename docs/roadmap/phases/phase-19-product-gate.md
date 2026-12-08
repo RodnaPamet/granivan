@@ -113,6 +113,17 @@ data layer").
 | A structural check that every query is scoped, and that no entry point calls the database directly. Take the idea; replace `tenantId` with `account_id`; prefer a behavioural two-account test (G36). | inflect-compliance `tests/unit/tenant-isolation-structural.test.ts`, `tests/unit/no-direct-prisma.test.ts` | 19H-review |
 | Open-source code | none. Copyleft and source-available code in use is only listed (G33, `04-port-github.md` "Licence rules"). | 19a |
 
+### Register entries added after the phase reviews
+
+The reviews of the phase files found points that had no decision id. The register
+(`00-decisions.md`) now holds them. Where a step below says a point has no id, or tells
+you to stop and ask the owner about it, read the entry first. Apply its recommended
+default where "default may ship" is yes, and record that in the pull request.
+
+| Id | Covers |
+| --- | --- |
+| OA-28 | Product questions, sent only on "go" |
+
 ## Steps
 
 | Step | Title | Depends on | Change class | Tag |
@@ -393,7 +404,7 @@ this build.
       "not researched".
    i. Questions to send if the owner chooses go: each vendor and counsel question
       ready to paste, citing the clause and the fact id, with no name, email address
-      or account number. They carry no OA id; the owner assigns one.
+      or account number. They are OA-28, sent only if the owner chooses go.
    j. Recommendation: the session's own reading, with reasons. Any shape whose
       blocking rows are "unknown" or "reading only" cannot be recommended as go.
    Write a one-page summary at the top: shapes, blockers per shape, the recommendation.

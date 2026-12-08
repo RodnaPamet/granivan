@@ -125,6 +125,18 @@ the open-source items are ideas or dependencies already in the stack (G33).
 Not taken: matthewchung74/alpaca-gatekeeper (all rights reserved; Alpaca expiry-day
 exits), because this phase does not trade 0DTE at Alpaca.
 
+### Register entries added after the phase reviews
+
+The reviews of the phase files found points that had no decision id. The register
+(`00-decisions.md`) now holds them. Where a step below says a point has no id, or tells
+you to stop and ask the owner about it, read the entry first. Apply its recommended
+default where "default may ship" is yes, and record that in the pull request.
+
+| Id | Covers |
+| --- | --- |
+| OD-83 | 0DTE details beyond OD-55 |
+| OA-3 | New questions I7 to I10 (WhatIf on a read-only username, expiration-day liquidation, the phone as a display device, the minimum commission) |
+
 ## Steps
 
 | Step | Title | Depends on | Change class | Tag |

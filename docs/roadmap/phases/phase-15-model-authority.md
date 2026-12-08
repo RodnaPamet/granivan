@@ -96,6 +96,18 @@ written answer to OA-13 C1.
 G33 binds every row: no file from a copyleft or unlicensed repository, every dependency
 pinned exactly.
 
+### Register entries added after the phase reviews
+
+The reviews of the phase files found points that had no decision id. The register
+(`00-decisions.md`) now holds them. Where a step below says a point has no id, or tells
+you to stop and ask the owner about it, read the entry first. Apply its recommended
+default where "default may ship" is yes, and record that in the pull request.
+
+| Id | Covers |
+| --- | --- |
+| OD-79 | Model promotion parameters that the Step 6f registration fixes |
+| OA-29 | A quarterly read of the vendors' policy pages |
+
 ## Steps
 
 | Step | Title | Depends on | Change class | Tag |

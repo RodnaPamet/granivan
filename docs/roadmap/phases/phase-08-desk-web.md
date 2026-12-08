@@ -24,7 +24,7 @@ owner-origin filters of the scoring readers). These Phase 6 steps are not yet in
 dependency lists of the step outline; this file adds them.
 
 **On the critical path?** Gates live trading. Step 13a's gate 5 needs Steps 4h, 8a, 8d,
-8e, 8f, 8f2 and 8g merged and 8H-evidence closed.
+8e, 8f, 8f2, 8f3 and 8g merged and 8H-evidence closed.
 
 ## Before you start
 
@@ -117,6 +117,18 @@ and whether a request can reach the desk without passing through Serve (no fact 
 | WebAuthn assertion bound to an order hash, with sign count | github.com/clearfills/clearfills `webauthn_verifier.py`, Apache-2.0 (idea only; the verifier already exists from 4h) | 8g, 8f2 |
 | Approval seam: an approval opens a journal entry and never sends | inflect-compliance `src/app-layer/usecases/external-write-approval.ts` (PATTERN) | 8f2 |
 
+### Register entries added after the phase reviews
+
+The reviews of the phase files found points that had no decision id. The register
+(`00-decisions.md`) now holds them. Where a step below says a point has no id, or tells
+you to stop and ask the owner about it, read the entry first. Apply its recommended
+default where "default may ship" is yes, and record that in the pull request.
+
+| Id | Covers |
+| --- | --- |
+| OD-65 | The live brake and the soak freeze: Step 8f3 raises the brakes before the final soak segment |
+| OD-76 | Owner order form: signature, quantity, rungs with no sender, small screens |
+
 ## Steps
 
 | Step | Title | Depends on | Change class | Tag |
@@ -132,7 +144,8 @@ and whether a request can reach the desk without passing through Serve (no fact 
 | 8g | Sessions and device management | 8e | Significant | pre-live |
 | 8f | Controls | 8g | Significant | pre-live |
 | 8f2 | Owner order form | 8f, 6d, 6f | Significant | pre-live |
-| 8H-review | Hardening review of Phase 8 | 8f2 | Significant | pre-live |
+| 8f3 | Stage-1 brakes and the go record | 8f2, 5f, 7d2 | Significant; live-affecting | pre-live |
+| 8H-review | Hardening review of Phase 8 | 8f3 | Significant | pre-live |
 | 8H-evidence | Operational evidence of Phase 8 | 8H-review | Standard | pre-live |
 
 8g comes before 8f on purpose: the controls of 8f need the session and step-up rules of
@@ -1310,12 +1323,10 @@ anywhere on its path (G4, section 9.4).
    bytes, whose maximum loss is the Validator's (G14). The form's figures, read from the
    CandidateSet, are labelled as estimates and are never signed.
 5. Paper only. A source constant allows owner orders on PAPER bindings only until Step
-   13b changes it in a reviewed diff. A request for a LIVE binding is refused by the
-   worker before any Proposal with the proposed code `OWNER_ORDER_NOT_ALLOWED`. That
-   code is not yet in section 6.3.1 and waits for the owner's acceptance; if the owner
-   has not accepted it when this step starts, stop and report. The same code refuses a
-   binding whose authority rung builds no sender (DISABLED, DRY_RUN) until the owner
-   decides otherwise. The worker is BRAIN and is not trusted alone: the live validator
+   8f3 changes it in a reviewed diff, before the final soak segment (section 5.1,
+   OD-65). A request for a LIVE binding is refused by the worker before any Proposal
+   with the code `OWNER_ORDER_NOT_ALLOWED` (section 6.3.1). The same code refuses a
+   binding whose authority rung builds no sender (DISABLED, DRY_RUN) (OD-76). The worker is BRAIN and is not trusted alone: the live validator
    signer reads the same source constant and refuses an `origin=owner` Proposal on a
    LIVE binding, so a compromised worker cannot get a live owner order signed.
 6. Separation. `origin=owner` is excluded from 6f scoring, cohort scoring, model
@@ -1372,6 +1383,102 @@ carries a rollback plan and a risk assessment.
 - [ ] The 390 px page does not offer the form and the server refuses the request from that mode.
 
 **Exit.** One paper owner order runs end to end on the fake broker through the full Validator, a signed ApprovalRequest and the journal, and appears on its own line in the reports.
+
+### Step 8f3 — Stage-1 brakes and the go record
+
+**Goal.** The build that soaks is the build that goes live. The two source constants
+that hold LIVE back are raised to their stage-1 values before the final soak segment.
+From then on LIVE is held at DISABLED by soaked code: the stored authority, the promoted
+manifest and a verified GO record.
+
+**Depends on.** 8f2, 5f, 7d2  **Change class.** Significant; live-affecting  **Open decisions.** OD-65 (default may ship)
+
+```text
+You are implementing Step 8f3 of the granivan roadmap: Stage-1 brakes and the go record.
+
+Read first: CLAUDE.md; docs/roadmap/02-architecture.md sections 4.13, 4.15, 4.16, 5.1,
+5.3 to 5.5, 6.3.1, 9.3, 9.4 and 15, and rules G23, G31, G39, G40, G41 and G42;
+docs/roadmap/00-decisions.md D42, D47, D48, D52, OD-63 and OD-65;
+docs/roadmap/phases/phase-13-live-stage-1.md, Steps 13a and 13b; the implementation
+notes of Steps 1g, 4h, 5f, 7d, 7d2, 8f and 8f2.
+
+Before you change anything, check that these exist as this prompt assumes: the source
+constant that caps LIVE authority at DISABLED, with its guard test (Step 1g); the
+source constant that allows owner orders on PAPER only, read by the worker and by the
+validator signer (Step 8f2); the ladder command path with the widening hold, verified
+by the Executor (Steps 4h and 8f); the MANIFEST_NOT_PROMOTED check at the start of
+every live process (Step 7d); the owner-command path of section 4.16; the ledger's
+record-type registry. If docs/decisions/OD-65.md records answer (b), stop: this step is
+then not built and Step 13b raises the constants. If a contract differs, stop and
+report.
+
+Timing. This step changes soak-frozen components (G42). Merging it starts a new soak
+segment. It must merge before the final soak segment begins; say in the pull request
+that the final segment has not begun. After this step, no source constant on the live
+path changes before Step 13b.
+
+Build:
+1. Raise the LIVE authority cap from DISABLED to APPROVE_EACH. Keep the rule that a
+   PAPER to LIVE move stores at most APPROVE_EACH. AUTOMATIC on LIVE stays capped; a
+   later release raises that cap with its own dwell (Step 13c2). Update the Step 1g
+   guard test to pin the new values; do not delete it.
+2. Allow owner orders on LIVE in the Step 8f2 constant, in the worker and in the
+   validator signer. Every other rule of section 9.4 stays: the signed
+   ApprovalRequest, every limit, the order meter, exclusion from model evidence.
+3. The go record. Add a ledger record type GO_NO_GO. Its payload is the canonical
+   result that Step 13a's checker prints: each gate with its evidence id and PASS or
+   FAIL, the verdict GO or NO_GO, the hash of the release manifest it was judged on,
+   the edge verdict (EDGE or NO_EVIDENCE) and the binding LIVE. It arrives as an owner
+   command signed with an enrolled credential. executor-live verifies the signature
+   with the packages/core verifier (G39) and stores the signed object in the live
+   ledger. A record whose signature does not verify, or whose binding is not LIVE, is
+   refused, and the refusal is recorded.
+4. The gate. executor-live refuses a ladder move that raises LIVE authority above
+   DISABLED unless the newest GO_NO_GO record in the live ledger verifies, says GO, and
+   names the manifest that is promoted and running. Refusal code GO_RECORD_MISSING. A
+   NO_GO record newer than the GO record refuses. The gate reads the live database
+   only (G41). It applies to no narrowing move and never blocks an exit, a cancel, HALT
+   or FLATTEN.
+5. Measurement stage. When the GO record's edge verdict is NO_EVIDENCE, the ladder
+   move is accepted only while a signed Mandate with a loss budget is in force (D42);
+   otherwise it refuses LOSS_BUDGET_EXHAUSTED.
+6. Add GO_RECORD_MISSING to section 6.3.1 and the GO_NO_GO row to the section 15
+   verifier table if either is missing. Add a paragraph to the runbook: what holds
+   LIVE at DISABLED between this step and Step 13b.
+7. The releases page shows the record as read back from executor-live, read-only. No
+   desk control creates one: the checker's result is signed through the existing
+   owner-command card.
+
+Order-path rules this step must keep: one sender; limit orders only; exits are never
+blocked; paper and live share no key and no database; a signature is verified by the
+process that acts on it.
+
+Tests, on the dev stack's live-configured Executor with the fake broker: with no GO
+record, a LIVE ladder move to DRY_RUN and to APPROVE_EACH is refused
+GO_RECORD_MISSING; a GO record for another manifest hash is refused; a record signed
+by a revoked credential is refused; a NO_GO after a GO refuses; a paper-signed record
+is refused by live; narrowing moves pass with no record; a live process outside a
+promoted manifest still refuses to start; an owner order on a LIVE binding whose
+authority is DISABLED is refused OWNER_ORDER_NOT_ALLOWED; a NO_EVIDENCE record with no
+loss budget refuses; the guard test pins both constants at their new values. No test
+touches a real broker.
+
+Deliver per the Definition of done (02-architecture.md section 13.5). The pull request
+carries a rollback plan and a risk assessment, and names the soak-frozen digests it
+changes.
+```
+
+**Hardening.**
+
+- [ ] LIVE authority cannot rise above DISABLED without a verified GO record that names the running, promoted manifest.
+- [ ] A NO_GO newer than a GO refuses; a record for another manifest refuses; a paper-signed record refuses.
+- [ ] The record is verified by `executor-live`, never by the desk, and is stored signed in the live ledger.
+- [ ] Narrowing moves, exits, cancels, HALT and FLATTEN never wait for a record.
+- [ ] A guard test pins both constants at their stage-1 values; AUTOMATIC on LIVE is still capped.
+- [ ] The pull request names the soak-frozen digests it changes and confirms the final soak segment had not begun.
+- [ ] The runbook says what holds LIVE at DISABLED until Step 13b.
+
+**Exit.** The stage-1 brakes are set and the GO gate is merged with tests green. The final soak segment can start on a build that Step 13b promotes unchanged.
 
 ### Step 8H-review — Hardening review of Phase 8
 

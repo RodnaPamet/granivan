@@ -2,7 +2,7 @@
 
 > Generated from the "Steps" tables of the phase files. Do not edit by hand.
 
-227 steps in 20 phases. Tags: `pre-soak` (merged before the paper soak starts), `in-soak` (built while it runs), `pre-live` (on the gate list of Step 13a), `post-live` (after the first live promotion).
+228 steps in 20 phases. Tags: `pre-soak` (merged before the paper soak starts), `in-soak` (built while it runs), `pre-live` (on the gate list of Step 13a), `post-live` (after the first live promotion).
 
 
 ## Phase 0 — Foundation
@@ -181,7 +181,8 @@ File: [`phases/phase-08-desk-web.md`](phases/phase-08-desk-web.md)
 | 8g | Sessions and device management | 8e | Significant | pre-live |
 | 8f | Controls | 8g | Significant | pre-live |
 | 8f2 | Owner order form | 8f, 6d, 6f | Significant | pre-live |
-| 8H-review | Hardening review of Phase 8 | 8f2 | Significant | pre-live |
+| 8f3 | Stage-1 brakes and the go record | 8f2, 5f, 7d2 | Significant; live-affecting | pre-live |
+| 8H-review | Hardening review of Phase 8 | 8f3 | Significant | pre-live |
 | 8H-evidence | Operational evidence of Phase 8 | 8H-review | Standard | pre-live |
 
 ## Phase 9 — iOS client

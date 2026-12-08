@@ -139,7 +139,7 @@ starts after the last such merge.
 | 2 | One unbroken soak segment of at least 4 weeks on the exact digests the promotion names: at least 10 trading days, at least 10 signed APPROVE_EACH entries on IBKR paper, zero reconciliation breaks, the operational gates of the soak report. | D24, D47, G42 |
 | 3 | The release to be promoted has met the paper dwell: 5 trading days on paper with zero reconciliation breaks. For the first go-live, gate 2 covers it. | D47, G31 |
 | 4 | Accounting: Steps 6d and 6d2 merged; paper statements reconciled to the cent (6H-evidence). | 6d, 6d2 |
-| 5 | Web desk controls and passkey signing: Steps 4h, 8a, 8d, 8e, 8f, 8f2 and 8g merged, 8H-evidence closed. At least two signing credentials on two devices. The widening hold set in the signed Mandate. | D48, D52, OA-16, OD-63 |
+| 5 | Web desk controls and passkey signing: Steps 4h, 8a, 8d, 8e, 8f, 8f2, 8f3 and 8g merged, 8H-evidence closed. At least two signing credentials on two devices. The widening hold set in the signed Mandate. | D48, D52, OA-16, OD-63 |
 | 6 | The soak report (6g), including one XSP paper spread held to expiry on purpose under an owner-signed exception, with its cash settlement (MK-1) reconciled. | 6g |
 | 7 | The licence register (6i) holds a cleared row for every (licence class, use) in force. | OD-50 |
 | 8 | Every NH-review and NH-evidence of Phases 0 to 8 and 10 to 12 closed. Phase 9 is not required. | G42 |

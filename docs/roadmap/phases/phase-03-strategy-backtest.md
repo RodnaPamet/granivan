@@ -66,7 +66,7 @@ fractions 0, 0.25 and 0.5, and the ledger holds its edge verdict (`EDGE`,
 | Answer OD-47 | Read the 2c cost report and accept the account-value floor, or write a different one. | 3c |
 | Answer OD-02 | Confirm the backtester's base. | 3d0, 3d |
 | Answer OD-50 (backtest column) | Clear, by a vendor answer or a signed `TERMS_READING_ACCEPTED` record, each licence class the first registered backtest will read for the use "backtest". | 3f |
-| Accept the backtest runner's role | Read the database role and grants Step 3d's pull request names for the runner (§3.4 names none), and accept them or name others. This has no OD id yet. | 3f |
+| Accept the backtest runner's role | Read the database role and grants Step 3d's pull request gives the runner. §3.4 names the role `backtest`; accept the grants or name others. | 3f |
 | Answer OD-41 (meaning) | If `docs/decisions/OD-41.md` does not say it: whether "loss exit at 2× credit" means the cost to close reaches 2× the credit (loss = 1× credit) or the loss reaches 2× the credit (cost to close = 3× credit); and which DTE "the 21 → 7 DTE boundary" closes at. The two readings differ in money; no step picks one. | 3c |
 
 ### Facts this phase rests on
@@ -128,6 +128,18 @@ Unknowns this phase measures or reads from Phase 2:
 
 No file is copied from a copyleft or unlicensed repository (G33). Code copied from a
 permissive repository keeps its licence notice.
+
+### Register entries added after the phase reviews
+
+The reviews of the phase files found points that had no decision id. The register
+(`00-decisions.md`) now holds them. Where a step below says a point has no id, or tells
+you to stop and ask the owner about it, read the entry first. Apply its recommended
+default where "default may ship" is yes, and record that in the pull request.
+
+| Id | Covers |
+| --- | --- |
+| OD-41 | How the listed exit values are read until the owner says otherwise |
+| OD-69 | Verdict rules: smallest sample, the holdout, purges, unsettleable days, replacing a verdict |
 
 ## Steps
 

@@ -169,6 +169,20 @@ the classification table fails closed; in the gateway image `TRADING_MODE=both`
 is unsafe, `BYPASS_WARNING` turns off all precautions, the image has no HEALTHCHECK, and
 the API port has no authentication.
 
+### Register entries added after the phase reviews
+
+The reviews of the phase files found points that had no decision id. The register
+(`00-decisions.md`) now holds them. Where a step below says a point has no id, or tells
+you to stop and ask the owner about it, read the entry first. Apply its recommended
+default where "default may ship" is yes, and record that in the pull request.
+
+| Id | Covers |
+| --- | --- |
+| OD-66 | WhatIf on the read-only live username |
+| OD-70 | What counts as a clean day in an evidence window |
+| OD-84 | When to move off IBC |
+| OA-3 | New questions I7 to I10 (WhatIf on a read-only username, expiration-day liquidation, the phone as a display device, the minimum commission) |
+
 ## Steps
 
 | Step | Title | Depends on | Change class | Tag |
@@ -1355,6 +1369,15 @@ code) and name it in the PR body.
 6. The paper weakness of section 14 stays written: paper uses one username for
    read and write. Do not claim read-only separation on paper.
 7. Write the binding rules into py/broker_ibkr/CLAUDE.md.
+8. Which strategy the paper cycle runs. Until now the worker's paper cycle ran the
+   Step 1c SPY skeleton at Alpaca. Make the worker run every strategy version that
+   the signed paper Mandate's scope names, at the venue the scope names (Step 4c
+   holds the list). The XSP rules twin of Step 3c at IBKR paper runs once the owner
+   signs a paper Mandate that names it; that signature is the owner's widening, not
+   this step's. The skeleton keeps running only while a Mandate names it. A strategy
+   version the scope does not name produces no Proposal, and a test proves it. No
+   other step makes this change: 3c built the twin without wiring it, and
+   5H-evidence trades it.
 
 Tests: a wrong account, a second account in managedAccounts, a paper id on live,
 a live id on paper, an unlisted binding, a request type never seen on paper, an

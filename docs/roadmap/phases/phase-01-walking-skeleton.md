@@ -286,6 +286,17 @@ paging conditions also set a held trigger, which the desk shows from Step 1h; th
 trigger, not the log line, is what stops new risk. No step here builds a delivery path
 to the owner's phone other than the 1i heartbeat.
 
+### Register entries added after the phase reviews
+
+The reviews of the phase files found points that had no decision id. The register
+(`00-decisions.md`) now holds them. Where a step below says a point has no id, or tells
+you to stop and ask the owner about it, read the entry first. Apply its recommended
+default where "default may ship" is yes, and record that in the pull request.
+
+| Id | Covers |
+| --- | --- |
+| OA-20 | The Alpaca paper account and its keys |
+
 ## Steps
 
 | Step | Title | Depends on | Change class | Tag |
@@ -382,8 +393,7 @@ Then re-check:
   yet HALT needs a session (G40). Ask the owner which session Step 1h builds (for
   example tailnet identity only, or one hashed owner password with the Step 4h cookie
   rules) and record the answer in Step 1h's prompt.
-- the owner action with no id in the "Owner actions" table (the Alpaca paper account
-  with options level 3 and its keys): is it done? If not, write that Step 1b's hand
+- OA-20 (the Alpaca paper account with options level 3 and its keys): is it done? If not, write that Step 1b's hand
   probes and Step 1b2 cannot finish until it is.
 
 For each difference: edit this phase file so it matches the code as built and the
@@ -656,8 +666,7 @@ difference. Do not build around it.
 7. Paper probes, run by hand and recorded as facts under docs/facts/. Commit each probe
    as a script under py/broker_alpaca/probes/ that reads the paper keys from the
    secrets directory and refuses any host but Alpaca's paper host. The owner, or a
-   session on a machine that already holds the paper keys (the owner action with no id
-   in this file), runs it and pastes the output (no key in it) into the fact file;
+   session on a machine that already holds the paper keys (OA-20), runs it and pastes the output (no key in it) into the fact file;
    never paste a key into a prompt. If the keys are not available, stop and report:
    the pull request does not merge until all three fact files exist. The probes:
    (a) does Alpaca
@@ -1193,8 +1202,9 @@ differs, stop and report the difference. Do not build around it.
     (REDUCING, G25) but a due exit is still sent and its record is spooled.
 12. One transition table for journal states. Only broker evidence moves a state (G8).
     A settle that updates zero rows raises and stops; it is never only logged.
-13. On restart, any RESERVED or SEND_ATTEMPTED row with no broker evidence becomes
-    UNKNOWN.
+13. On restart, any SEND_ATTEMPTED row with no broker evidence becomes UNKNOWN. A
+    RESERVED row with no SEND_ATTEMPTED row is definitely_unsent: close it as never
+    sent, keep its nonce used, and send nothing from it (section 4.8).
 14. A lint rule bans retrying HTTP helpers in services/executor. The Executor takes no
     work from a queue (G48); it polls its own tables.
 

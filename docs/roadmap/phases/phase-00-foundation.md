@@ -19,7 +19,7 @@ with both verifiers; the facts and settled decisions live as files and the roadm
 check passes; and the paper and live process names, key paths and database names exist
 in configuration and a paper process refuses any live value.
 
-**Depends on.** Nothing. All owner actions OA-1 to OA-18 start on day one in parallel
+**Depends on.** Nothing. The owner actions OA-1 to OA-29 that can start on day one do so in parallel
 (`00-decisions.md`, "Start on day one"). OA-6, OA-14, OA-3, OA-13, OA-5 and OA-15 have
 long vendor and counsel waits and go first.
 
@@ -44,10 +44,10 @@ and 0H-review blocks the money-path steps of Phase 1.
 
 | OA | What | Needed by | In this phase |
 | --- | --- | --- | --- |
-| OA-1 to OA-18 | Every owner action | as listed in `00-decisions.md` | Start all of them on day one, in the order of "Start on day one". No Phase 0 step waits for one. |
+| OA-1 to OA-29 | Every owner action | as listed in `00-decisions.md` | Start all of them on day one, in the order of "Start on day one". No Phase 0 step waits for one. |
 | OA-10 | Hardware and a heartbeat service account | Step 1i | Not needed here. 0H-evidence measures on the CI runner; the Mac figure is taken in Step 7H-review. |
 | OA-18 | Written relicence of inflect-compliance `packages/ui` | Step 8b1 | Not needed here. Phase 0 ports no file from `packages/ui`. |
-| (no id) | Create separate development keys for Claude and Jev with a monthly cap (G52, §3.3 "Model keys (development)") | Step 0a writes the cap; no Phase 0 test uses a key | The owner creates the keys in each vendor's console. They never enter CI (G49). |
+| OA-19 | Create separate development keys for Claude and Jev with a monthly cap (G52, §3.3 "Model keys (development)") | Step 0a writes the cap; no Phase 0 test uses a key | The owner creates the keys in each vendor's console. They never enter CI (G49). |
 
 **Facts this phase rests on.**
 
@@ -134,6 +134,18 @@ confinement behind an egress proxy (`deploy/docker-compose.harness-scanner.yml`)
 Step 7b, proved in Step 7H-review; third-party container hygiene
 (`deploy/docker-compose.pipelock.yml`) with the IB Gateway container in Step 5a; the guard-coverage tests of model calls (`tests/guards/ai-guard-coverage.test.ts`)
 with the first model call in Phase 10.
+
+### Register entries added after the phase reviews
+
+The reviews of the phase files found points that had no decision id. The register
+(`00-decisions.md`) now holds them. Where a step below says a point has no id, or tells
+you to stop and ask the owner about it, read the entry first. Apply its recommended
+default where "default may ship" is yes, and record that in the pull request.
+
+| Id | Covers |
+| --- | --- |
+| OD-64 | The Jev development request cap now has a default figure |
+| OA-19 | Development model keys |
 
 ## Steps
 
@@ -448,9 +460,9 @@ and report.
     with its currency; Jev: a request cap a month; both required keys, no code
     default). The cap sits inside D15's operating budget (OD-64 default (a)); the file
     says so in a comment, and the development keys are separate from every
-    production key (G52). OD-64 gives no number for the Jev cap. Ask the owner for it in the pull
-    request; if no number is given, stop and report. Do not invent one, and do not
-    leave the key out to make the file load. The keys themselves are made by the owner
+    production key (G52). OD-64's default gives the Jev cap as 2,000 requests a day; use
+    the owner's figure instead if docs/decisions/OD-64.md holds one. Do not leave the
+    key out to make the file load. The keys themselves are made by the owner
     and never stored in the repository or in CI. The enforcing budget code is built
     with the production budget code later; this step only stores the cap and a test
     that a missing key fails the loader.

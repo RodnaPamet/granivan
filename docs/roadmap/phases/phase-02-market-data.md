@@ -56,8 +56,7 @@ Phase 5 file.
 | OA-1, OA-2 | IBKR settings and a second username | Step 5a0, which runs during this phase; also the `liquidHours` probe of 2d | Without them the 2d probe item stays open and moves to Step 5R. |
 
 The subscriptions themselves (Algo Trader Plus, ThetaData Options Standard, and the
-ThetaData index plan if OD-03 takes it) are owner purchases. No OA id covers them; see
-the note at the end of this file.
+ThetaData index plan if OD-03 takes it) are owner purchases: OA-21.
 
 ### Facts this phase rests on
 
@@ -130,6 +129,18 @@ store-then-query read tools (`04-port-github.md`, market data row 8) belong to t
 read layer, which moved to Step 10a0; the IBKR pacing gate (`04-port-github.md`,
 Interactive Brokers row 10) belongs to the IBKR read service (Step 5b), because this
 phase reads no IBKR data.
+
+### Register entries added after the phase reviews
+
+The reviews of the phase files found points that had no decision id. The register
+(`00-decisions.md`) now holds them. Where a step below says a point has no id, or tells
+you to stop and ask the owner about it, read the entry first. Apply its recommended
+default where "default may ship" is yes, and record that in the pull request.
+
+| Id | Covers |
+| --- | --- |
+| OA-21 | The data subscriptions |
+| OA-4 | New questions 3 and 4 (assignment in the API; expiration-day cut-offs for XSP) |
 
 ## Steps
 

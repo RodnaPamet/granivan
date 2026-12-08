@@ -106,6 +106,20 @@ All "From" paths are in the read-only inflect-compliance repository. Each port f
 | RFC 3161 timestamp idea (MIT; its evaluator is AGPL and excluded); its merkle.py is an anti-example (CVE-2012-2459) | mnemox-ai/tradememory-protocol `src/tradememory/audit/tsa.py`, per `04-port-github-appendix.md` | 13d3 |
 | Timestamp token verification; RFC 6962 leaf and node prefixes 0x00 and 0x01 | HKUDS/Vibe-Trading (MIT), per `04-port-github-appendix.md` | 13d3 |
 
+### Register entries added after the phase reviews
+
+The reviews of the phase files found points that had no decision id. The register
+(`00-decisions.md`) now holds them. Where a step below says a point has no id, or tells
+you to stop and ask the owner about it, read the entry first. Apply its recommended
+default where "default may ship" is yes, and record that in the pull request.
+
+| Id | Covers |
+| --- | --- |
+| OD-65 | The live brake and the soak freeze: Step 8f3 raises the brakes before the final soak segment |
+| OD-66 | WhatIf on the read-only live username |
+| OD-78 | Gates before AUTOMATIC on live; AUTOMATIC at a measurement stage |
+| OA-3 | New questions I7 to I10 (WhatIf on a read-only username, expiration-day liquidation, the phone as a display device, the minimum commission) |
+
 ## Steps
 
 | Step | Title | Depends on | Change class | Tag |
@@ -184,18 +198,14 @@ built".
    5.5 says the weekly login deadline is "30 minutes before Monday's open"; OD-11 and
    the Phase 5 file say 19:45 ET Sunday (MK-8). Report which one the code uses; do not
    change it here.
-   Check that the GO_NO_GO checker of Step 13a can live outside every soak-frozen
-   component of G42; if not, ask the owner before 13a starts.
-   Check that a signed GO_NO_GO ledger record can be stored with a record type and an
-   owner-signature verifier that already exist in the soaked code. Section 15 names no
-   verifier for it. If adding one would change a soak-frozen component, ask the owner
-   now: a change there after the final soak segment starts means the promoted digests
-   are not the soaked ones (G42, D47).
-   Find the two source constants Step 13b must raise: the cap that holds LIVE at
-   DISABLED (Step 1g) and the one that allows owner orders on PAPER only (Step 8f2).
-   Name the file of each. If raising either changes a soak-frozen component, ask the
-   owner before the final soak segment starts how the first promotion can use the
-   soaked digests; do not change either constant here.
+   Check that the GO_NO_GO checker of Step 13a can live in tools/, outside every
+   soak-frozen component of G42 (section 10); if not, ask the owner before 13a starts.
+   Check that Step 8f3 merged before the final soak segment began (section 5.1,
+   OD-65): the GO_NO_GO record type exists, executor-live verifies and stores it, the
+   LIVE authority cap is APPROVE_EACH and the owner-order constant allows LIVE. Name
+   the file of each constant. If any of this is missing, ask the owner now: a change
+   to a soak-frozen component after the final segment starts means the promoted
+   digests are not the soaked ones (G42, D47). Do not change either constant here.
 4. Read the 3g verdict. If it is NEGATIVE, write at the top of this file that Phase 13
    stops at Step 13a with a no-go. If it is NO_EVIDENCE, check that Step 13b's prompt
    covers the measurement stage as built.
@@ -257,9 +267,9 @@ digests of every soak-frozen component it covers;
 the reconciliation-break table and the 6H-evidence statement reconciliation; the
 promoted-manifest record (G31); the Mandate with the widening hold (OD-63); the
 enrolled credential list; the runbook with the travelling-week (AWAY) routine; a
-decision file for each of OD-47, OD-53 and OD-60; a ledger record type and an
-owner-signature verifier that can store the signed GO_NO_GO record without a change to
-a soak-frozen component (Step 13R asked this). If one differs, stop and report.
+decision file for each of OD-47, OD-53 and OD-60; the GO_NO_GO ledger record type and
+its verifier in executor-live (Step 8f3), so that storing the signed record changes no
+soak-frozen component. If one differs, stop and report.
 
 0. Produce the soak report with the Step 6g generator over the final soak segment.
    Store it with its digest. Every gate below that reads the soak reads this report.
@@ -282,7 +292,7 @@ a soak-frozen component (Step 13R asked this). If one differs, stop and report.
    registered fill model, APPROVE_EACH latency and approval expiries). No P&L figure is
    a soak gate. An unresolved break anywhere is no-go.
 4. Gates 3 to 7: the dwell, Steps 6d and 6d2 with statements reconciled to the cent,
-   Steps 4h, 8a, 8d, 8e, 8f, 8f2 and 8g merged, 8H-evidence closed, at least two
+   Steps 4h, 8a, 8d, 8e, 8f, 8f2, 8f3 and 8g merged, 8H-evidence closed, at least two
    signing credentials on two devices, the widening hold in the Mandate, the soak
    report including one XSP paper spread held to expiry on purpose under an
    owner-signed exception, with its cash settlement (MK-1) reconciled, and a cleared
@@ -374,14 +384,14 @@ live IBKR order and read services with separate usernames); the ladder command p
 that stores authority at most APPROVE_EACH on a PAPER to LIVE move; the owner order form
 on the web desk (Step 8f2); the Validator check that refuses an entry below the OD-47
 floor; the measurement-stage budget check (Step 4b); the session-start account check
-of the live binding (Step 5f); the two source constants named by Step 13R (the LIVE
-cap of Step 1g and the PAPER-only owner-order constant of Step 8f2) and the owner's
-answer on how they are raised. If one differs, stop and report.
+of the live binding (Step 5f); the LIVE authority cap at APPROVE_EACH and the
+owner-order constant allowing LIVE, both raised by Step 8f3 before the final soak
+segment (section 5.1, OD-65). If one differs, stop and report.
 
 What this pull request contains. The first promotion must run the exact digests the
 soak covered (G42, D47; gate 2 of Step 13a). So this pull request changes no file in a
-soak-frozen component. If raising the LIVE cap or the owner-order constant would change
-one, and the owner's answer from Step 13R does not cover it, stop and ask. The pull
+soak-frozen component. If either constant still holds its old value, stop and ask:
+raising it now would break gate 2. The pull
 request carries: the probe fact files of item 7, the implementation note, the test
 evidence below, and any new test that lives outside a soak-frozen component. The owner
 acts of items 1, 2 and 7 (the ladder command, the measurement-stage Mandate, the
@@ -661,10 +671,10 @@ B5. OA-3 I4: before AUTOMATIC, the ledger must hold IBKR's written answer or an
     owner-signed reading of DT-29 to DT-31. If IBKR asks, the answer follows the rung:
     APPROVE_EACH means manual orders, AUTOMATIC means automated orders.
 B6. Measurement stage: if the 13a record says NO_EVIDENCE, the loss budget and the
-    automatic drop to PAPER stay in force under any rung. No decision id says whether
-    AUTOMATIC is allowed at a measurement stage: build the checks, but the widening
-    command refuses while the 13a verdict is NO_EVIDENCE unless the owner's written
-    answer to that question is in docs/decisions/. Ask the owner in the pull request.
+    automatic drop to PAPER stay in force under any rung. OD-78's default does not
+    allow AUTOMATIC at a measurement stage: build the checks, and the widening command
+    refuses while the 13a verdict is NO_EVIDENCE unless docs/decisions/OD-78.md records
+    that the owner allows it.
 B7. The widening is one owner-signed ladder command, verified by the Executor (G39),
     held for the OD-63 hold with a push to every device and a one-tap cancel. It widens
     one rung only, and only after the ladder dwell since the PAPER to LIVE move (section

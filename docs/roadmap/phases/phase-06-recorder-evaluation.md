@@ -144,6 +144,19 @@ commit you read in the NOTICE beside any ported file.
 | Forecast against outcome calibration | inflect-compliance `src/lib/risk/loss-calibration.ts`, `src/app-layer/usecases/loss-event.ts` (PATTERN) | 6f2 |
 | Placebo and luck tests | davidalmeida90/glassbench `arena/luck.py`, `backend/deskapp/simulate.py` (Apache-2.0 with NOTICE; rebuild for options) | 6f2 |
 
+### Register entries added after the phase reviews
+
+The reviews of the phase files found points that had no decision id. The register
+(`00-decisions.md`) now holds them. Where a step below says a point has no id, or tells
+you to stop and ask the owner about it, read the entry first. Apply its recommended
+default where "default may ship" is yes, and record that in the pull request.
+
+| Id | Covers |
+| --- | --- |
+| OD-70 | What counts as a clean day in an evidence window |
+| OD-79 | Model promotion parameters that the Step 6f registration fixes |
+| OD-85 | Whether the Recorder signs its checkpoints |
+
 ## Steps
 
 | Step | Title | Depends on | Change class | Tag |
@@ -1372,7 +1385,14 @@ scores as the fallback.
      drawn from recorded cycles;
    - placebo and luck tests to run beside every test;
    - owner-origin rows are excluded (G45); the full shadow book, under its own
-     four-slot cap, is descriptive only and never a test input.
+     four-slot cap, is descriptive only and never a test input;
+   - the library ablation that Step 12h runs: its arms (with and without retrieved
+     citations), the keyed share of cycles in each arm, the statistic and the review
+     date. Step 12h stops if this entry is missing;
+   - the parameters of OD-79 as the owner set them, or its defaults: the blind sample
+     rate, the Tier B review rate, the paper dwell before a live slot move, the
+     re-promotion rule after an operational demotion, and the list of automatic
+     demotion triggers.
 2. Power table: effect size against months to a decision, from the 3f measured
    variance and correlation. Show the illustration as a check, not as the input: with
    SD about 0.4 and correlation about 0.6 the paired SD is about 0.36; an effect of

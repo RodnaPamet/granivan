@@ -128,6 +128,18 @@ wheel; Phases 16, 17 and 18 start after 13H-review and are independent of each o
 Not taken: thetagang's code (AGPL); Lean's buying-power code beyond the idea; any
 Alpaca wheel code, because this phase does not trade at Alpaca.
 
+### Register entries added after the phase reviews
+
+The reviews of the phase files found points that had no decision id. The register
+(`00-decisions.md`) now holds them. Where a step below says a point has no id, or tells
+you to stop and ask the owner about it, read the entry first. Apply its recommended
+default where "default may ship" is yes, and record that in the pull request.
+
+| Id | Covers |
+| --- | --- |
+| OD-81 | Wheel details beyond OD-48 |
+| OA-26 | A second paper account for drills and probes |
+
 ## Steps
 
 | Step | Title | Depends on | Change class | Tag |

@@ -109,7 +109,9 @@ stacks share no signing key, no broker credential and no database (G41). The tic
 
 Storage follows OD-54 (default: one Postgres cluster, two databases, separate roles,
 separate migration runs). The live database is migrated only while a promoted release
-manifest is applied (G31).
+manifest is applied (G31). Postgres roles belong to the cluster, not to one database,
+so every role of §3.4 exists once per binding with the binding in its name
+(`worker_paper`, `worker_live`); §3.4 gives the base name.
 
 ### 3.2 Zone table
 
@@ -124,12 +126,13 @@ manifest is applied (G31).
 | VAULT | `ibkr-orders-<b>`, `alpaca-orders-<b>`, `ibgw-<b>` | container | broker write credentials and sessions of that binding | the broker only; accepts exactly one client, its Executor |
 | VENUE | `ibkr-read-<b>`, `alpaca-read-<b>`, `ibgw-read` | container | read sessions | the broker only |
 | QUANT | `quant`: pricing, Greeks, candidate arithmetic, simulator, statistics, session-table generator | container | nothing | nothing (pure compute) |
-| DATA | `collector`: feeds and the tape | container | data-vendor keys | data vendors; `alpaca-read-<b>` for licence-cleared Alpaca data |
-| LIB | `library`: parser, chunker, BM25 | container | nothing | its database role |
+| QUANT | backtest runner (Step 3d): the simulator, which starts the Validator's backtest entry point as a child process (Step 3d0: no signing key, no database, no broker address) | container or the development machine, never a binding's stack | nothing | its database role (history, tape, strategy registry; appends backtest records) |
+| DATA | `collector`: feeds and the tape | container | data-vendor keys | its database role (the tape and `vendor_blob`); data vendors; `alpaca-read-<b>` for licence-cleared Alpaca data |
+| LIB | `library`: parser, chunker, BM25 | container | its `library-gpu` caller token | its database role (the library database, OD-71); `library-gpu` for embeddings and reranking |
 | LIB | `library-gpu`: embeddings, reranker, local System 1 | **native**, macOS user `granivan-lib` | nothing; no keychain; no read access to the secrets directory | nothing outbound (pf). Listens on a Unix socket or 127.0.0.1 with a per-caller token |
 | OPS | `egress-proxy` | container | per-zone allowlists | the allowlisted hosts only |
 | OPS | `notifier` | container | the APNs `.p8` key | `api.push.apple.com:443` only (UI-18); reads `alert_outbox` |
-| OPS | `heartbeat` | container | the heartbeat-service check URLs | the heartbeat service only (MH-28, OA-10) |
+| OPS | `heartbeat` | container | the heartbeat-service check URLs | the heartbeat service only (MH-28, OA-10); its database role. It also delivers PAGE-tier alerts (§18.2) |
 | OPS | `postgres` | container | database superuser (never mounted elsewhere) | nothing |
 | OPS | `backup` | container | a write-only backup-target credential; the backup encryption key stays in owner custody | the backup target only (Step 7e) |
 | OPS | `updater` | **native launchd job**, operator account | release-verification key; owner signature verifier | the image registry only (OD-33) |
@@ -143,8 +146,10 @@ Language: `desk`, `worker`, `model-read`, both validator processes, `executor`,
 `quant`, `collector` and both library services are Python (§10).
 
 Job queue: a Postgres-backed queue (D45; Step 0f picks pg-boss or graphile-worker).
-There is no Redis. An enqueue may share a transaction with a journal or ledger write.
-The Executor and the Validator take no work from the queue (G48).
+There is no Redis. Only BRAIN processes enqueue. An enqueue may share a transaction
+with a ledger write the same process makes (this is how D45's "journal or ledger write"
+is read: the journal belongs to the Executor, which holds no queue client). The
+Executor and the Validator neither enqueue nor take work from the queue (G48).
 
 ### 3.3 Keys
 
@@ -159,7 +164,11 @@ The Executor and the Validator take no work from the queue (G48).
 | APNs key | `.p8` | `notifier` | Step 7c |
 | Release-verification key | public | `updater` | Step 7d |
 | Owner credentials | passkeys and Secure Enclave P-256 keys | the owner's devices; public halves in the device registry | Step 4h, Phase 9 |
-| Backup encryption key | symmetric | owner custody, never on the Mac's disk unencrypted | Step 7e |
+| Backup encryption key | symmetric | owner custody, never on the Mac's disk unencrypted (OD-74 records how this is read for pgBackRest's repository cipher, MH-27) | Step 7e |
+| Host-console stub signing key | Ed25519 private | an operator-only file on the host, outside every mount. Paper only. It signs owner commands until Step 4h and is deleted there; every record it signed is re-signed or marked as stub-signed | Step 1e |
+| Live account id | a file, not a key | owner-only file in the secrets directory, mounted into `executor-live` and `ibkr-orders-live` only (G37) | owner, Step 5f |
+| Blind-sample HMAC key | symmetric | `worker-<b>` | Step 15b2 |
+| Release-signing key | cosign key pair (OD-73) | the private half in CI secrets; the public half is the release-verification key above | Step 7d |
 
 Each secret file is mounted only into its zone, mode `0400` (MH-25). The secrets
 directory is never backed up.
@@ -171,12 +180,23 @@ directory is never backed up.
 | `desk` | append to `owner_command`; its session table | INSERT or UPDATE on `device_registry`, `mandate`, `ladder_state`, `slot_authority`, `trading_state`, `trading_trigger` clears, `promotion` |
 | `worker` | cycles, snapshots, proposals, candidate sets, exit intents, model-call records, trigger holds it detects, queue tables | the tables `desk` may not write; journal; tickets |
 | `validator` | verdicts, tickets, approval requests, nonces, `mandate` (after verifying), `slot_authority` (after verifying), trigger holds it detects | journal; `review_verdict` |
-| `validator_review` | `review_verdict` | everything else |
+| `validator_review` | `review_verdict`; its own model-call records and spend reservations (one row per call, under a per-path lock); a trigger hold for the outage of a slot it runs at VETO or SELECT (§5.5) | everything else |
 | `executor` | journal, sender lease, reconciliation, `trading_state` and trigger clears (after verifying), `ladder_state` (after verifying) | tickets; verdicts; `mandate` |
 | `model_read` | nothing | everything (read-only on cleared views) |
 | `notifier` | delivery status of `alert_outbox` rows | everything else |
 | `registrar` | `device_registry` | everything else; held only by the host-console CLI and the executors. An executor uses it only after verifying an enrolment or revocation signature (G39); no other application role holds it |
 | `updater` | `promotion` (after verifying) | everything else |
+| `collector` | feed records, the tape, `vendor_blob` rows of the classes it collects | every authority row; journal; tickets; proposals |
+| `heartbeat` | a `DISK` trigger hold; `alert_outbox` rows it raises; delivery status of PAGE rows | everything else. Reads counts and trading state only |
+| `backtest` | backtest runs and results; ledger records of kind backtest | everything on a binding's order path. Reads history, the tape and the strategy registry |
+| `migrator` | schema changes | data. On paper it is used by the deploy job. On live it is used only by the updater while it applies a promoted manifest (G31), with the apply token of Step 7d2 |
+| `licence_purge` | DELETE on `vendor_blob` and on tables marked as derived from a licence class | everything else. Held only by the host-console CLI (Step 6h) |
+| `library` | the library database (OD-71) | every table of a trading database |
+
+`vendor_blob` is written by the role that fetched the bytes (`collector`; `validator`
+and `executor` for class `IBKR`) and deleted only by `licence_purge`. `ledger_status`
+is written by the Recorder jobs in `worker`. A step that needs a role this table lacks
+adds the row in its pull request.
 
 The ledger tables are append-only for every role. The account id visible to the
 `worker`, `model_read` and `validator_review` roles is an alias (G20, G37). A guard
@@ -190,9 +210,11 @@ signature.
   binding's Executor, and drop a second connection. Every broker tool is classified
   read or write in a default-deny table. A server refuses to start if a tool appears
   that the table does not list.
-- **Read services have exactly three clients:** the Observer's collector
-  (`alpaca-read` only, for licence-cleared data), the Validator and the Executor. No
-  model tool calls a broker read service. Models read only granivan's model read layer
+- **Read services have exactly two clients:** the Observer's collector
+  (`alpaca-read` only, for licence-cleared data) and the Validator signer. The Executor
+  takes its VenueQuote from its own order service, the only broker service its zone
+  reaches (§3.2). The IBKR WhatIf preview is a tool of `ibkr-read-<b>`, because it
+  places no order (Step 5c2). No model tool calls a broker read service. Models read only granivan's model read layer
   (Step 10a0), which serves licence-cleared, non-identifying derived fields. A guard
   test lists every MCP client of `ibkr-read` and `alpaca-read`; a model tool among them
   fails CI. Alpaca's official MCP server is not mounted for models (OD-57 default).
@@ -220,6 +242,10 @@ signature.
   cannot hold this, §14 records the weakening instead of claiming isolation.
 - **The updater** stops the old Executor and confirms it exited before starting the
   new one (§6.4.1).
+- **A failed egress proof refuses start, except on the exit path.** A process whose
+  egress proof fails (Step 7b) does not start. The Executor, the order services and the
+  gateways start anyway, record the failure and PAGE, because exits are never blocked
+  (G11).
 
 ## 4. Data contracts
 
@@ -233,6 +259,9 @@ serialised as RFC 8785 canonical JSON and identified by the SHA-256 of those byt
   JSON **strings** in a fixed decimal format: no exponent, and the trailing-zero rule
   stated per type. Money carries an ISO 4217 currency beside its amount.
 - JSON numbers appear only for counts and enum codes with |n| < 2^53.
+- Model API cost is smaller than one minor unit per call (S1-15). It is stored as an
+  integer count of micro-dollars (`cost_micro_usd`), never as Money and never as a
+  float; reports convert sums to Money.
 - Every time is a UTC instant in RFC 3339 form (§17).
 - No schema uses a construct the Swift generator cannot map: no `oneOf` without a
   discriminator, no unbounded `anyOf` (UI-25).
@@ -245,7 +274,7 @@ serialised as RFC 8785 canonical JSON and identified by the SHA-256 of those byt
 | --- | --- | --- |
 | Snapshot | Observer (worker) | 4.3 |
 | CandidateSet | Analyzer (code, in `quant`) | 4.4 |
-| Proposal | Analyzer (worker); the desk order form for `origin=owner` | 4.5 |
+| Proposal | Analyzer (worker). For `origin=owner` the desk appends an `owner_command` naming a candidate and the worker writes the Proposal (§9.4) | 4.5 |
 | Verdict | Validator signer | 4.6 |
 | ExitIntent | worker exit rules, the reconciler, an owner command | 4.7 |
 | Journal entry and events | Executor | 4.8 |
@@ -347,8 +376,10 @@ check refuses and pages; it never falls back to the Validator.
 
 One order's life. A journal entry holds: `client_order_id` (§6.4.2), binding, venue,
 intent (`entry` or `exit`), the ticket hash or ExitIntent hash, the structure, the
-order as sent, the VenueQuote hash used for its limit, the sender epoch, and
-`paper_artifact` where paper rounded a tick (Step 2d).
+order as sent, the VenueQuote hash used for its limit, the sender epoch, the `origin`
+of its Proposal or ExitIntent (§4.5, §4.7), and `paper_artifact` where paper rounded a
+tick (Step 2d). The VenueQuote's bytes live in `vendor_blob` under their licence class;
+the journal entry and its ledger record carry the hash only (G43).
 
 | Event | Written when |
 | --- | --- |
@@ -367,8 +398,9 @@ Rules:
 
 - Only broker evidence (an order status, an execution, an activity) moves a state
   (G8). An error code alone never does.
-- On restart, every entry in `RESERVED` or `SEND_ATTEMPTED` with no broker evidence
-  becomes `UNKNOWN`. Only an entry with no `SEND_ATTEMPTED` row is `definitely_unsent`.
+- On restart, every entry in `SEND_ATTEMPTED` with no broker evidence becomes
+  `UNKNOWN`. An entry in `RESERVED` with no `SEND_ATTEMPTED` row is `definitely_unsent`:
+  it is closed as never sent, its nonce stays used, and nothing is sent again from it.
 - **`RECONCILED_ABSENT` needs every one of these:**
   1. two lookups by client id that do not find it: Alpaca by `client_order_id`; IBKR
      by `orderRef` across `reqOpenOrders`, `reqCompletedOrders` and `reqExecutions` on
@@ -567,6 +599,23 @@ and held (§15). Narrowing is instant and needs only a session. A stored value t
 does not recognise reads as `DISABLED`, and an unrecognised binding as `PAPER`. A
 source constant caps each field as a brake.
 
+**Brakes and the soak (OD-65).** The first live promotion runs the exact digests the
+soak covered (G42, D47), so no source constant can change between the final soak
+segment and Step 13b. Step 8f3 therefore raises the brakes to their stage-1 values
+(LIVE at most `APPROVE_EACH`; owner orders allowed on LIVE) before the final segment
+starts. From then on, three things hold LIVE at `DISABLED` until the first promotion,
+each one checked by code that was itself soaked:
+
+1. the stored authority, which only an owner-signed, held ladder move can raise;
+2. the manifest check: a live process whose digest is outside a promoted manifest does
+   not start (`MANIFEST_NOT_PROMOTED`, G31);
+3. the go record: `executor-live` refuses a LIVE ladder move above `DISABLED` unless a
+   verified, owner-signed `GO_NO_GO` record with result GO names the running manifest
+   (`GO_RECORD_MISSING`).
+
+A brake for a later product (the wheel, 0DTE, a second venue) stays a source constant,
+and raising it is a new release with its own dwell (D47).
+
 ### 5.2 Model authority
 
 Per slot (layer, system, question): `OFF` → `SHADOW` → `VETO` → `SELECT`.
@@ -632,23 +681,29 @@ Executor (G40), except where the table says the trigger lifts itself.
 
 | Trigger | Detected by | Sets | Scope | Lifts |
 | --- | --- | --- | --- | --- |
-| Envelope limit breached: daily loss (OD-53), 10% drawdown from peak, open risk, structure count, any other envelope limit | validator signer, reconciler | REDUCING | account | signed |
+| Envelope limit breached by the account's actual state: daily loss (OD-53), 10% drawdown from peak, open risk or structure count as reconciled. A Proposal refused because it would breach a limit is only a refusal and sets nothing | validator signer, reconciler | REDUCING | account | signed |
 | Stale or unavailable decision data; feed outage | worker | REDUCING. Exits price from the VenueQuote (G11) | account or venue | signed |
 | Outage of a slot at VETO or SELECT (D22, D43) | worker, validator-review | REDUCING | account | **itself**, when the canary passes and no other trigger is held |
-| Reconciliation break | reconciler | REDUCING; FROZEN on the structures it touches; every structure at that venue FROZEN if attribution fails | account | signed; `ADOPT_POSITION` is a separate signed command |
+| Reconciliation break, including an order at the broker that the journal does not know (`untracked_orders`, §6.4.6) | reconciler | REDUCING; FROZEN on the structures it touches or whose contracts it names; every structure at that venue FROZEN if attribution fails; PAGE | account | signed; `ADOPT_POSITION` is a separate signed command |
 | UNKNOWN order | executor | REDUCING (scope per OD-06); FROZEN on its structure | account | when reconciled, then signed |
 | Broker event: assignment, exercise, expiry activity, auto-liquidation, an administrative order | reconciler | REDUCING; FROZEN on that structure; PAGE | account | signed |
 | Ledger unwritable while the journal is writable | any writer | REDUCING. Exits continue; their records are spooled and sealed on recovery | account | signed |
 | Journal or trading state unwritable or unreadable | executor | SEND_BLOCKED | binding | clears when both read and write |
 | Clock skew above 1 s in any container | each process | REDUCING | account | signed |
 | IBKR username without a session, or a gateway down, outside the scheduled restart window | executor, worker | REDUCING | venue | signed |
-| Weekly IBKR login not done 30 minutes before Monday's open (OD-11) | worker | REDUCING; PAGE | venue | signed |
+| Weekly IBKR login not done by the OD-11 deadline (default 19:45 ET on Sunday, 30 minutes before XSP Global Trading Hours open, MK-8) | worker | REDUCING; PAGE | venue | signed |
+| A broker refuses a credential (HTTP 401 or 403, or a login refused) | the service that holds the credential, through its Executor or the worker | REDUCING; PAGE | venue | signed |
+| The Mandate in force does not hash to its signed version (`POLICY_DRIFT`) | validator signer, executor | REDUCING | account | signed |
 | Session table not covering today, or disagreeing with the broker's own hours | worker | REDUCING (`CALENDAR_NOT_COVERED`) | account | signed |
 | Disk at 80% | heartbeat | REDUCING (at 90%: PAGE; a failed journal write then gives SEND_BLOCKED) | host | signed |
 | Mandate expired | validator signer | REDUCING | strategy | a new signed Mandate |
 | Executor hard cap disagrees with a signed ticket | executor | REDUCING; PAGE | account | signed |
 | `AWAY(from, to)` owner command | owner | REDUCING, no ApprovalRequests issued | account | at `to`; leaving early is signed |
 | Measurement-stage loss budget used up (D42) | validator signer, executor | binding → PAPER | strategy | a new signed Mandate and ladder move |
+
+A missing heartbeat is not a row: when the host is down nothing can write a trigger,
+and the external service pages (§18.1). A step that adds a trigger adds its row to this
+table in the same pull request (Phases 16, 17 and 18 do).
 
 ### 5.6 No failover
 
@@ -725,15 +780,17 @@ re-read; structure arithmetic recomputed from the legs; defined risk; Mandate (s
 expiry, D42 edge verdict and loss budget); envelope with in-flight reservations (D34,
 D37, daily loss per OD-53, FX conversion recorded); market-data fitness; feed agreement;
 cost drag; leg overlap; order meters; calendar and expiry rules; broker preview (IBKR
-WhatIf on the whole combination, IB-15; that WhatIf works for a BAG is unverified, to
-be probed in Step 5c, and until then `PREVIEW_UNAVAILABLE` refuses; the documented Alpaca rule, OD-14); review
+WhatIf on the whole combination, asked through `ibkr-read-<b>`, IB-15; that WhatIf
+works for a BAG is unverified and is probed in Step 5c2, and until then
+`PREVIEW_UNAVAILABLE` refuses; whether it works on the read-only live username is
+OD-66; the documented Alpaca rule, OD-14); review
 verdicts at their slot authority; trading state; then `SIGN`, `ASK_OWNER` or `REFUSE`.
 
 **Thresholds named by rule:**
 
 | Rule | Refuses when |
 | --- | --- |
-| `COST_DRAG` (D41) | total costs both ways (commissions and fees from the fee table, plus expected slippage) exceed `cost_drag_ratio` × credit |
+| `COST_DRAG` (D41) | `cost_round_trip` + 2 × `half_spread_at_entry` > `cost_drag_ratio` × mid credit. `cost_round_trip` is every commission and fee of every leg, to open and to close, from the fee table (an unknown fee counts at its upper bound). `half_spread_at_entry` is half the combination's natural width and stands for expected slippage, once on the way in and once on the way out. Mid credit is the combination mid at entry. `cost_drag_ratio` is a Mandate policy key, 0.5 at first. This is the one definition; D41's words "total costs both ways" mean this sum |
 | `FEED_DISAGREE` | \|snapshot combination mid − VenueQuote combination mid\| > max(2 ticks, 0.25 × VenueQuote natural width) |
 | `LEG_OVERLAP` | any leg's contract appears in an open structure or a working order, in either direction |
 | `ORDER_METER_LIMIT` | every submitted option order and every replace counts one, per venue and in total; the calendar-month daily average would reach the limit (policy key; starts at 100) (OA-12, AL-20, MK-20) |
@@ -742,13 +799,18 @@ verdicts at their slot authority; trading state; then `SIGN`, `ASK_OWNER` or `RE
 | `DATA_NOT_DECISION_GRADE` | the snapshot is not decision-grade, or is `plumbing_only`, and the binding is LIVE (G16) |
 
 Entry repricing is bounded: at most 3 reprices per window by modify, and at most one
-entry attempt per window per strategy instance (policy keys). Greek limits run in
-shadow (OD-05).
+entry attempt per window per strategy instance (policy keys; `ENTRY_ATTEMPT_LIMIT`).
+Greek limits run in shadow (OD-05). The preview's margin is compared with the computed
+one inside a venue-rule tolerance (a policy key), because IBKR's house requirement is
+above the exchange formula (IB-5, IB-6).
 
 #### 6.3.1 Refusal codes
 
 One table for every refusal the Validator signer and the Executor raise. A code is
-stable once written; a new refusal gets a new code.
+stable once written; a new refusal gets a new code. A step that adds a code adds its
+row here in the same pull request. Codes of tools that are not on the order path (the
+dataset builder, the report scanner, the backtest entry point's start-up refusals)
+live in that tool's own document, not here.
 
 | Code | Raised by | Meaning |
 | --- | --- | --- |
@@ -775,8 +837,8 @@ stable once written; a new refusal gets a new code.
 | `FEED_DISAGREE` | validator | See the threshold table |
 | `COST_DRAG` | validator | See the threshold table |
 | `LEG_OVERLAP` | validator | See the threshold table |
-| `ORDER_METER_LIMIT` | validator | See the threshold table |
-| `OER_LIMIT` | validator | See the threshold table |
+| `ORDER_METER_LIMIT` | validator, executor | See the threshold table. The Executor counts again before each send and each replace (Step 5e) |
+| `OER_LIMIT` | validator, executor | See the threshold table |
 | `CALENDAR_NOT_COVERED` | validator, worker | The session table does not cover today |
 | `OUTSIDE_WINDOW` | validator | Not inside an entry window on the session table |
 | `EVENT_BLACKOUT` | validator | Inside a FOMC, CPI or jobs-report blackout (OD-31) |
@@ -806,6 +868,27 @@ stable once written; a new refusal gets a new code.
 | `EXIT_PRICE_OUTSIDE_POLICY` | executor | Not a limit inside the exit price policy |
 | `EXIT_NO_VENUE_QUOTE` | executor | No fresh VenueQuote; nothing sent, PAGE, the profit-take stays |
 | `EXIT_WORKING_EXIT_EXISTS` | executor | Another exit is working on the structure and cannot be modified or confirmed cancelled (G38) |
+| `POLICY_KEY_MISSING` | validator | A policy key an entry check reads is absent from the Mandate (G12). Entries only: an exit whose key is missing uses the key's built-in safe value and pages (G11) |
+| `POLICY_DRIFT` | validator, executor | The Mandate in force does not hash to its signed version; also sets REDUCING (§5.5) |
+| `MANDATE_PAUSED` | validator | A quantitative Mandate bound is reached that only a new signed Mandate can reopen |
+| `CONTRACT_LIMIT` | validator | The contract count would exceed its Mandate cap |
+| `PREMIUM_CAP` | validator | Premium at risk would exceed its Mandate cap |
+| `CONCENTRATION_LIMIT` | validator | Too much open risk in one expiry or one underlying |
+| `ACCOUNT_BELOW_FLOOR` | validator | Net liquidation value is below the stage's smallest account value (OD-47) |
+| `ENTRY_ATTEMPT_LIMIT` | validator | One entry attempt was already made in this window for this strategy instance |
+| `MARKET_HALT` | validator | A market-wide or product halt is in force, or ended less than the blackout tail ago (Step 2e) |
+| `OWNER_ORDER_NOT_ALLOWED` | worker, validator | An owner order for a binding or an authority rung that does not take one (§9.4) |
+| `GO_RECORD_MISSING` | executor | A LIVE ladder move above DISABLED without a verified GO record for the running manifest (§5.1) |
+| `WRONG_ACCOUNT` | executor | The broker session reports an account other than the binding's (Step 5f). Refuses every send, exits included, and pages |
+| `LEG_CONTRACT_MISMATCH` | executor | A leg's contract details at the broker differ from the ticket's (Step 5c) |
+| `LEDGER_PAYLOAD_SECRET` | every ledger writer | A ledger payload matched the egress scanner; the record is refused, never written redacted |
+
+Codes reserved for later phases; each is added with its step: `MODEL_PICK_NOT_IN_CANDIDATESET`
+(15c); `EXIT_SHAPE_NOT_PROVEN`, `ASSIGNMENT_MARGIN_SHORTFALL`, `WHEEL_SCOPE_UNDECIDED`
+(16b2); `CROSS_VENUE_OVERLAP`, `VENUE_EVIDENCE_MISSING` (17a2, 17c2);
+`LATENCY_PROBE_LIMIT` (18a2); `ACCOUNT_SCOPE_MISMATCH` (19H-review). The
+measurement-stage refusal is `LOSS_BUDGET_EXHAUSTED`; an earlier outline called it
+`STAGE_BUDGET_EXHAUSTED`, and that name is not used.
 
 Non-refusal outcomes that use the same vocabulary: `NO_TRADE: OWNER_ABSENT` (an
 ApprovalRequest expired unsigned), `NO_TRADE: NO_CANDIDATE`, `unsettleable: licence`,
@@ -1036,6 +1119,7 @@ Commands are classed by effect, not by verb (G40).
 | Class | Commands | Needs | Verified by |
 | --- | --- | --- | --- |
 | Narrowing | HALT; REDUCING; `AWAY(from, to)`; cancel an unfilled entry order; lower an authority rung or a binding; demote a slot; lower a Mandate limit through a tighten operation; revoke a credential; cancel a pending widening during its hold | an authenticated session and one tap; no reason, no signature. HALT also by the sentinel file or `granivan halt` | the acting process |
+| Acknowledging | acknowledge one PAGE (OD-75) | an authenticated session and one tap. It stops the repeat of that one page; its cause stays in the digest until it clears, and a new event pages again | the acting process |
 | Widening | approve a trade (ApprovalRequest); an owner-originated order (§9.4); lift HALTED or REDUCING; leave AWAY early; unfreeze a structure; `ADOPT_POSITION`; widen an authority rung or move a binding to LIVE; promote a slot; sign a Mandate revision that raises a limit or widens its scope; promote or roll back a release; cancel or replace any exit order; enrol a credential; mute an alert class | a fresh owner signature over the canonical command (§15), a reason for lifts, and the hold where §15 applies | §15 table |
 | Closing | close a structure | a fresh owner signature | executor |
 | FLATTEN | close everything, worked with limit prices (D36) | a fresh owner signature and a second confirmation | executor |
@@ -1043,18 +1127,23 @@ Commands are classed by effect, not by verb (G40).
 - HALT is reachable from every desk page header and the app's main tab. It needs no
   reason, no confirmation and no signature.
 - No keyboard shortcut or command palette may trigger a widening command.
+- Muting an alert class is time-boxed, and four classes cannot be muted: a missing
+  heartbeat, HALTED, an UNKNOWN order and SEND_BLOCKED (OD-75).
 - Push payloads carry an alert class and an opaque id only, never an amount, symbol,
   account or P&L. The app fetches detail over the VPN.
 
 ### 9.4 Owner order form (D52)
 
-The web desk has an order form (Step 8f2). It builds a Proposal with `origin=owner` from
-the live candidate set of defined-risk structures. It is never a free-form ticket.
+The web desk has an order form (Step 8f2). The owner picks a candidate from the current
+candidate set of defined-risk structures; the desk appends an `owner_command` naming it,
+and the worker writes the Proposal with `origin=owner`. It is never a free-form ticket.
 
 - The Proposal passes the same Validator, limits, Mandate, hard caps, ticket and
   journal. It cannot override a Validator refusal.
-- It always needs the owner's signature: it is its own ApprovalRequest, whatever the
-  authority rung.
+- It always needs the owner's signature: the signed ApprovalRequest, on every rung
+  that builds a sender. On `DISABLED` and `DRY_RUN` it is refused
+  (`OWNER_ORDER_NOT_ALLOWED`). The quantity is computed from the envelope (OD-76).
+- It does not count toward the ten signed APPROVE_EACH entries of the soak (G42).
 - It counts against every limit and the order meter.
 - It is excluded from model evidence, cohort scoring and the strategy's registered
   statistics, and is reported on its own line.
@@ -1109,7 +1198,15 @@ packages/core              schemas, canonical JSON, hashing, Money and decimal t
                            session-table reader, the owner-signature verifier library
 packages/ledger            append-only ledger, chain verification, Merkle roots, vendor_blob interface
 packages/ui                design system forked from inflect-compliance as @granivan/ui (OA-18)
+packages/model-client      the one client seam for model vendors (Steps 10a, 11a)
+services/model-read        the model read layer (Step 10a0)
+services/egress-proxy      per-zone allowlists (Step 7b)
+services/heartbeat         heartbeat sender and PAGE delivery (Step 7f)
+apps/console               the `granivan` host-console CLI
+py/core                    shared Python: canonical JSON, money types, ledger client, egress scanner.
+                           Soak-frozen like packages/core
 py/quant                   pricing, Greeks, candidates, simulator, statistics, session-table generator
+py/broker_fake             the fake broker used by tests and drills (Step 1a)
 py/broker_ibkr             read service and order service on ib_async
 py/broker_alpaca           read service and order service on alpaca-py
 py/collector               feed adapters and the tape
@@ -1117,9 +1214,15 @@ py/library                 parser, chunker, BM25; native embeddings, reranker an
 ios/Granivan               SwiftUI client
 deploy/                    compose files, zone networks, egress allowlists, pf rules, launchd plists,
                            the updater, licences.yaml (the licence register)
+                           Probe scripts live beside the service they probe (py/broker_ibkr/probes/).
+                           The worker's model-slot directory is apps/worker/src/model-slots/ (G42)
 evals/                     golden snapshots, injection corpora, parser golden pages, display vectors
-docs/                      roadmap, facts/ (one file per measured fact), decisions/ (one file per settled OD),
-                           implementation notes, runbooks
+tools/                     operator tools outside the soak freeze: the go/no-go checker (Step 13a)
+scripts/                   CI and database helper scripts; scripts/roadmap/ holds the facts builder,
+                           the step-index generator and the roadmap id check (Step 0-pre)
+docs/                      roadmap, facts/ (one file per measured fact), decisions/ (one file per OD
+                           that is settled, or whose default a step applied; the file says which),
+                           implementation notes, runbooks, hardening/phase-N.md (one report per phase)
 ```
 
 ## 11. Global rules
@@ -1192,7 +1295,9 @@ names a test, that test is the rule's guard.
   the tape, a backtest, a model request, an evaluation, a training set or an export
   only if the licence register marks that use cleared, citing the vendor's written
   answer or an owner-signed reading (OD-50; the default is the §16 table); uncleared is refused (`LICENCE_NOT_CLEARED`), and
-  `IBKR` is cleared for pricing and placing orders at IBKR only. One function builds
+  `IBKR` is cleared for pricing and placing orders at IBKR only. One function (one
+  specification, implemented in TypeScript and in Python and held together by shared
+  golden vectors, as G14 does for arithmetic) builds
   every model request, dataset, export and tape row from records and drops uncleared
   fields, and a label or evaluation target inherits the licence classes of every input.
   Test: a guard test fails if any other path builds those rows.
@@ -1437,6 +1542,7 @@ claims more.
 | Packet filter (`pf`) | Egress rules on the host are only as good as `pf` and the container network. A process running as root can change them | A daily egress self-test that tries a forbidden host and expects refusal; a failure is a PAGE |
 | Synced passkeys (D48) | Passkeys sync through the owner's Apple ID. Whoever holds that Apple ID can add a passkey and sign as the owner. A compromised DESK can show one object and ask the passkey to sign another | The acting zone verifies the object and echoes it back to the desk from its own record (§4.16, §15); the widening hold with its notice to every enrolled device and a one-tap cancel (§15); the hard caps in the signed Mandate (§6.4.4); narrowing from any session (G40); OA-16. The owner accepted this risk (D48). Approvals made in the iOS app, once it exists, are rendered and hashed from the canonical JSON on the phone, which removes the substitution risk for those |
 | FileVault (D46) | After a power cut or an unplanned restart the disk stays locked until the owner types the password. Until then nothing runs | The external heartbeat pages within 5 minutes. The profit-take of each open structure rests at the broker (D38); loss and time exits wait until the owner unlocks the Mac or closes by hand (§5.6) |
+| Secure Enclave signatures | The server cannot see whether the phone asked for Face ID before a Secure Enclave key signed. It relies on the key's access-control flags, stated in the signed enrolment, and App Attest is off by default | The key is enrolled through a held widening; the Mandate and the Executor's hard caps bound every approval; a credential is revoked in one tap |
 | Push notifications | Apple's push service is best effort (UI-18). A PUSH can arrive late or not at all | Anything that must not be missed is a PAGE through the external service |
 | Monitoring on the same Mac | A Mac cannot report its own death (MH-28) | The heartbeat is checked from outside; silence is the alarm |
 | No failover | There is no second host | §5.6: a dead host means resting orders at the broker and the owner's broker apps |
@@ -1472,13 +1578,16 @@ claims more.
    default 10 minutes; a policy key in the signed Mandate; the owner may set it to 0): a
    Mandate revision that raises a limit or widens its scope (any widening revision,
    §4.11), a ladder move upward, a slot authority move
-   upward, a release promotion to live, a device enrolment. At the start of the hold
+   upward, a release promotion to live, a release rollback (OD-72), a device enrolment,
+   a rotation of a ticket key. At the start of the hold
    every enrolled device gets a PUSH naming the change; one tap from any session
    cancels, and a cancel needs no signature because it only narrows. Until the iOS app
    exists, PUSH uses the transport Step 7f records; if none is verified, the hold notice
    and every device-registry change are sent as a PAGE. Other widening commands (lifts
    from REDUCING or HALTED, unfreeze, `ADOPT_POSITION`, exit cancels and replaces, an
-   owner order) take effect when verified.
+   owner order) take effect when verified. When a hold ends, the verifier checks again
+   that the signing credential is still enrolled and unrevoked before the change takes
+   effect.
 8. A trade approval (ApprovalRequest) has no hold. The signed Mandate and the Executor's
    hard caps bound it, and it expires with the ApprovalRequest (§4.10).
 9. **Who verifies.** The zone that acts verifies, never DESK: GATE for trading objects,
@@ -1493,10 +1602,13 @@ claims more.
 | Trade approval, owner order | `validator` signer; the `executor` re-verifies the approval bound into the ticket |
 | Mandate revision, slot authority move (model ladder) | `validator` signer; the `executor` verifies the Mandate's hard-caps section |
 | Lifts (including leaving `AWAY` early), unfreeze, `ADOPT_POSITION`, exit cancel or replace, close, FLATTEN, execution-ladder move, muting an alert class, device enrolment and revocation | `executor` (VAULT), which writes the registry through the `registrar` role |
-| Release promotion and rollback | native `updater` |
+| Release promotion and rollback; the signed soak entry checklist | native `updater` |
+| The `GO_NO_GO` record; the list of request types proved on paper (Step 5f) | `executor-live`, which stores them in the live ledger |
+| Licence purge; `TERMS_READING_ACCEPTED`; a raise of the restore epoch | the host-console CLI at the Mac, which acts on them and writes the ledger record. No hold |
 
 A verifier that cannot read the registry refuses. Revoking a device is narrowing and is
-immediate.
+immediate: it needs a session only, and the Executor writes it through the `registrar`
+role without a signature. Enrolment is the registry write that needs one.
 
 **OA-16.** Before Step 4h the owner hardens the Apple ID that syncs the passkeys
 (hardware security keys or an equally strong second factor, a recovery contact, a review
@@ -1513,8 +1625,11 @@ Every market-data field carries `src` and `licence` (§4.3). The licence registe
 `deploy/licences.yaml` (Step 6i) holds one row per (class, use) with the text relied on,
 the reading, who accepted it and when. It is mirrored to the ledger. The table below is
 the default of OD-50. Each (class, use) row is decided by Step 2a (decision snapshot and
-tape), Step 10a0 (model input), Step 6e (evaluation) or Step 14a (training), as the use
-first appears.
+tape), Step 3f (backtest), Step 10a0 (model input), Step 6e (evaluation) or Step 14a
+(training), as the use first appears. The register's use ids are `decision_snapshot`,
+`tape_and_history`, `backtest_and_research`, `evaluation`, `model_request`,
+`model_training` and `offsite_backup`; the table's "Backtest and evaluation" column is
+the default for two of them.
 
 | Class | Source | Decision snapshot | Tape and history | Backtest and evaluation | Model input (D49) | Model training | Off-site backup |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -1532,8 +1647,8 @@ Rules:
 
 - **IBKR data is the venue quote and nothing else (§4.9, D39).** It prices and places
   orders at IBKR: the Validator's re-read (VenueQuote), the Executor's limit, exit
-  repricing and WhatIf. The quote used for an order is stored in that order's journal
-  and ledger record (DT-26). It never enters the decision snapshot, the tape, a
+  repricing and WhatIf. The quote used for an order is stored as a `vendor_blob` of
+  class `IBKR`; that order's journal and ledger record carry its hash (DT-26, G43). It never enters the decision snapshot, the tape, a
   backtest, a model request, an evaluation or a training set, not even as a derived
   feature. No register row can clear those uses.
 - The decision snapshot is built from a non-IBKR feed (§6.1, OD-13). The XSP index
@@ -1554,6 +1669,8 @@ Rules:
   vendor answers no or a retention period ends.
 - Counterfactual scoring and evaluation run only on cleared sources; otherwise the
   cycle is `unsettleable: licence` (§6.5).
+- The phone shows what the web desk shows, under the same subscriber status (OA-12).
+  Whether a phone counts as a further display device is asked in OA-3.
 - Off-site backup follows the table. Whether IBKR quotes inside the account's own
   client-side encrypted backup count as "a system accessible by a third party" (DT-26)
   is asked in OA-1; until it answers, Step 7e keeps those records off the cloud target.
@@ -1567,9 +1684,9 @@ Rules:
 | Session calendar | Built in Step 1g0 from `pandas_market_calendars` (MK-24), stored as a table, checked every day against the broker's trading hours. A disagreement stops new entries (REDUCING) until resolved |
 | Decision windows | 10:15 and 14:30 ET on a full day; 10:15 and 11:30 ET on a 13:00 close (OD-31) |
 | Blackouts | From 30 minutes before to 90 minutes after a FOMC statement, a CPI release or a jobs report (OD-31). No entries; exits continue |
-| Position checks | Every 5 minutes from 09:30 ET to the product's close (XSP: 16:15 ET; 16:00 ET for a series on its expiry day, MK-1) |
+| Position checks | Every 5 minutes from 09:30 ET to the product's close (XSP: 16:15 ET; 16:00 ET for a series on its expiry day, MK-1; 13:00 ET on a half day is assumed for an expiring series until Step 2d measures it) |
 | Clock skew | chrony (MH-18); a skew above 1 s (a design value) against the NTP reference in any container sets REDUCING (§5.5). Ticket expiry and the sender lease read the database clock, so a container's skew never moves them |
-| Weekly IBKR login | Default slot Sunday 18:00 owner-local time (OD-11); the deadline is 30 minutes before Monday's open (§5.5) |
+| Weekly IBKR login | Default slot Sunday 18:00 owner-local time (OD-11); the deadline is 19:45 ET on Sunday, 30 minutes before XSP Global Trading Hours open (MK-8, §5.5) |
 | Gateway restart | The IBKR gateway's daily restart window (MH-10) is a no-send window (§6.4.3) |
 | Expiry | Every open option has a countdown in trading days; two trading days before expiry it is a PAGE (§18) |
 
@@ -1591,7 +1708,9 @@ heartbeat pages within 5 minutes (D46).
 | PUSH | `notifier`, Time Sensitive | approval needed; IBKR login needed; REDUCING entered; disk at 70%; iOS build 14 days from expiry; a widening hold started (with one-tap cancel); a device registry change |
 | DIGEST | Daily at 16:30 ET | the day's trades, refusals by code, costs, model spend, disk, open items |
 
-An acknowledged PAGE stays in the digest until its cause clears.
+An acknowledged PAGE stays in the digest until its cause clears. PAGE-tier events are
+delivered by the `heartbeat` process, the only one that reaches the external service
+(§3.2). A daily vendor canary result is DIGEST tier.
 
 Until the iOS app exists, PUSH uses the transport Step 7f records. If none is verified,
 the widening-hold notice and every device-registry change are sent as a PAGE, and any
@@ -1643,13 +1762,17 @@ carry ids and codes, never keys or vendor payloads.
   Step 15c) and Tier B (the full clustered test over about 100 independent expiry
   clusters; grants SELECT under AUTOMATIC, Step 15d, also held by OD-61) (D44),
   the power table, the quarterly review dates, and the demotion rule.
-- A 5-day leading indicator is reported but decides nothing.
+- A 5-trading-day candidate-mark indicator is reported. It can block a promotion and
+  can never grant one.
 - Holm correction across the tests of one review.
 - Demotion is a CUSUM on the score, tuned for below 5% false demotion a year.
 - A missing answer scores as the fallback. More than 5% missing blocks promotion.
 - Two calls on the same input must agree at least 80% of the time.
 - A position-frequency difference from the rules twin at p < 0.01 blocks promotion.
-- A candidate whose maximum loss is within 10% of the cap counts in a separate band.
+- Picks are compared among candidates whose maximum loss is within 10% of the rules
+  choice's maximum loss, or scores are reported both ways.
+- Tier A needs "not worse than the rules twin" (D44, which amends OD-16 for that tier);
+  Tier B needs to beat the rules twin and the keyed-random baseline (OD-16).
 - The shadow book is descriptive only.
 - Owner orders are excluded from every score.
 - Step 15a may only tighten these rules.

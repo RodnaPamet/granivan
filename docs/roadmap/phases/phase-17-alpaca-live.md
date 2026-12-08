@@ -112,6 +112,19 @@ Unknowns this phase measures, each written as a file in `docs/facts/`:
 
 No file is copied from a repository without a licence or under GPL (G33).
 
+### Register entries added after the phase reviews
+
+The reviews of the phase files found points that had no decision id. The register
+(`00-decisions.md`) now holds them. Where a step below says a point has no id, or tells
+you to stop and ask the owner about it, read the entry first. Apply its recommended
+default where "default may ship" is yes, and record that in the pull request.
+
+| Id | Covers |
+| --- | --- |
+| OD-82 | Alpaca live details beyond OD-14 |
+| OA-27 | Funding the live Alpaca account |
+| OA-4 | New questions 3 and 4 (assignment in the API; expiration-day cut-offs for XSP) |
+
 ## Steps
 
 | Step | Title | Depends on | Change class | Tag |

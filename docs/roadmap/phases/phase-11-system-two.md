@@ -57,8 +57,9 @@ Schedule every migration of this phase before the final soak segment of at least
 | OD-61 | Model SELECT under AUTOMATIC | (c) refused until OA-13 C1 or an owner-signed `AUP_READING_ACCEPTED` record. Decide by 15d. | none here (nothing in this phase reaches SELECT) |
 | OD-64 | Spend cap on development keys | (a) USD 50 a month per development key. Default may ship. | 11a |
 
-Four settings this phase needs have no OD id yet. They are built behind named
-constants with a safe default, and each PR that builds one flags it for the owner:
+Four settings this phase needs are OD-67 (the first) and OD-68 (the other three). They
+are built behind named constants set to those defaults, and each PR that builds one
+flags it for the owner:
 
 - the production daily spend cap per model path, and the monthly model ceiling they
   sum to (D15 gives only a monthly range for all running costs together, data
@@ -171,6 +172,19 @@ fails, a rate limiter that fails open, token streaming, OpenRouter, or tenant pl
 The outline's "PII scan" for 11b is not the Presidio PII stack of inflect-compliance
 (`src/lib/ai/pii/`, which no inflect product path calls): D28 is met by the model-view
 allowlist (G20) and the egress scanner's account-number, alias and secret rules.
+
+### Register entries added after the phase reviews
+
+The reviews of the phase files found points that had no decision id. The register
+(`00-decisions.md`) now holds them. Where a step below says a point has no id, or tells
+you to stop and ask the owner about it, read the entry first. Apply its recommended
+default where "default may ship" is yes, and record that in the pull request.
+
+| Id | Covers |
+| --- | --- |
+| OD-67 | Production model budgets: the monthly ceiling and the daily cap per path |
+| OD-68 | The "large entry" route, the supervisor pin, and model answers as model inputs |
+| OA-22 | Production model accounts and key files |
 
 ## Steps
 

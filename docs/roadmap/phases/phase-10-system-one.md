@@ -77,9 +77,9 @@ stops trading.
 | OA-6 | ThetaData terms (T-D1 to T-D6) | 10a0 reads the answers through the licence register |
 | OA-3 | IBKR questions, including I1 | 10a0 reads it; whatever it says, `IBKR` stays out of every model view (D39) |
 
-Two owner acts this phase needs have no OA id in 00-decisions.md yet: provisioning the
-TypeSafe account, its credit and the Jev key files (a scheduled-job key for 10a, two
-paper keys for 10e), and signing the OFF → SHADOW slot moves after 10e merges. 10a
+Two owner acts this phase needs: OA-22 (the TypeSafe account, its credit and the Jev
+key files: a scheduled-job key for 10a, two paper keys for 10e), and signing the
+OFF → SHADOW slot moves after 10e merges, which is an ordinary owner command. 10a
 leaves its contract job disabled without a key; 10e stops without the paper keys.
 
 - **Facts this phase rests on.**
@@ -149,6 +149,19 @@ trip; run a live contract test before trusting the codec; check drift and trunca
 against the endpoint's own report; test padding and option-order invariance; tick a
 criterion only from a recorded run (172 of 177 criteria there were ticked with zero
 verdicts).
+
+### Register entries added after the phase reviews
+
+The reviews of the phase files found points that had no decision id. The register
+(`00-decisions.md`) now holds them. Where a step below says a point has no id, or tells
+you to stop and ask the owner about it, read the entry first. Apply its recommended
+default where "default may ship" is yes, and record that in the pull request.
+
+| Id | Covers |
+| --- | --- |
+| OD-67 | Production model budgets: the monthly ceiling and the daily cap per path |
+| OD-70 | What counts as a clean day in an evidence window |
+| OA-22 | Production model accounts and key files |
 
 ## Steps
 
@@ -593,7 +606,8 @@ docs/roadmap/01-facts.md (S1-3, S1-8, S1-22, S1-24, S1-25, S1-26); port sources:
 inflect-compliance src/app-layer/ai/identity-match/match-state-builder.ts and
 src/app-layer/ai/guard/patterns.ts (read-only); bitra two-order asking (MIT, rebuild);
 code as built: packages/model-client/jev (Step 10a), services/model-read (Step 10a0),
-the news flags and the injection scanner (Step 2e), the guard compose seam
+the news flags (Step 2e) and the injection scanner (built in this step if no earlier
+step built it; Step 11b extends it and its corpus), the guard compose seam
 (`guardUntrustedInput`, `guardEgress`) if built, the outcome labels (Step 6e).
 
 Check first: read the code as built for every contract above. If Step 2e has not

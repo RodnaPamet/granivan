@@ -79,9 +79,10 @@ ablation under 6f's pre-registration and changes no threshold.
 | OA-5 | Written questions to TypeSafe, T4 (same question) | 12H-review | As OA-13, for the shelf-suggestion question |
 | OA-10 | Hardware sizing | 12c2 (the measured throughput feeds it) | 12c2 records throughput; the sizing decision waits |
 
-Two owner tasks have no OA id. They are listed for the owner in "needs decision": (1)
-supply the first 20 documents, with acquisition and egress for each; (2) mark the golden
-"worst pages" for the parser bake-off of 12b2.
+OA-24 covers two owner tasks: (1) supply the first 20 documents, with acquisition and
+egress for each; (2) mark the golden "worst pages" for the parser bake-off of 12b2. The
+12R questions on storage, shelves, file types, excerpt caps and parser arms have
+defaults in OD-71.
 
 ### Facts this phase rests on
 
@@ -148,6 +149,19 @@ the TEI amd64 image and `pdf-parse`. Python rewrites keep the rule, not the code
 | RAG evaluation record | inflect-compliance `src/lib/ai/evals/rag-record.ts`, `evals/rag` (PATTERN) | 12g, 12h |
 | Skill standard, resolver, mount gate, evaluation record, text scan | inflect-compliance `docs/agent-skill-standard.md`, `src/lib/agentic/flue/skills/resolve.ts`, `mount-gate.ts`, `evaluation-record.ts`, `text-scan.ts`, `src/lib/agentic/tool-runner/skills.ts` (ADAPT) | 12g |
 | Quote-bound extraction | inflect-compliance `src/app-layer/usecases/vendor-doc-extraction.ts` (PATTERN); decision-forge (Apache-2.0: quote-bound extraction, default-deny DSL, fingerprinted review) | 12f |
+
+### Register entries added after the phase reviews
+
+The reviews of the phase files found points that had no decision id. The register
+(`00-decisions.md`) now holds them. Where a step below says a point has no id, or tells
+you to stop and ask the owner about it, read the entry first. Apply its recommended
+default where "default may ship" is yes, and record that in the pull request.
+
+| Id | Covers |
+| --- | --- |
+| OD-71 | Library storage, shelves, file types, excerpt caps, parser arms, ledger path |
+| OA-24 | The first 20 library documents and the golden pages |
+| OA-15 | New question K4 (a provider that publishes no retention period) |
 
 ## Steps
 
