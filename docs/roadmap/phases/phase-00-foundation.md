@@ -244,13 +244,13 @@ outside scripts/roadmap/, and no CI job (Step 0a wires these scripts into CI).
    docs/roadmap/phases/phase-00-foundation.md, and only when the old-id table maps
    them; anywhere else an old id is an error. The "Binds"
    column of every fact must resolve to current step ids, or to a D or OD id (some
-   rows bind a decision, for example MH-24 binds OD-33 and D19). Some rows still carry
-   version-1 ids (for example `7a` in MH-1). Do the rewrite in a second commit, after
-   the commit that proves the byte-identical split of item 1: change only the Binds
-   cells, using the re-mapping notes under the table below, and list every changed
-   cell (fact id, old value, new value) in the implementation note. The round-trip
-   test then compares against the rewritten sheet. No other cell of a fact row may
-   change in this step.
+   rows bind a decision, for example MH-24 binds OD-33 and D19). The Binds cells were
+   rewritten to current ids before this step. If the check still finds a version-1 id
+   in one, rewrite it in a second commit, after the commit that proves the
+   byte-identical split of item 1: change only the Binds cells, using the re-mapping
+   notes under the table below, and list every changed cell (fact id, old value, new
+   value) in the implementation note. The round-trip test then compares against the
+   rewritten sheet. No other cell of a fact row may change in this step.
 5. Doc classes. Write docs/_status/doc-classes.md listing three classes: authoritative
    (true today; the default), living (a design partly built; carries the "Status:
    living design" banner) and historical (a record of a moment). Files under
@@ -348,6 +348,30 @@ no product code, no schema, no money path).
 | 16H, 17H, 18H | NH-review, NH-evidence | Split. |
 | 19a, 19b | 19a | Merged. |
 | 19H | 19H-review, 19H-evidence | Split. |
+| 3d | 3d0, 3d | Split while the phase file was written: validator backtest instance / simulator: event loop and expiry settlement. |
+| 5a | 5a, 5a2 | Split while the phase file was written: IB Gateway on the Mac / gateway restart window and weekly login. |
+| 5c | 5c, 5c2 | Split while the phase file was written: IBKR order service / IBKR WhatIf gate. |
+| 6f | 6f, 6f2 | Split while the phase file was written: cohorts and the pre-registered tests / the registered test engine. |
+| 7d | 7d, 7d2 | Split while the phase file was written: releases: signed images, the manifest and the G31 check / releases: updater, promotion and rollback. |
+| 7f | 7f, 7f2 | Split while the phase file was written: heartbeat, PAGE path and disk actions / notifier, DIGEST and runbooks. |
+| 9a | 9a, 9a2 | Split while the phase file was written: project and API client / keys, enrolment and sessions. |
+| 12a | 12a, 12a2 | Split while the phase file was written: upload, storage and the document record / antivirus scan and admission. |
+| 12b | 12b, 12b2 | Split while the phase file was written: local parsing and page accounting / parser bake-off (OD-22, OD-24). |
+| 12e | 12e, 12e2 | Split while the phase file was written: retrieval core / retrieval in the model calls. |
+| 13c | 13c, 13c2 | Split while the phase file was written: fill calibration and live cost reconciliation / APPROVE_EACH to AUTOMATIC. |
+| 13d | 13d, 13d2, 13d3 | Split while the phase file was written: live operations: routines, weekly review and monitors / live ticket key rotation / RFC 3161 anchor of the daily Merkle root. |
+| 14c | 14c, 14c2 | Split while the phase file was written: local System 1 training / local System 1 serving in SHADOW. |
+| 15a | 15a, 15a2 | Split while the phase file was written: confirm the registered tests / review job and verdict records. |
+| 15b | 15b, 15b2 | Split while the phase file was written: SHADOW to VETO for System 1 / blind sample for VETO questions. |
+| 16a | 16a, 16a2, 16a3 | Split while the phase file was written: scope and facts / american pricing with QuantLib / single-stock instruments and data. |
+| 16b | 16b, 16b2, 16b3 | Split while the phase file was written: strategy: wheel structures and the assignment state / order path for the wheel / the wheel rules twin. |
+| 16d | 16d0, 16d, 16d2 | Split while the phase file was written: simulator: American exercise, assignment and dividends / backtest, paper, promotion gate / live promotion at one lot. |
+| 17a | 17a, 17a2 | Split while the phase file was written: probes and facts / alpaca margin gate and the shared order meter. |
+| 17c | 17c, 17c2 | Split while the phase file was written: venue routing rules / paper dwell gate and promotion to live. |
+| 18a | 18a, 18a2, 18a3 | Split while the phase file was written: facts and 0DTE scope in the Mandate and the Validator / latency instrumentation, latency report and the probe strategy / the first paper latency sample and the proposed budget. |
+| 18b | 18b, 18b2, 18b3 | Split while the phase file was written: intraday pricer with second-resolution time / the 0DTE exit loop in the worker / executor side: fast exit pickup, 0DTE exit ladder, dead-man exit. |
+| 18c | 18c, 18c2 | Split while the phase file was written: strategy: the XSP 0DTE rules twin v1 / registered backtest, edge verdict and paper start. |
+| (none) | 8f3 | New: the stage-1 brakes and the go record, merged before the final soak segment (OD-65). |
 
 Facts sheet "Binds" re-mapping for ids that no longer exist: `1b` binds 1b and 1b2;
 `1e` binds 1e and 1e2; `1g` binds 1g0, 1g and 1g2; `2f` binds 10a0; the `4d` fact on

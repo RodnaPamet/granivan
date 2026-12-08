@@ -115,7 +115,7 @@ File: [`phases/phase-05-ibkr.md`](phases/phase-05-ibkr.md)
 | 5a | IB Gateway on the Mac | 5R, 1i | Significant | pre-soak |
 | 5a2 | Gateway restart window and weekly login | 5a | Significant | pre-soak |
 | 5b | IBKR read service | 5a2 | Significant | pre-soak |
-| 5c | IBKR order service and WhatIf gate | 5b, 4d | Significant | pre-soak |
+| 5c | IBKR order service | 5b, 4d | Significant | pre-soak |
 | 5c2 | IBKR WhatIf gate | 5c | Significant | pre-soak |
 | 5d | IBKR reconciler | 5c2 | Significant | pre-soak |
 | 5e | Entry supervision | 5d | Significant | pre-soak |

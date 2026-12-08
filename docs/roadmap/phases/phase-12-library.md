@@ -436,6 +436,11 @@ scheduled by the owner before the final soak segment.
    manifest (§8). A chunk that quotes vendor market data is still data under its own
    licence row (G19); the doc says so.
 
+Backups: add the library database and the stored document bytes as a row of their own
+in deploy/backup-sets.yaml (Step 7e), marked as belonging to no trading binding. A
+purchased document's bytes follow its egress flag (D50) and stay off a cloud target
+unless the flag allows it. A test fails if the library database has no backup-set row.
+
 Tests: refusal tests for every outcome code above with fixtures made in the test
 (a synthetic encrypted PDF, a truncated PDF, an over-size stream); a guard test for the
 single size constant; a role test, on a real Postgres built from the library

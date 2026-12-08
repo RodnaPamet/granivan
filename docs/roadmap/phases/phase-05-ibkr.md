@@ -192,7 +192,7 @@ default where "default may ship" is yes, and record that in the pull request.
 | 5a | IB Gateway on the Mac | 5R, 1i | Significant | pre-soak |
 | 5a2 | Gateway restart window and weekly login | 5a | Significant | pre-soak |
 | 5b | IBKR read service | 5a2 | Significant | pre-soak |
-| 5c | IBKR order service and WhatIf gate | 5b, 4d | Significant | pre-soak |
+| 5c | IBKR order service | 5b, 4d | Significant | pre-soak |
 | 5c2 | IBKR WhatIf gate | 5c | Significant | pre-soak |
 | 5d | IBKR reconciler | 5c2 | Significant | pre-soak |
 | 5e | Entry supervision | 5d | Significant | pre-soak |
@@ -748,7 +748,7 @@ plan and a risk assessment.
 **Exit.** The Validator re-read gets fresh IBKR quotes, as decimals with currency, under
 the pacing gate, and a guard test keeps IBKR data inside its partition.
 
-### Step 5c — IBKR order service and WhatIf gate
+### Step 5c — IBKR order service
 
 **Goal.** Send one combination per ticket to IBKR as a guaranteed BAG at a limit, with
 every outcome classified. The WhatIf gate of this step's title is built in Step 5c2;

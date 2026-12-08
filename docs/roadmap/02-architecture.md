@@ -660,6 +660,9 @@ Trading state is stored per account and binding, sticky across restarts.
   Resting exits stay at the broker.
 - The sentinel only narrows. Its presence sets HALTED; its absence means nothing. It
   lives in a host directory mounted read-only into the Executors only.
+- One scheduled job may set HALTED: the daily HALT drill (Step 4e). It runs on a paper
+  drill account that holds no strategy (OA-26), never on an account a stack trades,
+  and lifts its own HALT when the drill has recorded its result.
 
 ### 5.4 What each state allows
 

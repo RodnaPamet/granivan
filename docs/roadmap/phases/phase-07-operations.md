@@ -1201,6 +1201,11 @@ Build:
    registered disks). Write in the runbook and the PR body the data loss this leaves if the Mac and
    the attached disk are lost together: everything since the last rotation, up to 7
    days.
+   Each backup set records its binding (paper or live) and its database in its
+   metadata, and `granivan restore` refuses a set whose binding it cannot read
+   (Step 19H-review's seam check reads this field). A database added later is a new
+   row in deploy/backup-sets.yaml in the step that creates it: Step 12a adds the
+   library database and the stored document bytes (OD-71).
 5. The ledger spool is shipped with the WAL. pgBackRest stores only Postgres, so the
    `backup` container copies the spool each minute as files encrypted with the same
    cipher pass (name the tool in the PR body) to the same targets as the database that
