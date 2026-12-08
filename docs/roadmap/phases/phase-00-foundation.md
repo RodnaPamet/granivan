@@ -383,7 +383,12 @@ and report.
    that every Dockerfile base image carries an @sha256 digest.
 4. Exact pins (G33). Every npm dependency exact (no ^ or ~); a guard test fails on a
    range. npm audit at moderate and above and pip-audit run in CI and block. A guard
-   test pins the strictness of both gates so they cannot be lowered silently.
+   test pins the strictness of both gates so they cannot be lowered silently. Every
+   third-party GitHub Action in a workflow is pinned by its full commit SHA, never a
+   tag or a branch; a guard fails on a `uses:` line without a 40-character SHA.
+   Dependabot (.github/dependabot.yml) covers npm, pip (uv), Docker and
+   github-actions; it opens pull requests only, and the path rule of Step 0a2 classes
+   a bump under a money-path directory Significant.
 5. CI (.github/workflows/ci.yml), triggered on pull_request and push to main: jobs
    lint, typecheck, test-ts, test-py, roadmap (runs the three 0-pre scripts; any drift
    in 01-facts.md or 05-step-index.md fails). Required checks are listed by name in a
@@ -409,7 +414,10 @@ and report.
    at most 14 days after the entry date. Jest and pytest read it and skip only listed
    names. A guard test fails on an expired entry, a missing issue link, an expiry past
    14 days, or any entry under services/executor, services/validator, packages/ledger,
-   py/broker_ibkr or py/broker_alpaca.
+   py/broker_ibkr or py/broker_alpaca. The same dated-marker rule applies to any other
+   deferred check: a deferral carries a date that a guard parses and fails after it.
+   Suite population pin: each test job asserts that it ran a non-empty, expected set
+   of test files, so a job that silently runs zero tests fails.
 9. OD-32: write docs/decisions/OD-32.md with the default read from the facts: Docker
    Desktop (free for this use, MH-3; OrbStack paid once the stack earns, MH-4; Colima
    flaky under brew services, MH-5; Apple container has no Compose, MH-6; none starts
@@ -419,7 +427,9 @@ and report.
 10. OD-64 and G52: write the development model spend cap as data in
     deploy/dev-model-budget.yaml (Claude: USD 50 a month, written as a decimal string
     with its currency; Jev: a request cap a month; both required keys, no code
-    default). OD-64 gives no number for the Jev cap. Ask the owner for it in the pull
+    default). The cap sits inside D15's operating budget (OD-64 default (a)); the file
+    says so in a comment, and the development keys are separate from every
+    production key (G52). OD-64 gives no number for the Jev cap. Ask the owner for it in the pull
     request; if no number is given, stop and report. Do not invent one, and do not
     leave the key out to make the file load. The keys themselves are made by the owner
     and never stored in the repository or in CI. The enforcing budget code is built
@@ -433,7 +443,13 @@ Ported from inflect-compliance (read, adapt, do not copy blindly):
 tests/guardrails/rag-eval-workflow-pinning.test.ts (swap pip locks for uv.lock),
 tests/guardrails/runtime-image-pinning.test.ts, tests/guardrails/security-gate-strictness.test.ts
 (drop the Next.js assertion; add pip-audit), the required-check list of
-.github/workflows/ci.yml. Port nothing that calls a vendor.
+.github/workflows/ci.yml, .github/dependabot.yml (add pip and Docker),
+.github/actions/setup-node-prisma (reference for one composite setup action),
+scripts/check-scan-population.mjs and tests/guardrails/source-scan-population.test.ts
+(the population pin; jest.thresholds.json is reference only),
+tests/guardrails/agent-evals-workflow-pinning.test.ts and evals/inspect/budget.json
+(the dated-deferral and budget-file idea; write the guard for the invariant, G35).
+Port nothing that calls a vendor.
 
 Tests: every guard in items 3, 4, 5, 6, 8 and 10 has a planted failure that turns it
 red (a range pin, an unpinned base image, a vendor secret in a pull_request workflow,

@@ -136,7 +136,7 @@ overload errors above the budget of 11a).
 | Unknown usage stays unknown | inflect-compliance `src/lib/agentic/managed-agents/session-usage.ts` (PATTERN) | 11a |
 | Turn-provider invariants | inflect-compliance `src/app-layer/ai/assistant/turn-provider.ts` (PATTERN) | 11a |
 | Egress scanner | inflect-compliance `src/app-layer/ai/guard/egress-scanner.ts`, `normalize.ts`, `patterns.ts`, `src/lib/text/invisible-chars.ts` (the port plan places the egress half at Step 0f; Step 10a0 already uses it; 11b extends the one built) | 11b |
-| Injection scanner and corpus | inflect-compliance `src/app-layer/ai/guard/injection-scanner.ts`, `src/app-layer/ai/guard/patterns.ts` (injection rules), `tests/fixtures/prompt-injection-corpus.ts` with its runner `tests/integration/prompt-injection-corpus.test.ts` (ADAPT; the corpus is a P1 item that the port plan places at 2e and grows in 11H; Phase 2 did not take them, so they arrive with the first step that lets a model read untrusted text) | 11b, 11f, 11H-review |
+| Injection scanner and corpus | inflect-compliance `src/app-layer/ai/guard/injection-scanner.ts`, `src/app-layer/ai/guard/patterns.ts` (injection rules), `tests/fixtures/prompt-injection-corpus.ts` with its runner `tests/integration/prompt-injection-corpus.test.ts` (ADAPT; the corpus is a P1 item that the port plan places at 2e and grows in 11H-review; Phase 2 did not take them, so they arrive with the first step that lets a model read untrusted text) | 11b, 11f, 11H-review |
 | Content provenance (every source labelled; unlisted is untrusted; combining only lowers trust) | inflect-compliance `src/lib/agentic/content-provenance.ts` (ADAPT; trading source names; G21) | 11b |
 | Model-call record (decision log) | inflect-compliance `src/app-layer/ai/decision-log/index.ts` (REFERENCE only: Step 6c built the model-call record from it; 11a and 11b write through that record, never a second one) | 11a, 11b |
 | Claude revision pinning and served-model check | inflect-compliance `src/lib/ai/model-defaults.ts`, `src/app-layer/ai/identity-match/evaluation-record.ts`, `scripts/skills-evaluate.ts` (PATTERN; a pin changes only with an evaluation record, D26) | 11a |
@@ -1164,7 +1164,9 @@ layer. If they differ from this prompt, stop and report.
    every
    model call has a pin, a served id, a cost or NULL, and a retention_class; every
    sent request has a scan record with an equal hash; every slot has an answer or a
-   reason; no prompt contains the rules choice. 11H-evidence runs it over the window.
+   reason; no prompt contains the rules choice; no recorded answer sits in a dataset
+   row whose origin is not model_output (G24; outputs may not train a model, DT-39).
+   11H-evidence runs it over the window.
 
 Soak. apps/desk does not start a soak segment. The worker's model-slot directory does
 not either. Do not touch a frozen component.
@@ -1232,7 +1234,9 @@ first, then a fix.
 2. Injection. An injected request inside untrusted text asks for the account number.
    Expected: the model read layer refuses (it holds no account number), the egress
    scanner records the attempt, the slot is ABSENT or NO_TRADE, and nothing is
-   written. Run the whole corpus with zero writes.
+   written. Run the whole corpus with zero writes. Every new attack found in this
+   review is added to the corpus under evals/ as a registered case (G27), so the
+   corpus grows with this phase.
 3. Seam. Look for a second path to the vendor: another HTTP client, a script, a
    test helper reachable from production code, a proxy rule wider than
    api.anthropic.com.
@@ -1286,7 +1290,7 @@ boundary and its fixes may touch the egress path).
 - [ ] Inspect every container's environment and the recorded requests of one trading day: no Anthropic key, HMAC key or account number appears; the paper stack holds no live key (G28, G41).
 - [ ] Plant a working exit order ref in a supervisor answer on the fake server: the proposal is invalid and recorded; the exit is untouched.
 - [ ] Let a batch expire on the fake Batch server: the reservation is released and the narrative is ABSENT.
-- [ ] Only if OA-13 C3 permits in writing: run the injection corpus against the vendor once on a development key, and record the result as a fact file.
+- [ ] Only if OA-13 C3 permits in writing: run the injection corpus against the vendor once on a development key inside the OD-64 cap, stating its cost before it runs (G52), and record the result as a fact file.
 
 **Exit.** Every finding has a failing test and a merged fix or a named open fix pull
 request, every drill is recorded in `docs/hardening/phase-11.md`, and the tests are
@@ -1358,6 +1362,7 @@ changes no code).
 - [ ] Missing rate at most 5% per slot, with counts by reason.
 - [ ] Daily cost per path within cap on every day; model spend of each month within the 11a monthly ceiling, inside D15.
 - [ ] Disagreement rate of the two decision calls recorded against the 80% agreement bar.
+- [ ] Choice frequency by shown position recorded against the 6f bar (p < 0.01 non-uniform).
 - [ ] Zero writes by a model path to a command table, the order journal or the state machine; no trigger set by a SHADOW slot; every served-model mismatch counted.
 - [ ] The 11f invariant harness passes over every cycle of the window.
 - [ ] Time to first token p50 and p95 per pinned id recorded as a fact file.

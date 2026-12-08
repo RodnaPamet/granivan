@@ -68,14 +68,20 @@ Licence rules: GPL and AGPL sources are read only. LGPL sources give ideas only.
 | AUTOMATIC conjunction: check and reservation in one transaction under a per-account lock | inflect `external-write-automatic.ts` (adapt) | 4b, 4c |
 | Advisory lock before count-then-write; count-then-compare as an anti-pattern | inflect `tenant-owner-lock.ts`; `a2a-inbound.ts` `countInboundTasksSince` (do not copy) | 4b |
 | Risk envelope reservation | inflect `spending-authority.ts`, `run-caps.ts` (adapt) | 4b |
+| End-of-day account snapshots (peak and previous-equity baselines, keyed by session date) | inflect `src/app-layer/usecases/risk-snapshot.ts`, `src/app-layer/jobs/risk-snapshot-jobs.ts` (pattern) | 4b |
+| Options pre-trade limit catalogue with closed defaults (contracts counting working orders, band with a floor, quote age) | optra `engine/core/risk/risk_engine.cpp` (Apache-2.0, idea) | 4b, 4b2 |
+| Market-data-fit-to-trade rule group (spread width, quote coverage, freshness) | OptionWorkstation `rust-backend/src/strategy.rs` (Apache-2.0, idea) | 4b2 |
 | In-flight reservations, Greeks aggregation | nautilus_trader (LGPL, ideas only); ml4t live (MIT) | 4b, 4b2 |
 | Value constraints and open fields | inflect `src/lib/integrations/parameter-constraints.ts`, `open-fields.ts` (lift) | 4c |
 | Mandate as versioned policy card | inflect `src/lib/agentic/policy-card.ts`, `policy-card-evaluation.ts`, `policy-card-store.ts`, `policy-card-pin.ts` (adapt) | 4c |
+| Mandate approval binding (a conditional write on the exact version shown; a change to the terms clears it) and limit parsing (ambiguous strings refused) | inflect `src/lib/risk-appetite-approval.ts`, `src/lib/risk-appetite-limit.ts`, `src/app-layer/usecases/risk-appetite.ts` (pattern) | 4c |
 | Universe as a code-defined population | inflect `external-tool-target-populations.ts` (pattern) | 4c |
 | Mandate model | Vibe-Trading `agent/src/live/mandate/model.py` (MIT, idea) | 4c |
 | Permission decision, audited denial, owner-only acts | inflect `src/lib/security/assert-permission.ts` (adapt) | 4c, 4e |
 | Pre-trade evaluator; WhatIf and Alpaca gate | clearfills evaluator (Apache-2.0) | 4a, 4d |
 | HALT drill (daily) | inflect `src/app-layer/jobs/agent-kill-switch-drill.ts`, `src/lib/agentic/kill-switch.ts` (adapt) | 4e |
+| HALT and kill scopes: latching and lift | inflect `src/lib/agentic/kill-switch.ts`, `src/app-layer/usecases/agent-kill-switch.ts` (adapt; the 1g port, completed here) | 4e |
+| Kill drill that proves absence: a cancel response is a claim, only a broker read proves no order is working | inflect `src/lib/agentic/openshell/kill-drill.ts` (pattern) | 4e |
 | Credential health flags | inflect `src/app-layer/integrations/connection-health.ts` (adapt) | 4e |
 | Breaker latch with owner reset | inflect `circuit-breaker.ts` (adapt) | 4e |
 | Halt model | nautilus_trader (LGPL, ideas only) | 4e |

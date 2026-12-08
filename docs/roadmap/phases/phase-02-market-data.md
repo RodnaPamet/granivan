@@ -365,7 +365,10 @@ keys serve paper data); and one trading day of XSP quotes from each subscribed
 non-IBKR source, with receipt lag and mid difference. The fact file is committed to
 git, so it holds summary statistics only (percentiles of lag in milliseconds and of mid
 difference in ticks), never a quote; the per-quote rows stay in the database under
-their licence classes (§16, off-site column).
+their licence classes (§16, off-site column). The probe compares the non-IBKR sources
+with each other only. It never records IBKR's venue quote as a study (D39): that
+comparison is made only by FEED_DISAGREE (Step 4b2, §6.3.1) on orders the Validator
+prices.
 
 Deliver per the Definition of done. This step is Significant (schema migration, a new
 egress path, a security boundary, and soak-frozen packages/core and py/quant): the pull
@@ -375,6 +378,8 @@ request carries a rollback plan and a risk assessment.
 **Hardening.**
 - [ ] Probe recorded as a fact: one trading day of XSP quotes from each subscribed non-IBKR source, with receipt-time lag and quoted-mid difference between them.
 - [ ] Probe recorded as a fact: whether Algo Trader Plus OPRA reaches the paper account's keys.
+- [ ] The probe holds no IBKR value; the comparison with IBKR's venue quote is left to FEED_DISAGREE (4b2).
+- [ ] A sentinel of −1, 0 or NaN from each adapter's recorded fixture becomes null with a reason; `fx.base_per_usd`, when present, carries its source and time.
 - [ ] A use with no register row is refused `LICENCE_NOT_CLEARED`; a test removes each row in turn.
 - [ ] A field with licence `IBKR` handed to the snapshot builder or to `cleared_fields` for any use is refused; a test plants one.
 - [ ] `cleared_fields` gives the same output in TypeScript and Python on every golden vector.
@@ -466,7 +471,11 @@ it.
    pure function of py/quant as a package (no network call, and no change to
    py/quant).
    The job runs on the Postgres queue (D45) and fans out per root and per contract
-   batch: one failed batch neither stops the pass nor disappears; it is counted.
+   batch: one failed batch neither stops the pass nor disappears; it is counted
+   (pattern: inflect-compliance src/lib/agentic/failure-isolation.ts, adapted without
+   ContextIntegrityError and its logger imports).
+   A leg whose only source has no cleared tape_and_history row is not recorded, and
+   its candidate is unsettleable with reason licence (§16), counted like a gap.
 4. Gaps. A regular-hours interval with no ok quote for a needed leg is a gap. It marks
    every candidate needing that leg unsettleable with reason gap, is counted per day
    and source, and is never filled later. A daily gap report names each gap's cause
@@ -514,6 +523,7 @@ rollback plan and a risk assessment.
 - [ ] A read at an earlier `as_of` is byte-identical before and after later rows arrive (truncation test).
 - [ ] A planted row with `receipt_time` after `as_of` is never returned (future-poisoning test).
 - [ ] A missing interval for a needed leg makes the candidate `unsettleable` with reason `gap` and is counted; nothing back-fills it.
+- [ ] A leg whose source has no cleared `tape_and_history` row makes the candidate `unsettleable` with reason `licence`, and is counted.
 - [ ] One failing batch does not stop the pass, and the failure is counted in the day's report.
 - [ ] Dropping one licence partition leaves the other classes readable and the ledger chain verifying.
 - [ ] Every `tape_and_history` row in the register carries a retention block.
@@ -543,11 +553,11 @@ on its default; this step supplies the settlement facts it reads).
 You are implementing Step 2d of the granivan roadmap: Settlement, strike, tick and
 fee tables.
 
-Read first: CLAUDE.md; docs/roadmap/02-architecture.md (4.2, 4.3, 6.3, 7, 10, 16;
+Read first: CLAUDE.md; docs/roadmap/02-architecture.md (4.2, 4.3, 5.5, 6.3, 10, 16;
 rules G1, G2, G11, G12, G16, G19, G49); docs/roadmap/00-decisions.md (D37, D39, D41;
 OD-03, OD-60);
-docs/roadmap/01-facts.md (MK-1, MK-2, MK-3, MK-4, MK-7, MK-8, MK-14, MK-17, MK-18,
-MK-19, MK-24, IB-32, IB-36, AL-23); docs/roadmap/phases/phase-02-market-data.md
+docs/roadmap/01-facts.md (MK-1, MK-2, MK-3, MK-4, MK-6, MK-7, MK-8, MK-9, MK-14, MK-17,
+MK-18, MK-19, MK-24, IB-19, IB-32, IB-36, AL-11, AL-23); docs/roadmap/phases/phase-02-market-data.md
 ("Step 2d"); pandas_market_calendars CBOE_Index_Options (MIT; MK-24); and the code as
 built: packages/core (ContractId, the session table reader of Step 1g0, the
 trading-state machine), py/collector, the journal entry type, and the
@@ -584,11 +594,23 @@ If one differs, stop and report the difference.
    corporate action that changed its deliverable (MK-14) is refused with its reason;
    index roots have none, ETF roots are checked against the contract's deliverable. A
    contract whose multiplier or deliverable differs from its root's row is refused for
-   entries with its reason (G2).
+   entries with its reason (G2). Expiry days per root come from the listed chain, never
+   from a weekday rule: Cboe lists Monday and Wednesday expirations for select stocks
+   and ETFs (MK-6). Regular hours only: no quote outside the session table's regular
+   session is used, even where Cboe runs extended sessions for a class (MK-9).
+   Broker expiry-day windows, one row per (broker, product), each with its fact and
+   marked as an upper bound where the fact says so: IBKR may liquidate expiring
+   positions from about 2 hours before the close (IB-19); Alpaca rejects opening orders
+   on contracts expiring today after 15:15 or 15:30 ET and may auto-liquidate from about
+   15:30 or 15:45 ET (AL-11, written for the Broker API, so unconfirmed for this
+   account). Step 4f's expiry calendar reads these rows; this step only stores them.
 2. Strike intervals. Measure the strike grid per root and expiry from the decision feed
-   chain and store it with its date. Never assume an interval.
-3. Tick table, one row per (venue, binding, product, price band), from MK-7 for Cboe and
-   from each broker for what it accepts. The IBKR paper row stays "unverified" until the
+   chain and store it with its date, summarised per DTE bucket for XSP (the intervals
+   are unverified until measured here). Never assume an interval.
+3. Tick table, one row per (venue, binding, product, price band, order type simple or
+   complex), from MK-7 for Cboe and from each broker for what it accepts. Complex-order
+   increments are their own rows: a Cboe complex order prices in 0.01 or greater, and
+   an SPX complex order (except box or roll) in 0.05 or greater (MK-7). The IBKR paper row stays "unverified" until the
    Step 5a0 paper probe records a fact (IB-32 says paper has no penny trading for US
    options). Add a paper_artifact field to the journal entry: a paper fill that a live
    venue would not give (a sub-tick price, a combo paper refuses) is flagged, not used
@@ -600,7 +622,8 @@ If one differs, stop and report the difference.
    contract plus the pass-through Cboe fee: XSP USD 0 below 10 contracts, else USD
    0.07). Amounts are Money in minor units with currency (G1). A fee with no primary
    source is stored as unknown with an upper bound, a config key with no code default
-   (G12). The cost function in py/quant reads this table and replaces Step 1c's v0
+   (G12). The simulator of Step 3d reads the same table. The cost function in py/quant
+   reads this table and replaces Step 1c's v0
    Alpaca fee row: it reports a range (fee at 0 and at the bound), never a single
    number, and a candidate's cost_round_trip is set at the upper bound. The COST_DRAG
    check is built in Step 4b2 and reads cost_round_trip, so it gets the upper bound
@@ -622,7 +645,9 @@ If one differs, stop and report the difference.
    leaves the src=ibkr partition, D39); wiring it into the daily check belongs to
    Phase 5.
 6. Freshness of cached facts. Each fact carries fetched_at and a max_age from config
-   (no code default). An older fact is treated as unknown for a new entry; an exit never
+   (no code default; the reference is inflect-compliance
+   src/lib/agentic/a2a/card-cache.ts, read only, with the age a config key rather than
+   its fixed 15 minutes). An older fact is treated as unknown for a new entry; an exit never
    waits for a fact (G11).
 
 Data and licences: settlement, tick, fee and calendar facts are PUBLIC (exchange and
@@ -726,7 +751,11 @@ definition or the report is re-run.
    A paged read has one completion, as a type: an unfinished pull is never reported
    complete. On a 429 or busy answer, back off and resume from the last completed
    page. Raw responses
-   go to vendor_blob with licence THETADATA (G43).
+   go to vendor_blob with licence THETADATA (G43). The throttle handling and the
+   host allowlist follow the pattern of inflect-compliance
+   src/app-layer/integrations/http-resilience.ts, allowed-host.ts and bounded-fetch.ts
+   (rebuilt in Python without their vendor host lists and metrics; never imported by
+   an order path).
 2. Coverage (DV-7, OA-6 T-D6). Per root (XSP, and SPX as the reference index), record
    the first date with option NBBO quotes, the first date with usable XSP quotes at the
    entry windows, and the days missing inside that range. A quote is usable when both
@@ -773,7 +802,10 @@ definition or the report is re-run.
 7. OD-47 input. For each cell, the share of samples that pass COST_DRAG, and the
    smallest NLV at which the D37 floor admits it. State the smallest NLV at which at
    least one cell passes COST_DRAG in more than half its samples, beside the full
-   table. The owner answers OD-47 from this; the report does not.
+   table. The owner answers OD-47 from this; the report does not. Step 3c may not
+   start without this report (it gates 3c).
+   The report records every licence class it used (THETADATA for quotes, PUBLIC for
+   the SPX close and the fee and settlement tables).
 8. Where it lives. Every figure computed from quotes (widths, credits, pass shares,
    max losses, floors, parity gaps) derives from THETADATA data (DT-14, DT-15, DT-16):
    it stays on the host, tagged THETADATA, as a report artefact in vendor_blob
@@ -824,6 +856,7 @@ and the owner reclassifies it.
 - [ ] The half-day last-quote times of the expiring XSP series are recorded as a fact, or the report says no past half day is covered.
 - [ ] No ThetaData request runs above the concurrency key (at most 4, DV-5).
 - [ ] The usable-quote and usable-day rule is stated in the report; a crossed, locked or one-sided quote is dropped and counted by reason.
+- [ ] The report names every licence class it used.
 
 **Exit.** XSP coverage per root, the parity check and the one-lot floor are recorded
 facts, OD-03 is settled, and the owner has the input for OD-47.
