@@ -136,7 +136,10 @@ overload errors above the budget of 11a).
 | Unknown usage stays unknown | inflect-compliance `src/lib/agentic/managed-agents/session-usage.ts` (PATTERN) | 11a |
 | Turn-provider invariants | inflect-compliance `src/app-layer/ai/assistant/turn-provider.ts` (PATTERN) | 11a |
 | Egress scanner | inflect-compliance `src/app-layer/ai/guard/egress-scanner.ts`, `normalize.ts`, `patterns.ts`, `src/lib/text/invisible-chars.ts` (the port plan places the egress half at Step 0f; Step 10a0 already uses it; 11b extends the one built) | 11b |
-| Injection scanner and corpus | inflect-compliance `src/app-layer/ai/guard/patterns.ts` (injection rules), `tests/fixtures/prompt-injection-corpus.ts` (ADAPT; Phase 2 did not take them, so they arrive with the first step that lets a model read untrusted text) | 11b, 11f |
+| Injection scanner and corpus | inflect-compliance `src/app-layer/ai/guard/injection-scanner.ts`, `src/app-layer/ai/guard/patterns.ts` (injection rules), `tests/fixtures/prompt-injection-corpus.ts` with its runner `tests/integration/prompt-injection-corpus.test.ts` (ADAPT; the corpus is a P1 item that the port plan places at 2e and grows in 11H; Phase 2 did not take them, so they arrive with the first step that lets a model read untrusted text) | 11b, 11f, 11H-review |
+| Content provenance (every source labelled; unlisted is untrusted; combining only lowers trust) | inflect-compliance `src/lib/agentic/content-provenance.ts` (ADAPT; trading source names; G21) | 11b |
+| Model-call record (decision log) | inflect-compliance `src/app-layer/ai/decision-log/index.ts` (REFERENCE only: Step 6c built the model-call record from it; 11a and 11b write through that record, never a second one) | 11a, 11b |
+| Claude revision pinning and served-model check | inflect-compliance `src/lib/ai/model-defaults.ts`, `src/app-layer/ai/identity-match/evaluation-record.ts`, `scripts/skills-evaluate.ts` (PATTERN; a pin changes only with an evaluation record, D26) | 11a |
 | Fenced untrusted input | inflect-compliance `src/lib/agentic/flue/run-message.ts`, `src/app-layer/ai/risk-assessment/prompt-builder.ts` (ADAPT; the 512-character cap is too small for news) | 11b |
 | Structured output contract | inflect-compliance `src/app-layer/ai/risk-assessment/schemas.ts`, `anthropic-provider.ts`, `output-guard.ts`, `src/app-layer/ai/compliance-posture/parse.ts` (ADAPT; no stub provider) | 11b |
 | Prompt field allowlist and inference record | inflect-compliance `src/app-layer/ai/risk-assessment/privacy-sanitizer.ts`, `inference-log.ts` (ADAPT) | 11b |
@@ -158,11 +161,16 @@ overload errors above the budget of 11a).
 | Model-call journal page and turn caps card | inflect-compliance `src/app/t/[tenantSlug]/(app)/agents/decisions/DecisionsClient.tsx`, `.../admin/security/AgentTurnCapsCard.tsx` (PATTERN) | 11f |
 | Governed-run invariant harness | inflect-compliance `src/lib/ai/evals/inspect-record.ts` and `evals/inspect/` (PATTERN) | 11f, 11H-review |
 | Replay of model answers from a cache | lumibot (GPL; idea only, no code); bitra `llm/judge.py` (MIT) | 11f, 11H-review |
+| Bounded decision contract: the model returns only a choice or a veto; model down means no model answer, never a default trade | thetagang `thetagang/external_decisions.py` (AGPL; clean-room idea only, copy nothing; drop its baseline fallback) | 11c, 11d |
+| Contamination gate: declared training cutoff per pinned model with its source | RL-pricing `rl/bench/info.py` (MIT; idea) | 11f |
 | Field-encryption manifest | inflect-compliance `src/lib/security/encrypted-fields.ts` (REFERENCE) | 11a |
 
 Do not port: a model loop that holds an order tool, provider-side tools or
 `mcp_servers`, Managed Agents, Flue, any stub provider that answers when the real one
 fails, a rate limiter that fails open, token streaming, OpenRouter, or tenant plumbing.
+The outline's "PII scan" for 11b is not the Presidio PII stack of inflect-compliance
+(`src/lib/ai/pii/`, which no inflect product path calls): D28 is met by the model-view
+allowlist (G20) and the egress scanner's account-number, alias and secret rules.
 
 ## Steps
 
@@ -513,7 +521,7 @@ onwards), the Batch flow (11e2), the desk view of egress records (11f).
    tagged tree from the model read layer: each leaf carries its path, licence class,
    source type and snapshot ref. It drops any field that is not on the model-view
    allowlist (G19, G20). It refuses a leaf whose source type is a model answer (Jev
-   or Claude, any slot); the one exception is the evidence answer of step 6, inside
+   or Claude, any slot); the one exception is the evidence answer of point 6, inside
    its own slot and cycle. No other code may build a Messages or Batch body (lint
    rule). Every turn of a model loop is a new body built here, tool results included.
 2. One scanner, run on the exact bytes to be sent. It refuses the request when: a leaf
@@ -568,7 +576,7 @@ onwards), the Batch flow (11e2), the desk view of egress records (11f).
 Soak. Write egress records through the ledger's sealing API; packages/ledger is
 frozen. A migration, if needed, starts a new soak segment: say so in the PR.
 
-Tests: one mutation test per refusal rule in step 2 (including a planted IBKR value
+Tests: one mutation test per refusal rule in point 2 (including a planted IBKR value
 in a Verdict, a leg set with a fraction field, a local_only chunk, a ratio off its
 grid, a planted P&L figure, a Jev answer as a leaf); a refused request never reaches
 the fake server; a tool result carrying an unallowlisted field is refused on the next

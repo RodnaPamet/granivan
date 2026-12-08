@@ -1118,7 +1118,8 @@ stored in its record in the src=ibkr partition.
 1. In services/executor, reprice a resting entry by modify at IBKR, through the
    replace tool of ibkr-orders-<b> (5c). Use cancel plus replace only where
    modify is unavailable, and only after the cancel is confirmed by a status
-   (never by an error code); count it as two.
+   (never by an error code) and the filled quantity is read as valid; send at most
+   one replacement per cancel; count it as two.
 2. Spend at most the reprice budget of 4b2 (3 per window) and make one entry
    attempt per window per strategy instance. When the budget is spent, cancel.
 3. Never widen past the ticket's net limit or worst acceptable price. Never flip a
@@ -1127,7 +1128,8 @@ stored in its record in the src=ibkr partition.
    session (QUOTE_STALE, LIMIT_OUTSIDE_BAND otherwise) and lies on the 2d tick.
 4. Refuse an entry modify with ORDER_METER_LIMIT or OER_LIMIT at their policy
    keys (IBKR calls an OER above 20 excessive, IB-17; the meter keeps far under the
-   390 line of MK-20, counted across Alpaca and IBKR). Section 6.3.1 lists only the
+   390 line of MK-20, counted across Alpaca and IBKR). Orders with `origin=owner`
+   (D52) and exits count on both meters like every other order (G45). Section 6.3.1 lists only the
    validator as raiser of these two codes; raise them in the Executor too and name
    the difference in the PR body.
 5. An entry never rests past its entry window: at the end of the window on the
@@ -1180,7 +1182,7 @@ combination stops; this step places none).
 You are implementing Step 5e2 of the granivan roadmap: Exit supervision.
 
 Read first: CLAUDE.md; services/executor/CLAUDE.md; docs/roadmap/02-architecture.md
-sections 4.9 (VenueQuote), 6.3.1 (EXIT_* codes, EXIT_NO_VENUE_QUOTE), 6.4.5 (exits), 6.4.3 (restart
+sections 4.7 (ExitIntent), 4.9 (VenueQuote), 6.3.1 (EXIT_* codes, EXIT_NO_VENUE_QUOTE, TRADING_STATE_FORBIDS), 6.4.5 (exits), 6.4.3 (restart
 window), 11 (G5, G7, G8, G11, G38); 01-facts.md IB-17, IB-19, MK-1, MK-7, MK-16;
 OD-58, OD-12; the 1g2 ExitIntent and exit ladder; the 4f expiry calendar; the
 5c, 5d and 5e notes.
@@ -1206,11 +1208,21 @@ Extend the 1g2 exit ladder and the Executor's exit checks where 1g2 put them, an
 name each file you change in the PR body. Exits reach IBKR through ibkr-orders-<b>
 (5c); this step adds no new broker tool.
 
-1. Check before any exit: reconciled within exit_recon_max_age_s; legs exact with
-   openClose=C; quantity at most reconciled open minus working closes; limit
-   inside policy; section 5.4 allows it.
-2. One working exit per structure. A code exit modifies the resting profit-take
-   in place; all exits of a structure share one OCA group.
+1. Check before any exit (section 6.4.5), each failure refused with its code and a
+   PAGE, never falling back to the Validator: reconciled within
+   exit_recon_max_age_s (EXIT_RECON_STALE); the structure not FROZEN
+   (EXIT_STRUCTURE_FROZEN) and neither it nor its entry UNKNOWN
+   (EXIT_STRUCTURE_UNKNOWN); legs exactly the reconciled open legs, ratio kept, with
+   openClose=C (EXIT_LEGS_MISMATCH); quantity at most reconciled open minus every
+   working close (EXIT_QUANTITY_EXCEEDS_OPEN); a limit inside the exit price policy
+   (EXIT_PRICE_OUTSIDE_POLICY); section 5.4 allows it (TRADING_STATE_FORBIDS).
+   Exit quantity follows the reconciled fill, never the ticket.
+2. One working exit per structure (G38). A code exit modifies the resting
+   profit-take in place; all exits of a structure share one OCA group. Where modify
+   is unavailable, cancel and wait for the cancel to be confirmed by a status
+   before sending; a cancel refused because the order filled ends the exit. Another
+   working exit that can be neither modified nor confirmed cancelled refuses
+   EXIT_WORKING_EXIT_EXISTS and pages.
 3. The ladder: start at the combination mid from a fresh VenueQuote, step one
    tick toward the natural every exit_step_s, reach the natural by exit_max_min.
    Never pay more than the width for a credit spread; never accept below zero for
@@ -1223,19 +1235,25 @@ name each file you change in the PR body. Exits reach IBKR through ibkr-orders-<
    expiring structure starts early enough to reach the natural before IB-19's
    expiration liquidations (about 2 hours before the close) and before that last
    time; if it cannot, it pages. Nothing exercises or lapses an option (OD-12).
+   Section 6.4.5 also has the heartbeat PAGE every 30 minutes from the second
+   trading day before expiry while an XSP structure is open (section 18); check it
+   reads IBKR structures, and if the heartbeat of the code as built does not, name
+   it in the PR body as a gap for Phase 7.
 6. FLATTEN: exit_max_min=5, and natural plus 2 ticks on the second confirmation.
 7. outsideRth=false on every exit.
 8. Inside GATEWAY_RESTART_WINDOW: send nothing, keep the profit-take, page if a
    step was due, resume after the restart once 5d has reconciled.
 9. Place no combination stop (OD-58). Record nothing about stops here.
-10. A profit-take that fills during a loss exit's modify is reconciled by 5d; the
-   ladder stops on the first fill status.
+10. A profit-take that fills during a loss exit's modify, or during its cancel
+   where modify is unavailable, is reconciled by 5d; the ladder stops on the first
+   fill status, and no replacement is sent after a cancel refused for a fill.
 
 Tests, on the replay Clock with real Postgres and the fake broker's ibkr
 personality: ladder steps by tick and time; caps at width and zero; FLATTEN; no
 VenueQuote pages and keeps the profit-take; meter at its limit still sends the
 exit; one OCA group; quantity never above open minus working; profit-take fill
-mid-exit ends flat, never reversed; a ladder at the natural with no fill rests and
+mid-exit ends flat, never reversed, both during a modify and during a cancel; each
+EXIT_* refusal with its page; a ladder at the natural with no fill rests and
 pages; an expiring structure's exit starts before the 4f deadline; every ladder
 price is on the 2d tick and never past the width or zero. Money-path, never
 quarantined (G51). No test calls IBKR (G49).
@@ -1259,7 +1277,10 @@ positions at IBKR). The PR carries a rollback plan and a risk assessment.
 - [ ] Exit quantity never exceeds reconciled open minus working closes.
 - [ ] `outsideRth=false` on every exit.
 - [ ] No combination stop is placed.
-- [ ] A profit-take fill during a loss exit ends flat, never reversed.
+- [ ] A profit-take fill during a loss exit's modify or cancel ends flat, never
+      reversed; no replacement follows a cancel refused for a fill.
+- [ ] Each failed exit check refuses with its `EXIT_*` code and pages, and never falls
+      back to the Validator.
 
 **Exit.** On IBKR paper an exit walks the ladder to a fill with one working exit per
 structure, and no entry gate or meter has refused it.
