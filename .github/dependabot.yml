@@ -9,6 +9,16 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     versioning-strategy: increase
+    ignore:
+      # typescript-eslint 8.75.0 accepts TypeScript below 6.1.0 only (CI-2). A newer
+      # TypeScript is taken by hand, together with a typescript-eslint that accepts it.
+      - dependency-name: typescript
+        versions: [">=6.1.0"]
+      # @types/node follows the Node major pinned in .nvmrc, which is hash-checked and
+      # moved by hand (Step 0a). Its majors move with Node, not on their own.
+      - dependency-name: "@types/node"
+        update-types:
+          - version-update:semver-major
   - package-ecosystem: uv
     directory: "/"
     schedule:
@@ -24,6 +34,15 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # Every package declares requires-python "==3.12.*" and .python-version names
+      # 3.12, so a base image only takes patch releases of 3.12. Moving to another
+      # minor is a decision of its own, made by hand across all of them at once.
+      # tests/guards/python-minor-agrees.test.ts refuses a base image on another minor.
+      - dependency-name: python
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
   - package-ecosystem: github-actions
     directories:
       - "/"
