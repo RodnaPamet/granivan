@@ -18,7 +18,9 @@
     "typecheck:py": "pyright",
     "test": "jest",
     "test:roadmap": "node --test 'scripts/roadmap/test/*.test.mjs'",
-    "roadmap:check": "node scripts/roadmap/build-facts.mjs --check && node scripts/roadmap/build-step-index.mjs --check && node scripts/roadmap/check-ids.mjs"
+    "roadmap:check": "node scripts/roadmap/build-facts.mjs --check && node scripts/roadmap/build-step-index.mjs --check && node scripts/roadmap/check-ids.mjs",
+    "schemas:generate": "node packages/core/scripts/generate-schemas.ts",
+    "schemas:check": "node packages/core/scripts/generate-schemas.ts --check"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -27,6 +29,7 @@
     "@types/jest": "30.0.0",
     "@types/node": "26.6.11",
     "eslint": "10.16.0",
+    "fast-check": "4.11.0",
     "globals": "17.15.0",
     "jest": "30.5.2",
     "pyright": "1.1.414",

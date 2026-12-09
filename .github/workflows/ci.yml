@@ -1,7 +1,7 @@
 # CI for every pull request and every push to main.
 #
 # Required checks (OA-30 protects main with these names, after this workflow has run
-# once): lint, typecheck, test-ts, test-py, roadmap, audit, required-checks.
+# once): lint, typecheck, test-ts, test-py, roadmap, audit, schema-drift, required-checks.
 # tests/guards/required-checks.test.ts holds this list; a job removed from here fails it.
 #
 # No third-party action runs here. Checkout is a plain git fetch of the commit under
@@ -116,10 +116,22 @@ jobs:
           uv export --frozen --all-packages --all-groups --no-emit-workspace --format requirements.txt -o "$RUNNER_TEMP/requirements.txt"
           uv run pip-audit --strict --disable-pip -r "$RUNNER_TEMP/requirements.txt"
 
+  schema-drift:
+    name: schema-drift
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - uses: ./.github/actions/setup
+        with:
+          python: 'true'
+      - name: The generated JSON Schema and pydantic files match packages/core/schemas
+        run: npm run schemas:check
+
   required-checks:
     name: required-checks
     if: always()
-    needs: [lint, typecheck, test-ts, test-py, roadmap, audit]
+    needs: [lint, typecheck, test-ts, test-py, roadmap, audit, schema-drift]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

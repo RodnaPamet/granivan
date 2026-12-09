@@ -1,0 +1,13 @@
+/**
+ * Every schema the pipeline emits, by file stem. A schema not listed here is not
+ * emitted, so it has no JSON Schema and no pydantic model.
+ *
+ * `<stem>` becomes packages/core/schemas/generated/<stem>.schema.json and
+ * py/core/src/granivan_core/generated/<stem with - as _>.py.
+ */
+import type { z } from 'zod';
+import { PipelineSample } from './pipeline-sample.ts';
+
+export const SCHEMAS: Readonly<Record<string, z.ZodType>> = {
+  'pipeline-sample': PipelineSample,
+};

@@ -3,7 +3,7 @@
 import { parseWorkflow, requiredCheckProblems } from './lib/workflows.ts';
 import { readRepoFile } from './lib/repo-files.ts';
 
-export const REQUIRED_CHECKS = ['lint', 'typecheck', 'test-ts', 'test-py', 'roadmap', 'audit'] as const;
+export const REQUIRED_CHECKS = ['lint', 'typecheck', 'test-ts', 'test-py', 'roadmap', 'audit', 'schema-drift'] as const;
 export const AGGREGATE_CHECK = 'required-checks';
 
 const ciText = readRepoFile('.github/workflows/ci.yml');

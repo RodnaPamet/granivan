@@ -6,6 +6,8 @@ members = ["py/*"]
 
 [dependency-groups]
 dev = [
+  "datamodel-code-generator==0.110.0",
+  "hypothesis==6.170.35",
   "pip-audit==2.10.1",
   "pytest==9.2.0",
   "ruff==0.17.6",
@@ -21,6 +23,11 @@ extend-exclude = ["node_modules"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "N", "S", "RUF"]
+
+[tool.ruff.lint.isort]
+# Declared, not inferred from the file's location: the schema check formats generated
+# modules in a temporary directory and must sort their imports as the repository does.
+known-first-party = ["granivan_*"]
 
 [tool.ruff.lint.per-file-ignores]
 # assert is how pytest tests state their claims.

@@ -1,0 +1,694 @@
+{
+  "format": "granivan.canonical-vectors/1",
+  "about": "Golden vectors for canonical JSON, content ids and the decimal-string grammar (Step 0b). packages/core and py/core both read this file. canonical is written by hand; canonical_hex is its UTF-8 bytes and ids[d] is SHA-256(d || 0x00 || bytes), both derived with a plain hash, and a test in each language re-derives them.",
+  "domains": [
+    "granivan.vector-a/1",
+    "granivan.vector-b/1"
+  ],
+  "canonical": {
+    "accepted": [
+      {
+        "name": "literal null",
+        "input": "null",
+        "canonical": "null",
+        "canonical_hex": "6e756c6c",
+        "ids": {
+          "granivan.vector-a/1": "80f70ef679ddf0506ff02e5dbc449d090d7b25cd75ccccf6faef1dad10a892c2",
+          "granivan.vector-b/1": "a619bf5ef6005a9d2ecdfdaaa682c9d83784e61ed441eb63e6d8c095e12bfb65"
+        }
+      },
+      {
+        "name": "literal true",
+        "input": "true",
+        "canonical": "true",
+        "canonical_hex": "74727565",
+        "ids": {
+          "granivan.vector-a/1": "1bcd54178539738dba27db119f1c1c8120c9ffc951f14d47b0bdac675a6d5280",
+          "granivan.vector-b/1": "3539a4d3be4d9df65fff68a9f562e36b8b071bcda9b776f5054905d725a9f515"
+        }
+      },
+      {
+        "name": "literal false",
+        "input": "false",
+        "canonical": "false",
+        "canonical_hex": "66616c7365",
+        "ids": {
+          "granivan.vector-a/1": "fc174bb754c9c7576e6939b9c007f3312253ba062cc2a7b855cbcdb47e26d549",
+          "granivan.vector-b/1": "87293e7f5522f81cc389ee8a381c071f716270df912918e0fd145738813fa20b"
+        }
+      },
+      {
+        "name": "zero",
+        "input": "0",
+        "canonical": "0",
+        "canonical_hex": "30",
+        "ids": {
+          "granivan.vector-a/1": "25ab9bae2fabe29d484f41779ec2406f9cbfe7ea6a15a18055671b33d3f2a87f",
+          "granivan.vector-b/1": "940a0eab6a4afff0d357786e08213e96fda94e71a16764633e58a0344ca599a2"
+        }
+      },
+      {
+        "name": "negative integer",
+        "input": "-42",
+        "canonical": "-42",
+        "canonical_hex": "2d3432",
+        "ids": {
+          "granivan.vector-a/1": "402b45c06da3cd29d1a832962221108bf7fd4cd97681e5f884137795b8f5b921",
+          "granivan.vector-b/1": "058c464420eb323dbdd1f5f82d7897913315248dc7c218e9232a71b7af6e57ac"
+        }
+      },
+      {
+        "name": "largest accepted integer, 2^53 - 1",
+        "input": "9007199254740991",
+        "canonical": "9007199254740991",
+        "canonical_hex": "39303037313939323534373430393931",
+        "ids": {
+          "granivan.vector-a/1": "bf29b6ae6cb78d28b42c1c3d2ab679d295d2f47057004626a32560db341b7dfc",
+          "granivan.vector-b/1": "3f6f948e29b308bcaa4a921e972f6ae1db811bce0d80d9563246db8c6ae14a38"
+        }
+      },
+      {
+        "name": "smallest accepted integer, -(2^53 - 1)",
+        "input": "-9007199254740991",
+        "canonical": "-9007199254740991",
+        "canonical_hex": "2d39303037313939323534373430393931",
+        "ids": {
+          "granivan.vector-a/1": "69087a371a56785ab08ec86de038e92892b8d323b1e1e9f3225f86568e4c6b7b",
+          "granivan.vector-b/1": "92b490b709563e88744cf7bc0c39a8728dfe83dd7b0f1d836a2fed4a91775a66"
+        }
+      },
+      {
+        "name": "empty string",
+        "input": "\"\"",
+        "canonical": "\"\"",
+        "canonical_hex": "2222",
+        "ids": {
+          "granivan.vector-a/1": "cca97cd78f8f4ef15cbc85f5cbd95724b45a37323a5499fc20b0b555b9ea0e22",
+          "granivan.vector-b/1": "be28cb9cfb1954f3fae9fabb7f3e6c945d53b9563ecb2a60e684808ea89652b8"
+        }
+      },
+      {
+        "name": "empty object",
+        "input": "{}",
+        "canonical": "{}",
+        "canonical_hex": "7b7d",
+        "ids": {
+          "granivan.vector-a/1": "d25a992f9d7b6fe42bb390bc8d6b8feef56b25d482c850bb0184057ea1df703f",
+          "granivan.vector-b/1": "119e46298b4987ab3e09e9462158ea83c5192c71436f14b35c2fde1944ebd008"
+        }
+      },
+      {
+        "name": "empty array",
+        "input": "[]",
+        "canonical": "[]",
+        "canonical_hex": "5b5d",
+        "ids": {
+          "granivan.vector-a/1": "2e600614484b642a66952bf7d8606b4317ff9001d0d176a608e590cc2652a255",
+          "granivan.vector-b/1": "8a65a67371aff3d1e32f5badd9448d85846efde1ae4b6b18458d13a03d0a8bda"
+        }
+      },
+      {
+        "name": "nested empty objects and arrays",
+        "input": "{\"d\":{\"e\":{}},\"c\":[{},[]],\"b\":[],\"a\":{}}",
+        "canonical": "{\"a\":{},\"b\":[],\"c\":[{},[]],\"d\":{\"e\":{}}}",
+        "canonical_hex": "7b2261223a7b7d2c2262223a5b5d2c2263223a5b7b7d2c5b5d5d2c2264223a7b2265223a7b7d7d7d",
+        "ids": {
+          "granivan.vector-a/1": "e9cc2dd2ab251a7f4ed67bbc04b59864c42c9899b910fb3e43f84f0426186e4b",
+          "granivan.vector-b/1": "d1c4b935ab48cbd5387b0ce0de030685ce721fcb2c5e896e68470746424f808b"
+        }
+      },
+      {
+        "name": "insignificant whitespace is dropped",
+        "input": " \n{ \"b\" : 1 ,\t\"a\" : [ 1 , 2 ] }\r\n",
+        "canonical": "{\"a\":[1,2],\"b\":1}",
+        "canonical_hex": "7b2261223a5b312c325d2c2262223a317d",
+        "ids": {
+          "granivan.vector-a/1": "b07d7abdbeceefcbac3c884f874218b1434f56b9836c95b521dcad599af62458",
+          "granivan.vector-b/1": "21783a1325b0160cde1c6beaf13dddb7ec7600df65359a9d6ebcd2e58f4f4012"
+        }
+      },
+      {
+        "name": "keys sorted by code unit, ASCII",
+        "input": "{\"b\":1,\"a\":2,\"A\":3,\"_\":4,\"aa\":5,\"\":6}",
+        "canonical": "{\"\":6,\"A\":3,\"_\":4,\"a\":2,\"aa\":5,\"b\":1}",
+        "canonical_hex": "7b22223a362c2241223a332c225f223a342c2261223a322c226161223a352c2262223a317d",
+        "ids": {
+          "granivan.vector-a/1": "4001426f3db1d897637f06d163a07a4d319b1da5eda224e8a42b95fc9bb068db",
+          "granivan.vector-b/1": "5a3e26f281514f01e02cebe5b460fd4330c8e665293c1498d98a1eda9352714a"
+        }
+      },
+      {
+        "name": "UTF-16 order differs from code-point order: U+1F600 before U+FF71",
+        "input": "{\"\\uff71\":1,\"\\ud83d\\ude00\":2}",
+        "canonical": "{\"😀\":2,\"ｱ\":1}",
+        "canonical_hex": "7b22f09f9880223a322c22efbdb1223a317d",
+        "ids": {
+          "granivan.vector-a/1": "c66cd22dae9ce4683afcf779cc629563cd0a087c05b6e9ba381cacdaade24359",
+          "granivan.vector-b/1": "3ee337148cfde798cadaaf83a40b6c9698561397c30859156de91da4ade8ddcf"
+        }
+      },
+      {
+        "name": "UTF-16 order differs from code-point order: U+10000 before U+E000",
+        "input": "{\"\\ue000\":1,\"\\ud800\\udc00\":2}",
+        "canonical": "{\"𐀀\":2,\"\":1}",
+        "canonical_hex": "7b22f0908080223a322c22ee8080223a317d",
+        "ids": {
+          "granivan.vector-a/1": "77865b6621ad939d7f2316dd2f8a5c2a56afc71514c4b140ec947faf1b14e2d4",
+          "granivan.vector-b/1": "fbf419a1ebc64d9d667f8fee881201c76b83fb314ecfb7f6825531460d80239e"
+        }
+      },
+      {
+        "name": "non-ASCII keys and values are written as UTF-8",
+        "input": "{\"日本\":\"語\",\"ключ\":\"значение\"}",
+        "canonical": "{\"ключ\":\"значение\",\"日本\":\"語\"}",
+        "canonical_hex": "7b22d0bad0bbd18ed187223a22d0b7d0bdd0b0d187d0b5d0bdd0b8d0b5222c22e697a5e69cac223a22e8aa9e227d",
+        "ids": {
+          "granivan.vector-a/1": "7cbba7553b3fdcc18444073ea72f3d410013cdcd7e8d2b10b8295c826519eef9",
+          "granivan.vector-b/1": "cb4155e8c2db7649a7117fdd31d0390069ae65ab13a347e878f3d90b7e812d19"
+        }
+      },
+      {
+        "name": "control characters are escaped, short forms where JSON has them",
+        "input": "\"\\u0000\\u001F\\b\\t\\n\\f\\r\\\"\\\\\"",
+        "canonical": "\"\\u0000\\u001f\\b\\t\\n\\f\\r\\\"\\\\\"",
+        "canonical_hex": "225c75303030305c75303031665c625c745c6e5c665c725c225c5c22",
+        "ids": {
+          "granivan.vector-a/1": "eaa9ff7e93304ea1fc311d39bec6118dbfb27f04a50193bfebf11d25e87a6ea2",
+          "granivan.vector-b/1": "5b50dcf0103b4a8cbaa4fe803810b32d45b51c5dc1dace40d30bfa6e685418c9"
+        }
+      },
+      {
+        "name": "escapes that need none are written raw",
+        "input": "\"\\u0041\\/\\u00e9\"",
+        "canonical": "\"A/é\"",
+        "canonical_hex": "22412fc3a922",
+        "ids": {
+          "granivan.vector-a/1": "6583e681e5b0d842899cea491b0f55055f1bd2bdfbb09c1fbc077df468106a65",
+          "granivan.vector-b/1": "dfbb2ca1c26e63d68d3043c2ff81a75bb154162fecfe152195aa476eae82dc97"
+        }
+      },
+      {
+        "name": "DEL, U+2028 and U+2029 are written raw",
+        "input": "\"\\u007f\\u2028\\u2029\"",
+        "canonical": "\"  \"",
+        "canonical_hex": "227fe280a8e280a922",
+        "ids": {
+          "granivan.vector-a/1": "44b8452da8161883984e3dd9c353f368bf28c7427befc9f46eede665af784f0a",
+          "granivan.vector-b/1": "a8c8a6e35f3a0c1d16f0172c5fbc00d3e7ab4647ae7ad9fa828576f1d252d3d7"
+        }
+      },
+      {
+        "name": "a surrogate pair written as escapes is one character",
+        "input": "\"\\ud83d\\ude00\"",
+        "canonical": "\"😀\"",
+        "canonical_hex": "22f09f988022",
+        "ids": {
+          "granivan.vector-a/1": "36bc350b6bc92cb8cd3f853493b349ecc4567ef3a4cb0e292d5ccaef8999cd44",
+          "granivan.vector-b/1": "7002c83af89337f29455b7a139259b504fc366adfb753322a98dd6c3cb7038c9"
+        }
+      },
+      {
+        "name": "no Unicode normalisation: precomposed and decomposed e-acute are two keys",
+        "input": "{\"\\u00e9\":1,\"e\\u0301\":2}",
+        "canonical": "{\"é\":2,\"é\":1}",
+        "canonical_hex": "7b2265cc81223a322c22c3a9223a317d",
+        "ids": {
+          "granivan.vector-a/1": "4e0c0c13bd4c95ada9b97ebaa52eb331f23b0e5e2352b302767f720aded95694",
+          "granivan.vector-b/1": "f01f3bc36c08eefb24d9eff51e19b49012004eab1ea939fecd80ac5c78abd8c9"
+        }
+      },
+      {
+        "name": "escaped quote and backslash in keys sort by their code units",
+        "input": "{\"a\\\\b\":2,\"a\\\"b\":1}",
+        "canonical": "{\"a\\\"b\":1,\"a\\\\b\":2}",
+        "canonical_hex": "7b22615c2262223a312c22615c5c62223a327d",
+        "ids": {
+          "granivan.vector-a/1": "d622c2d4fde2ea6b2ddd3cee20907db4ae7740dc7c29b0b99afd53bf69c31d31",
+          "granivan.vector-b/1": "73613985a352171b23ace3e1b3809809d77f8576a61360ba9d48c17c92300439"
+        }
+      },
+      {
+        "name": "float-versus-decimal: 0.1 + 0.2 stored as the decimal string 0.3",
+        "input": "{\"sum\":\"0.3\",\"b\":\"0.2\",\"a\":\"0.1\"}",
+        "canonical": "{\"a\":\"0.1\",\"b\":\"0.2\",\"sum\":\"0.3\"}",
+        "canonical_hex": "7b2261223a22302e31222c2262223a22302e32222c2273756d223a22302e33227d",
+        "ids": {
+          "granivan.vector-a/1": "e9065c68b324e33b0ff73d7cf0d5bbc98272b4eeb6272af448b53880bcd1c767",
+          "granivan.vector-b/1": "7209363b137f4dae35f3281c20abeef80548f6696f6074b0b0839c22abcd2e06"
+        }
+      },
+      {
+        "name": "a decimal string keeps its trailing zeros as written",
+        "input": "{\"amount\":\"1.50\"}",
+        "canonical": "{\"amount\":\"1.50\"}",
+        "canonical_hex": "7b22616d6f756e74223a22312e3530227d",
+        "ids": {
+          "granivan.vector-a/1": "c821d33c19b27821864084d61beb8df09185a64dbd5980fb65f0c4f2909d4097",
+          "granivan.vector-b/1": "66434ba0bebfc35c1a5d497b222949ef5e945a15b2014eeabd3318f8103da54e"
+        }
+      },
+      {
+        "name": "true stays true beside integers, never 1",
+        "input": "[1,true,0,false]",
+        "canonical": "[1,true,0,false]",
+        "canonical_hex": "5b312c747275652c302c66616c73655d",
+        "ids": {
+          "granivan.vector-a/1": "b9d297f0b65d01591b513657642c2cb50bbe8e79a2c2c83edda7495cc65feca5",
+          "granivan.vector-b/1": "7f2e1b144742b8ab5e7e61e775cfda77be2b2f78a5d624c18a9a8bf66d78e0be"
+        }
+      },
+      {
+        "name": "array order is kept",
+        "input": "[3,1,2]",
+        "canonical": "[3,1,2]",
+        "canonical_hex": "5b332c312c325d",
+        "ids": {
+          "granivan.vector-a/1": "40a096ca75c93c9be1758ce450172aac27386e964c731105f382a8f6066bc574",
+          "granivan.vector-b/1": "275031e1f71bd4b9e04e65ac2845ea6814cc394a371ebe9ce4b6efa58014c226"
+        }
+      },
+      {
+        "name": "keys sorted at every depth, arrays not",
+        "input": "{\"z\":{\"b\":1,\"a\":2},\"a\":[{\"d\":1,\"c\":2}]}",
+        "canonical": "{\"a\":[{\"c\":2,\"d\":1}],\"z\":{\"a\":2,\"b\":1}}",
+        "canonical_hex": "7b2261223a5b7b2263223a322c2264223a317d5d2c227a223a7b2261223a322c2262223a317d7d",
+        "ids": {
+          "granivan.vector-a/1": "59c2851648ab4d587ab349a2b8d32eee8969ff0f2f445cea9803e51e69fc4019",
+          "granivan.vector-b/1": "983c0dde53712d8fb264019067b072e46a29d4fbff0f9f9c8bd474c76beccca9"
+        }
+      },
+      {
+        "name": "a key named __proto__ is an ordinary key",
+        "input": "{\"a\":1,\"__proto__\":{\"x\":1}}",
+        "canonical": "{\"__proto__\":{\"x\":1},\"a\":1}",
+        "canonical_hex": "7b225f5f70726f746f5f5f223a7b2278223a317d2c2261223a317d",
+        "ids": {
+          "granivan.vector-a/1": "a27c4887b32fc2cd51d8e4195cd150beebc44f9192bb9cf8520eb79ca6bbbde1",
+          "granivan.vector-b/1": "ef399a159dd38dba6c2bc00aaf6fcebeb9cd4fba942983f01110d386acd63cfb"
+        }
+      },
+      {
+        "name": "nesting 128 deep is accepted",
+        "input": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+        "canonical": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+        "canonical_hex": "5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d",
+        "ids": {
+          "granivan.vector-a/1": "02bdbb58ddcdc2b4a20370ab4550cb324ef9692503d5c370d39a0481d5dba070",
+          "granivan.vector-b/1": "0e515b835cc074736e9c6fae3ca10b29eec64f1b007794308b2ec3ac493f85c3"
+        }
+      },
+      {
+        "name": "an empty key",
+        "input": "{\"\":null}",
+        "canonical": "{\"\":null}",
+        "canonical_hex": "7b22223a6e756c6c7d",
+        "ids": {
+          "granivan.vector-a/1": "44b25efc36dac6c6076b6ae690db22cc0a7d299442791dd72e7080b0def4c9cb",
+          "granivan.vector-b/1": "dcb0b8799de9aad0d4863af6f344f5e914094e26cee3bcf6bd093ece6478fa5a"
+        }
+      },
+      {
+        "name": "printable ASCII is written raw",
+        "input": "\"~ !#$%&'()*+,-./:;<=>?@[]^_`{|}\"",
+        "canonical": "\"~ !#$%&'()*+,-./:;<=>?@[]^_`{|}\"",
+        "canonical_hex": "227e2021232425262728292a2b2c2d2e2f3a3b3c3d3e3f405b5d5e5f607b7c7d22",
+        "ids": {
+          "granivan.vector-a/1": "c9d7d24937e9dcad57c1b8c2c3e4f229df2fee663e54cc78aec8171d9e06af67",
+          "granivan.vector-b/1": "973447a92648169fe04f9dacf24fd5e3971a907dff0f458f4ad67802f71daac7"
+        }
+      },
+      {
+        "name": "the pipeline sample: a quote with decimal-string prices",
+        "input": "{\"schema_version\":1,\"account_alias\":\"paper-main\",\"item\":{\"kind\":\"quote\",\"bid\":\"1.05\",\"ask\":\"1.10\",\"size\":\"2\"}}",
+        "canonical": "{\"account_alias\":\"paper-main\",\"item\":{\"ask\":\"1.10\",\"bid\":\"1.05\",\"kind\":\"quote\",\"size\":\"2\"},\"schema_version\":1}",
+        "canonical_hex": "7b226163636f756e745f616c696173223a2270617065722d6d61696e222c226974656d223a7b2261736b223a22312e3130222c22626964223a22312e3035222c226b696e64223a2271756f7465222c2273697a65223a2232227d2c22736368656d615f76657273696f6e223a317d",
+        "ids": {
+          "granivan.vector-a/1": "5481b79690831ad1d79782a6c4bc59fab930ce81791d6048a1666c783436490d",
+          "granivan.vector-b/1": "c8136be74f580e908c59aba835abcce50aacae8b85701eea107a0d9857245e00"
+        }
+      },
+      {
+        "name": "null inside containers is kept",
+        "input": "{\"b\":[null],\"a\":null}",
+        "canonical": "{\"a\":null,\"b\":[null]}",
+        "canonical_hex": "7b2261223a6e756c6c2c2262223a5b6e756c6c5d7d",
+        "ids": {
+          "granivan.vector-a/1": "1e9f88d30e34ffa59717fdf9915ce4f1f28ec8fd495ad6eaab0f89951413fdb4",
+          "granivan.vector-b/1": "064ce9f0e749b49d4a6a8cf5250a8ef04eebe2afee80411c4ab92c035547bf0a"
+        }
+      },
+      {
+        "name": "a long digit string is a string, not a number",
+        "input": "{\"qty\":\"123456789012345678901234567890.123456789\"}",
+        "canonical": "{\"qty\":\"123456789012345678901234567890.123456789\"}",
+        "canonical_hex": "7b22717479223a223132333435363738393031323334353637383930313233343536373839302e313233343536373839227d",
+        "ids": {
+          "granivan.vector-a/1": "e3768288181272a5cc9c13e3542ebdbcb9a1e37a8b8383af39ea1829fe3d738d",
+          "granivan.vector-b/1": "0712ba27bff171362180ce977532edbbd9650047422e9ece971fa5944a95b5fb"
+        }
+      }
+    ],
+    "refused": [
+      {
+        "name": "a number with a fraction, even .0 (JSON.parse would read 1)",
+        "input": "1.0",
+        "code": "CANONICAL_VALUE_REFUSED"
+      },
+      {
+        "name": "a number with an exponent (JSON.parse would read 100)",
+        "input": "1e2",
+        "code": "CANONICAL_VALUE_REFUSED"
+      },
+      {
+        "name": "a non-integer number",
+        "input": "1.5",
+        "code": "CANONICAL_VALUE_REFUSED"
+      },
+      {
+        "name": "float-versus-decimal: the float sum 0.30000000000000004",
+        "input": "{\"sum\":0.30000000000000004}",
+        "code": "CANONICAL_VALUE_REFUSED"
+      },
+      {
+        "name": "negative zero",
+        "input": "-0",
+        "code": "CANONICAL_VALUE_REFUSED"
+      },
+      {
+        "name": "negative zero inside an object",
+        "input": "{\"a\":-0}",
+        "code": "CANONICAL_VALUE_REFUSED"
+      },
+      {
+        "name": "2^53, the first integer refused",
+        "input": "9007199254740992",
+        "code": "CANONICAL_VALUE_REFUSED"
+      },
+      {
+        "name": "-(2^53)",
+        "input": "-9007199254740992",
+        "code": "CANONICAL_VALUE_REFUSED"
+      },
+      {
+        "name": "2^53 + 1, which a float would round to 2^53",
+        "input": "9007199254740993",
+        "code": "CANONICAL_VALUE_REFUSED"
+      },
+      {
+        "name": "an exponent beyond float range",
+        "input": "[1e400]",
+        "code": "CANONICAL_VALUE_REFUSED"
+      },
+      {
+        "name": "a lone high surrogate",
+        "input": "\"\\ud800\"",
+        "code": "CANONICAL_VALUE_REFUSED"
+      },
+      {
+        "name": "a lone low surrogate",
+        "input": "\"\\udc00\"",
+        "code": "CANONICAL_VALUE_REFUSED"
+      },
+      {
+        "name": "a high surrogate at the end of a string",
+        "input": "\"a\\ud83d\"",
+        "code": "CANONICAL_VALUE_REFUSED"
+      },
+      {
+        "name": "a lone surrogate in a key",
+        "input": "{\"\\udc00\":1}",
+        "code": "CANONICAL_VALUE_REFUSED"
+      },
+      {
+        "name": "nesting 129 deep",
+        "input": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+        "code": "CANONICAL_VALUE_REFUSED"
+      },
+      {
+        "name": "nesting 129 deep is refused before the broken tail is read",
+        "input": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[x",
+        "code": "CANONICAL_VALUE_REFUSED"
+      },
+      {
+        "name": "NaN is not JSON",
+        "input": "NaN",
+        "code": "CANONICAL_TEXT_INVALID"
+      },
+      {
+        "name": "Infinity is not JSON",
+        "input": "Infinity",
+        "code": "CANONICAL_TEXT_INVALID"
+      },
+      {
+        "name": "-Infinity is not JSON",
+        "input": "-Infinity",
+        "code": "CANONICAL_TEXT_INVALID"
+      },
+      {
+        "name": "a duplicate key",
+        "input": "{\"a\":1,\"a\":2}",
+        "code": "CANONICAL_TEXT_INVALID"
+      },
+      {
+        "name": "a duplicate key with the same value",
+        "input": "{\"a\":1,\"a\":1}",
+        "code": "CANONICAL_TEXT_INVALID"
+      },
+      {
+        "name": "a trailing comma",
+        "input": "[1,]",
+        "code": "CANONICAL_TEXT_INVALID"
+      },
+      {
+        "name": "trailing data",
+        "input": "{\"a\":1} x",
+        "code": "CANONICAL_TEXT_INVALID"
+      },
+      {
+        "name": "empty text",
+        "input": "",
+        "code": "CANONICAL_TEXT_INVALID"
+      },
+      {
+        "name": "a raw tab inside a string",
+        "input": "\"tab\there\"",
+        "code": "CANONICAL_TEXT_INVALID"
+      },
+      {
+        "name": "single quotes",
+        "input": "'a'",
+        "code": "CANONICAL_TEXT_INVALID"
+      },
+      {
+        "name": "a leading zero",
+        "input": "01",
+        "code": "CANONICAL_TEXT_INVALID"
+      },
+      {
+        "name": "a trailing dot",
+        "input": "1.",
+        "code": "CANONICAL_TEXT_INVALID"
+      },
+      {
+        "name": "a lone minus",
+        "input": "-",
+        "code": "CANONICAL_TEXT_INVALID"
+      },
+      {
+        "name": "an invalid escape",
+        "input": "\"\\x\"",
+        "code": "CANONICAL_TEXT_INVALID"
+      },
+      {
+        "name": "a short unicode escape",
+        "input": "\"\\u12\"",
+        "code": "CANONICAL_TEXT_INVALID"
+      },
+      {
+        "name": "a missing colon",
+        "input": "{\"a\" 1}",
+        "code": "CANONICAL_TEXT_INVALID"
+      },
+      {
+        "name": "a missing comma",
+        "input": "[1 2]",
+        "code": "CANONICAL_TEXT_INVALID"
+      },
+      {
+        "name": "an unterminated string",
+        "input": "\"abc",
+        "code": "CANONICAL_TEXT_INVALID"
+      },
+      {
+        "name": "an unterminated array",
+        "input": "[1, 2",
+        "code": "CANONICAL_TEXT_INVALID"
+      },
+      {
+        "name": "two values",
+        "input": "true false",
+        "code": "CANONICAL_TEXT_INVALID"
+      }
+    ]
+  },
+  "decimal_string": {
+    "accepted": [
+      "0",
+      "0.0",
+      "0.30",
+      "1",
+      "10",
+      "-1",
+      "-0.01",
+      "-10.50",
+      "0.000",
+      "123456789012345678901234567890.123456789"
+    ],
+    "refused": [
+      {
+        "value": "-0",
+        "code": "DECIMAL_STRING_INVALID"
+      },
+      {
+        "value": "-0.00",
+        "code": "DECIMAL_STRING_INVALID"
+      },
+      {
+        "value": "-0.0",
+        "code": "DECIMAL_STRING_INVALID"
+      },
+      {
+        "value": "00",
+        "code": "DECIMAL_STRING_INVALID"
+      },
+      {
+        "value": "01",
+        "code": "DECIMAL_STRING_INVALID"
+      },
+      {
+        "value": "1.",
+        "code": "DECIMAL_STRING_INVALID"
+      },
+      {
+        "value": ".5",
+        "code": "DECIMAL_STRING_INVALID"
+      },
+      {
+        "value": "+1",
+        "code": "DECIMAL_STRING_INVALID"
+      },
+      {
+        "value": "1e3",
+        "code": "DECIMAL_STRING_INVALID"
+      },
+      {
+        "value": "1E3",
+        "code": "DECIMAL_STRING_INVALID"
+      },
+      {
+        "value": " 1",
+        "code": "DECIMAL_STRING_INVALID"
+      },
+      {
+        "value": "1 ",
+        "code": "DECIMAL_STRING_INVALID"
+      },
+      {
+        "value": "1\n",
+        "code": "DECIMAL_STRING_INVALID"
+      },
+      {
+        "value": "",
+        "code": "DECIMAL_STRING_INVALID"
+      },
+      {
+        "value": "0x10",
+        "code": "DECIMAL_STRING_INVALID"
+      },
+      {
+        "value": "١",
+        "code": "DECIMAL_STRING_INVALID"
+      },
+      {
+        "value": "1,000",
+        "code": "DECIMAL_STRING_INVALID"
+      },
+      {
+        "value": "-",
+        "code": "DECIMAL_STRING_INVALID"
+      },
+      {
+        "value": "NaN",
+        "code": "DECIMAL_STRING_INVALID"
+      },
+      {
+        "value": "Infinity",
+        "code": "DECIMAL_STRING_INVALID"
+      },
+      {
+        "value": "1_000",
+        "code": "DECIMAL_STRING_INVALID"
+      },
+      {
+        "value": "--1",
+        "code": "DECIMAL_STRING_INVALID"
+      },
+      {
+        "value": "0.",
+        "code": "DECIMAL_STRING_INVALID"
+      },
+      {
+        "value": "−1",
+        "code": "DECIMAL_STRING_INVALID"
+      },
+      {
+        "value": "-.5",
+        "code": "DECIMAL_STRING_INVALID"
+      }
+    ]
+  },
+  "content_id_domain": {
+    "refused": [
+      {
+        "domain": "granivan.ledger-record/1",
+        "code": "CONTENT_ID_DOMAIN_RESERVED"
+      },
+      {
+        "domain": "granivan.ledger-record/2",
+        "code": "CONTENT_ID_DOMAIN_RESERVED"
+      },
+      {
+        "domain": "granivan.Proposal/1",
+        "code": "CONTENT_ID_DOMAIN_INVALID"
+      },
+      {
+        "domain": "granivan.proposal",
+        "code": "CONTENT_ID_DOMAIN_INVALID"
+      },
+      {
+        "domain": "granivan.proposal/0",
+        "code": "CONTENT_ID_DOMAIN_INVALID"
+      },
+      {
+        "domain": "proposal/1",
+        "code": "CONTENT_ID_DOMAIN_INVALID"
+      },
+      {
+        "domain": "granivan.proposal/1\u0000",
+        "code": "CONTENT_ID_DOMAIN_INVALID"
+      },
+      {
+        "domain": "granivan..x/1",
+        "code": "CONTENT_ID_DOMAIN_INVALID"
+      },
+      {
+        "domain": "",
+        "code": "CONTENT_ID_DOMAIN_INVALID"
+      },
+      {
+        "domain": "granivan.proposal/01",
+        "code": "CONTENT_ID_DOMAIN_INVALID"
+      }
+    ]
+  }
+}
