@@ -1,7 +1,7 @@
 // One Python minor everywhere: .python-version, every requires-python, every python
 // base image. A Dependabot bump of a base image to another minor fails here.
 import { dockerPythonImages, pythonMinorProblems, requiresPythonMinor } from './lib/python-minor.ts';
-import { readRepoFile, repoFiles } from './lib/repo-files.ts';
+import { readRepoFile, repoFiles } from '../helpers/repo-files.ts';
 
 const DIGEST = '@sha256:' + 'a'.repeat(64);
 const version = { file: '.python-version', text: '3.12\n' };

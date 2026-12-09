@@ -1,0 +1,935 @@
+{
+  "format": "granivan.secret-pattern-vectors/1",
+  "about": "Shared vectors for .secret-patterns. The TypeScript matcher (scripts/ci/lib/secret-scan.ts) and the Python reader (tests/py/secret_patterns.py) both read this file, line by line. A must_fire text is its parts joined with nothing between them, so that this file does not match itself; it must fire exactly the rules listed. A must_not_fire text must fire no rule. Every rule id has at least one must_fire vector.",
+  "must_fire": [
+    {
+      "name": "an Alpaca key id in a .env line",
+      "family": "alpaca",
+      "rules": [
+        "alpaca-key-id"
+      ],
+      "parts": [
+        "APCA_API_K",
+        "EY_ID=PKFAKE0KEYID0EXAMPLE"
+      ]
+    },
+    {
+      "name": "an Alpaca key id in TypeScript",
+      "family": "alpaca",
+      "rules": [
+        "alpaca-key-id"
+      ],
+      "parts": [
+        "const alpacaApiK",
+        "ey = 'PKFAKE0KEYID0EXAMPLE';"
+      ]
+    },
+    {
+      "name": "an Alpaca secret in YAML",
+      "family": "alpaca",
+      "rules": [
+        "alpaca-secret-key",
+        "generic-secret-assignment"
+      ],
+      "parts": [
+        "  APCA_API_SEC",
+        "RET_KEY: FakeAlpacaSecret0Example0Value0Abc1234"
+      ]
+    },
+    {
+      "name": "an Alpaca secret in Python",
+      "family": "alpaca",
+      "rules": [
+        "alpaca-secret-key",
+        "generic-secret-assignment"
+      ],
+      "parts": [
+        "alpaca_sec",
+        "ret = \"FakeAlpacaSecret0Example0Value0Abc1234\""
+      ]
+    },
+    {
+      "name": "an IBKR username in an IBC config.ini",
+      "family": "ibkr",
+      "rules": [
+        "ibkr-username"
+      ],
+      "parts": [
+        "IbLogin",
+        "Id=fakeuser01"
+      ]
+    },
+    {
+      "name": "an IBKR username exported in a shell script",
+      "family": "ibkr",
+      "rules": [
+        "ibkr-username"
+      ],
+      "parts": [
+        "export TWS_USE",
+        "RID=\"fakeuser01\""
+      ]
+    },
+    {
+      "name": "an IBKR username in a compose environment list",
+      "family": "ibkr",
+      "rules": [
+        "ibkr-username"
+      ],
+      "parts": [
+        "      - TWS_USE",
+        "RID=fakeuser01"
+      ]
+    },
+    {
+      "name": "an IBKR password in an IBC config.ini",
+      "family": "ibkr",
+      "rules": [
+        "ibkr-password"
+      ],
+      "parts": [
+        "IbPass",
+        "word=Fake-Pass-0001"
+      ]
+    },
+    {
+      "name": "an IBKR password in JSON",
+      "family": "ibkr",
+      "rules": [
+        "ibkr-password"
+      ],
+      "parts": [
+        "\"TWS_PASS",
+        "WORD\": \"Fake-Pass-0001\""
+      ]
+    },
+    {
+      "name": "an IBKR account number in YAML",
+      "family": "ibkr",
+      "rules": [
+        "ibkr-account-id"
+      ],
+      "parts": [
+        "IBKR_ACC",
+        "OUNT_ID: \"DU0000001\""
+      ]
+    },
+    {
+      "name": "an IBKR account number in a .env line",
+      "family": "ibkr",
+      "rules": [
+        "ibkr-account-id"
+      ],
+      "parts": [
+        "TWS_ACC",
+        "OUNT=DU0000001"
+      ]
+    },
+    {
+      "name": "a ThetaData username in a .env line",
+      "family": "thetadata",
+      "rules": [
+        "thetadata-credential"
+      ],
+      "parts": [
+        "THETADATA_USER",
+        "NAME=fakeuser01"
+      ]
+    },
+    {
+      "name": "a ThetaData password in TypeScript",
+      "family": "thetadata",
+      "rules": [
+        "thetadata-credential"
+      ],
+      "parts": [
+        "thetaTerminalPass",
+        "word: 'Fake-Theta-0001'"
+      ]
+    },
+    {
+      "name": "an Anthropic key in a .env line",
+      "family": "anthropic",
+      "rules": [
+        "anthropic-api-key",
+        "generic-secret-assignment"
+      ],
+      "parts": [
+        "ANTHROPIC_API_KEY=sk-",
+        "ant-api03-FakeFakeFake0Example0Example0Example0Example0Example0000AA"
+      ]
+    },
+    {
+      "name": "an Anthropic admin key in a list",
+      "family": "anthropic",
+      "rules": [
+        "anthropic-api-key"
+      ],
+      "parts": [
+        "keys: [\"sk-",
+        "ant-admin01-FakeFakeFake0Example0Example0Example0Example0000AA\"]"
+      ]
+    },
+    {
+      "name": "a Jev key in a .env line",
+      "family": "jev",
+      "rules": [
+        "jev-api-key",
+        "generic-secret-assignment"
+      ],
+      "parts": [
+        "JEV_API_K",
+        "EY=FakeJevKey0Example0Value0001"
+      ]
+    },
+    {
+      "name": "a lower-case TypeSafe token in TypeScript",
+      "family": "jev",
+      "rules": [
+        "jev-api-key"
+      ],
+      "parts": [
+        "typesafeTok",
+        "en: \"fakejevtoken0example0value01\""
+      ]
+    },
+    {
+      "name": "the armour of a PKCS#8 private key",
+      "family": "ed25519",
+      "rules": [
+        "pem-private-key"
+      ],
+      "parts": [
+        "-----BEGIN PRIV",
+        "ATE KEY-----"
+      ]
+    },
+    {
+      "name": "the armour of an OpenSSH private key",
+      "family": "ed25519",
+      "rules": [
+        "pem-private-key"
+      ],
+      "parts": [
+        "-----BEGIN OPENSSH PRIV",
+        "ATE KEY-----"
+      ]
+    },
+    {
+      "name": "the armour of an encrypted PKCS#8 private key",
+      "family": "ed25519",
+      "rules": [
+        "pem-private-key"
+      ],
+      "parts": [
+        "-----BEGIN ENCRYPTED PRIV",
+        "ATE KEY-----"
+      ]
+    },
+    {
+      "name": "a 32-byte Ed25519 key as hex next to signing_key",
+      "family": "ed25519",
+      "rules": [
+        "ed25519-private-key-hex"
+      ],
+      "parts": [
+        "signing_k",
+        "ey = \"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\""
+      ]
+    },
+    {
+      "name": "a 32-byte Ed25519 seed through Buffer.from",
+      "family": "ed25519",
+      "rules": [
+        "ed25519-private-key-hex"
+      ],
+      "parts": [
+        "se",
+        "ed: Buffer.from('0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef', 'hex'),"
+      ]
+    },
+    {
+      "name": "a 64-byte Ed25519 key as hex next to privateKey",
+      "family": "ed25519",
+      "rules": [
+        "ed25519-private-key-hex"
+      ],
+      "parts": [
+        "privateK",
+        "ey = \"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\""
+      ]
+    },
+    {
+      "name": "an Ed25519 key as hex next to sk, through bytes.fromhex",
+      "family": "ed25519",
+      "rules": [
+        "ed25519-private-key-hex"
+      ],
+      "parts": [
+        "s",
+        "k = bytes.fromhex(\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\")"
+      ]
+    },
+    {
+      "name": "an Ed25519 key as hex in the shape of the RFC 8032 fixture",
+      "family": "ed25519",
+      "rules": [
+        "ed25519-private-key-hex"
+      ],
+      "parts": [
+        "\"secret_k",
+        "ey\": \"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\""
+      ]
+    },
+    {
+      "name": "an Ed25519 PKCS#8 key in DER, as hex",
+      "family": "ed25519",
+      "rules": [
+        "ed25519-pkcs8-hex"
+      ],
+      "parts": [
+        "302e0201003005",
+        "06032b6570042204200123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+      ]
+    },
+    {
+      "name": "an Ed25519 PKCS#8 key in base64",
+      "family": "ed25519",
+      "rules": [
+        "ed25519-pkcs8-base64"
+      ],
+      "parts": [
+        "MC4CAQAwBQYD",
+        "K2VwBCIEIFakeFakeFakeFakeFakeFakeFakeFakeFakeFake000"
+      ]
+    },
+    {
+      "name": "an Ed25519 PKCS#8 version 1 key in base64",
+      "family": "ed25519",
+      "rules": [
+        "ed25519-pkcs8-base64"
+      ],
+      "parts": [
+        "MFECAQEwBQYD",
+        "K2VwBCIEIFakeFakeFakeFakeFakeFakeFakeFakeFakeFake000"
+      ]
+    },
+    {
+      "name": "the armour of an APNs .p8 file",
+      "family": "apns",
+      "rules": [
+        "pem-private-key"
+      ],
+      "parts": [
+        "-----BEGIN PRIV",
+        "ATE KEY-----"
+      ]
+    },
+    {
+      "name": "the body of an APNs .p8 file",
+      "family": "apns",
+      "rules": [
+        "apns-p8-key"
+      ],
+      "parts": [
+        "MIGTAgEAMBMGByqGSM49",
+        "AgEGCCqGSM49AwEHBHkwdwIBAQQgFakeFakeFakeFake"
+      ]
+    },
+    {
+      "name": "a minimal PKCS#8 P-256 key body",
+      "family": "apns",
+      "rules": [
+        "apns-p8-key"
+      ],
+      "parts": [
+        "MEECAQAwEwYHKoZIzj0C",
+        "AQYIKoZIzj0DAQcEJzAlAgEBBCAFakeFakeFakeFake"
+      ]
+    },
+    {
+      "name": "an APNs key pasted into a .env line",
+      "family": "apns",
+      "rules": [
+        "apns-p8-key"
+      ],
+      "parts": [
+        "APNS_KEY=MIGHAgEAMBMGByqGSM49",
+        "AgEGCCqGSM49AwEHBG0wawIBAQQgFakeFakeFakeFake"
+      ]
+    },
+    {
+      "name": "a password literal in TypeScript",
+      "family": "generic",
+      "rules": [
+        "generic-secret-assignment"
+      ],
+      "parts": [
+        "const passw",
+        "ord = \"FakePassword0Example0Value\";"
+      ]
+    },
+    {
+      "name": "a client secret in YAML",
+      "family": "generic",
+      "rules": [
+        "generic-secret-assignment"
+      ],
+      "parts": [
+        "client_sec",
+        "ret: 'FakeClientSecret0Example0'"
+      ]
+    },
+    {
+      "name": "a token in a .env line",
+      "family": "generic",
+      "rules": [
+        "generic-secret-assignment"
+      ],
+      "parts": [
+        "DATABASE_TOK",
+        "EN=FakeToken0Example0Value0001"
+      ]
+    },
+    {
+      "name": "a typed API key in Python",
+      "family": "generic",
+      "rules": [
+        "generic-secret-assignment"
+      ],
+      "parts": [
+        "api_k",
+        "ey: str = \"FakeApiKey0Example0Value01\""
+      ]
+    },
+    {
+      "name": "a bearer token in a header",
+      "family": "generic",
+      "rules": [
+        "bearer-token"
+      ],
+      "parts": [
+        "Authorization: Bear",
+        "er FakeBearer0Example0Token0001"
+      ]
+    },
+    {
+      "name": "a bearer token in a header object",
+      "family": "generic",
+      "rules": [
+        "bearer-token"
+      ],
+      "parts": [
+        "headers = {\"Authorization\": \"Bear",
+        "er FakeBearer0Example0Token0001\"}"
+      ]
+    },
+    {
+      "name": "an Alpaca key and secret in curl headers, as Alpaca documents them",
+      "family": "alpaca",
+      "rules": [
+        "alpaca-key-id",
+        "alpaca-secret-key",
+        "generic-secret-assignment"
+      ],
+      "parts": [
+        "curl -H \"APCA-API-K",
+        "EY-ID: PKFAKE0KEYID0EXAMPLE\" -H \"APCA-API-SEC",
+        "RET-KEY: FakeAlpacaSecret0Example0Value0Abc1234\" https://paper-api.alpaca.markets/v2/account"
+      ]
+    },
+    {
+      "name": "an Alpaca secret passed to docker run -e",
+      "family": "alpaca",
+      "rules": [
+        "alpaca-secret-key",
+        "generic-secret-assignment"
+      ],
+      "parts": [
+        "docker run -e APCA_API_SEC",
+        "RET_KEY=FakeAlpacaSecret0Example0Value0Abc1234 granivan/executor"
+      ]
+    },
+    {
+      "name": "an Alpaca secret in a dotenv held in a JSON string",
+      "family": "alpaca",
+      "rules": [
+        "alpaca-secret-key",
+        "generic-secret-assignment"
+      ],
+      "parts": [
+        "{\"dotenv\": \"A=1\\nAPCA_API_SEC",
+        "RET_KEY=FakeAlpacaSecret0Example0Value0Abc1234\\n\"}"
+      ]
+    },
+    {
+      "name": "an Alpaca secret in a YAML flow map",
+      "family": "alpaca",
+      "rules": [
+        "alpaca-secret-key",
+        "generic-secret-assignment"
+      ],
+      "parts": [
+        "env: {APCA_API_SEC",
+        "RET_KEY: FakeAlpacaSecret0Example0Value0Abc1234}"
+      ]
+    },
+    {
+      "name": "an Alpaca secret a formatter moved to the next line",
+      "family": "alpaca",
+      "rules": [
+        "alpaca-secret-key",
+        "generic-secret-assignment"
+      ],
+      "parts": [
+        "const ALPACA_API_SEC",
+        "RET_KEY =\n  'FakeAlpacaSecret0Example0Value0Abc1234';"
+      ]
+    },
+    {
+      "name": "an Alpaca key id after a camelCase prefix",
+      "family": "alpaca",
+      "rules": [
+        "alpaca-key-id"
+      ],
+      "parts": [
+        "this.paperAlpacaK",
+        "ey = 'PKFAKE0KEYID0EXAMPLE';"
+      ]
+    },
+    {
+      "name": "an IBKR password passed to docker run -e",
+      "family": "ibkr",
+      "rules": [
+        "ibkr-password"
+      ],
+      "parts": [
+        "docker run -e TWS_PASS",
+        "WORD=Fake-Pass-0001 granivan/executor"
+      ]
+    },
+    {
+      "name": "an IBKR password with punctuation in an IBC config.ini",
+      "family": "ibkr",
+      "rules": [
+        "ibkr-password"
+      ],
+      "parts": [
+        "IbPass",
+        "word=Tr4de$ecure.2024/x"
+      ]
+    },
+    {
+      "name": "a quoted IBKR password with spaces and brackets",
+      "family": "ibkr",
+      "rules": [
+        "ibkr-password"
+      ],
+      "parts": [
+        "TWS_PASS",
+        "WORD=\"Tr4de (Pass) 1\""
+      ]
+    },
+    {
+      "name": "an IBKR password after a camelCase prefix",
+      "family": "ibkr",
+      "rules": [
+        "ibkr-password"
+      ],
+      "parts": [
+        "const paperIbkrPass",
+        "word = 'Fake-Pass-0001';"
+      ]
+    },
+    {
+      "name": "an account number under IBKR's own field name, in JSON",
+      "family": "ibkr",
+      "rules": [
+        "ibkr-account-number"
+      ],
+      "parts": [
+        "\"acco",
+        "untId\": \"DU0000001\""
+      ]
+    },
+    {
+      "name": "an account number under IBKR's acctId, in a .env line",
+      "family": "ibkr",
+      "rules": [
+        "ibkr-account-number"
+      ],
+      "parts": [
+        "acc",
+        "tId=U0000001"
+      ]
+    },
+    {
+      "name": "a ThetaData password passed to docker run -e",
+      "family": "thetadata",
+      "rules": [
+        "thetadata-credential"
+      ],
+      "parts": [
+        "docker run -e THETADATA_PASS",
+        "WORD=Fake-Theta-0001 x"
+      ]
+    },
+    {
+      "name": "a ThetaData password with a dollar sign",
+      "family": "thetadata",
+      "rules": [
+        "thetadata-credential"
+      ],
+      "parts": [
+        "THETADATA_PASS",
+        "WORD=Th3ta$ecret"
+      ]
+    },
+    {
+      "name": "a Jev key passed to docker run -e",
+      "family": "jev",
+      "rules": [
+        "jev-api-key",
+        "generic-secret-assignment"
+      ],
+      "parts": [
+        "docker run -e JEV_API_K",
+        "EY=FakeJevKey0Example0Value0001 x"
+      ]
+    },
+    {
+      "name": "an Ed25519 seed a formatter moved to the next line",
+      "family": "ed25519",
+      "rules": [
+        "ed25519-private-key-hex"
+      ],
+      "parts": [
+        "const se",
+        "ed =\n  '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';"
+      ]
+    },
+    {
+      "name": "an Ed25519 key in parentheses over three lines",
+      "family": "ed25519",
+      "rules": [
+        "ed25519-private-key-hex"
+      ],
+      "parts": [
+        "SIGNING_K",
+        "EY = (\n  \"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"\n)"
+      ]
+    },
+    {
+      "name": "an Ed25519 key passed to the private-key constructor",
+      "family": "ed25519",
+      "rules": [
+        "ed25519-private-key-hex"
+      ],
+      "parts": [
+        "key = Ed25519PrivateK",
+        "ey.from_private_bytes(bytes.fromhex(\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"))"
+      ]
+    },
+    {
+      "name": "an Ed25519 key passed to a signing-key constructor",
+      "family": "ed25519",
+      "rules": [
+        "ed25519-private-key-hex"
+      ],
+      "parts": [
+        "nacl.signing.SigningK",
+        "ey(bytes.fromhex(\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"))"
+      ]
+    },
+    {
+      "name": "an Ed25519 key as a byte array",
+      "family": "ed25519",
+      "rules": [
+        "ed25519-private-key-hex"
+      ],
+      "parts": [
+        "const secretK",
+        "ey = new Uint8Array([0x03, 0x0a, 0x11, 0x18, 0x1f, 0x26, 0x2d, 0x34, 0x3b, 0x42, 0x49, 0x50, 0x57, 0x5e, 0x65, 0x6c, 0x73, 0x7a, 0x81, 0x88, 0x8f, 0x96, 0x9d, 0xa4, 0xab, 0xb2, 0xb9, 0xc0, 0xc7, 0xce, 0xd5, 0xdc]);"
+      ]
+    },
+    {
+      "name": "an Ed25519 seed in base64 under signing_key",
+      "family": "ed25519",
+      "rules": [
+        "generic-secret-assignment"
+      ],
+      "parts": [
+        "signing_k",
+        "ey = \"FakeSeed0Base64/Example0Value0Abcdefghij=\""
+      ]
+    },
+    {
+      "name": "an Ed25519 seed in base64 under a seed name, in a .env line",
+      "family": "ed25519",
+      "rules": [
+        "generic-secret-assignment"
+      ],
+      "parts": [
+        "TICKET_SIGNING_SE",
+        "ED=FakeSeed0Base64/Example0Value0Abcdefghij="
+      ]
+    },
+    {
+      "name": "a P-256 PKCS#8 private key in DER, as hex",
+      "family": "apns",
+      "rules": [
+        "p256-pkcs8-hex"
+      ],
+      "parts": [
+        "308187020100301306072a8648ce3d0201",
+        "06082a8648ce3d030107046d306b02010104200f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f"
+      ]
+    }
+  ],
+  "must_not_fire": [
+    {
+      "name": "a SHA-256 digest on its own",
+      "text": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "a SHA-256 digest under a hash name",
+      "text": "\"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\""
+    },
+    {
+      "name": "a content id from evals/canonical/vectors.json",
+      "text": "\"granivan.vector-a/1\": \"80f70ef679ddf0506ff02e5dbc449d090d7b25cd75ccccf6faef1dad10a892c2\""
+    },
+    {
+      "name": "a content id field",
+      "text": "content_id = \"80f70ef679ddf0506ff02e5dbc449d090d7b25cd75ccccf6faef1dad10a892c2\""
+    },
+    {
+      "name": "an Ed25519 public key (RFC 8032 TEST 1)",
+      "text": "\"public_key\": \"d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a\""
+    },
+    {
+      "name": "an Ed25519 signature (RFC 8032 TEST 1)",
+      "text": "\"signature\": \"e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b\""
+    },
+    {
+      "name": "a public key through Buffer.from",
+      "text": "const publicKey = Buffer.from('d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a', 'hex');"
+    },
+    {
+      "name": "a verify key through bytes.fromhex",
+      "text": "verify_key = bytes.fromhex(\"d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a\")"
+    },
+    {
+      "name": "a short secret key, then a public key on the same line",
+      "text": "{\"secret_key\": \"aa\", \"public_key\": \"d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a\"}"
+    },
+    {
+      "name": "a numeric seed, then a digest on the same line",
+      "text": "seed: 42, digest: \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\""
+    },
+    {
+      "name": "names that end in sk",
+      "text": "task_id = \"80f70ef679ddf0506ff02e5dbc449d090d7b25cd75ccccf6faef1dad10a892c2\"; risk = '80f70ef679ddf0506ff02e5dbc449d090d7b25cd75ccccf6faef1dad10a892c2'; disk: 80f70ef679ddf0506ff02e5dbc449d090d7b25cd75ccccf6faef1dad10a892c2"
+    },
+    {
+      "name": "a skip flag next to a digest",
+      "text": "skip = \"80f70ef679ddf0506ff02e5dbc449d090d7b25cd75ccccf6faef1dad10a892c2\""
+    },
+    {
+      "name": "63 hex characters next to signing_key",
+      "text": "signing_key = \"123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\""
+    },
+    {
+      "name": "96 hex characters next to signing_key",
+      "text": "signing_key = \"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\""
+    },
+    {
+      "name": "a package-lock.json integrity hash",
+      "text": "      \"integrity\": \"sha512-IdlVpcDeoDATtN2cfmnVk0A4XJKhu7SlpGuSaiOFdko09YC1MD07WokWUSEdw5R2o4o8VObX2LzViQW6VXnzkA==\","
+    },
+    {
+      "name": "a uv.lock hash",
+      "text": "    { url = \"https://files.pythonhosted.org/packages/99/91/8acff4f5e50511b911bbccb72b8628a49c68ce14148cd9f6431094859a90/annotated_types-0.8.0-py3-none-any.whl\", hash = \"sha256:f072f4d804ea359e4eaf198b1af7a8b0943881a87f31bb764f8bf219bb9419e0\", size = 13427, upload-time = \"2026-07-23T20:16:12.938Z\" },"
+    },
+    {
+      "name": "a pip --require-hashes line",
+      "text": "    --hash=sha256:126fb0b32079248bd3973834a04600d1c36e9c4dc7b8f8234922f604bb602caa \\"
+    },
+    {
+      "name": "a node.sha256 line",
+      "text": "9d71dc178e15eb59247e7acfc863b1ad501d0c8feffbec81ff775d43cfb0e8f1  node-v26.14.0-linux-x64.tar.xz"
+    },
+    {
+      "name": "an action pinned by commit",
+      "text": "      - uses: actions/checkout@0123456789abcdef0123456789abcdef01234567"
+    },
+    {
+      "name": "an Ed25519 public key in SPKI base64",
+      "text": "MCowBQYDK2VwAyEALZnQkzPMd3NEL5E6opVchvFiptWWLH2oS5ZO9D4muhc="
+    },
+    {
+      "name": "a P-256 public key in SPKI base64",
+      "text": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEzaNeFPwyHvpAG0EMqF56/Y9N6GTiQvIv8rQspSK6zOubOFrU3bCGsVxfNidipxDavqvahuXVho0DCEMO3eK6Lw=="
+    },
+    {
+      "name": "public-key and certificate armour",
+      "text": "-----BEGIN PUBLIC KEY----- -----BEGIN CERTIFICATE-----"
+    },
+    {
+      "name": "environment references",
+      "text": "ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}"
+    },
+    {
+      "name": "a workflow secret reference",
+      "text": "          APCA_API_SECRET_KEY: ${{ secrets.APCA_API_SECRET_KEY }}"
+    },
+    {
+      "name": "a quoted shell reference",
+      "text": "TWS_PASSWORD=\"$TWS_PASSWORD\""
+    },
+    {
+      "name": "the GitHub token of a workflow",
+      "text": "          TOKEN: ${{ github.token }}"
+    },
+    {
+      "name": "placeholders",
+      "text": "Authorization: Bearer <key>; ALPACA_API_KEY=<your key id>; IbPassword="
+    },
+    {
+      "name": "code that reads the environment (Python)",
+      "text": "alpaca_secret = os.environ[\"APCA_API_SECRET_KEY\"]"
+    },
+    {
+      "name": "code that reads the environment, at the start of a line",
+      "text": "TWS_USERID = os.environ[\"TWS_USERID\"]"
+    },
+    {
+      "name": "code that reads the environment (TypeScript)",
+      "text": "const alpacaKeyId = process.env.APCA_API_KEY_ID;"
+    },
+    {
+      "name": "the name of an environment variable as a value",
+      "text": "IB_USERNAME_ENV = \"TWS_USERID\"; ALPACA_SECRET_ENV = \"APCA_API_SECRET_KEY\""
+    },
+    {
+      "name": "a secret-file path",
+      "text": "\"password_file\": \"/run/secrets/db-password-v2\", \"ALPACA_KEY_FILE\": \"/run/secrets/alpaca-key-paper-1\""
+    },
+    {
+      "name": "all-lower-case test values",
+      "text": "token = \"test-token-for-unit-tests-0001\"; password = \"not-a-real-password-123\""
+    },
+    {
+      "name": "short test values",
+      "text": "Authorization: Bearer test-token; IbPassword=changeme"
+    },
+    {
+      "name": "OCC option symbols",
+      "text": "SPXW  261218C05900000 XSP   261218P00590000"
+    },
+    {
+      "name": "a client order id",
+      "text": "client_order_id: \"gv-20261209-0001-7f3a9c2e\""
+    },
+    {
+      "name": "an IBKR contract id",
+      "text": "conId: 756733, \"contract_id\": 416904"
+    },
+    {
+      "name": "a Kelvin sign is not a k: both readers fold case in ASCII only",
+      "text": "api_Key = \"FakeKey0Example0Value0001x\"; alpaca_Key = \"PKFAKE0KEYID0EXAMPLE\""
+    },
+    {
+      "name": "a long s is not an s: both readers fold case in ASCII only",
+      "text": "ſecret_key = \"FakeSecret0Example0Value1\""
+    },
+    {
+      "name": "theta as a Greek",
+      "text": "theta_key = \"theta_daily_decay_2026\""
+    },
+    {
+      "name": "a model alias next to System 1",
+      "text": "system1_model = \"typesafe-system-one-v0-2-0-2026\""
+    },
+    {
+      "name": "a token budget",
+      "text": "max_tokens: 4096"
+    },
+    {
+      "name": "the key prefix in prose",
+      "text": "Anthropic keys start with sk-ant- and are revoked in the console."
+    },
+    {
+      "name": "jevbot in prose",
+      "text": "jevbot (no licence) is studied, never ported."
+    },
+    {
+      "name": "OD-87: a digest, an id or a public key under a key-like name: signing_key_id",
+      "text": "\"signing_key_id\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\""
+    },
+    {
+      "name": "OD-87: a digest, an id or a public key under a key-like name: signingKeyFingerprint",
+      "text": "signingKeyFingerprint = \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\""
+    },
+    {
+      "name": "OD-87: a digest, an id or a public key under a key-like name: signing_key_public",
+      "text": "signing_key_public = \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\""
+    },
+    {
+      "name": "OD-87: a digest, an id or a public key under a key-like name: signing_key_pub",
+      "text": "\"signing_key_pub\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\""
+    },
+    {
+      "name": "OD-87: a digest, an id or a public key under a key-like name: secret_sha256",
+      "text": "secret_sha256 = \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\""
+    },
+    {
+      "name": "OD-87: a digest, an id or a public key under a key-like name: seedHash",
+      "text": "seedHash: \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\""
+    },
+    {
+      "name": "OD-87: a digest, an id or a public key under a key-like name: seed_commitment",
+      "text": "\"seed_commitment\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\""
+    },
+    {
+      "name": "OD-87: a digest, an id or a public key under a key-like name: secrets_manifest_sha256",
+      "text": "\"secrets_manifest_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\""
+    },
+    {
+      "name": "OD-87: a digest, an id or a public key under a key-like name: sk_fingerprint",
+      "text": "sk_fingerprint = \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\""
+    },
+    {
+      "name": "OD-87: a digest, an id or a public key under a key-like name: private_key_sha256",
+      "text": "private_key_sha256 = \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\""
+    },
+    {
+      "name": "OD-87: a digest, an id or a public key under a key-like name: secretKeyContentId",
+      "text": "secretKeyContentId = \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\""
+    },
+    {
+      "name": "OD-87: a digest, an id or a public key under a key-like name: rng_seed",
+      "text": "\"rng_seed\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\""
+    },
+    {
+      "name": "OD-87: a digest, an id or a public key under a key-like name: random.seed(\"{}\")",
+      "text": "random.seed(\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\")"
+    },
+    {
+      "name": "OD-87: a digest, an id or a public key under a key-like name: public_signing_key",
+      "text": "public_signing_key = \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\""
+    },
+    {
+      "name": "a keyword argument that passes a variable",
+      "text": "f(tws_password=pw_var1); foo(alpaca_key=someVariable01, x)"
+    },
+    {
+      "name": "a TypeScript object that names a variable",
+      "text": "const options = { alpacaKey: keyValue12345, twsUser: userName1 };"
+    },
+    {
+      "name": "account fields that hold no account number",
+      "text": "accountId: \"acct_123456\"; account = 12345; accountName: \"Paper\""
+    }
+  ]
+}

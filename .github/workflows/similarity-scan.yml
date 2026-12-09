@@ -1,0 +1,58 @@
+# G33: no file is copied from a repository whose licence is copyleft or absent. The
+# licence check (scripts/ci/check-licences.ts) covers dependencies; this scan covers
+# copied code. It compares every file of this repository with every file of each
+# source in deploy/similarity-sources.yaml, at min_token_run tokens a shared run, and
+# writes the report to the job summary and the log. Hits open one issue, or comment on
+# the open one; a complete and clean run closes it.
+#
+# The run fails, after scanning everything, while any source is unpinned, unresolved,
+# unreadable or shares a run: it is never "complete" before every source is pinned. The
+# report gives the SHA each unpinned source was read at; a reviewed pull request copies
+# them into the sources file (owner ruling, 2026-12-09).
+#
+# Weekly and on dispatch only, never on a pull request: the sources are fetched from
+# other repositories, and a pull request's CI fetches nothing it does not pin. The
+# fetches are anonymous; the only credential is this repository's own GITHUB_TOKEN,
+# used to check out this commit and to write the issue.
+name: Similarity scan
+
+on:
+  schedule:
+    - cron: "41 4 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: similarity-scan
+  cancel-in-progress: false
+
+jobs:
+  similarity-scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out the commit under test
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init -q .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c "http.extraheader=$auth" fetch -q --no-tags --depth=1 origin "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+      - uses: ./.github/actions/setup
+      - name: Compare this repository with every listed source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: >-
+          node scripts/ci/similarity-scan.ts
+          --work "$RUNNER_TEMP/similarity-sources"
+          --summary "$GITHUB_STEP_SUMMARY"
+          --issue "$GITHUB_REPOSITORY"
+          --run-url "$RUN_URL"

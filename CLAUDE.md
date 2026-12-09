@@ -1,0 +1,191 @@
+# CLAUDE.md
+
+granivan: an options trading agent for one owner. This file is the index for a session
+working in this repository. The rules themselves are in `docs/roadmap/02-architecture.md`
+§11 (G1 to G52); the plan of record is `docs/roadmap/` (phases, step index, decisions,
+facts). This file holds what §13.5 asks of it (the working agreements, the commands
+and the G-rule index), plus a short layout and the list of skills. A guard caps it at
+300 lines (`tests/guards/root-claude-md-indexes-every-global-rule.test.ts`).
+
+A rule that binds one directory goes in the `CLAUDE.md` of that directory, not here.
+The directories with one today: [services/executor](services/executor/CLAUDE.md),
+[services/validator](services/validator/CLAUDE.md), [packages/core](packages/core/CLAUDE.md),
+[packages/ledger](packages/ledger/CLAUDE.md), [py/core](py/core/CLAUDE.md),
+[py/broker_ibkr](py/broker_ibkr/CLAUDE.md) and [py/broker_alpaca](py/broker_alpaca/CLAUDE.md).
+
+## Working agreements
+
+- **One step, one pull request, one fresh session (G34).** A step's prompt is in
+  `docs/roadmap/phases/`; `docs/roadmap/05-step-index.md` lists every step and what it
+  depends on. Do the step the prompt names and nothing beside it.
+- **Read as built, and stop on a difference (§13.3).** Every prompt was written before
+  its phase was built. Before relying on a contract the prompt names, read the code. If
+  it differs, stop and report it as: the prompt assumes / as built / what you propose.
+  Do not build on the assumption. `docs/plans/` records the differences already found
+  and the reading the owner accepted for each.
+- **Merge every green pull request.** Green means every required check is present by
+  name and succeeded. `REQUIRED_CHECKS` in `tests/guards/required-checks.test.ts` names
+  them (today `lint`, `typecheck`, `test-ts`, `test-py`, `roadmap`, `audit`,
+  `schema-drift`, `change-class`); the `required-checks` job gathers those of `ci.yml`.
+  Pending, failed, cancelled or skipped is not green, and a check that never ran looks
+  like one that passed, so read the names. Never merge past a red check and never
+  admin-merge: fix the failure or report the blocker.
+- **A Significant change carries a rollback plan and a risk assessment (§13.4)** in
+  the pull-request body (`.github/PULL_REQUEST_TEMPLATE.md`). The `change-class` job
+  fails an empty or "N/A" section. Its path rule (`scripts/ci/lib/change-class.ts`)
+  raises the class for soak-frozen directories (G42), CI gates and lockfiles; ticking a
+  lower class never lowers it.
+- **Done (§13.5):** one branch, one pull request, green, merged; the hardening
+  checklist ticked only beside the test or recorded run that proves it; an
+  implementation note in `docs/implementation-notes/<date>-<slug>.md`; a measured fact
+  as a new file in `docs/facts/` (`01-facts.md` is generated; take an id with
+  `--next`); a settled OD as `docs/decisions/<OD-id>.md`.
+- **Guards (G35, G36).** A structural rule is a lint rule in `eslint-rules/`
+  (registered as `local` in `eslint.config.mjs`, with a RuleTester test and a
+  real-config test beside it) or a guard in `tests/guards/` named for the invariant it
+  protects, never for a step. Every guard has a planted failure that turns it red and a
+  test over the real repository. Read the population from git
+  (`tests/helpers/repo-files.ts`, `tests/py/repo_files.py`), never by walking a
+  directory. Bound a read of one declaration with `tests/helpers/source-blocks.ts`.
+- **Secrets (G28).** The pre-commit hook (`.githooks/pre-commit`, installed by
+  `npm ci` or `npm run hooks:install`; `npm test` warns while it is off) and the
+  guard `tests/guards/no-secret-in-repository.test.ts` scan with `.secret-patterns`.
+  Two carve-outs and no others: a line that carries the allowlist pragma as a trailing
+  comment (`scripts/ci/lib/secret-scan.ts`), and files under `tests/fixtures/secrets/`.
+  The raw-hex key rule fires only beside a key-like name (OD-87, 2026-12-09).
+- **Dependencies (G33).** Every dependency is pinned exactly. Adding one is a decision,
+  not a fix. `deploy/licence-allowlist.yaml` is never widened: a package outside it
+  gets an exception pinned to its version, with the licence and the reason. So a
+  Dependabot bump of an excepted package fails the audit job until a person reads the
+  new version's licence and moves its exception, and every Dependabot pull request is
+  Significant (it changes a lockfile), so `change-class` fails until a person writes
+  its rollback plan and risk assessment. Both are by design; neither is bypassed.
+- **No person's name, e-mail address or account number** anywhere in the repository.
+- **Owner rulings not yet in the register.** OD-86 to OD-91 (2026-12-09) are cited only
+  in `CLAUDE.md` files, implementation notes and code comments until
+  `docs/roadmap/00-decisions.md` holds them; `scripts/roadmap/check-ids.mjs` refuses an
+  undefined id under `docs/roadmap`, `docs/facts` and `docs/decisions`.
+
+## Commands
+
+Node 26.14.0 and uv, as `package.json` and `pyproject.toml` pin them.
+
+```bash
+# Set up (npm ci also points git at .githooks through the prepare script)
+npm ci
+uv sync --all-packages --frozen
+npm run hooks:install         # turn the pre-commit secret scan on in a clone made without npm ci
+
+# What CI runs (.github/workflows/ci.yml)
+npm run lint                  # eslint . with the local plugin in eslint-rules/
+uv run ruff check .
+uv run ruff format --check .
+npm run typecheck             # tsc -p tsconfig.json --noEmit
+npm run typecheck:py          # pyright, strict
+npx jest                      # every *.test.ts: tests/, packages/, services/, eslint-rules/
+uv run pytest                 # py/ and tests/py/
+npm run roadmap:check         # 01-facts.md and the step index are current; every id resolves
+npm run test:roadmap          # the roadmap scripts' own tests
+npm run schemas:check         # generated schemas match their sources
+npm audit --audit-level=moderate
+node scripts/ci/check-licences.ts
+node scripts/ci/check-test-population.ts --runner jest --ran <jest --json report>
+
+# One test file
+npx jest tests/guards/required-checks.test.ts
+uv run pytest tests/py/test_repo_files.py
+
+# Generators and tools
+npm run schemas:generate
+node scripts/roadmap/build-facts.mjs --next <PREFIX>   # the next free fact id in a group
+node scripts/roadmap/build-facts.mjs                   # regenerate 01-facts.md
+node scripts/roadmap/build-step-index.mjs              # regenerate 05-step-index.md
+node scripts/ci/change-class.ts --event <name> [--pr <pull.json> --files <files.json>]
+node scripts/ci/ci-wall-time.ts --repo <owner/name> [--days 7] [--json]
+node scripts/ci/similarity-scan.ts --work <directory outside the repository>
+```
+
+## Layout
+
+- `apps/` desk and worker; `services/` executor, validator, validator-review, notifier;
+  `packages/` core, ledger, ui; `py/` core, quant, collector, library and the brokers.
+- `docs/roadmap/` the plan (architecture, phases, step index, decisions, facts);
+  `docs/plans/` per-phase plans; `docs/implementation-notes/` one note per step.
+- `deploy/` the data files CI and the stack read; `evals/` shared vectors.
+- `tests/guards/` structural guards; `tests/helpers/` and `tests/py/` the shared readers;
+  `tests/setup/` the network guard and quarantine for Jest; `tests/fixtures/secrets/`.
+- `scripts/ci/` CI entry points (their pure logic in `scripts/ci/lib/`);
+  `scripts/roadmap/` the roadmap generators and id check.
+- `.claude/skills/` the skills below.
+
+## Skills
+
+`granivan-step` (how to run one step) and `why-no-trade` (how to read one cycle's
+records) are written in this repository, not vendored, so the rule that vendored skill
+text is pinned by commit and hash does not apply to them. If a skill is ever vendored,
+add that hash-pin guard in the same pull request. A skill holds no rule of its own; it
+points at a G rule or a line of a `CLAUDE.md` (`tests/guards/skills-point-at-defined-rules.test.ts`).
+
+## G-rule index
+
+One row per rule of §11, in its order. The last cell names what enforces the rule in
+this repository today: a test file, a lint rule turned on at "error" (`lint`), or a CI
+job (`job <workflow>:<job>`). A part that nothing enforces yet says "not yet enforced,
+Step <id>", naming the step that will. The guard
+(`tests/guards/root-claude-md-indexes-every-global-rule.test.ts`) checks that every
+id appears exactly once and that every name resolves.
+
+| Id | Rule | Enforced by |
+| --- | --- | --- |
+| G1 | Money is integer minor units with its currency in its type; no float touches a price, quantity or P&L; hashed objects carry decimal strings. | `packages/core/src/decimal-string.test.ts`, `packages/core/src/canonical-json.test.ts`, `py/core/tests/test_canonical_json.py`; Money, Price and Quantity types: not yet enforced, Step 0b2 |
+| G2 | The multiplier and the full leg identity are part of the type; a notional without the multiplier does not compile. | not yet enforced, Step 0b2 |
+| G3 | Every time is a UTC instant from an injected clock; schedules use the one session table; expiries and leases read the database clock. | not yet enforced, Step 0b2 |
+| G4 | No model, no retrieval and no model-vendor call on the send path. | not yet enforced, Step 11a |
+| G5 | Options are limit orders only; never a market order for a combination; never leg into or out of a spread. | not yet enforced, Step 1a |
+| G6 | Journal before send: the client order id and SEND_ATTEMPTED commit before the broker sees the order. | not yet enforced, Step 1e |
+| G7 | An UNKNOWN outcome is never retried and never ages out; it sets REDUCING and freezes its structure. | lint `local/no-retrying-http` (TypeScript), `eslint-rules/rules/no-retrying-http.test.ts`, `eslint-rules/rules/no-retrying-http.config.test.ts`; the UNKNOWN state: not yet enforced, Step 1e; the Python money path, py/broker_*: not yet enforced, Step 1b2 |
+| G8 | A status moves only on broker evidence, never on an error code alone or by inference. | not yet enforced, Step 1e |
+| G9 | The broker's own preview decides margin and buying power. | not yet enforced, Step 4d |
+| G10 | A reconciliation break sets REDUCING and freezes; a broker position is adopted only by a signed ADOPT_POSITION. | not yet enforced, Step 1e2 |
+| G11 | Exits are never blocked by an entry gate, by REDUCING or by a model outage. | not yet enforced, Step 1e |
+| G12 | Every limit is closed by default; a missing key refuses entries. | not yet enforced, Step 0e |
+| G13 | Every check runs and every failure is recorded with a stable reason code. | not yet enforced, Step 1d |
+| G14 | The Validator recomputes loss, quantity and price from the legs in its own TypeScript and never calls quant. | not yet enforced, Step 1d |
+| G15 | A risk number has a test with a known worst case and a sign check. | not yet enforced, Step 1c |
+| G16 | A decision uses only decision_grade snapshots; plumbing_only runs only at binding PAPER. | not yet enforced, Step 1d |
+| G17 | Every field carries event time and receipt time; a later value is never served as of an earlier time. | not yet enforced, Step 1b |
+| G18 | An empty result from a source that should have data is a failure. | not yet enforced, Step 1b |
+| G19 | Every market-data field carries a licence class, and is used only where the licence register clears that use. | not yet enforced, Step 2a |
+| G20 | A model sees only fields on the model-view allowlist; never an account number, a name or a credential. | not yet enforced, Step 10a0 |
+| G21 | Untrusted text reaches a model only inside the fenced envelope; no output derived from it reaches a writing tool. | not yet enforced, Step 10b |
+| G22 | A failed or absent model answer is an incident, never read as "hold" or "no veto". | not yet enforced, Step 4i |
+| G23 | A model's authority changes only by the ladder, with an evaluation record and an owner signature. | not yet enforced, Step 10e |
+| G24 | No model output is a training label, feature or example; every dataset row carries its origin. | not yet enforced, Step 14a |
+| G25 | The ledger is append-only and hash-chained; if the journal cannot be written, nothing is sent. | not yet enforced, Step 0d |
+| G26 | Refusals and no-trade cycles are recorded as fully as trades. | not yet enforced, Step 1f |
+| G27 | Every evaluation is registered before it runs; a result without its trial count is not reported. | not yet enforced, Step 3e |
+| G28 | A secret lives in one zone; the ticket signing key only in its validator signer. | `tests/guards/no-secret-in-repository.test.ts`, `tests/guards/pre-commit-refuses-staged-secrets.test.ts`, `tests/guards/secret-pattern-vectors.test.ts`, `tests/guards/secret-patterns-compile-in-both-engines.test.ts`, `tests/py/test_secret_patterns.py`; zones and the signing key: not yet enforced, Step 0e |
+| G29 | Every outbound connection goes through the egress proxy's per-zone allowlist. | not yet enforced, Step 7b |
+| G30 | Nothing is reachable from outside the VPN. | not yet enforced, Step 7b |
+| G31 | LIVE runs only a release manifest the owner promoted. | not yet enforced, Step 7d |
+| G32 | Third-party test suites never run on a host that holds live credentials. | `tests/guards/runners-are-github-hosted.test.ts` |
+| G33 | No file is copied from a copyleft or unlicensed repository; every dependency is pinned exactly. | `tests/guards/dependency-licences-are-allowed.test.ts`, `tests/guards/dependency-only-licences-are-never-copied.test.ts`, `tests/guards/dependency-pins.test.ts`, `tests/guards/docker-base-images.test.ts`, `tests/guards/workflows.test.ts`, `tests/guards/similarity-scan-finds-shared-token-runs.test.ts`, `tests/guards/similarity-scan-covers-every-copyleft-source.test.ts`, job `ci.yml:audit`, job `similarity-scan.yml:similarity-scan` |
+| G34 | One step, one pull request, one fresh session; every prompt opens by reading the code as built. | held by review, no guard: the pull-request template's Step section and §13.3 |
+| G35 | Structural rules are lint rules or guards named for the invariant they protect. | `tests/guards/guards-are-named-for-invariants.test.ts`, `tests/guards/local-lint-rules-are-registered-and-tested.test.ts` |
+| G36 | A test that only matches source text is not evidence; ship a test that fails when the behaviour regresses. | not yet enforced, Step 0H-review |
+| G37 | account_id is on every account row; only the validator signer and the executor see the account number. | not yet enforced, Step 0c |
+| G38 | At most one working exit order per structure at any time. | not yet enforced, Step 1g2 |
+| G39 | An owner signature is verified by the process that acts on it, never by DESK. | not yet enforced, Step 1g |
+| G40 | Commands are classed by effect: narrowing needs a session, widening a fresh owner signature. | not yet enforced, Step 1g |
+| G41 | Paper and live are separate stacks: processes, keys, credentials and databases. | not yet enforced, Step 0c |
+| G42 | The soak is bound to the digests of the soak-frozen components; a merge that changes one starts a new segment. | `tests/guards/significant-change-carries-rollback-and-risk.test.ts`, job `change-class.yml:change-class`; the soak record: not yet enforced, Step 7d |
+| G43 | Vendor-licensed bytes live in vendor_blob by hash and can be purged without breaking the chain. | not yet enforced, Step 0d |
+| G44 | No apps/desk page, server component or layout imports the database client or a repository. | not yet enforced, Step 1h |
+| G45 | The owner's own orders take the same path as the agent's. | not yet enforced, Step 8f2 |
+| G46 | No model slot is created above SHADOW. | not yet enforced, Step 1c |
+| G47 | A System 1 question takes only text or facts code has already bucketed. | not yet enforced, Step 10b |
+| G48 | The Executor and the Validator take no work from a queue. | not yet enforced, Step 0f |
+| G49 | CI never calls a broker, a data vendor or a model vendor. | `tests/guards/workflows.test.ts`, `tests/setup/network-guard.test.ts`, `tests/py/test_network_guard.py`, `tests/guards/similarity-scan-runs-on-schedule-without-secrets.test.ts` |
+| G50 | Pull-request CI wall time is at most 15 minutes at p90, measured weekly. | `tests/guards/wall-time.test.ts`, job `ci-wall-time.yml:wall-time` |
+| G51 | A flaky test is quarantined by name with an issue and a 14-day expiry; a money-path test never is. | `tests/guards/quarantine.test.ts`, `tests/guards/quarantine-runners.test.ts` |
+| G52 | Development model calls use separate keys with a monthly cap. | `packages/core/src/dev-model-budget.test.ts`; the production budget code: not yet enforced, Step 11a |

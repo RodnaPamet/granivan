@@ -20,7 +20,10 @@
     "test:roadmap": "node --test 'scripts/roadmap/test/*.test.mjs'",
     "roadmap:check": "node scripts/roadmap/build-facts.mjs --check && node scripts/roadmap/build-step-index.mjs --check && node scripts/roadmap/check-ids.mjs",
     "schemas:generate": "node packages/core/scripts/generate-schemas.ts",
-    "schemas:check": "node packages/core/scripts/generate-schemas.ts --check"
+    "schemas:check": "node packages/core/scripts/generate-schemas.ts --check",
+    "prepare": "node scripts/ci/install-git-hooks.ts",
+    "hooks:install": "node scripts/ci/install-git-hooks.ts",
+    "pretest": "node scripts/ci/install-git-hooks.ts --check"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

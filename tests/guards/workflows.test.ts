@@ -1,6 +1,6 @@
 // Supply-chain and G49 rules over every workflow and composite action.
 import { actionPinProblems, parseWorkflow, securityGateProblems, vendorSecretProblems } from './lib/workflows.ts';
-import { readRepoFile, repoFiles } from './lib/repo-files.ts';
+import { readRepoFile, repoFiles } from '../helpers/repo-files.ts';
 
 const workflowFiles = repoFiles().filter((f) => /^\.github\/(workflows\/[^/]+|actions\/.+\/action)\.ya?ml$/.test(f));
 

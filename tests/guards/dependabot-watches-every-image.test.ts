@@ -1,7 +1,7 @@
 // Dependabot watches the directory of every Dockerfile, and offers only patch releases
 // of the python base image (requires-python pins one minor; see python-minor-agrees).
 import { parseDependabot, pythonMinorIgnoreProblems, unwatchedDockerfileProblems } from './lib/dependabot.ts';
-import { readRepoFile, repoFiles } from './lib/repo-files.ts';
+import { readRepoFile, repoFiles } from '../helpers/repo-files.ts';
 
 const docker = (extra: string): string =>
   `version: 2\nupdates:\n  - package-ecosystem: docker\n    directories:\n      - "/py/a"\n    schedule:\n      interval: weekly\n${extra}`;

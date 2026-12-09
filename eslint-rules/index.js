@@ -1,0 +1,20 @@
+'use strict';
+
+/**
+ * eslint-plugin-local: this repository's own ESLint rules. eslint.config.mjs
+ * registers it as the `local` plugin and turns each rule on by `local/<name>`,
+ * with the files it applies to.
+ *
+ * One rule per file in rules/, a `.d.ts` and a RuleTester test beside each.
+ * CommonJS `.js` on purpose: README.md says why, and how to add a rule.
+ */
+
+module.exports = {
+  meta: {
+    name: 'eslint-plugin-local',
+    version: '0.0.0',
+  },
+  rules: {
+    'no-retrying-http': require('./rules/no-retrying-http.js'),
+  },
+};

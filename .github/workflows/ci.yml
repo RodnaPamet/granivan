@@ -3,6 +3,8 @@
 # Required checks (OA-30 protects main with these names, after this workflow has run
 # once): lint, typecheck, test-ts, test-py, roadmap, audit, schema-drift, required-checks.
 # tests/guards/required-checks.test.ts holds this list; a job removed from here fails it.
+# Also required, in its own workflow: change-class (change-class.yml), which must run
+# when a pull-request body is edited; that trigger here would cancel CI on every edit.
 #
 # No third-party action runs here. Checkout is a plain git fetch of the commit under
 # test (the token is never written to disk), and the toolchains come from
@@ -115,6 +117,8 @@ jobs:
         run: |
           uv export --frozen --all-packages --all-groups --no-emit-workspace --format requirements.txt -o "$RUNNER_TEMP/requirements.txt"
           uv run pip-audit --strict --disable-pip -r "$RUNNER_TEMP/requirements.txt"
+      - name: Every dependency licence is on deploy/licence-allowlist.yaml or excepted at its exact version (G33)
+        run: node scripts/ci/check-licences.ts
 
   schema-drift:
     name: schema-drift

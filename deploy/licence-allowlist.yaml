@@ -1,0 +1,118 @@
+# The licence allowlist (G33): the licences an installed npm or Python dependency may
+# carry. scripts/ci/check-licences.ts reads this file in the audit job of
+# .github/workflows/ci.yml and fails on any dependency whose licence is not allowed,
+# unknown or missing, unless an exception below names its exact version.
+#
+# This is not deploy/licences.yaml. That file, from Step 6i, is the licence register of
+# docs/roadmap/02-architecture.md section 10, which records what each market-data
+# licence clears (G19). This file is about the code this repository depends on.
+#
+# allowed: SPDX ids, exactly the eight the Step 0a2 prompt lists. Never widen this list
+# to clear a package (owner ruling, 2026-12-09); add an exception instead.
+#   use: any              code under it may also be copied into this repository, with
+#                         its notice kept
+#   use: dependency-only  it may be installed as a dependency, never copied
+#                         (MPL-2.0 is copyleft for each file it covers). Each needs
+#                         a notice in COPY_MARKERS (scripts/ci/lib/licences.ts), and
+#                         tests/guards/dependency-only-licences-are-never-copied.test.ts
+#                         fails on any file in the repository that carries one.
+#
+# exceptions: one entry per package at exactly one version: package, version, licence,
+# reason, all required. A new version is a new review, so a bump fails the check until
+# its exception is moved. An exception is needed for a licence outside the list, and
+# for a package whose metadata cannot say which licence it carries. The check also
+# fails on an exception that matches no installed package, or that is no longer needed.
+# Python names compare in their normalised form (jinja2, pip-audit).
+
+allowed:
+  - { id: MIT, use: any }
+  - { id: Apache-2.0, use: any }
+  - { id: BSD-2-Clause, use: any }
+  - { id: BSD-3-Clause, use: any }
+  - { id: ISC, use: any }
+  - { id: 0BSD, use: any }
+  - { id: PSF-2.0, use: any }
+  - { id: MPL-2.0, use: dependency-only }
+
+exceptions:
+  npm:
+    # The Blue Oak Model License 1.0.0 is a permissive licence, not on the list. Each of
+    # these five is a development dependency (package-lock.json marks it dev), reached
+    # through jest and eslint; none is copied.
+    - package: glob
+      version: "15.0.3"
+      licence: BlueOak-1.0.0
+      reason: >-
+        Development only: jest's config, runtime and reporters use it to find files.
+        Pinned in package.json overrides. Permissive; installed, never copied.
+    - package: minimatch
+      version: "11.0.12"
+      licence: BlueOak-1.0.0
+      reason: >-
+        Development only: eslint, typescript-eslint and glob use it to match paths.
+        Pinned in package.json overrides. Permissive; installed, never copied.
+    - package: "@isaacs/nonrecursive-glob-match"
+      version: "1.1.0"
+      licence: BlueOak-1.0.0
+      reason: >-
+        Development only: a dependency of minimatch. Permissive; installed, never
+        copied.
+    - package: path-scurry
+      version: "4.1.1"
+      licence: BlueOak-1.0.0
+      reason: >-
+        Development only: a dependency of glob. Permissive; installed, never copied.
+    - package: graceful-fs
+      version: "4.2.12"
+      licence: BlueOak-1.0.0
+      reason: >-
+        Development only: jest's file system layer. Permissive; installed, never
+        copied.
+    - package: caniuse-lite
+      version: "1.0.30001832"
+      licence: CC-BY-4.0
+      reason: >-
+        Development only: browser-support data that browserslist reads, reached
+        through the jest toolchain. A data package under an attribution licence;
+        installed, never copied, never shipped.
+  python:
+    # Each of these carries a licence on the list, but its metadata does not say which
+    # one: it names only a family ("BSD License" may also be BSD-4-Clause), or nothing
+    # can be read here. The licence was read from the package's own licence file.
+    - package: jinja2
+      version: "3.1.6"
+      licence: BSD-3-Clause
+      reason: >-
+        Metadata names only the classifier "BSD License". Its LICENSE.txt is the
+        three-clause BSD text, with no advertising clause. A dependency of
+        datamodel-code-generator (development only).
+    - package: colorama
+      version: "0.4.6"
+      licence: BSD-3-Clause
+      reason: >-
+        Installed only on Windows (pytest needs it under sys_platform == 'win32'), so
+        uv never installs it on Linux or macOS and its metadata cannot be read here.
+        Read from colorama 0.4.6 as published: its metadata names only the classifier
+        "BSD License", and its LICENSE.txt is the three-clause BSD text.
+    - package: defusedxml
+      version: "0.7.1"
+      licence: PSF-2.0
+      reason: >-
+        Metadata names only "PSFL" and the classifier "Python Software Foundation
+        License", with no version. Its LICENSE is the Python Software Foundation
+        License version 2. Reached through pip-audit's py-serializable (development
+        only).
+    - package: argcomplete
+      version: "3.8.0"
+      licence: Apache-2.0
+      reason: >-
+        Metadata names only "Apache Software License", with no version. Its
+        LICENSE.rst is the Apache License 2.0. A dependency of
+        datamodel-code-generator (development only).
+    - package: pip-audit
+      version: "2.10.1"
+      licence: Apache-2.0
+      reason: >-
+        Metadata names only the classifier "Apache Software License", with no
+        version. Its LICENSE is the Apache License 2.0. The Python audit tool of the
+        audit job (development only).
