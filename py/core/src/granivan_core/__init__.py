@@ -1,7 +1,7 @@
-"""Placeholder for granivan-core.
+"""granivan-core: the bytes every hashed object is made of (Step 0b).
 
-Role: shared Python: canonical JSON, money types, ledger client, egress scanner (Steps 0b, 0d2).
-No product code yet.
+Canonical JSON, content ids and the decimal-string grammar, identical to packages/core.
+Money, quantity and contract types arrive in Step 0b2.
 """
 
 PACKAGE_NAME = "granivan-core"
