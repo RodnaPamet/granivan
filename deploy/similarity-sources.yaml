@@ -42,7 +42,8 @@
 #               fails, after scanning everything, so it never calls itself complete while
 #               any source is unpinned. A follow-up pull request copies the SHAs in
 #               (owner ruling, 2026-12-09: the session that wrote this file could not
-#               read the sources, so it pinned none of them).
+#               read the sources, so it pinned none of them). The SHAs below are the ones
+#               the first run read, run 48414103242 on 2026-12-09 (fact CI-4).
 #   why         where the docs name it, and what they say.
 #   named_as    the other names the docs use for it (optional; required when unresolved).
 #
@@ -58,96 +59,96 @@ sources:
   # 1. The licence column of 04-port-github.md.
   - repository: Lumiwealth/lumibot
     licence: GPL-3.0
-    commit: unpinned
+    commit: 97c838d775de092e27705f09f7831b7af9e9f4cd
     why: Licence column of the LLM, Alpaca and backtest tables, "GPL-3.0 (not usable)"; read only, copy nothing.
     named_as: [lumibot]
   - repository: brndnmtthws/thetagang
     licence: AGPL-3.0-only
-    commit: unpinned
+    commit: f12027bf0838f5fd0fb647f3d3dabf41be0ecbef
     why: Licence column of the Interactive Brokers and options tables; clean-room rewrite from the description only.
     named_as: [thetagang]
   - repository: tyleree/jevbot
     licence: none (all rights reserved)
-    commit: unpinned
+    commit: 9dd505192dff821b00ae2a8880bd9d4b2b5bf655
     why: Licence column of the Alpaca table, "none (all rights reserved)"; ideas only.
     named_as: [jevbot]
   - repository: matthewchung74/alpaca-gatekeeper
     licence: none (all rights reserved)
-    commit: unpinned
+    commit: c83517b26dd3ada7e976e0f8a4997c97ae578a13
     why: Licence column of the Alpaca table, "none (all rights reserved)"; ideas only.
     named_as: [gatekeeper]
   - repository: nautechsystems/nautilus_trader
     licence: LGPL-3.0
-    commit: unpinned
+    commit: 67834b59c9231e959a894d11cea9389b427f8c48
     why: Licence column of the backtest and risk tables, "LGPL-3.0 (ideas only)".
     named_as: [nautilus_trader, NautilusTrader]
   - repository: TraderAlice/OpenAlice
     licence: AGPL-3.0-only
-    commit: unpinned
+    commit: 91a316db2da9c6e4d15a9911c3d66e97af07fd24
     why: Licence cell of the HKUDS/Vibe-Trading row, "OpenAlice race-guard idea is AGPL, idea only"; owner/name from the appendix.
     named_as: [OpenAlice]
   - repository: swechencheng/spx-xsp-option-trade-bot
     licence: none (NOASSERTION, treated as no licence)
-    commit: unpinned
+    commit: 7ff583b2818c38164057f2225e00d0993e7f426c
     why: Licence column of the coverage-critic table; study-only.
   - repository: beancount/beancount
     licence: GPL-2.0
-    commit: unpinned
+    commit: a8dfa67d85d93412a5873844789f7b619f9132e1
     why: Licence column of the coverage-critic table; run as a separate tool on exported files, never linked or copied.
   - repository: bgizdov/bg-nra-annual-tax-return
     licence: none
-    commit: unpinned
+    commit: 51f729e7f87f024fcdf480c96c5cb272deded61d
     why: Licence column of the coverage-critic table; study-only checklist for the tax export.
   - repository: event-driven-io/emmett
     licence: none
-    commit: unpinned
+    commit: 1a24e597b5e9d887b1aca2e5ec8a3f78bb02daf3
     why: Licence column of the coverage-critic ledger row, "Do not use immudb (BSL) or emmett (no licence)".
     named_as: [emmett]
   - repository: vollib/lets_be_rational
     licence: none (no licence file)
-    commit: unpinned
+    commit: 83ae882df8e19323798c7ebfb8898f94d2d92ade
     why: Licence cell of the vollib/py_vollib row, "the C++ original has no licence file; do not vendor it".
 
   # 2. The prose of 04-port-github.md.
   - repository: goldspanlabs/optopsy
     licence: AGPL
-    commit: unpinned
+    commit: e6b31379891d87eccdad7b3bda4327a351e59903
     why: Options summary, "optopsy (now goldspanlabs, AGPL)"; copyleft, study-only. Moved from michaelchu/optopsy.
     named_as: [optopsy]
   - repository: gammagrid/gammagrid
     licence: AGPL
-    commit: unpinned
+    commit: 8b7fedbc0986d8feea43f607207b2568599e349f
     why: Options summary, "thetagang, optopsy and gammagrid are AGPL"; owner/name from the appendix.
     named_as: [gammagrid]
   - repository: FinancePy-Org/FinancePy
     licence: GPL
-    commit: unpinned
+    commit: 4f031de0c923d79fc6194f5c65b6eb991bc2c968
     why: Options summary, "FinancePy, optionlab and lumibot are GPL". Moved from domokane/FinancePy.
     named_as: [FinancePy]
   - repository: QuantConnect/Lean.Brokerages.Alpaca
     licence: none (no root licence file)
-    commit: unpinned
+    commit: f399fee68f35e3fc14a15f349210b83335e3b46d
     why: Options summary, "Lean's Alpaca plugin has no licence"; owner/name from the appendix.
     named_as: ["Lean's Alpaca plugin"]
   - repository: HKUDS/AI-Trader
     licence: none (no LICENSE file)
-    commit: unpinned
+    commit: d03ff6c056b32ced735adf7c19ed8175adb1c8df
     why: Memory and evaluation summary, "HKUDS/AI-Trader ... with no LICENSE file".
   - repository: paradedb/paradedb
     licence: AGPL-3.0
-    commit: unpinned
+    commit: 2a6083accc6579031b91068223ff3d6aa1c24a99
     why: PDF and retrieval section, "ParadeDB and VectorChord are AGPL"; owner/name from the appendix.
     named_as: [ParadeDB]
   - repository: supervc-stack/VectorChord
     licence: AGPL-3.0 or ELv2 (dual)
-    commit: unpinned
+    commit: 0768657e5738ac8d33a0c4b01117281d8a3ac76a
     why: PDF and retrieval section, "VectorChord (AGPL/ELv2)"; owner/name from the appendix.
     named_as: [VectorChord]
 
   # 3. The appendix only.
   - repository: Heman10x-NGU/openJev-verdict-2.0
     licence: none
-    commit: unpinned
+    commit: bff28567cff463b833bf044f351a8b7945d53e07
     why: Appendix, claims not to believe, "No licence, unverified". In because the appendix is the evidence behind 04-port-github.md and G33 covers what was read.
 
   # 4. Named by the docs with no repository. Each fails the scan until a reviewed change names it.
