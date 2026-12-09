@@ -30,12 +30,13 @@ a soak segment. Several steps change soak-frozen components: 7a2 (`packages/core
 disk gauge), 7b (`packages/core` and every process's start path, for the egress proof),
 7c (`services/validator` for the live key generation, `services/executor`
 for `TICKET_KEY_UNKNOWN` and the sentinel read, and every process for `SECRET_IN_ENV`),
-7d (`packages/core` for the manifest schema; `services/validator`, `services/executor`
-and `py/broker_*` for the manifest check at start and before send), 7f (the heartbeat
-role and the `alert_outbox` triggers are schema migrations), and any other step with a
-schema migration. After 7H-evidence closes,
-a change to any of these files starts a new segment, so a fix found in 7H-evidence that
-touches one restarts both the 7H-evidence window and the first soak segment.
+7d (`packages/core` for the manifest schema and the removal of `LIVE_BINDING_ENABLED`;
+`services/validator`, `services/executor` and `py/broker_*` for the manifest check at
+start and before send), 7f (the heartbeat role and the `alert_outbox` triggers are
+schema migrations), and any other step with a schema migration. After 7H-evidence
+closes, a change to any of these files starts a new segment, so a fix found in
+7H-evidence that touches one restarts both the 7H-evidence window and the first soak
+segment.
 
 ## Before you start
 
@@ -44,14 +45,18 @@ touches one restarts both the 7H-evidence window and the first soak segment.
 | OD | Question | Default | Blocks |
 | --- | --- | --- | --- |
 | OD-33 | How does a release reach a Mac that is only on a VPN? | (a) The Mac pulls signed releases; the updater is a native launchd job under the operator account with egress to the registry only; no container mounts the Docker socket; the live database is migrated only while a promoted manifest is applied (G31); promotion follows the D47 dwell. Default may ship: **no**. | 7d and 7d2 (neither starts until the owner answers) |
-| OD-54 | Paper and live storage | (b) one Postgres cluster, two databases, separate roles and migration runs; (a) two clusters if 7a2 shows memory headroom. Default may ship: yes. Decide by Step 0c. | none: default ships (Step 0c built it). 7a2 measures the headroom and writes the recommendation; a move to (a) is a separate Significant step |
+| OD-54 | Paper and live storage | Settled: (b) one Postgres cluster, two databases, separate roles and migration runs; it can become (a), two clusters, if 7a2 shows memory headroom. See [OD-54](../../decisions/OD-54.md) | none: settled (Step 0c built it). 7a2 measures the headroom and writes the recommendation; a move to (a) is a separate Significant step |
 | OD-63 | Widening hold | 10 minutes, a policy key in the signed Mandate; PUSH to every enrolled device; one-tap cancel from any session. Default may ship: yes. | none: default ships. 7d2 applies it to a promotion to live; 7f2 routes its notice |
 | OD-07 | Where does HALT live? | A database row read on every send plus the sentinel file, which only narrows; mounted read-only into the Executors (paper and live) only; written by `granivan halt`. Default may ship: yes. | none: default ships. 7c fixes the sentinel mount; 7f2 writes it into the runbooks |
 | OD-11 | Who answers the weekly IBKR two-factor prompt? | The owner, in one weekend slot (default Sunday 18:00 owner-local); one alert per IBKR username, with a deadline; unanswered by 19:45 ET Sunday (30 minutes before XSP Global Trading Hours open at 20:15 ET, MK-8) sets REDUCING at that venue and pages again. Default may ship: yes. | none: default ships. 7f2 routes the alerts |
-| OD-32 | Container runtime on the Mac | Set from `01-facts.md` "Mac host" in Step 0a. Default may ship: yes. | none: 7a1 measures the start path of the runtime 0a chose |
+| OD-32 | Container runtime on the Mac | Settled: Docker Desktop for Mac, see [OD-32](../../decisions/OD-32.md) | none: settled. 7a1 measures the start path of the runtime 0a chose |
 | OD-50 | Data-licence readings per (class, use) | The §16 table: `IBKR` off-site backup only inside client-side encrypted journal and ledger records; `THETADATA` off-site backup no until OA-6 answers. Default may ship: no. | none for this phase: 7e is built fail-closed (no cloud copy of a store whose class is not cleared) |
 | OD-60 | Soak venue if IBKR paper refuses XSP combinations | SPX on IBKR paper as a plumbing proxy. Default may ship: no. Settled by Step 3a. | 7H-evidence (the soak entry checklist names the venue); already settled before Phase 7 if 3a merged |
 | OD-34 | iOS distribution | Internal TestFlight; an alert 14 days before a build expires. Default may ship: no. Settled by 9a. | none: 7f2 defines the alert class; it stays inactive until Phase 9 |
+| OD-90 | Which step retires `LIVE_BINDING_ENABLED`? | Settled: Step 7d's promoted-manifest check removes it, see [OD-90](../../decisions/OD-90.md) | none: settled. 7d removes the constant |
+| OD-91 | How database LOGIN roles authenticate, and where their passwords live | Settled: SCRAM-SHA-256 passwords, one secret file per role per binding (`db-<base>-<binding>`), see [OD-91](../../decisions/OD-91.md) | none: settled. 7c lists the files in `deploy/secrets.yaml` |
+| OD-92 | What gates the desk's live connection once `LIVE_BINDING_ENABLED` is gone? | Settled: the `desk` role's grants only, see [OD-92](../../decisions/OD-92.md) | none: settled. 7d opens the connection |
+| OD-93 | Which live services mount the live broker account id file? | Settled: `executor-live`, `validator-live`, `ibkr-orders-live` and `ibkr-read-live`, see [OD-93](../../decisions/OD-93.md) | none: settled. 7c lists the file in `deploy/secrets.yaml` |
 
 ### Owner actions
 
@@ -445,7 +450,8 @@ two-cluster option has a measured answer.
 **Depends on.** 7a1.  **Change class.** Significant. The step outline lists it as
 Standard (configuration and a read-only gauge; the actions on the thresholds are wired
 in 7f), but the disk gauge goes into `packages/core`, a soak-frozen component (G42),
-and §13.4 makes any change to one Significant.  **Open decisions.** OD-54.
+and §13.4 makes any change to one Significant.  **Open decisions.** none (OD-54 is
+settled as (b); item 5 measures the headroom that would let it become (a)).
 
 ```text
 You are implementing Step 7a2 of the granivan roadmap: Resource budget.
@@ -729,14 +735,15 @@ container can reach the Docker socket, and each kind of key has a rotation runbo
 has been run once on paper.
 
 **Depends on.** 7b.  **Change class.** Significant (live key material and the live
-signing key).  **Open decisions.** OD-07 (read only: the sentinel mount).
+signing key).  **Open decisions.** OD-07 (read only: the sentinel mount); OD-91
+settled.
 
 ```text
 You are implementing Step 7c of the granivan roadmap: Secrets and key custody.
 
 Read first: CLAUDE.md; docs/roadmap/02-architecture.md (§3.1, §3.3, §3.5, §5.3 sentinel,
 §14 row "Docker socket, the operator account, root", §15, §18.5 "Key rotation", G28,
-G37, G41); docs/roadmap/00-decisions.md (OD-07, D46); docs/roadmap/phases/
+G37, G41); docs/roadmap/00-decisions.md (OD-07, OD-91, D46); docs/roadmap/phases/
 phase-07-operations.md ("Step 7c"); docs/roadmap/01-facts.md (MH-15, MH-16, MH-25,
 UI-17, UI-18); the port reference in inflect-compliance docs/epic-b-encryption.md and
 src/app-layer/jobs/key-rotation.ts (the runbook shape only); and the code as built: the
@@ -751,11 +758,15 @@ Do not build around it.
 
 Build:
 1. deploy/secrets.yaml: one row per secret (name, zone, the one or two services that
-   mount it, binding, rotation runbook section). It covers broker write credentials per
-   binding, read credentials, model keys (slots left empty until Phase 10 and 11), the
-   heartbeat token, the off-site backup credential (filled in 7e), the APNs `.p8`
-   (empty until OA-9), the release-verification public key (filled in 7d), and the
-   ticket keys.
+   mount it, or none for a migrator file, binding, rotation runbook section). It covers
+   broker write credentials per binding, read credentials, model keys (slots left empty
+   until Phase 10 and 11), the heartbeat token, the off-site backup credential (filled
+   in 7e), the APNs `.p8` (empty until OA-9), the release-verification public key
+   (filled in 7d), the ticket keys, and the database role passwords of Step 0c (OD-91):
+   one file per LOGIN role per binding, `db-<base>-<binding>`, mounted only into that
+   role's process. The migrator's file is mounted into no Compose service, so its row
+   names none: only the migrate command reads it, on live only inside Step 7d2's
+   updater, a launchd job and not a service, during an apply (§3.4).
    Compose secrets are generated from this file (MH-25): each is a single file at
    `/run/secrets/<name>`, granted only to the services listed, mode 0400 inside the
    container. MH-25 does not say whether a file-based Compose secret keeps the mode you
@@ -855,9 +866,10 @@ process knows the digest it runs, and refuses to start, and the live Executor re
 to send, when a live-path digest is outside the promoted manifest (G31). This step
 builds no updater: 7d2 does.
 
-**Depends on.** 7c, 4h.  **Change class.** Significant (a change to the Validator, the
-Executor and the broker services, all soak-frozen; a schema migration for the digest
-rows).  **Open decisions.** OD-33 (default may ship: no).
+**Depends on.** 7c, 4h.  **Change class.** Significant (a change to `packages/core`,
+the Validator, the Executor and the broker services, all soak-frozen; a schema
+migration for the digest rows; the removal of the Step 0e live brake).  **Open
+decisions.** OD-33 (default may ship: no); OD-90 and OD-92 settled.
 
 ```text
 Do not start until the owner has answered OD-33.
@@ -867,19 +879,24 @@ manifest and the G31 check.
 
 Read first: CLAUDE.md; docs/roadmap/02-architecture.md (§3.1, §3.3 release-verification
 key, §4.15, §13.4, G29, G31, G32, G41, G42, G49); docs/roadmap/00-decisions.md (D24,
-D47, OD-33 and the owner's answer); docs/roadmap/phases/phase-07-operations.md ("Step
-7d" and "Step 7d2", so you know what 7d2 builds on this); docs/roadmap/01-facts.md
-(MH-1, MH-8, MH-24, MK-26); port references in inflect-compliance:
-.github/workflows/ghcr-publish.yml, .github/workflows/release.yml, .releaserc.json,
-scripts/check-failed-migration.mjs, scripts/check-applied-migration-drift.mjs, and
-scripts/entrypoint.sh line 44 as the counter-example (no migrate on start); and the code
-as built: the `promotion` table of Step 4h, the migration tool of Step 0c, the start
-path of every live-path process of §4.15, the compose files after 7c.
+D47, OD-33 and the owner's answer, OD-65, OD-90, OD-92); docs/roadmap/phases/
+phase-07-operations.md ("Step 7d" and "Step 7d2", so you know what 7d2 builds on this);
+docs/roadmap/01-facts.md (MH-1, MH-8, MH-24, MK-26); port references in
+inflect-compliance: .github/workflows/ghcr-publish.yml, .github/workflows/release.yml,
+.releaserc.json, scripts/check-failed-migration.mjs,
+scripts/check-applied-migration-drift.mjs, and scripts/entrypoint.sh line 44 as the
+counter-example (no migrate on start); and the code as built: the `promotion` table of
+Step 4h, the migration tool of Step 0c, the `LIVE_BINDING_ENABLED` constant of Step 0e,
+the start path of every live-path process of §4.15, the compose files after 7c.
 
 Before you change anything, check that OD-33 has an answer and that this prompt matches
 it; that the Step 4h `promotion` table exists and what it stores; that no container
-entrypoint runs migrations; and how each live-path process starts. If one differs, stop
-and report the difference. Do not build around it.
+entrypoint runs migrations; that `LIVE_BINDING_ENABLED` is defined once, in
+packages/core, as Step 0e built it, and which code reads it: Step 0e names the start of
+every live-binding process (its item 3), the desk's live connection (its item 2), and
+its assignment guard and `LIVE_NOT_ENABLED` tests, and any other reader is a
+difference; and how each live-path process starts. If one differs, stop and report the
+difference. Do not build around it.
 
 Build (for OD-33 answer (a); if the owner chose otherwise, stop and report):
 1. CI release workflow, .github/workflows/release.yml (on a tag, never on a pull
@@ -918,7 +935,20 @@ Build (for OD-33 answer (a); if the owner chose otherwise, stop and report):
    row refuses the start with `MANIFEST_NOT_PROMOTED`. Before every send the live
    Executor checks the same for every live-path process of §4.15, not only itself (G31:
    "a running live-path digest"), from the digest rows; a missing or unreadable row
-   counts as a mismatch. Paper processes do not run this check.
+   counts as a mismatch. Paper processes do not run this check. This check replaces
+   the source constant `LIVE_BINDING_ENABLED` that Step 0e put in packages/core
+   (OD-90): remove the constant and its `LIVE_NOT_ENABLED` refusal, so a live process
+   starts only when this check passes. In the same pull request remove Step 0e's
+   guard on assigning the constant and its `LIVE_NOT_ENABLED` tests; the
+   `MANIFEST_NOT_PROMOTED` start test below replaces them. `LIVE_NOT_ENABLED` is then
+   no longer raised: keep it in the closed code union of Step 0e and never reuse it
+   (§6.3.1: a code is stable once written). The desk is neither a live nor a paper
+   process, and Step 0e item 2 keeps its live connection closed while the constant is
+   false. Once the constant is gone the desk opens its live connection with the
+   `desk` role, and nothing else gates it (OD-92): the role reads projections and
+   appends to `owner_command`, and the acting process verifies each command's owner
+   signature (G39). Remove item 2's condition with the constant. This step runs
+   before the soak, so Step 13b changes no source file (OD-65 (a)).
 5. Migration safety: a guard test that no entrypoint or start script runs migrations;
    the Step 0c migration tool refuses a live target unless it is called with an apply
    token that only 7d2's updater holds (build the refusal and the token check here;
@@ -932,21 +962,33 @@ Tests: manifest schema and canonical-hash tests, including a golden manifest; a 
 of the workflow file that fails if it runs on `pull_request`, names a moving tag, or
 has a step on a self-hosted runner; G31 tests on the dev stack with a seeded `promotion`
 row and test keys (no real registry, G49): a live Executor started on a digest outside
-the manifest refuses to start; a live Executor whose digest matches refuses to send
+the manifest refuses to start; a live process with no promoted manifest refuses to
+start with `MANIFEST_NOT_PROMOTED`; a live Executor whose digest matches refuses to send
 when a seeded `ibgw-live` digest row is stale or missing, and the fake broker counts
 zero calls; the migration tool refuses a live target without the apply token; the
 no-migrate-on-start guard fails on a planted entrypoint.
 
-Deliver per the Definition of done. This step is Significant (the Validator, the
-Executor and the broker services change, and a schema migration): the pull request
-carries a rollback plan (revert the release workflow; live does not run before 13a, and
-the G31 refusal only narrows) and a risk assessment (the Knight Capital case in MK-26 is
-the failure G31 exists to prevent: a stale binary on part of the live path).
+Deliver per the Definition of done. This step is Significant (packages/core, the
+Validator, the Executor and the broker services change, and a schema migration): the
+pull request carries a rollback plan (revert the release workflow; live does not run
+before 13a, and the G31 refusal only narrows) and a risk assessment (the Knight Capital
+case in MK-26 is the failure G31 exists to prevent: a stale binary on part of the live
+path; and removing the Step 0e brake widens when a live process may start and opens
+the desk's live connection (OD-92), so state what still holds live: no live process starts without a promoted manifest, and LIVE
+authority stays DISABLED under the source constant of Step 1g until Step 8f3 raises it
+behind the GO record gate, OD-65).
 ```
 
 **Hardening.**
 - [ ] A live process on a digest outside the promoted manifest refuses to start, and
   the Executor refuses to send, with `MANIFEST_NOT_PROMOTED`.
+- [ ] No `LIVE_BINDING_ENABLED` constant remains (OD-90, OD-65), and a live process
+  with no promoted manifest still refuses to start with `MANIFEST_NOT_PROMOTED`; a test
+  proves it. Step 0e's assignment guard and `LIVE_NOT_ENABLED` tests are removed, and
+  the code stays in the union, no longer raised.
+- [ ] The desk opens its live connection with the `desk` role and no other gate
+  (OD-92); a test against `granivan_live` proves a desk write to an authority row is
+  refused.
 - [ ] The Executor refuses to send when any live-path process, a third-party gateway
   included, runs a digest outside the manifest or has no digest row; a test plants a
   stale `ibgw-live` digest.

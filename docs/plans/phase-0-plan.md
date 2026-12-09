@@ -28,7 +28,7 @@ Each step is one session and one PR (G34, `02-architecture.md:1366`). The depend
 | # | Step | Title | Depends on (stated → as read) | Class | Size | Blocked by an owner item |
 |---|---|---|---|---|---|---|
 | H1 | Housekeeping PR (not a roadmap step) | Dependabot ignores, `docs/decisions/OD-64.md`, phase banner | — | Standard | S | nothing |
-| H2 | Roadmap-amendment PR (not a roadmap step) | New OD rows OD-86 to OD-91 (§3), the 7d or 8f3 prompt amendment for the live brake (Q18), the §3.3 row for database credentials (Q19), and stale text (§6) | — | Standard (docs only) | S | nothing: Q18 and Q19 ruled (OD-90, OD-91) |
+| H2 | Roadmap-amendment PR (not a roadmap step) | New OD rows OD-86 to OD-91 (§3) and OD-92 to OD-93 (two later answers), the 7d or 8f3 prompt amendment for the live brake (Q18), the §3.3 row for database credentials (Q19), and stale text (§6) | — | Standard (docs only) | S | nothing: Q18 and Q19 ruled (OD-90, OD-91) |
 | 1 | **0a2** | Repository rules, guard helpers, CLAUDE.md | 0a | Significant | L | OA-30 is confirmed (read 2026-12-09); record it in the note. Q4 (similarity-scan SHAs) only if the session cannot read github.com. Q2 ruled (OD-87). |
 | 2 | **0b2** | Money, quantity, ContractId, clock, display vectors | 0b, 0a2 | Significant | XL | nothing (OCC spec access, if unreachable) |
 | 3 | **0c** | Database, account seam, test harness | 0b2 (+0a2 helpers) | Significant | XL | nothing: Q3 and Q19 ruled (OD-88, OD-91) |
@@ -59,7 +59,7 @@ Each step is one session and one PR (G34, `02-architecture.md:1366`). The depend
 
 ## 3. Decisions
 
-**Ruled 2026-12-09.** The owner answered every question in §3.1 and §3.2 on 2026-12-09 and chose the recommended default each time. Q1, Q2, Q3, Q18 and Q19 became OD-86, OD-87, OD-88, OD-90 and OD-91, settled, each with a file under `docs/decisions/`. Q11 became OD-89, which stays open until Step 5f; its Phase 0 part is ruled (the column is kept and no LIVE account row is written in Phase 0). OD-32, OD-54 and OD-64 are settled. Q4, Q5 and Q6 to Q17 are technical defaults that each step applies and records in its own PR. The tables below keep the questions as they were put.
+**Ruled 2026-12-09.** The owner answered every question in §3.1 and §3.2 on 2026-12-09 and chose the recommended default each time. Q1, Q2, Q3, Q18 and Q19 became OD-86, OD-87, OD-88, OD-90 and OD-91, settled, each with a file under `docs/decisions/`. Q11 became OD-89, which stays open until Step 5f; its Phase 0 part is ruled (the column is kept and no LIVE account row is written in Phase 0). OD-32, OD-54 and OD-64 are settled. Two later answers that day became OD-92 (after Step 7d the desk's live connection is gated by the `desk` role's grants only) and OD-93 (the live account id file is mounted into `executor-live`, `validator-live`, `ibkr-orders-live` and `ibkr-read-live`). Q4, Q5 and Q6 to Q17 are technical defaults that each step applies and records in its own PR. The tables below keep the questions as they were put.
 
 The register's highest OD id at 11ccc6c is OD-85, so the next free id is OD-86 (`docs/roadmap/00-decisions.md`). The ids below are proposals for the H2 roadmap-amendment PR. Re-read the register before using them in case another PR has taken them. Each row gets its decision file when the owner rules or when a step applies the default (§2.1).
 
@@ -77,7 +77,7 @@ The register's highest OD id at 11ccc6c is OD-85, so the next free id is OD-86 (
 
 | Q | Register | Question | Default | Step |
 |---|---|---|---|---|
-| Q6 | OD-54 | Paper and live storage | (b): one cluster with two databases. The default may ship (`00-decisions.md:203`). 0c writes `docs/decisions/OD-54.md` as "default applied" (§10, `02-architecture.md:1226-1227`). Phase 1 asks for it to be decided by 0c (`phase-01:48`). | 0c |
+| Q6 | OD-54 | Paper and live storage | (b): one cluster with two databases. The default may ship (`00-decisions.md:203`). Settled on 2026-12-09; `docs/decisions/OD-54.md` exists and 0c writes no file. Phase 1 asks for it to be decided by 0c (`phase-01:48`). | 0c |
 | Q7 | — (G33) | Licences in the current or incoming dependency tree that the planned allowlist lacks: BlueOak-1.0.0 (glob 15.0.3, minimatch 11.0.12, graceful-fs, path-scurry, @isaacs/nonrecursive-glob-match); CC-BY-4.0 (caniuse-lite); the 0c Prisma tree (EPL-2.0 elkjs; Unlicense robust-predicates and postgres; `MIT and ISC` @visx/vendor). Also: how to read "MPL-2.0 as a dependency only". | Version-pinned exceptions, each with a reason, and the allowlist ids unchanged. MPL-2.0 files are never vendored, which the similarity scan enforces. Alternatively, add BlueOak-1.0.0 to the list. | 0a2, 0c |
 | Q8 | OA-30 | New required checks: `change-class` (0a2, in its own workflow) and `migration-safety` (0c2). A workflow outside `ci.yml` cannot sit in the aggregate's `needs`. | You add each name after its first run. Requiring only the `required-checks` aggregate would save edits for jobs inside `ci.yml`, but not for `change-class`. | 0a2, 0c2 |
 | Q9 | — | Python Postgres driver | asyncpg 0.32.0 (Apache-2.0, read from PyPI today). It is async-only and ships no `py.typed`, so pyright strict may need asyncpg-stubs. psycopg 3.3.10 is LGPL-3.0-only and is excluded. | 0c chooses; 0d2 records the fact |
@@ -309,7 +309,7 @@ Severity key: **stop** needs your ruling; **adapt** is a mechanical reading reco
 12. Reaper (database clock).
 13. Python fixture (`granivan_core/testing/postgres.py`, registered from `conftest.py`), with typed driver wrappers.
 14. The prompt's test list, plus the two account_id tests above.
-15. Note (including the deferral for the migrator-mount item), `docs/decisions/OD-54.md` (default applied), and the OD-88 and OD-91 default-applied files if accepted. CLAUDE.md files. PR.
+15. Note (including the deferral for the migrator-mount item), CLAUDE.md files and PR. 0c writes no decision file: `docs/decisions/OD-54.md`, `OD-88.md` and `OD-91.md` exist as settled since 2026-12-09.
 
 **New dependencies.** Listed in task 2. `postgres` 3.4.7 (Unlicense) also arrives transitively with the Prisma CLI.
 
