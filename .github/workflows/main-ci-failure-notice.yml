@@ -1,0 +1,55 @@
+# A failed CI run on main opens one issue, updated in place, naming the failed jobs.
+# The first green run on main closes it. Adapted from inflect-compliance's
+# main-ci-failure-notice.yml, with gh instead of a third-party action.
+# workflow_run matches the workflow by NAME ("CI"), not by file name.
+name: Main CI failure notice
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  issues: write
+  actions: read
+
+concurrency:
+  group: main-ci-failure-notice
+  cancel-in-progress: false
+
+jobs:
+  notice:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Open, update or close the main-CI issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          title="main CI is failing"
+          open="$(gh api "repos/$REPO/issues?state=open&per_page=100" --jq ".[] | select(.title == \"$title\" and .pull_request == null) | .number" | head -n1)"
+          if [ "$CONCLUSION" = "success" ]; then
+            if [ -n "$open" ]; then
+              gh api -X POST "repos/$REPO/issues/$open/comments" -f body="Cleared by a green run on main: $RUN_URL"
+              gh api -X PATCH "repos/$REPO/issues/$open" -f state=closed
+            fi
+            exit 0
+          fi
+          if [ "$CONCLUSION" != "failure" ] && [ "$CONCLUSION" != "timed_out" ]; then
+            exit 0
+          fi
+          failed="$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | "- " + .name + ": " + .conclusion')"
+          body="CI failed on main at ${SHA:0:7}: $RUN_URL"$'\n\n'"${failed:-(no job named)}"
+          if [ -n "$open" ]; then
+            gh api -X POST "repos/$REPO/issues/$open/comments" -f body="$body"
+          else
+            gh api -X POST "repos/$REPO/issues" -f title="$title" -f body="$body"
+          fi

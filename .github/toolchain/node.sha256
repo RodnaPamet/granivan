@@ -1,0 +1,4 @@
+# sha256 of the Node release archives CI downloads, from nodejs.org/dist/v26.14.0/SHASUMS256.txt.
+# A new .nvmrc version needs its line here, or the setup action refuses to install it.
+9d71dc178e15eb59247e7acfc863b1ad501d0c8feffbec81ff775d43cfb0e8f1  node-v26.14.0-linux-x64.tar.xz
+99064162db575e6a4cf77a6c34ea278b41d535808078766ec6ebd833915e872b  node-v26.14.0-linux-arm64.tar.xz

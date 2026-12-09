@@ -1,0 +1,42 @@
+{
+  "name": "granivan",
+  "version": "0.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "granivan: an options trading agent for one owner",
+  "engines": {
+    "node": "26.14.0"
+  },
+  "workspaces": [
+    "apps/*",
+    "services/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck:py": "pyright",
+    "test": "jest",
+    "test:roadmap": "node --test 'scripts/roadmap/test/*.test.mjs'",
+    "roadmap:check": "node scripts/roadmap/build-facts.mjs --check && node scripts/roadmap/build-step-index.mjs --check && node scripts/roadmap/check-ids.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@swc/core": "1.16.30",
+    "@swc/jest": "0.2.39",
+    "@types/jest": "30.0.0",
+    "@types/node": "26.6.11",
+    "eslint": "10.16.0",
+    "globals": "17.15.0",
+    "jest": "30.5.2",
+    "pyright": "1.1.414",
+    "smol-toml": "1.9.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "yaml": "2.9.1"
+  },
+  "overrides": {
+    "glob": "15.0.3",
+    "minimatch": "11.0.12"
+  }
+}

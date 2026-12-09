@@ -1,0 +1,137 @@
+# CI for every pull request and every push to main.
+#
+# Required checks (OA-30 protects main with these names, after this workflow has run
+# once): lint, typecheck, test-ts, test-py, roadmap, audit, required-checks.
+# tests/guards/required-checks.test.ts holds this list; a job removed from here fails it.
+#
+# No third-party action runs here. Checkout is a plain git fetch of the commit under
+# test (the token is never written to disk), and the toolchains come from
+# .github/actions/setup, which checks every download against a recorded hash.
+# G49: no step references a broker, data or model vendor secret.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - &checkout
+        name: Check out the commit under test
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init -q .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c "http.extraheader=$auth" fetch -q --no-tags --depth=1 origin "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+      - uses: ./.github/actions/setup
+        with:
+          python: 'true'
+      - run: npm run lint
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+
+  typecheck:
+    name: typecheck
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - uses: ./.github/actions/setup
+        with:
+          python: 'true'
+      - run: npm run typecheck
+      - run: npm run typecheck:py
+
+  test-ts:
+    name: test-ts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - uses: ./.github/actions/setup
+        with:
+          python: 'true'
+      - run: npx jest --ci --json --outputFile="$RUNNER_TEMP/jest.json"
+      - name: The job ran every TypeScript test file git lists, and not zero
+        run: node scripts/ci/check-test-population.ts --runner jest --ran "$RUNNER_TEMP/jest.json"
+
+  test-py:
+    name: test-py
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - uses: ./.github/actions/setup
+        with:
+          npm-install: 'false'
+          python: 'true'
+      - run: GRANIVAN_RAN_FILES="$RUNNER_TEMP/pytest.json" uv run pytest
+      - name: The job ran every Python test file git lists, and not zero
+        run: node scripts/ci/check-test-population.ts --runner pytest --ran "$RUNNER_TEMP/pytest.json"
+
+  roadmap:
+    name: roadmap
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - uses: ./.github/actions/setup
+        with:
+          npm-install: 'false'
+      - name: 01-facts.md and 05-step-index.md match their sources; every cited id resolves
+        run: npm run roadmap:check
+      - run: npm run test:roadmap
+
+  audit:
+    name: audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - uses: ./.github/actions/setup
+        with:
+          python: 'true'
+      - name: npm audit, moderate and above
+        run: npm audit --audit-level=moderate
+      - name: pip-audit over every locked Python package
+        run: |
+          uv export --frozen --all-packages --all-groups --no-emit-workspace --format requirements.txt -o "$RUNNER_TEMP/requirements.txt"
+          uv run pip-audit --strict --disable-pip -r "$RUNNER_TEMP/requirements.txt"
+
+  required-checks:
+    name: required-checks
+    if: always()
+    needs: [lint, typecheck, test-ts, test-py, roadmap, audit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every required check succeeded (failed, cancelled or skipped counts as failed)
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | python3 -c '
+          import json, sys
+          needs = json.load(sys.stdin)
+          bad = {name: n["result"] for name, n in needs.items() if n["result"] != "success"}
+          for name, result in bad.items():
+              print(f"{name}: {result}")
+          sys.exit(1 if bad or not needs else 0)
+          '

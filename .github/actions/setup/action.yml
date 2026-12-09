@@ -1,0 +1,42 @@
+name: Set up the toolchains
+description: >-
+  Node from .nvmrc and, optionally, uv and the Python workspace. Every download is
+  checked against a hash recorded in .github/toolchain/; no third-party action runs.
+inputs:
+  npm-install:
+    description: Run npm ci.
+    default: 'true'
+  python:
+    description: Install uv and sync the Python workspace from uv.lock.
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Install Node from .nvmrc (sha256-checked)
+      shell: bash
+      run: |
+        set -euo pipefail
+        version="$(tr -d '[:space:]' < .nvmrc)"
+        file="node-v${version}-linux-x64.tar.xz"
+        expected="$(awk -v f="$file" '$2 == f { print $1 }' .github/toolchain/node.sha256)"
+        if [ -z "$expected" ]; then
+          echo "::error::no sha256 recorded for $file in .github/toolchain/node.sha256"
+          exit 1
+        fi
+        curl -fsSL --retry 3 -o "$RUNNER_TEMP/$file" "https://nodejs.org/dist/v${version}/${file}"
+        echo "$expected  $RUNNER_TEMP/$file" | sha256sum -c -
+        tar -xJf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP"
+        echo "$RUNNER_TEMP/node-v${version}-linux-x64/bin" >> "$GITHUB_PATH"
+    - name: npm ci
+      if: inputs.npm-install == 'true'
+      shell: bash
+      run: npm ci --no-audit
+    - name: Install uv (hash-checked) and sync the Python workspace
+      if: inputs.python == 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        python3 -m venv "$RUNNER_TEMP/uv-venv"
+        "$RUNNER_TEMP/uv-venv/bin/pip" install --quiet --require-hashes -r .github/toolchain/uv-requirements.txt
+        echo "$RUNNER_TEMP/uv-venv/bin" >> "$GITHUB_PATH"
+        "$RUNNER_TEMP/uv-venv/bin/uv" sync --all-packages --frozen

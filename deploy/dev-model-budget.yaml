@@ -1,0 +1,17 @@
+# Development model spend caps (G52). OD-64 default (a), applied by Step 0a.
+#
+# - The Claude cap sits inside D15's operating budget (about USD 150-600 a month);
+#   it is not an addition to it.
+# - Development keys are separate from every production key (G52). The owner makes them
+#   in each vendor's console (OA-19). No key is ever stored in this repository or in CI.
+# - Every key below is required; the loader has no default for any of them.
+# - The enforcing budget code is built with the production budget code later; this file
+#   only records the caps.
+claude:
+  monthly_cap:
+    amount: "50.00"     # a decimal string, never a float
+    currency: USD
+jev:
+  request_cap:
+    requests: 2000
+    per: day            # OD-64's default: 2,000 requests a day (a design value)

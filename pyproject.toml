@@ -1,0 +1,42 @@
+# The uv workspace over py/*. One lock file (uv.lock) for every Python package.
+# This root is virtual: it is not itself a package.
+
+[tool.uv.workspace]
+members = ["py/*"]
+
+[dependency-groups]
+dev = [
+  "pip-audit==2.10.1",
+  "pytest==9.2.0",
+  "ruff==0.17.6",
+]
+
+[tool.uv]
+required-version = "==0.13.13"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = ["node_modules"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "S", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+# assert is how pytest tests state their claims.
+"**/tests/**" = ["S101"]
+"tests/py/**" = ["S101"]
+
+[tool.pyright]
+typeCheckingMode = "strict"
+pythonVersion = "3.12"
+venvPath = "."
+venv = ".venv"
+extraPaths = ["tests/py"]
+include = ["py", "tests/py", "conftest.py"]
+exclude = ["**/node_modules", "**/.venv", "**/__pycache__"]
+
+[tool.pytest.ini_options]
+testpaths = ["py", "tests/py"]
+pythonpath = ["tests/py"]
+addopts = ["--import-mode=importlib", "-p", "no:cacheprovider"]
