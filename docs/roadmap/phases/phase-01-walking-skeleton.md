@@ -45,12 +45,17 @@ behind a named constant or setting, so that a later decision is a one-line chang
 
 Open decisions whose defaults bind this phase and that are decided later (each is still
 Open in `00-decisions.md`; this phase builds only on the default and never decides it):
-OD-54 (one Postgres cluster, two databases; decide by Step 0c, so 1R records its file),
 OD-57 (Alpaca's official MCP server is not mounted; decide by Step 2e), OD-14 (Alpaca
 has no margin preview, AL-7; default (a): the documented universal-spread maximum loss
 plus a fresh buying-power read; the preview tool returns `unsupported`; decide by Step
 17a), OD-12 (exercise is never automated; decide by Step 5d), OD-58 (no combination stop
 orders; decide by Step 13H-evidence). Step 1R re-reads each one.
+
+OD-54 is settled: one Postgres cluster, two databases, see
+[OD-54](../../decisions/OD-54.md). Step 1R reads its file. OD-88 is settled: the
+`worker` role may INSERT a trigger hold, never UPDATE (clear) one, see
+[OD-88](../../decisions/OD-88.md). Step 1g0 grants it, and Step 1R confirms the
+Step 0c guard matches it.
 
 ### Owner actions
 
@@ -337,7 +342,8 @@ contracts, §5 trading state, §6.3 refusal codes, §6.4 order path, §11 global
 §13 step format, §16 licence classes); docs/roadmap/00-decisions.md (D27, D31, D34,
 D37, D38, D45, D46, and the OD and OA tables); docs/roadmap/phases/phase-01-walking-skeleton.md
 (all of it); docs/roadmap/01-facts.md (every fact id listed under "Facts this phase
-rests on"); docs/hardening/phase-0.md; code as built: the paths below.
+rests on"); docs/hardening/phase-0.md; docs/decisions/OD-54.md (settled: confirm Phase 0
+built one cluster, two databases); code as built: the paths below.
 
 Phase 1 assumes that Phase 0 built the following. Open each one and compare it with
 what this phase file says about it:
@@ -377,14 +383,15 @@ Then re-check:
   1g starts, and record the answer.
 - the licence class `ALPACA_MSA` for free-plan data on the paper account: still the
   reading until OA-14 A0 answers?
-- the open decisions whose defaults this phase builds on (OD-12, OD-14, OD-54, OD-57,
-  OD-58): is each still open, and does each default still read as this file says?
-  Never write one of them as "settled" unless docs/decisions/ has its file.
-- the Step 0c migration guard against §3.4: §3.4 lets the `worker` role insert the
-  trigger holds it detects (Step 1g0's CALENDAR_NOT_COVERED, Step 1g's stale data),
-  but the Step 0c guard fails any migration that grants `worker` INSERT on
-  `trading_trigger`. Record how Phase 0 resolved this. If it did not, ask the owner
-  before Step 1g0 starts; never loosen the guard in a Phase 1 step.
+- the open decisions whose defaults this phase builds on (OD-12, OD-14, OD-57, OD-58):
+  is each still open, and does each default still read as this file says? Never write
+  one of them as "settled" unless docs/decisions/ has its file.
+- the Step 0c migration guard against §3.4: the `worker` role inserts the trigger holds
+  it detects (Step 1g0's CALENDAR_NOT_COVERED, Step 1g's stale data). OD-88 settled
+  this: the guard refuses UPDATE (a clear) on `trading_trigger` for `desk` and
+  `worker`, and INSERT for `desk` only. Confirm that the guard as built matches OD-88.
+  If it does not, stop and report it before Step 1g0 starts; never loosen the guard in
+  a Phase 1 step.
 - the "Placements this phase fixes" table (fake broker, host-console CLI directory,
   worker-to-quant call, skeleton parameter file): ask the owner to confirm each
   default or name another, and record the answer in that table. Check that no Phase 0
@@ -1037,10 +1044,11 @@ differs, stop and report the difference. Do not build around it.
    (code, scope account or structure, the structure id if any, held_at from the
    database clock, cleared_at). Grants per §3.4: `validator` and `executor` insert holds
    they detect; only `executor` clears, after verifying (Step 1g builds the lift);
-   `desk` and `worker` get nothing in this step (the Step 0c guard). Write one reader in
-   packages/core: no held row reads ACTIVE, the state is the highest held (§5.3), and a
-   read that fails reads HALTED. Step 1e adds the Executor's triggers; Step 1g
-   completes the §5 model. Tests pass the state in directly.
+   `desk` and `worker` get nothing in this step. Step 1g0, the first step in which the
+   worker detects a hold, grants `worker` INSERT, never UPDATE (OD-88). Write one
+   reader in packages/core: no held row reads ACTIVE, the state is the highest held
+   (§5.3), and a read that fails reads HALTED. Step 1e adds the Executor's triggers;
+   Step 1g completes the §5 model. Tests pass the state in directly.
 7. The ticket, signed over the RFC 8785 hash of: account, venue, binding; every leg's
    ContractId, side, ratio and position intent (§4.12); quantity; net limit; worst
    acceptable price derived
@@ -1092,7 +1100,7 @@ ticket can be produced without validator-paper) and a risk note on the key.
 - [ ] Insufficient buying power under the OD-14 default refuses `PREVIEW_REFUSED`; a test proves an `unsupported` preview is never read as zero margin.
 - [ ] A ticket hash covers each leg's position intent; flipping open to close breaks verification.
 - [ ] An uncovered short leg refuses `NOT_DEFINED_RISK`; a proposer-stated maximum loss that differs refuses `ARITHMETIC_MISMATCH`.
-- [ ] The trading-state reader returns ACTIVE with no held trigger, the highest held state otherwise, and HALTED when the read fails; a test proves each; the `desk` and `worker` roles cannot write `trading_trigger`.
+- [ ] The trading-state reader returns ACTIVE with no held trigger, the highest held state otherwise, and HALTED when the read fails; a test proves each; after this step the `desk` and `worker` roles cannot write `trading_trigger`.
 
 **Exit.** validator-paper turns a sealed rules Proposal into a signed 120-second ticket
 or a recorded refusal with every failing reason, on the dev stack.
@@ -1466,7 +1474,8 @@ You are implementing Step 1g0 of the granivan roadmap: Session table.
 
 Read first: CLAUDE.md; docs/roadmap/02-architecture.md (§11 G3, G12, G18, §16 PUBLIC,
 §17 Time); docs/roadmap/00-decisions.md (OD-31, which the scheduler reads from this
-table); docs/roadmap/phases/phase-01-walking-skeleton.md ("Placements this phase fixes", "Step 1g0");
+table; OD-88, the worker's hold grant); docs/roadmap/phases/phase-01-walking-skeleton.md
+("Placements this phase fixes", "Step 1g0");
 docs/roadmap/01-facts.md (MK-1, MK-8, MK-9, MK-13, MK-17, MK-18, MK-19, MK-24,
 AL-24); port sources: pandas_market_calendars (MIT), pinned exactly; code as built: py/quant, packages/core
 (canonical JSON, Clock), the session-table reader interface and its test fixture of
@@ -1510,11 +1519,16 @@ not build around it.
    today's row. A disagreement, or a failed read, holds the account REDUCING with
    `CALENDAR_NOT_COVERED` until the owner signs the lift; the worker never adopts the
    broker's hours. In CI the answer comes from the fake broker (G49).
+7. Grant `worker` INSERT on the `trading_trigger` table of Step 1d, never UPDATE: the
+   worker places the hold of item 6 and cannot clear it (OD-88, §3.4). This is the
+   first step in which the worker detects a hold; Step 1g's stale-data hold uses the
+   same grant.
 
 Tests: golden rows for a known early close, a known holiday and a known expiry day;
 "not covered" for a date outside the table; the drift check; a broker market-hours
 answer that disagrees with today's row, and a failed market-hours read, each hold
-REDUCING with `CALENDAR_NOT_COVERED`.
+REDUCING with `CALENDAR_NOT_COVERED`; the `worker` role inserts a hold and is refused
+when it tries to clear one.
 
 Deliver per the Definition of done. This step is Significant (packages/core and py/quant
 are soak-frozen components). The pull request carries a rollback plan and a risk note.
@@ -1530,6 +1544,7 @@ are soak-frozen components). The pull request carries a rollback plan and a risk
 - [ ] The SPY option close reads 16:15 ET on a full day; the 2026 and 2027 holidays and 13:00 closes equal MK-17 and MK-18.
 - [ ] Every ex-dividend row names its source and retrieval date; an uncovered range returns "not covered".
 - [ ] The daily comparison with the broker's market hours runs before the first window; a disagreement or a failed read holds REDUCING with `CALENDAR_NOT_COVERED`, and the broker's hours are never adopted.
+- [ ] The `worker` role can INSERT a hold into `trading_trigger` and cannot UPDATE (clear) one (OD-88).
 
 **Exit.** Every process reads trading sessions from one committed, hashed table, and a
 day the table does not cover sets REDUCING.

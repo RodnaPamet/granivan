@@ -1,7 +1,7 @@
 # granivan — roadmap
 
-> **Status: living design** — no step has started. The repository holds this roadmap
-> and nothing else.
+> **Status: living design** — a step's status is its merged pull request, and each
+> merged step has a note in `docs/implementation-notes/`.
 
 granivan is an options trading agent for one owner: five layers (Observer, Analyzer,
 Validator, Executor, Recorder), each with its own library and two models (System 1 =
@@ -12,7 +12,7 @@ owner's Mac, with a web desk and an iOS client.
 
 | File | What it is |
 | --- | --- |
-| [`00-decisions.md`](00-decisions.md) | What the owner decided (D1–D52), what is open (OD-01 to OD-85), what only the owner can do (OA-1 to OA-30) |
+| [`00-decisions.md`](00-decisions.md) | What the owner decided (D1–D52), what is open (OD-01 to OD-93), what only the owner can do (OA-1 to OA-30) |
 | [`01-facts.md`](01-facts.md) | Verified facts the design rests on, each with an id, its source and its date |
 | [`02-architecture.md`](02-architecture.md) | The design, the data contracts, the two ladders and the global rules (G1–G52) |
 | [`03-port-inflect.md`](03-port-inflect.md) | What to port from inflect-compliance, the UI included. Its five part files are in [`port-inflect/`](port-inflect/): order path, records, security and operations (part A); agents and models (part B); library and numbers (part C); operator interface (part D); cross-cutting (part E) |
@@ -338,7 +338,7 @@ These can start at once:
 | --- | --- |
 | Step `0-pre` | Depends on nothing. Step 0a follows as soon as it is merged. |
 | Owner actions OA-1 to OA-30 | Those that can start on day one do, in the order of the "Start on day one" table in `00-decisions.md`. OA-6, OA-14, OA-3, OA-13, OA-5 and OA-15 have long vendor and counsel waits, so they go first. OA-17 follows OA-3's answer I6. OA-11 follows OD-47's floor. OA-1 and OA-2 unlock the Step 5a0 probe during Phase 2. OA-16 is needed by Step 4h. OA-19 and OA-20 (development keys, the Alpaca paper account) are needed in the first weeks. OA-30 (protecting `main`) follows Step 0a's first green CI run. |
-| Open decisions due early | OD-32 and OD-64 by Step 0a, OD-54 by Step 0c, OD-13 and OD-50 by Step 2a, OD-60 by Step 3a, OD-47 by Step 3c, OD-53 by Step 4b, OD-63 by Step 4h, OD-10 by Step 5a, OD-33 by Step 7d. Each has a recommended default in `00-decisions.md`. OD-13, OD-50, OD-60, OD-47, OD-53, OD-10 and OD-33 say "default may ship: no": their step waits for the owner's answer. OD-65 to OD-85 were added by the reviews of the phase files; each phase file lists the ones it uses, and all but OD-74 and OD-83 ship on their defaults. |
+| Open decisions due early | OD-13 and OD-50 by Step 2a, OD-60 by Step 3a, OD-47 by Step 3c, OD-53 by Step 4b, OD-63 by Step 4h, OD-10 by Step 5a, OD-33 by Step 7d. Each has a recommended default in `00-decisions.md`. OD-13, OD-50, OD-60, OD-47, OD-53, OD-10 and OD-33 say "default may ship: no": their step waits for the owner's answer. OD-65 to OD-85 were added by the reviews of the phase files; each phase file lists the ones it uses, and all but OD-74 and OD-83 ship on their defaults. OD-86 to OD-91 were added on 2026-12-09 while the rest of Phase 0 was planned. That day the owner settled OD-32, OD-54, OD-64 and every new row except OD-89. OD-89 is due by Step 5f and says "default may ship: no": Step 5f waits for the owner's answer. |
 
 ## What "done" means for the roadmap itself
 

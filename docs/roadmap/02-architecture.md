@@ -107,7 +107,7 @@ stacks share no signing key, no broker credential and no database (G41). The tic
 | IB Gateways | `ibgw-paper` | `ibgw-live` (order username), `ibgw-read` (read-only username, OD-10) |
 | Database | `granivan_paper` | `granivan_live` |
 
-Storage follows OD-54 (default: one Postgres cluster, two databases, separate roles,
+Storage follows OD-54 (settled: one Postgres cluster, two databases, separate roles,
 separate migration runs). The live database is migrated only while a promoted release
 manifest is applied (G31). Postgres roles belong to the cluster, not to one database,
 so every role of §3.4 exists once per binding with the binding in its name
@@ -139,7 +139,9 @@ so every role of §3.4 exists once per binding with the binding in its name
 | HOST | `granivan` host-console CLI | operator account, by hand | nothing stored | the local database socket; the sentinel directory |
 
 `<b>` is the binding. `ibgw-read` serves the live binding only (§14 says what paper
-shares).
+shares). Every process that connects to a database, the native `updater` and the
+host-console CLI included, also reads the password file of each database role it uses
+(§3.3, OD-91); the Holds column does not repeat it.
 
 Language: `desk`, `worker`, `model-read`, both validator processes, `executor`,
 `notifier` and the host-console CLI are TypeScript. The broker read and order services,
@@ -166,9 +168,10 @@ Executor and the Validator neither enqueue nor take work from the queue (G48).
 | Owner credentials | passkeys and Secure Enclave P-256 keys | the owner's devices; public halves in the device registry | Step 4h, Phase 9 |
 | Backup encryption key | symmetric | owner custody, never on the Mac's disk unencrypted (OD-74 records how this is read for pgBackRest's repository cipher, MH-27) | Step 7e |
 | Host-console stub signing key | Ed25519 private | an operator-only file on the host, outside every mount. Paper only. It signs owner commands until Step 4h and is deleted there; every record it signed is re-signed or marked as stub-signed | Step 1e |
-| Live account id | a file, not a key | owner-only file in the secrets directory, mounted into `executor-live` and `ibkr-orders-live` only (G37) | owner, Step 5f |
+| Live account id | a file, not a key | owner-only file in the secrets directory, mounted into `executor-live`, `validator-live`, `ibkr-orders-live` and `ibkr-read-live` only (G37, OD-93). Whether the number is stored anywhere else is OD-89, decided by Step 5f | owner, Step 5f |
 | Blind-sample HMAC key | symmetric | `worker-<b>` | Step 15b2 |
 | Release-signing key | cosign key pair (OD-73) | the private half in CI secrets; the public half is the release-verification key above | Step 7d |
+| Database passwords | SCRAM-SHA-256 password, one per LOGIN role per binding (OD-91) | one secret file per role, named with the binding as its last token (`db-<base>-paper`, `db-<base>-live`), mounted only into that role's process; the migrator's file is mounted into no service. A process reads the password from the file path, never from a connection URL. CI generates throwaway values per run and never commits them | Step 0c, by the role bootstrap |
 
 Each secret file is mounted only into its zone, mode `0400` (MH-25). The secrets
 directory is never backed up.
@@ -177,8 +180,8 @@ directory is never backed up.
 
 | Role | May write | May not |
 | --- | --- | --- |
-| `desk` | append to `owner_command`; its session table | INSERT or UPDATE on `device_registry`, `mandate`, `ladder_state`, `slot_authority`, `trading_state`, `trading_trigger` clears, `promotion` |
-| `worker` | cycles, snapshots, proposals, candidate sets, exit intents, model-call records, trigger holds it detects, queue tables | the tables `desk` may not write; journal; tickets |
+| `desk` | append to `owner_command`; its session table | INSERT or UPDATE on `device_registry`, `mandate`, `ladder_state`, `slot_authority`, `trading_state`, `trading_trigger` (holds and clears, OD-88), `promotion` |
+| `worker` | cycles, snapshots, proposals, candidate sets, exit intents, model-call records, trigger holds it detects (INSERT on `trading_trigger`, never UPDATE; OD-88), queue tables | the tables `desk` may not write, except a hold inserted into `trading_trigger`; clearing a hold (UPDATE on `trading_trigger`, OD-88); journal; tickets |
 | `validator` | verdicts, tickets, approval requests, nonces, `mandate` (after verifying), `slot_authority` (after verifying), trigger holds it detects | journal; `review_verdict` |
 | `validator_review` | `review_verdict`; its own model-call records and spend reservations (one row per call, under a per-path lock); a trigger hold for the outage of a slot it runs at VETO or SELECT (§5.5) | everything else |
 | `executor` | journal, sender lease, reconciliation, `trading_state` and trigger clears (after verifying), `ladder_state` (after verifying) | tickets; verdicts; `mandate` |
@@ -195,14 +198,19 @@ directory is never backed up.
 
 `vendor_blob` is written by the role that fetched the bytes (`collector`; `validator`
 and `executor` for class `IBKR`) and deleted only by `licence_purge`. `ledger_status`
-is written by the Recorder jobs in `worker`. A step that needs a role this table lacks
-adds the row in its pull request.
+holds one row per chain and sealing process and is written only through its own
+SECURITY DEFINER function; each sealer writes its own row (OD-86). A step that needs a
+role this table lacks adds the row in its pull request.
 
-The ledger tables are append-only for every role. The account id visible to the
-`worker`, `model_read` and `validator_review` roles is an alias (G20, G37). A guard
-test writes each authority row with the `desk` and `worker` roles and proves the write
-is refused, and that the validator and executor ignore a row that lacks a valid owner
-signature.
+The ledger tables are append-only for every role. `ledger_status` is not one of them:
+its rows are updated in place (OD-86). The account id visible to the `worker`,
+`model_read` and `validator_review` roles is an alias (G20, G37). A guard test writes
+each authority row with the `desk` and `worker` roles and proves the write is refused,
+and that the validator and executor ignore a row that lacks a valid owner signature.
+The one exception is a hold the `worker` inserts into `trading_trigger` (OD-88): the
+insert succeeds and the hold counts. Setting a trigger needs no owner signature;
+lifting one needs a verified owner signature, except where §5.5 says the trigger lifts
+itself.
 
 ### 3.5 Rules that follow from the tables
 
@@ -680,7 +688,9 @@ Trading state is stored per account and binding, sticky across restarts.
 
 Every automatic trigger sets REDUCING, plus FROZEN where listed. Lifting REDUCING or
 HALTED, and unfreezing, needs a fresh owner signature with a reason, verified by the
-Executor (G40), except where the table says the trigger lifts itself.
+Executor (G40), except where the table says the trigger lifts itself. A trigger that
+lifts itself is still cleared by a role that §3.4 lets clear one, never by `worker`,
+which may set a hold but never clear one (OD-88).
 
 | Trigger | Detected by | Sets | Scope | Lifts |
 | --- | --- | --- | --- | --- |
@@ -1447,7 +1457,7 @@ names a test, that test is the rule's guard.
   name in one file with an issue link and a 14-day expiry. A money-path test
   (`services/executor`, `services/validator`, `packages/ledger`, `py/broker_*`) is
   never quarantined; it is fixed first.
-- G52. Development model calls use separate keys with a monthly cap (OD-64 default:
+- G52. Development model calls use separate keys with a monthly cap (OD-64, settled:
   USD 50 for Claude, inside D15's budget; a request cap for Jev), enforced by the
   production budget code. An evaluation run states its cost before it runs.
 
@@ -1529,7 +1539,7 @@ build on the assumption. The `NR` step is where the phase file is brought back i
 | `apps/desk` | `/api/v1` contract snapshots; Playwright on the dev stack (Step 1a2) |
 | `ios/` | generated-client compile check against the committed OpenAPI file |
 | models | recorded answers only in CI; evaluations registered (G27) and scheduled |
-| authority | each authority row written with the `desk` and `worker` roles is refused or ignored (§3.4) |
+| authority | each authority row written with the `desk` and `worker` roles is refused or ignored, except a `worker` trigger hold (§3.4, OD-88) |
 
 ## 14. What one host cannot isolate
 
