@@ -7,7 +7,8 @@
 // Where ids are defined:
 //   D, OD, OA   the first cell of a table row in docs/roadmap/00-decisions.md
 //   G           a "- G<n>." rule in docs/roadmap/02-architecture.md section 11
-//   facts       the first cell of a fact-table row (IB-1, MH-24, ...) in docs/facts/
+//   facts       the first cell of a fact-table row (IB-1, MH-24, ...) in docs/facts/,
+//               or the "# <ID>" heading of a dated fact file there
 //   steps       the Step column of docs/roadmap/05-step-index.md
 //   old steps   the "Version 1" column of the "Old step ids" table in docs/roadmap/README.md
 //
@@ -65,7 +66,11 @@ export function readDefinitions(root) {
   const s11 = arch.slice(arch.indexOf('\n## 11.'), arch.indexOf('\n## 12.'));
   for (const m of s11.matchAll(/^- (G\d+)\./gm)) defs.G.add(m[1]);
   for (const f of markdownFiles(join(root, 'docs/facts'))) {
-    for (const id of factIdsIn(read(join(root, 'docs/facts', f)))) defs.fact.add(id);
+    const text = read(join(root, 'docs/facts', f));
+    for (const id of factIdsIn(text)) defs.fact.add(id);
+    // A dated fact file defines its id in its "# <ID>" heading.
+    const dated = /^# ([A-Z][A-Z0-9]*-\d+)\s*$/m.exec(text);
+    if (dated) defs.fact.add(dated[1]);
   }
   for (const line of read(join(root, 'docs/roadmap/05-step-index.md')).split('\n')) {
     const c = rowCells(line);

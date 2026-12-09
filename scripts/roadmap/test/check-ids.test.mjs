@@ -21,6 +21,11 @@ test('an unknown OD fails', () => {
   assert.match(checkTree(withPhase('See OD-99.\n')).join('\n'), /phase-01\.md:1: OD id OD-99 is not defined/);
 });
 
+test('a dated fact file defines its id, so citing it passes', () => {
+  const dated = { 'docs/facts/2027-01-05-x.md': '# MH-2\n\n- Statement: s\n- Confidence: high\n- Source: s\n- Measured: 2027-01-05\n- Binds: 1a\n' };
+  assert.deepEqual(checkTree(withPhase('See MH-2.\n', dated)), []);
+});
+
 test('an unknown fact id fails', () => {
   assert.match(checkTree(withPhase('See MH-7.\n')).join('\n'), /fact id MH-7 is not defined/);
 });
