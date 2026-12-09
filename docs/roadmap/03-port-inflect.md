@@ -10,7 +10,7 @@ inflect-compliance is the owner's production codebase: TypeScript, Next.js, Pris
 - The repository was read along **22 subsystem dimensions**. Each produced an inventory of components with source paths.
 - **Each inventory was reviewed adversarially** by a second agent against the source. Corrections are applied here: the tables show the corrected mode, effort and paths.
 - **A coverage critic** then looked for what fell between the dimensions and resolved the cases where two dimensions disagreed. That is Part E.
-- The result is **398 items**.
+- The result is **397 items**.
 
 ## How to read it
 
@@ -31,7 +31,7 @@ Three rules apply to every row:
 
 | Mode | Items |
 | --- | --- |
-| LIFT | 19 |
+| LIFT | 18 |
 | ADAPT | 171 |
 | PATTERN | 150 |
 | REFERENCE | 57 |
@@ -39,7 +39,7 @@ Three rules apply to every row:
 
 | Priority | Items |
 | --- | --- |
-| P0 | 150 |
+| P0 | 149 |
 | P1 | 68 |
 | P2 | 154 |
 | P3 | 26 |
@@ -52,7 +52,7 @@ Three rules apply to every row:
 - [Execution ladder, order journal, single sender and broker reconciliation](port-inflect/part-a-order-path-records-security-ops.md#execution-ladder-order-journal-single-sender-and-broker-reconciliation) — 21 items
 - [The ledger, events and alerts (audit-trail-events-automation)](port-inflect/part-a-order-path-records-security-ops.md#the-ledger-events-and-alerts-audit-trail-events-automation) — 15 items
 - [Security, cryptography and secrets](port-inflect/part-a-order-path-records-security-ops.md#security-cryptography-and-secrets) — 16 items
-- [Identity, authority and the data layer](port-inflect/part-a-order-path-records-security-ops.md#identity-authority-and-the-data-layer) — 17 items
+- [Identity, authority and the data layer](port-inflect/part-a-order-path-records-security-ops.md#identity-authority-and-the-data-layer) — 16 items
 - [Jobs, observability, health and shutdown](port-inflect/part-a-order-path-records-security-ops.md#jobs-observability-health-and-shutdown) — 19 items
 - [Deploy, CI, release and structural guardrails](port-inflect/part-a-order-path-records-security-ops.md#deploy-ci-release-and-structural-guardrails) — 21 items
 - [Sandboxing, signed agent messaging and egress confinement](port-inflect/part-a-order-path-records-security-ops.md#sandboxing-signed-agent-messaging-and-egress-confinement) — 12 items
@@ -89,7 +89,7 @@ Three rules apply to every row:
 
 Each line is an item and the section that describes it. A phase drafter starts here.
 
-<details><summary><b>Phase 0 — Foundation</b> (74 items)</summary>
+<details><summary><b>Phase 0 — Foundation</b> (73 items)</summary>
 
 - `0 (0H)` Mutation-proof harness — ADAPT — [Cross-cutting: engineering discipline, conflicts and the walking skeleton](port-inflect/part-e-cross-cutting.md#cross-cutting-engineering-discipline-conflicts-and-the-walking-skeleton)
 - `0 (0H), optional` Suite isolation checker — PATTERN — [Cross-cutting: engineering discipline, conflicts and the walking skeleton](port-inflect/part-e-cross-cutting.md#cross-cutting-engineering-discipline-conflicts-and-the-walking-skeleton)
@@ -141,7 +141,7 @@ Each line is an item and the section that describes it. A phase drafter starts h
 - `0 (0e)` Boot refusal on bad keys, with an encrypt/decrypt sentinel — LIFT — [Security, cryptography and secrets](port-inflect/part-a-order-path-records-security-ops.md#security-cryptography-and-secrets)
 - `0 (0e)` Crypto primitives and key-domain separation — LIFT — [Security, cryptography and secrets](port-inflect/part-a-order-path-records-security-ops.md#security-cryptography-and-secrets)
 - `0 (0e)` Every image pinned by digest — ADAPT — [Deploy, CI, release and structural guardrails](port-inflect/part-a-order-path-records-security-ops.md#deploy-ci-release-and-structural-guardrails)
-- `0 (0e)` Liveness and readiness probes, Redis policy check — ADAPT — [Jobs, observability, health and shutdown](port-inflect/part-a-order-path-records-security-ops.md#jobs-observability-health-and-shutdown)
+- `0 (0e)` Liveness and readiness probes — ADAPT — [Jobs, observability, health and shutdown](port-inflect/part-a-order-path-records-security-ops.md#jobs-observability-health-and-shutdown)
 - `0 (0e)` Repo-canonical compose per zone — PATTERN — [Deploy, CI, release and structural guardrails](port-inflect/part-a-order-path-records-security-ops.md#deploy-ci-release-and-structural-guardrails)
 - `0 (0e)` Typed env validation — PATTERN — [Security, cryptography and secrets](port-inflect/part-a-order-path-records-security-ops.md#security-cryptography-and-secrets)
 - `0 (0e; 1a)` Service credentials and the TS, Python and MCP trust boundary — ADAPT — [Identity, authority and the data layer](port-inflect/part-a-order-path-records-security-ops.md#identity-authority-and-the-data-layer)
@@ -157,13 +157,12 @@ Each line is an item and the section that describes it. A phase drafter starts h
 - `0 (0f)` No-raw-prompt-logging lint rule — ADAPT — [AI guard, model-call record and PII](port-inflect/part-b-agents-and-models.md#ai-guard-model-call-record-and-pii)
 - `0 (0f)` Outcome metrics per pass — PATTERN — [Jobs, observability, health and shutdown](port-inflect/part-a-order-path-records-security-ops.md#jobs-observability-health-and-shutdown)
 - `0 (0f)` Queue isolation per class of work — PATTERN — [Jobs, observability, health and shutdown](port-inflect/part-a-order-path-records-security-ops.md#jobs-observability-health-and-shutdown)
-- `0 (0f)` Redis client with a no-eviction start-up check — ADAPT — [Identity, authority and the data layer](port-inflect/part-a-order-path-records-security-ops.md#identity-authority-and-the-data-layer)
 - `0 (0f)` Runtime-wiring coverage guard — ADAPT — [Jobs, observability, health and shutdown](port-inflect/part-a-order-path-records-security-ops.md#jobs-observability-health-and-shutdown)
 - `0 (0f)` Runtime-wiring coverage guard — ADAPT — [Cross-cutting: engineering discipline, conflicts and the walking skeleton](port-inflect/part-e-cross-cutting.md#cross-cutting-engineering-discipline-conflicts-and-the-walking-skeleton)
 - `0 (0f)` Schedule table, registration, orphan removal — ADAPT — [Jobs, observability, health and shutdown](port-inflect/part-a-order-path-records-security-ops.md#jobs-observability-health-and-shutdown)
 - `0 (0f)` Structured logging and redaction — ADAPT — [Jobs, observability, health and shutdown](port-inflect/part-a-order-path-records-security-ops.md#jobs-observability-health-and-shutdown)
 - `0 (0f)` Tracing and job trace propagation — ADAPT — [Jobs, observability, health and shutdown](port-inflect/part-a-order-path-records-security-ops.md#jobs-observability-health-and-shutdown)
-- `0 (0f)` Worker heartbeat by proof of work — LIFT — [Jobs, observability, health and shutdown](port-inflect/part-a-order-path-records-security-ops.md#jobs-observability-health-and-shutdown)
+- `0 (0f)` Worker heartbeat by proof of work — ADAPT — [Jobs, observability, health and shutdown](port-inflect/part-a-order-path-records-security-ops.md#jobs-observability-health-and-shutdown)
 - `0 (0f; used in 1e)` Job contexts re-resolved at run time, worker import-graph guard — ADAPT — [Identity, authority and the data layer](port-inflect/part-a-order-path-records-security-ops.md#identity-authority-and-the-data-layer)
 
 </details>

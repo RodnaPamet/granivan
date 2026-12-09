@@ -21,7 +21,8 @@ meter, the Order Efficiency Ratio and the pacing gate stay inside budget (5H-evi
   (4d), the meters and the reprice budget (4b2), the triggers (4e), the expiry calendar
   (4f) and the ticket hardening (4g).
 - Step 5a0's recorded facts. 5a0 itself runs during Phase 2, once OA-1 and OA-2 are done.
-- OA-1 and OA-2 for 5a0; OD-10 and OA-2 for 5a; OA-3 (or a signed reading) for 5b.
+- OA-1 and OA-2 for 5a0; OD-10 and OA-2 for 5a; OA-3 (or a signed reading) for 5b;
+  OD-89 for 5f.
 
 **On the critical path?** Yes, pre-soak. The paper soak (Phase 7) runs on IBKR paper, so
 5H-evidence must close before 7H-evidence can start. Every step touches `py/broker_ibkr`
@@ -41,6 +42,8 @@ the soak.
 | OD-12 | Automate option exercise? | Never. May ship. | 5d |
 | OD-58 | Broker-side combination stops | (a) STP LMT only, limit at most the width, decided on live one-lot evidence in 13H-evidence. No stops until then. May ship. | none here; 5H-review records the probe only |
 | OD-60 | Soak venue if IBKR paper refuses XSP combinations | (a) IBKR paper with SPX at its complex ticks as a plumbing proxy. **May ship: no.** Decided in 3a from the 5a0 result. | 5H-evidence (the instrument of the 10 days) |
+| OD-89 | Is the live broker account number stored in `granivan_live`, and is the account hash in logs and records plain or keyed? | None yet: the owner answers before Step 5f writes the first live account. Phase 0 kept the `broker_account_number` column (Step 0c) and wrote no LIVE row. **May ship: no.** | 5f |
+| OD-93 | Which live services mount the live broker account id file? | Settled: `executor-live`, `validator-live`, `ibkr-orders-live` and `ibkr-read-live`, see [OD-93](../../decisions/OD-93.md). | 5f |
 
 Owner decisions that bind this phase: D38 (combination stops), D39 (IBKR data for
 trading at IBKR only), D45 with G48 (the Executor takes no work from a queue), D46
@@ -1304,15 +1307,19 @@ structure, and no entry gate or meter has refused it.
 **Goal.** Make it impossible for a paper binding to reach the live account, or the live
 binding to send a request type that has not first succeeded on paper.
 
-**Depends on.** 5e2. **Change class.** Significant. **Open decisions.** none.
+**Depends on.** 5e2. **Change class.** Significant. **Open decisions.** OD-89 (default
+may ship: no).
 
 ```text
+Do not start until the owner has answered OD-89.
+
 You are implementing Step 5f of the granivan roadmap: Live and paper binding.
 
 Read first: CLAUDE.md; services/executor/CLAUDE.md; py/broker_ibkr/CLAUDE.md;
 docs/roadmap/02-architecture.md sections 3 (bindings, keys), 5.1, 5.3 to 5.5, 6.4.1, 11 (G11, G37, G39, G40, G41),
 14 (paper login weakness), 15, 4.16 (owner command); 01-facts.md MH-13, MH-25; OD-54,
-OD-63; the 5a note; the 4h owner-signature library and owner_command flow; inflect-compliance
+OD-63, OD-89 and the owner's answer; the 5a note; the 4h owner-signature library and
+owner_command flow; inflect-compliance
 src/app-layer/integrations/identity-writer-factory.ts,
 identity-write-readiness.ts, src/lib/agentic/integration-passport.ts,
 integration-passport-drift.ts and src/app-layer/usecases/identity-write-target.ts
@@ -1339,12 +1346,15 @@ code) and name it in the PR body.
    managedAccounts; managedAccounts holds only that account; the endpoint, the
    account id hash, the binding and the Mandate version match what was
    recorded. A mismatch sets REDUCING and pages.
-3. The live account id lives only in an owner-only file outside the repo: a
+3. The live account id is kept in an owner-only file outside the repo: a
    Compose secret file (MH-25, mode 0400, section 3.3) mounted only into the live
    services that must compare it (executor-live, validator-live,
-   ibkr-orders-live, ibkr-read-live). The paper stack never holds it (G41). Logs
-   and records carry its hash, never the id; every other role sees the alias
-   (G37).
+   ibkr-orders-live, ibkr-read-live; OD-93). The paper stack never holds it (G41).
+   Outside that file it appears only where the owner's OD-89 answer puts it (in
+   `granivan_live` under (a), as a keyed hash under (b), nowhere under (c)). Logs
+   and records carry its hash, never the id, plain or keyed as OD-89 says; every
+   other role sees the alias (G37). Build to the owner's answer. Phase 0 kept the
+   `broker_account_number` column of Step 0c and wrote no LIVE account row.
 4. Paper detection: each binding compares managedAccounts with its own configured
    account id; the paper binding refuses any account other than its paper id, and
    the live binding refuses any account other than its live id. Do not detect
@@ -1396,7 +1406,8 @@ account). The PR carries a rollback plan and a risk assessment.
 - [ ] The account must be the only entry in `managedAccounts`.
 - [ ] Paper and live cross-sends are refused both ways, exits included.
 - [ ] The live account id is in an owner-only secret file mounted only into the live
-      services that compare it, and appears nowhere else; the paper stack never holds it.
+      services that compare it, and appears elsewhere only where the OD-89 answer puts
+      it; the paper stack never holds it.
 - [ ] A request type unproved on paper is refused on live; unknown is refused.
 - [ ] Opening a request type on live needs a verified owner signature and the hold;
       the live stack never reads the paper database.

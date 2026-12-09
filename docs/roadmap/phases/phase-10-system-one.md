@@ -59,7 +59,7 @@ answer can be recorded.
 | OD-28 | When may a System 1 probability gate anything? | A label defined before collection; at least 500 out-of-time labels with at least 100 in the minority class; ECE upper bound at most 0.05 (five bins, 90% bootstrap); an abstain band; rechecked on the 6f review dates | none: default ships; decided by 10d |
 | OD-51 | Retention at model vendors | (a): standard retention, `retention_class` recorded per call; no field whose licence row forbids a retaining processor is sent | none: default ships; settled by 11a |
 | OD-59 | Sizing in model requests | No quantity, account value or P&L figure; three size buckets | none: default ships |
-| OD-64 | Development model spend cap (G52) | USD 50 a month for Claude; a request cap for Jev | none: default ships |
+| OD-64 | Development model spend cap (G52) | Settled: (a) USD 50 a month for the Claude development keys together, inside D15's budget, and a Jev development cap of 2,000 requests a day, see [OD-64](../../decisions/OD-64.md) | none: settled |
 | OD-30 | News scope at first | (a) risk-event flags only | none: default ships. Under (a) the Observer's headline-text question stays OFF behind `OBSERVER_HEADLINE_TEXT_ENABLED = false` (10b) |
 | OD-27 | May Jev probabilities be features in a model fitted to outcomes? | (a) after OA-5 T1 answers | none here; this phase builds no such model (Step 14b) |
 | OD-63 | Widening hold | 10 minutes before an upward slot authority move takes effect, a push to every enrolled device, cancellable from any session; a Mandate policy key the owner may set to 0 | none: default ships; decided by Step 4h. Each OFF → SHADOW move signed after 10e waits out this hold |

@@ -55,7 +55,7 @@ Schedule every migration of this phase before the final soak segment of at least
 | OD-57 | May the official Alpaca MCP server be mounted? | (a) no. Default may ship. | 11c (guard test only) |
 | OD-59 | How is size shown to a model? | (a) three buckets only (`small`, `medium`, `at_limit`); never a quantity, account value, profit figure or fraction. Default may ship. | 11b |
 | OD-61 | Model SELECT under AUTOMATIC | (c) refused until OA-13 C1 or an owner-signed `AUP_READING_ACCEPTED` record. Decide by 15d. | none here (nothing in this phase reaches SELECT) |
-| OD-64 | Spend cap on development keys | (a) USD 50 a month per development key. Default may ship. | 11a |
+| OD-64 | Spend cap on development keys | Settled: (a) USD 50 a month for the Claude development keys together, inside D15's budget, and a Jev development cap of 2,000 requests a day, see [OD-64](../../decisions/OD-64.md) | none: settled. 11a counts it in the ceiling test |
 
 Four settings this phase needs are OD-67 (the first) and OD-68 (the other three). They
 are built behind named constants set to those defaults, and each PR that builds one
@@ -243,11 +243,11 @@ implementation notes of Steps 0f, 1a2, 2e, 4i, 6c, 6f, 10a0, 10a, 10c and 10e.
      its licence class and source type, and the model-view allowlist it serves.
    - The egress scanner and normaliser, and the injection scanner with its corpus:
      their paths, their APIs and their test corpora, and which step built each. The
-     port plan places the egress half at Step 0f, but the Phase 0 file's 0f does not
-     list it; Phase 2 did not take the injection scanner or the corpus and left them
-     for Phases 10 and 11. Record where they really are. If the egress scanner does
-     not exist, raise it to the owner as a difference: 11b extends it and does not
-     write it from nothing.
+     port plan places the egress half at Step 0f, and the Phase 0 file's Step 0f
+     builds it (item 8); Phase 2 did not take the injection scanner or the corpus and
+     left them for Phases 10 and 11. Record where they really are. If the egress
+     scanner does not exist, raise it to the owner as a difference: 11b extends it and
+     does not write it from nothing.
    - packages/model-client: whether Step 10a created it (with its jev/ folder), where
      its client file sits, and its budget code (Step 10a charges every Jev call
      against a hard daily budget per binding). Write the real paths into 11a: 11a
@@ -326,8 +326,8 @@ model pinned per job, reserves its worst-case cost from a daily budget before it
 sent, and leaves a record of the requested and served model, the measured cost and the
 retention class. A served model that differs from the pin makes the answer unusable.
 
-**Depends on.** 11R, 10a0. **Change class.** Significant. **Open decisions.** OD-51,
-OD-64 (both default may ship).
+**Depends on.** 11R, 10a0. **Change class.** Significant. **Open decisions.** OD-51
+(default may ship); OD-64 is settled.
 
 ```text
 You are implementing Step 11a of the granivan roadmap: Client seam, pins and budgets.
@@ -401,9 +401,9 @@ Out of scope: the request builder and the egress scanner (11b), any model slot
    left of D15's low end after the known subscriptions; write the arithmetic in the
    PR and flag it. A test proves that the sum of every path's daily cap times 23
    trading days, plus the OD-64 development cap, is at most the ceiling.
-   Development keys carry the OD-64 cap of USD 50 a month (G52). A test pins each
-   path's worst-case daily spend. Ask the owner in the PR to set the Anthropic console
-   monthly spend limit at or below the ceiling as a backstop (S2-22).
+   The Claude development keys share the OD-64 cap of USD 50 a month (G52). A test
+   pins each path's worst-case daily spend. Ask the owner in the PR to set the
+   Anthropic console monthly spend limit at or below the ceiling as a backstop (S2-22).
 7. Record retention_class on every call (standard_30d, batch_29d, covered_30d;
    OD-51 a) and the measured cost; sum the cost on the cycle's ledger record.
 8. A 429 (enforced_spend_limit_reached, rate_limit_error or ramp_limit_exceeded),

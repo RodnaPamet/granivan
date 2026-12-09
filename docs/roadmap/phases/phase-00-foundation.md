@@ -1,6 +1,8 @@
 # Phase 0 — Foundation
 
-> **Status: living design** — no step in this phase has started.
+> **Status: living design** — Steps 0-pre, 0a and 0b have merged (their notes are
+> `docs/implementation-notes/2026-12-08-step-0-pre.md`, `2026-12-09-step-0a.md` and
+> `2026-12-09-step-0b.md`); no other step of this phase has merged.
 
 **Purpose.** Phase 0 builds a repository in which every later step can be one green pull
 request. It sets up the TypeScript and Python toolchains, the repository rules that
@@ -32,13 +34,20 @@ and 0H-review blocks the money-path steps of Phase 1.
 
 | OD | Question | Default | Blocks |
 | --- | --- | --- | --- |
-| OD-32 | Container runtime on the Mac | Set from `01-facts.md` section "Mac host". The facts point to Docker Desktop: free for personal use and small businesses (MH-3); OrbStack needs a paid licence once the stack earns money (MH-4); Colima is flaky under `brew services` (MH-5); Apple `container` has no Compose support and does not return memory (MH-6); none starts before login (MH-7). Every image is built native `linux/arm64` (MH-1). | none: default ships. Step 0a records the reading; Step 1i and Step 7a1 run on it. |
-| OD-64 | Development model spend cap (G52) | (a) USD 50 a month for Claude, inside D15's budget; a request cap for Jev | none: default ships. Step 0a writes the cap as data. |
-| OD-54 | Paper and live storage | (b) one Postgres cluster, two databases (`granivan_paper`, `granivan_live`), separate roles, separate migration runs; (a) two clusters if Step 7a2 shows memory headroom | none: default ships. Step 0c builds (b) so that (a) needs no schema change. |
+| OD-32 | Container runtime on the Mac | Settled: Docker Desktop for Mac, see [OD-32](../../decisions/OD-32.md). The facts point to it: free for personal use and small businesses (MH-3); OrbStack needs a paid licence once the stack earns money (MH-4); Colima is flaky under `brew services` (MH-5); Apple `container` has no Compose support and does not return memory (MH-6); none starts before login (MH-7). Every image is built native `linux/arm64` (MH-1). | none: settled. Step 0a recorded the reading; Step 1i and Step 7a1 run on it. |
+| OD-64 | Development model spend cap (G52) | Settled: (a) USD 50 a month for Claude, inside D15's budget, and a Jev cap of 2,000 requests a day, see [OD-64](../../decisions/OD-64.md) | none: settled. Step 0a wrote the cap as data (`deploy/dev-model-budget.yaml`). |
+| OD-54 | Paper and live storage | Settled: (b) one Postgres cluster, two databases (`granivan_paper`, `granivan_live`), separate roles, separate migration runs; it can become (a), two clusters, if Step 7a2 shows memory headroom. See [OD-54](../../decisions/OD-54.md) | none: settled. Step 0c builds (b) so that (a) needs no schema change. |
 | OD-43 | Job queue store | Decided: D45 (a Postgres-backed queue; Step 0f picks pg-boss or graphile-worker) | none: decided. |
 | OD-36 | Shared types between the API and Swift | (a) OpenAPI generated from the Zod schemas | none: default ships. Decided by Step 1h. Step 0b only keeps every schema mappable by the Swift generator (UI-25). |
 | OD-50 | Data-licence readings per (class, use) | The OD-50 default table | none in this phase. Step 0d only carries the licence class names in `payload_refs[]`; no use is cleared here. |
 | OD-62 | Write every prompt now or one phase ahead | Decided by ruling: all now, with the read-as-built stop and the `NR` steps | none: decided. Step 0-pre makes the roadmap checkable. |
+| OD-86 | Ledger writable status when several processes seal into one chain | Settled: one `ledger_status` row per (chain, sealing process), written only through its own SECURITY DEFINER function and updated in place, see [OD-86](../../decisions/OD-86.md) | none: settled. Step 0d builds the row and a sealer that can run as a child process; Step 0d2 reads the same row; Step 0e's readyz reads its own row on the `system` chain; Step 0H-review drills it. |
+| OD-87 | The secret scanner's raw-hex Ed25519 rule | Settled: raw hex counts only next to a key-like name, plus every PEM and PKCS#8 form, see [OD-87](../../decisions/OD-87.md) | none: settled. Step 0a2 writes the pattern file and moves the RFC 8032 fixture to `tests/fixtures/secrets/`; Step 0f's logger and egress scanner inherit it. |
+| OD-88 | May the worker insert trigger holds into `trading_trigger`? | Settled: the worker may INSERT a hold, never UPDATE (clear) one; desk may do neither, see [OD-88](../../decisions/OD-88.md) | none: settled. Step 0c's migration guard refuses UPDATE for desk and worker, and INSERT for desk only. |
+| OD-89 | Is the live broker account number stored in `granivan_live`? | None yet: the owner answers before Step 5f writes the first live account. The Phase 0 part was ruled on 2026-12-09. | none in this phase: Step 0c keeps the `broker_account_number` column and no LIVE account row is written in Phase 0. Decide by Step 5f. |
+| OD-90 | Which step retires `LIVE_BINDING_ENABLED`? | Settled: Step 7d's promoted-manifest check removes it, see [OD-90](../../decisions/OD-90.md) | none: settled. Step 0e builds the constant as specified. |
+| OD-91 | How database LOGIN roles authenticate, and where their passwords live | Settled: SCRAM-SHA-256 passwords generated by the bootstrap, one secret file per role per binding (`db-<base>-<binding>`), see [OD-91](../../decisions/OD-91.md) | none: settled. Step 0c's bootstrap writes the files; Step 0e reads a database password from a secret-file path, never from a connection URL. |
+| OD-92 | What gates the desk's live connection once `LIVE_BINDING_ENABLED` is gone? | Settled: the `desk` role's grants only, see [OD-92](../../decisions/OD-92.md) | none: settled. Step 0e item 2 cites it; Step 7d builds it. |
 
 **Owner actions.**
 
@@ -547,24 +556,31 @@ green, with no vendor reachable from a pull-request run.
 cannot enter the repository, and later guards have one way to read the source tree.
 
 **Depends on.** 0a · **Change class.** Significant (no money path and no schema, but it
-changes `.github/workflows/`, `.secret-patterns` and `deploy/`, which its own path rule
-classes Significant: the secret scan and the CI gates are security boundaries) · **Open
-decisions.** None.
+changes `.github/workflows/`, `.secret-patterns`, `deploy/` and `packages/core` (the
+fixture move of item 1), which its own path rule classes Significant: the secret scan
+and the CI gates are security boundaries) · **Open decisions.** None (OD-87 settled).
 
 ```text
 You are implementing Step 0a2 of the granivan roadmap: Repository rules, guard helpers and CLAUDE.md.
 
 Read first: docs/roadmap/02-architecture.md sections 10, 11 (all G rules, especially
 G28, G33, G35, G36) and 13.5; docs/roadmap/04-port-github.md (the repository list for
-the similarity scan); docs/facts/08-mac-host.md fact MH-24. Then check that these exist
-as this prompt assumes: the workspace layout of Step 0a, its CI jobs, and
-tests/quarantine.json. If one differs, stop and report.
+the similarity scan); docs/facts/08-mac-host.md fact MH-24; docs/roadmap/00-decisions.md
+row OD-87. Then check that these exist as this prompt assumes: the workspace layout of
+Step 0a, its CI jobs, tests/quarantine.json, and the RFC 8032 fixture of Step 0b,
+packages/core/src/fixtures/rfc8032-ed25519.json, read by
+packages/core/src/ed25519.test.ts. If one differs, stop and report.
 
 1. Secret scanning from one pattern file, .secret-patterns. Patterns for Alpaca keys,
    IBKR usernames and account-number shapes, ThetaData, Anthropic and Jev keys, Ed25519
-   private keys (PEM and raw hex of 64 bytes), APNs .p8 files and generic high-entropy
-   assignments. The same file feeds a pre-commit hook (scripts/detect-secrets.sh,
-   staged files with --diff-filter=ACMR) and a CI guard over every file git lists.
+   private keys (every PEM and PKCS#8 form, and raw hex only next to a key-like name
+   such as private_key, seed or secret: OD-87), APNs .p8 files and generic high-entropy
+   assignments. A shared vector file proves no hit on SHA-256 values, content ids,
+   public keys or signatures, and the RFC 8032 fixture moves from
+   packages/core/src/fixtures/ to tests/fixtures/secrets/ (update
+   packages/core/src/ed25519.test.ts, which reads it). The same file feeds a
+   pre-commit hook (scripts/detect-secrets.sh, staged files with --diff-filter=ACMR)
+   and a CI guard over every file git lists.
    Carve-outs: an inline "pragma: allowlist secret" on one line, and fixtures under
    tests/fixtures/secrets/. No other skip list.
 2. Licence allowlist. deploy/licence-allowlist.yaml lists permitted SPDX ids
@@ -649,6 +665,7 @@ secret scan and CI gates; no money path, no schema).
 **Hardening.**
 
 - [ ] A planted key of each pattern family is caught by the pre-commit hook and by the CI guard.
+- [ ] The shared vector file of SHA-256 values, content ids, public keys and signatures gives no hit (OD-87).
 - [ ] A renamed file carrying a secret is still scanned.
 - [ ] An unlisted dependency licence fails CI.
 - [ ] The similarity scan runs only on a schedule and holds no vendor secret.
@@ -915,18 +932,19 @@ vectors are merged with green type tests and cross-language vectors.
 append-only helper, and a real-Postgres harness every later test uses.
 
 **Depends on.** 0b2 · **Change class.** Significant (schema migrations and a security
-boundary: per-role grants) · **Open decisions.** OD-54 (default may ship).
+boundary: per-role grants) · **Open decisions.** OD-89 (the Phase 0 part is ruled;
+decide by Step 5f); OD-54, OD-88 and OD-91 settled.
 
 ```text
 You are implementing Step 0c of the granivan roadmap: Database, the account seam and the test harness.
 
 Read first: docs/roadmap/02-architecture.md sections 3.1 (bindings), 3.4 (database
 roles), 4.14 (device registry, for the names only), 11 (G1, G12, G37, G41, G35, G36)
-and 13.6; docs/roadmap/00-decisions.md rows D1 and OD-54. Then check that these exist
-as this prompt assumes: Money and the decimal-string grammar in packages/core and
-py/core (Step 0b2), the repo-files and strict-mock helpers (Step 0a2), and the
-outbound-socket guard of Step 0a, which must allow loopback. If one differs, stop and
-report.
+and 13.6; docs/roadmap/00-decisions.md rows D1, OD-54, OD-88, OD-89 and OD-91. Then
+check that these exist as this prompt assumes: Money and the decimal-string grammar in
+packages/core and py/core (Step 0b2), the repo-files and strict-mock helpers
+(Step 0a2), and the outbound-socket guard of Step 0a, which must allow loopback. If one
+differs, stop and report.
 
 1. Postgres version pinned exactly (image by digest). Add a Postgres service, the same
    image, to the test-ts and test-py jobs of ci.yml, and allow its host and port in
@@ -939,7 +957,7 @@ report.
    schema folder prisma/schema/ (base.prisma holds the generator and datasource
    only). Migrations are forward-only: no down migrations; a fix is a new migration.
    No process migrates on start; migration is an explicit command.
-2. OD-54 default: one cluster, two databases, granivan_paper and granivan_live, each
+2. OD-54 (settled): one cluster, two databases, granivan_paper and granivan_live, each
    migrated by its own run. Migrating granivan_live requires an explicit flag
    (--binding live --i-am-applying-a-promoted-manifest) and refuses otherwise with
    LIVE_MIGRATION_NOT_ALLOWED; Step 7d replaces the flag with the promoted-manifest
@@ -958,11 +976,17 @@ report.
    bootstrap command (scripts/db/bootstrap-roles, run once per cluster as the cluster
    superuser, idempotent) creates the roles and the two databases; migrations then set
    grants. No application role owns a table, has CREATEDB, CREATEROLE, BYPASSRLS or
-   SUPERUSER, or holds TRUNCATE.
+   SUPERUSER, or holds TRUNCATE. LOGIN roles authenticate with SCRAM-SHA-256 passwords
+   that the bootstrap generates, one secret file per role per binding, named
+   db-<base>-<binding>; the migrator's file is mounted in no service (OD-91). A
+   re-run keeps an existing password and its file unchanged. CI generates throwaway
+   values per run and never commits them.
 4. The account seam (G37, D1). Table account: account_id (opaque, generated at
    random; never derived from the broker number, and never a hash of it, because a
    short account number is easy to brute-force from its hash), alias (text),
-   broker_account_number (text), binding (PAPER or LIVE). No application role holds
+   broker_account_number (text), binding (PAPER or LIVE). The broker_account_number
+   column is kept, but no LIVE account row is written in Phase 0: whether the live
+   number is stored at all is OD-89, decided by Step 5f. No application role holds
    table-level SELECT on account: a table-level grant would override the column rule.
    Column-level SELECT on broker_account_number is granted to validator and executor
    only; every other role gets column-level SELECT on account_id, alias and binding.
@@ -990,8 +1014,9 @@ report.
    granivan_authority (section 4.14), which is out of scope here. This step ships a
    test-only fixture schema with tables of those names and a migration guard: any
    migration that grants INSERT or UPDATE on one of those names to desk or worker
-   fails CI. One guard test per role grant in the section 3.4 table that exists after
-   this step.
+   fails CI, with one exception (OD-88): worker may be granted INSERT on
+   trading_trigger, to place a hold, but never UPDATE, which clears one. One guard
+   test per role grant in the section 3.4 table that exists after this step.
 6. Append-only helper: a SQL function and a Prisma-side helper that attach BEFORE
    UPDATE, BEFORE DELETE and BEFORE TRUNCATE triggers raising APPEND_ONLY_VIOLATION
    for every role, the owner included. owner_command uses it.
@@ -1035,7 +1060,10 @@ broker_account_number fail, including `SELECT *` on account; a LIVE account row 
 granivan_paper and a PAPER row in granivan_live are refused with
 ACCOUNT_BINDING_MISMATCH; an application role creating a function in public is
 refused; the live migration without the flag is refused; worker_paper connecting to
-granivan_live is refused; the bootstrap command run twice changes nothing; two Jest
+granivan_live is refused; the bootstrap command run twice changes nothing, its secret
+files included; a LOGIN role with a wrong or no password is refused (OD-91); a planted
+migration granting worker INSERT on trading_trigger passes the migration guard, and one
+granting worker UPDATE, or desk INSERT or UPDATE, on it fails (OD-88); two Jest
 workers run in parallel on separate databases; the reaper drops a stale database and
 keeps a fresh one; a planted superuser connection in a test file outside tests/tamper/
 fails the harness guard.
@@ -1054,9 +1082,11 @@ the per-role grant boundary).
 - [ ] Every §3.4 role exists once per binding (`<base>_paper`, `<base>_live`), none owns a table or holds TRUNCATE, and no role of one binding can connect to the other binding's database.
 - [ ] Each forbidden write in §3.4 that exists after this step is refused in a test, with SQLSTATE 42501.
 - [ ] A migration granting INSERT on `mandate` to `desk` or `worker` fails the migration guard.
+- [ ] A migration granting `worker` INSERT on `trading_trigger` passes the migration guard; one granting `worker` UPDATE, or `desk` INSERT or UPDATE, on it fails (OD-88).
+- [ ] A LOGIN role with a wrong or no password is refused (SCRAM-SHA-256, OD-91); a second bootstrap run changes no password.
 - [ ] `broker_account_number` is unreadable to `worker`, `desk`, `validator_review` and `model_read`, including through `SELECT *`; no application role holds table-level SELECT on `account`.
 - [ ] `account_id` is random, never derived from or a hash of the broker number.
-- [ ] The `worker`, `model_read` and `validator_review` roles hold column SELECT on `account_id`, `alias` and `binding` of `account` and nothing more (§3.4 alias rule, G37); `desk` and `worker` writing a fixture authority table are refused with SQLSTATE 42501.
+- [ ] The `worker`, `model_read` and `validator_review` roles hold column SELECT on `account_id`, `alias` and `binding` of `account` and nothing more (§3.4 alias rule, G37); `desk` and `worker` writing a fixture authority table are refused with SQLSTATE 42501, except a `worker` INSERT into `trading_trigger` (OD-88).
 - [ ] A LIVE account in `granivan_paper`, and a PAPER account in `granivan_live`, are refused with `ACCOUNT_BINDING_MISMATCH`.
 - [ ] No application role can create an object in any schema; the migrator credential is mounted in no service.
 - [ ] UPDATE, DELETE and TRUNCATE on an append-only table fail for every role, the table owner included.
@@ -1149,14 +1179,16 @@ front, a paged verifier, the `vendor_blob` interface and a writable signal.
 
 **Depends on.** 0c · **Change class.** Significant (the ledger is a money-path record
 and `packages/ledger` is soak-frozen, G42; schema migration) · **Open decisions.**
-OD-50 (no decision needed here: the step only names the licence classes).
+OD-50 (no decision needed here: the step only names the licence classes); OD-86
+settled.
 
 ```text
 You are implementing Step 0d of the granivan roadmap: Ledger core.
 
-Read first: docs/roadmap/02-architecture.md sections 4.13 (ledger record), 11 (G1, G3,
-G19, G25, G26, G35, G36, G41, G43), 13.6 (packages/ledger tests) and 16 (licence classes);
-docs/roadmap/04-port-github.md entries for TauricResearch/TradingAgents and
+Read first: docs/roadmap/02-architecture.md sections 3.4 (database roles and
+ledger_status), 4.13 (ledger record), 11 (G1, G3, G19, G25, G26, G35, G36, G41, G43),
+13.6 (packages/ledger tests) and 16 (licence classes); docs/roadmap/00-decisions.md row
+OD-86; docs/roadmap/04-port-github.md entries for TauricResearch/TradingAgents and
 nautechsystems/nautilus_trader. Then check that these exist as this prompt assumes:
 canonicalJson and contentId (Step 0b), Clock (Step 0b2), the account table, the roles
 of section 3.4, the append-only helper and the Postgres harness (Step 0c). If one
@@ -1213,7 +1245,9 @@ differs, stop and report.
    file outside it with LEDGER_SPOOL_NOT_OWNED. The writer reaches the file system
    through an injected interface, so tests can kill or fail it between write and
    fsync and between fsync and seal. A background sealer moves
-   spooled lines into ledger_append in order. On start, the sealer reads the spool,
+   spooled lines into ledger_append in order. The sealer loop is a component that can
+   run as a child process of the process it seals for, so it can be stopped alone
+   without freezing the writer (OD-86). On start, the sealer reads the spool,
    cuts a torn last line (a line without its newline or with a bad line hash), logs
    the cut, and replays the rest; replay is idempotent through spool_id. A line that
    fails its schema check on read stops the sealer with LEDGER_SPOOL_CORRUPT and never
@@ -1224,21 +1258,36 @@ differs, stop and report.
    it is confirmed sealed (its spool_id found in ledger_record); a file with one
    unsealed line is kept whole. If the spool file cannot be written or fsync'd (disk
    full, I/O error), the writer refuses to acknowledge with LEDGER_SPOOL_UNWRITABLE.
-5. Writable signal (G25). The sealer writes the outcome of each seal attempt to
-   ledger_status (one row per chain: last_sealed_seq, last_success_at,
-   last_failure_at, failure_code, sealer_seen_at, oldest_unsealed_at), and writes
-   sealer_seen_at and oldest_unsealed_at on every pass, even with nothing to seal.
-   It exports readLedgerWritable(chainId): WRITABLE | UNWRITABLE | UNKNOWN. A row that
-   cannot be read is UNKNOWN, and every consumer must treat UNKNOWN as UNWRITABLE. A
-   stale row is UNWRITABLE, never WRITABLE: sealer_seen_at older than a limit, or
-   oldest_unsealed_at older than a limit (two required configuration keys, no
-   defaults), read against the database clock. The typed configuration loader comes in
-   Step 0e: in this step every required key (the two limits, the lock timeout of item
-   3, the spool root) is a required option of the constructor, with no default, and a
-   test proves a missing one is refused. Otherwise a dead or stalled sealer
-   would leave the last success standing as WRITABLE for ever. Mapping UNWRITABLE to
-   REDUCING is done by trading state in Step 1g; this step only provides and tests the
-   signal. The journal is separate and is not built here (Step 1e).
+5. Writable signal (G25, OD-86). ledger_status holds one row per (chain, sealing
+   process): last_sealed_seq, last_success_at, last_failure_at, failure_code,
+   sealer_seen_at, oldest_unsealed_at. A row is written only through ledger_status's
+   own SECURITY DEFINER function and updated in place: ledger_status is not one of the
+   append-only ledger tables. That function is built as item 1 builds ledger_append:
+   owned by the same role, with the same fixed search_path and schema-qualified names,
+   and with EXECUTE revoked from PUBLIC and granted to the five roles of item 1 only.
+   A row's key is (chain_id, process name), the process name being the owner of the
+   sealer's spool directory (item 4), so two processes that use one role keep separate
+   rows (section 3.4: the host-console CLI and the executors both hold registrar). The
+   function binds a row to the database role that created it and refuses a write to
+   it from any other role. Each sealer keeps its own row on the "system" chain from
+   start-up, whether or not it seals into that chain, and
+   writes the outcome of each seal attempt to its own row for that attempt's chain. On
+   every pass, even with nothing to seal, it writes sealer_seen_at and
+   oldest_unsealed_at to every row it owns; oldest_unsealed_at is the database time at
+   which the sealer first saw the oldest unsealed spool line. packages/ledger exports
+   readLedgerWritable(chainId): WRITABLE | UNWRITABLE | UNKNOWN, read from the calling
+   process's own row for that chain. A row that cannot be read is UNKNOWN, and every
+   consumer must treat UNKNOWN as UNWRITABLE. A row whose sealer's latest seal attempt
+   failed is UNWRITABLE. A stale row is UNWRITABLE, never WRITABLE: sealer_seen_at
+   older than a limit, or oldest_unsealed_at older than a limit (two required
+   configuration keys, no defaults), read against the database clock. The typed
+   configuration loader comes in Step 0e: in this step every required key (the two
+   limits, the lock timeout of item 3, the spool root) is a required option of the
+   constructor, with no default, and a test proves a missing one is refused.
+   Otherwise a dead or stalled sealer would leave the last success standing as
+   WRITABLE for ever. Mapping UNWRITABLE to REDUCING is done by trading state in
+   Step 1g; this step only provides and tests the signal. The journal is separate and
+   is not built here (Step 1e).
 6. vendor_blob (G43): interface put(licence, bytes) -> sha256, get(licence, sha256)
    -> bytes or BLOB_ABSENT, has(licence, sha256). Postgres implementation in a table
    vendor_blob(licence, sha256, bytes, stored_at) with a unique (licence, sha256).
@@ -1268,8 +1317,8 @@ differs, stop and report.
    a correction is a new record that names the one it corrects. One writer seam: a
    guard (population from repo-files, non-empty) fails if any file outside
    packages/ledger and the Python ledger client of Step 0d2 names ledger_append,
-   ledger_record or ledger_status in a write; an opaque write it cannot classify
-   fails closed, and there is no allowlist.
+   ledger_record, ledger_status or ledger_status's write function in a write; an
+   opaque write it cannot classify fails closed, and there is no allowlist.
 
 Out of scope: the Python client (Step 0d2); the journal (Step 1e); Merkle roots (Step
 6a); RFC 3161 timestamps (Step 13d); purge (Step 6h); trading-state changes (Step 1g).
@@ -1311,10 +1360,18 @@ required option is refused; a torn last
 line is cut and the rest seals; a corrupt middle line stops the sealer; two writers on
 one chain under concurrency produce a gap-free chain; the chain verifies with
 vendor_blob empty; UNKNOWN is returned when ledger_status is unreadable; UNWRITABLE is
-returned when sealer_seen_at or oldest_unsealed_at passes its limit (a FixedClock is
-not enough here: the limit is read against the database clock); roles without
-EXECUTE, and PUBLIC, are refused; two overlapping transactions store written_at in seq
-order; a paper spool line offered to a live sealer stops it with
+returned when the latest seal attempt failed, and when sealer_seen_at or
+oldest_unsealed_at passes its limit (a FixedClock is not enough here: the limit is
+read against the database clock), even while another process's sealer keeps its own
+row on the same chain fresh; roles without
+EXECUTE, and PUBLIC, are refused on ledger_append and on ledger_status's write function;
+one sealing role cannot write another role's ledger_status row; two processes that
+use one role keep separate rows, and a stalled one reads UNWRITABLE while the other's
+row is fresh; a sealer that seals only into an account chain keeps a fresh row on the
+"system" chain; a sealer run as a
+child process and stopped with SIGSTOP leaves the writer in its parent acknowledging
+lines (OD-86); two overlapping transactions store written_at in seq order; a paper
+spool line offered to a live sealer stops it with
 LEDGER_SPOOL_BINDING_MISMATCH; a jsonb round trip of a stored payload is shown to
 change its bytes, so the text column is required; worker and model_read are refused
 an IBKR blob.
@@ -1338,8 +1395,10 @@ packages/ledger, schema migration).
 - [ ] Only the five listed roles can append, and no role can UPDATE, DELETE or TRUNCATE.
 - [ ] `written_at` comes from the database clock, not the caller.
 - [ ] An unreadable `ledger_status` reads as UNKNOWN, and the exported helper maps it to unwritable.
-- [ ] A stopped sealer turns `readLedgerWritable` to UNWRITABLE within the configured staleness limit; the last success never stands as WRITABLE.
-- [ ] `ledger_append` is SECURITY DEFINER with a fixed `search_path`, and PUBLIC holds no EXECUTE on it.
+- [ ] A stopped sealer turns `readLedgerWritable` to UNWRITABLE for its own process within the configured staleness limit, even while another process's sealer on the same chain is fresh; the last success never stands as WRITABLE (OD-86).
+- [ ] `ledger_append` and the write function of `ledger_status` are SECURITY DEFINER with a fixed `search_path`, and PUBLIC holds no EXECUTE on either; one sealing role cannot write another's `ledger_status` row, and two processes that use one role keep separate rows (OD-86).
+- [ ] Every sealer keeps its own `ledger_status` row on the `system` chain fresh, even when it seals nothing into that chain (OD-86).
+- [ ] A sealer run as a child process and stopped with SIGSTOP leaves the writer in its parent acknowledging lines (OD-86).
 - [ ] `written_at` is `clock_timestamp()` after the lock; overlapping transactions keep `written_at` in `seq` order.
 - [ ] `payload` and `payload_refs` are stored as `text`; the sealing APIs and the verifier refuse a non-canonical payload with `LEDGER_PAYLOAD_NOT_CANONICAL`.
 - [ ] A spool line of the other binding, or one that `ledger_append` refuses, stops the sealer; nothing is skipped.
@@ -1360,18 +1419,19 @@ passes on a valid chain and names the first break on a tampered one.
 agree on every chain.
 
 **Depends on.** 0d · **Change class.** Significant (ledger, soak-frozen
-`packages/ledger` and `py/core` consumers) · **Open decisions.** None.
+`packages/ledger` and `py/core` consumers) · **Open decisions.** None (OD-86 settled).
 
 ```text
 You are implementing Step 0d2 of the granivan roadmap: Python ledger client and the cross-language chain.
 
 Read first: docs/roadmap/02-architecture.md sections 4.13, 11 (G1, G3, G25, G43) and
-13.6; the ledger code of Step 0d in packages/ledger (ledger_append, the spool format,
-the hash definition, ledger_status, vendor_blob) and canonical_json in py/core. Then
-check that these exist as this prompt assumes: ledger_append is a SQL function taking
-the fields listed in Step 0d and computing record_hash inside the database; the spool
-line format carries a line hash; readLedgerWritable returns WRITABLE, UNWRITABLE or
-UNKNOWN. If one differs, stop and report.
+13.6; docs/roadmap/00-decisions.md row OD-86; the ledger code of Step 0d in
+packages/ledger (ledger_append, the spool format, the hash definition, ledger_status,
+vendor_blob) and canonical_json in py/core. Then check that these exist as this prompt
+assumes: ledger_append is a SQL function taking the fields listed in Step 0d and
+computing record_hash inside the database; the spool line format carries a line hash;
+readLedgerWritable returns WRITABLE, UNWRITABLE or UNKNOWN. If one differs, stop and
+report.
 
 1. py/core/granivan_core/ledger: seal(conn, chain_id, type, schema_version, payload,
    payload_refs) calling the same ledger_append function inside the caller's
@@ -1386,8 +1446,11 @@ UNKNOWN. If one differs, stop and report.
    codes as the TypeScript verifier. Expose it as `python -m granivan_core.ledger
    verify`. Both verifiers must reach the same verdict and the same first failing seq
    on every fixture.
-3. read_ledger_writable(chain_id) with the same three values; UNKNOWN treated as
-   UNWRITABLE by the exported helper.
+3. read_ledger_writable(chain_id) with the same three values, read from the calling
+   process's own ledger_status row (OD-86); UNKNOWN treated as UNWRITABLE by the
+   exported helper. The Python sealer writes its own rows through ledger_status's
+   write function, keyed and kept fresh as Step 0d item 5 says, its row on the
+   "system" chain included.
 4. vendor_blob client: put, get, has, with BLOB_ABSENT; the same closed licence enum,
    generated from the schema pipeline of Step 0b, not written by hand.
 5. Cross-language chain test: one test run appends records to one chain alternately
@@ -1425,7 +1488,8 @@ tampered chains of Step 0d's tests are read by both verifiers, with the same fir
 failing seq and code; a float in a Python payload is refused with
 CANONICAL_VALUE_REFUSED before any spool write; a hand edit to the generated licence
 enum fails the drift job; a Python sealer killed after fsync and before seal replays
-exactly once.
+exactly once; a stalled Python sealer's row reads UNWRITABLE while a TypeScript
+sealer's row on the same chain is fresh.
 
 Rollback plan and risk note: the pull request carries both. Rollback: revert; no
 production chain exists. Risk to state: the two verifiers disagreeing on one record;
@@ -1444,6 +1508,7 @@ verifier on a soak-frozen record path).
 - [ ] The Python Postgres driver's licence passes the allowlist or carries a recorded exception.
 - [ ] A float in a Python payload is refused before sealing.
 - [ ] A Python kill between fsync and seal replays exactly once.
+- [ ] The Python sealer keeps its own `ledger_status` rows; a stalled one reads UNWRITABLE while a TypeScript sealer's row on the same chain is fresh (OD-86).
 - [ ] The licence enum in Python is generated, and a hand edit fails the drift check.
 
 **Exit.** Records sealed from TypeScript and Python share one chain, and both
@@ -1457,14 +1522,16 @@ verifiers agree on it.
 configuration, and refuses to start on a missing, foreign or live value.
 
 **Depends on.** 0c, 0d · **Change class.** Significant (a security boundary: zone
-configuration and the paper/live split, G28, G41) · **Open decisions.** None.
+configuration and the paper/live split, G28, G41) · **Open decisions.** None (OD-86,
+OD-90 and OD-91 settled).
 
 ```text
 You are implementing Step 0e of the granivan roadmap: Process skeletons and the paper/live split in configuration.
 
 Read first: docs/roadmap/02-architecture.md sections 3.1 (bindings), 3.2 (zone table),
 3.3 (keys), 11 (G12, G28, G31, G35, G36, G41) and 14 (what one host cannot isolate);
-fact MH-25 in docs/facts/08-mac-host.md. Then check that these exist as this prompt assumes: the two
+fact MH-25 in docs/facts/08-mac-host.md; docs/roadmap/00-decisions.md rows OD-86, OD-90
+and OD-91. Then check that these exist as this prompt assumes: the two
 databases granivan_paper and granivan_live with the roles of section 3.4 (Step 0c), the
 Clock (Step 0b2), and the ledger's readLedgerWritable (Step 0d). If one differs, stop
 and report.
@@ -1486,25 +1553,28 @@ and report.
    DATABASE_BINDING_MISMATCH. desk is not on the order path and is one process, as
    section 3.2 lists it: it connects with the desk role to each binding database
    through a connection named per binding (the live one is not opened while
-   LIVE_BINDING_ENABLED of item 3 is false), holds no signing key and no broker
+   LIVE_BINDING_ENABLED of item 3 is false; once Step 7d removes the constant, only
+   the desk role's grants gate it, OD-92), holds no signing key and no broker
    credential, and labels every read with the binding it came from. Do not create
    desk-paper and desk-live processes; section 3.2 does not have them.
 3. Live brake (G31). A source constant LIVE_BINDING_ENABLED = false in packages/core.
    Every live-binding process refuses to start with LIVE_NOT_ENABLED while it is
-   false. Step 7d replaces it with the promoted-manifest check. Nothing in this step
-   sets it to true, and a guard fails if any file other than its definition assigns it.
+   false. Step 7d replaces it with the promoted-manifest check (OD-90). Nothing in
+   this step sets it to true, and a guard fails if any file other than its definition
+   assigns it.
 4. Typed configuration per zone (G12). One module per process with a Zod schema of
    required keys and no defaults in code. Configuration is data: a file under
-   deploy/config/<process>.yaml plus secret file paths. Startup fails fast, before any
-   connection, on a missing key, an empty string (treated as unset), an unknown key,
-   and the same secret value configured for two different keys (CONFIG_REFUSED with
-   the key name, never the value). A pydantic-settings helper in py/core gives Python
-   services the same rules; its first user is Step 1b. Each schema has three
-   profiles: dev (the dev stack of Step 1a2), paper and live. A key declared only in
-   the dev profile (for example a flag that selects a fake server) is an unknown key
-   in the paper and live profiles and refuses start, so no paper or live
-   configuration can select a dev-only behaviour; a guard test proves it for one
-   planted dev-only key.
+   deploy/config/<process>.yaml plus secret file paths. A database password is read
+   from a secret-file path, never from a connection URL (OD-91). Startup fails fast,
+   before any connection, on a missing key, an empty string (treated as unset), an
+   unknown key, a database connection URL that carries a password, and the same
+   secret value configured for two different keys (CONFIG_REFUSED with the key name,
+   never the value). A pydantic-settings helper in py/core gives Python services the
+   same rules; its first user is Step 1b. Each schema has three profiles: dev (the dev
+   stack of Step 1a2), paper and live. A key declared only in the dev profile (for
+   example a flag that selects a fake server) is an unknown key in the paper and live
+   profiles and refuses start, so no paper or live configuration can select a dev-only
+   behaviour; a guard test proves it for one planted dev-only key.
 5. Secrets per zone (G28, MH-25). Secret paths are /run/secrets/<name>, one file per
    secret, mode 0400. Each process declares the secret names it may read; reading any
    other name is refused (SECRET_NOT_IN_ZONE). Every secret name of an order-path
@@ -1527,10 +1597,11 @@ and report.
    only narrows and never grants; a job or system actor has a null actor id plus its
    type, never a made-up person id (inflect-compliance src/app-layer/types.ts and
    src/app-layer/context.ts, pattern only).
-7. readyz for the executor and the worker includes the ledger check: UNKNOWN or
-   UNWRITABLE from readLedgerWritable reports LEDGER_UNWRITABLE. The ledger's required
-   options of Step 0d (the two staleness limits, the lock timeout, the spool root)
-   become required keys of the worker and executor configuration.
+7. readyz for the executor and the worker includes the ledger check: it reads the
+   calling process's own ledger_status row on the "system" chain (OD-86), and UNKNOWN
+   or UNWRITABLE from readLedgerWritable reports LEDGER_UNWRITABLE. The ledger's
+   required options of Step 0d (the two staleness limits, the lock timeout, the spool
+   root) become required keys of the worker and executor configuration.
 
 Out of scope: compose files and zone networks (Step 7b); egress proxy (later); key
 generation (Steps 1d, 7c); the job queue (Step 0f); any broker service.
@@ -1553,10 +1624,13 @@ zone networks are Step 7b's, not this step's.
 Tests: each refusal code in items 2 to 5 has a test that starts the process (or its
 loader) with the bad input and asserts the code and a non-zero exit; a paper process
 given a live database URL refuses; every live process refuses with LIVE_NOT_ENABLED;
-readyz returns 503 with LEDGER_UNWRITABLE when ledger_status is unreadable; the refusal
-message never contains a secret value (a test plants one and searches the output); the
-pydantic-settings helper refuses a missing key, an empty string, an unknown key and a
-repeated secret value in pytest, with the same codes.
+readyz returns 503 with LEDGER_UNWRITABLE when ledger_status is unreadable; readyz
+passes its ledger check when the process's own ledger_status row on the "system" chain
+is fresh, and fails it when that row is stale while another process's row on the chain
+is fresh (OD-86); a database URL carrying a password refuses start with CONFIG_REFUSED
+(OD-91); the refusal message never contains a secret value (a test plants one and
+searches the output); the pydantic-settings helper refuses a missing key, an empty
+string, an unknown key and a repeated secret value in pytest, with the same codes.
 
 Rollback plan and risk note: the pull request carries both. Rollback: revert; no
 process runs in production yet. Risk to state: a configuration path that lets a paper
@@ -1572,6 +1646,8 @@ the paper/live security boundary).
 - [ ] Every live process refuses to start with `LIVE_NOT_ENABLED`; only one file defines the constant.
 - [ ] A missing key, an empty string and an unknown key each refuse start with the key named.
 - [ ] Two keys holding the same secret value refuse start.
+- [ ] A database connection URL that carries a password refuses start with `CONFIG_REFUSED`; the password is read only from its secret file (OD-91).
+- [ ] `readyz` reads the process's own `ledger_status` row on the `system` chain; another process's fresh row does not make it pass (OD-86).
 - [ ] Reading a secret outside the process's declared list is refused.
 - [ ] No refusal message or log line contains a secret value.
 - [ ] `readyz` lists every failing check by code and returns 503.
@@ -1593,17 +1669,18 @@ Validator cannot take work from it; every process logs with redaction and stops 
 bounded order.
 
 **Depends on.** 0e · **Change class.** Significant (schema migration for the queue;
-G48 guards the order path) · **Open decisions.** None (OD-43 decided as D45).
+G48 guards the order path) · **Open decisions.** None (OD-43 decided as D45; OD-87
+settled).
 
 ```text
 You are implementing Step 0f of the granivan roadmap: Postgres job queue, observability interface and shutdown.
 
 Read first: docs/roadmap/02-architecture.md sections 3.2 (the job-queue paragraph),
 3.4, 11 (G3, G28, G35, G36, G48) and 18.4 (metrics and logs; the store is chosen in Step
-7f); docs/roadmap/00-decisions.md rows D45 and OD-43. Then check that these exist as
-this prompt assumes: the process skeletons with livez, readyz and SIGTERM handling
-(Step 0e), the ledger's sealInTransaction (Step 0d) and the roles of section 3.4
-(Step 0c). If one differs, stop and report.
+7f); docs/roadmap/00-decisions.md rows D45, OD-43 and OD-87. Then check that these
+exist as this prompt assumes: the process skeletons with livez, readyz and SIGTERM
+handling (Step 0e), the ledger's sealInTransaction (Step 0d) and the roles of section
+3.4 (Step 0c). If one differs, stop and report.
 
 1. Choose the queue (D45). Compare pg-boss and graphile-worker on measured facts:
    licence, latest release and its date, supported Postgres versions (including the
@@ -1675,17 +1752,20 @@ this prompt assumes: the process skeletons with livez, readyz and SIGTERM handli
    text. It first normalises the input (Unicode NFKC, invisible and bidirectional
    control characters removed) and scans object keys as well as values; past a
    fixed nesting depth it returns a hit, never a pass. Rules: the .secret-patterns
-   families of Step 0a2, Ed25519 private keys, and broker account-number shapes
+   families of Step 0a2, with its Ed25519 rule as OD-87 sets it (every PEM and PKCS#8
+   form, and raw hex only next to a key-like name), and broker account-number shapes
    (the IBKR and Alpaca formats are unknown here: write the shapes you rely on as a
    fact file, and leave a dated marker that Steps 1b and 5b verify them).
-   High-entropy rules must not fire on OCC symbols, client order ids or contract ids:
-   a test feeds each. Write it in TypeScript and as a Python twin in py/core, both
-   passing one shared vector file. In this step it has two users: the logger in both
-   languages runs it on every line after redaction and drops a line that still hits
-   (counted, never written); and the TypeScript sealing API of Step 0d refuses a
-   payload with a hit with LEDGER_PAYLOAD_SECRET. The Python sealing API of Step 0d2
-   does the same: whichever of Step 0f and Step 0d2 merges second wires it and adds
-   the test. Phase 10 hands the scanner the model-view allowlist.
+   High-entropy rules must not fire on OCC symbols, client order ids or contract ids,
+   and no rule fires on the no-hit vectors of Step 0a2 (SHA-256 values, content ids,
+   public keys and signatures, OD-87): a test feeds each. Write it in TypeScript and
+   as a Python twin in py/core, both passing one shared vector file. In this step it
+   has two users: the logger in both languages runs it on every line after redaction
+   and drops a line that still hits (counted, never written); and the TypeScript
+   sealing API of Step 0d refuses a payload with a hit with LEDGER_PAYLOAD_SECRET.
+   The Python sealing API of Step 0d2 does the same: whichever of Step 0f and Step 0d2
+   merges second wires it and adds the test. Phase 10 hands the scanner the
+   model-view allowlist.
 
 Out of scope: any real job (Phase 1 adds them), the metrics store (Step 7f), alerting.
 
@@ -1722,11 +1802,12 @@ stage that hangs is cut at its budget, later stages still run, and every acknowl
 spool line is still in the spool and seals on the next start; the queue tables were
 installed by the migrate command and the worker role cannot create an object; the
 egress scanner finds a planted key in a value, in an object key and behind an
-invisible character, does not fire on an OCC symbol or a client order id, and a
-ledger payload carrying a planted key is refused with LEDGER_PAYLOAD_SECRET (in
-Python too if Step 0d2 is merged); the TypeScript and Python scanners pass the same
-vector file; a heartbeat limit under 3 times its job's cadence fails the guard; a log
-call carrying a planted prompt body fails local/no-raw-prompt-logging.
+invisible character, does not fire on an OCC symbol, a client order id or a no-hit
+vector of Step 0a2 (OD-87), and a ledger payload carrying a planted key is refused
+with LEDGER_PAYLOAD_SECRET (in Python too if Step 0d2 is merged); the TypeScript and
+Python scanners pass the same vector file; a heartbeat limit under 3 times its job's
+cadence fails the guard; a log call carrying a planted prompt body fails
+local/no-raw-prompt-logging.
 
 Rollback plan and risk note: the pull request carries both. Rollback: revert and drop
 the queue tables; no job runs yet. Risk to state: a path by which the Executor or the
@@ -1748,7 +1829,7 @@ and the G48 boundary on the order path).
 - [ ] A hanging shutdown stage is cut at its budget and later stages still run; no acknowledged spool line is lost by the cut.
 - [ ] The queue schema is installed by the migrate command; the worker does not install or migrate it at start, and each job class's retry count is a required configuration key.
 - [ ] Shutdown budgets sum below the configured ceiling, checked by a guard.
-- [ ] The egress scanner returns rule ids only, scans keys and values after normalisation, returns a hit past its depth limit, and does not fire on OCC symbols or client order ids.
+- [ ] The egress scanner returns rule ids only, scans keys and values after normalisation, returns a hit past its depth limit, and does not fire on OCC symbols, client order ids or the no-hit vectors of Step 0a2 (OD-87).
 - [ ] A ledger payload with a planted key is refused with `LEDGER_PAYLOAD_SECRET` in TypeScript, and in Python once Steps 0f and 0d2 are both merged; a log line that still hits after redaction is dropped and counted.
 - [ ] No metric label carries an account id, an alias or an order id; a job's trace carrier never enters a ledger payload.
 
@@ -1764,18 +1845,19 @@ and the drills show the stated outcomes.
 
 **Depends on.** 0a2, 0c2, 0d2, 0f · **Change class.** Significant (it may change
 `packages/core`, `packages/ledger` and the ledger schema to fix what it finds) · **Open
-decisions.** None.
+decisions.** None (OD-86 settled).
 
 ```text
 You are implementing Step 0H-review of the granivan roadmap: Hardening review of Phase 0.
 
 Read first: this phase file (docs/roadmap/phases/phase-00-foundation.md) in full;
-docs/roadmap/02-architecture.md sections 4.13, 11 and 13.6; the implementation notes of
-Steps 0-pre to 0f. Then check that these exist as this prompt assumes: canonical JSON
-and golden vectors in both languages (0b), Money, ContractId and Clock (0b2), the role
-grants and their tests (0c), the migration-safety job (0c2), the ledger, spool, verifiers and vendor_blob (0d, 0d2),
-the configuration refusals (0e) and the queue boundary (0f). If one differs, stop and
-report.
+docs/roadmap/02-architecture.md sections 4.13, 11 and 13.6; docs/roadmap/00-decisions.md
+row OD-86; the implementation notes of Steps 0-pre to 0f. Then check that these exist
+as this prompt assumes: canonical JSON and golden vectors in both languages (0b),
+Money, ContractId and Clock (0b2), the role grants and their tests (0c), the
+migration-safety job (0c2), the ledger, spool, verifiers and vendor_blob (0d, 0d2),
+the sealer that runs as a child process (0d), the configuration refusals (0e) and the
+queue boundary (0f). If one differs, stop and report.
 
 You are a reviewer whose job is to break Phase 0, not to confirm it. Work in this
 order and record every finding, fixed or not, in the implementation note.
@@ -1795,8 +1877,9 @@ order and record every finding, fixed or not, in the implementation note.
 3. Tamper tests on the ledger: edit one field of a stored record, delete a record,
    swap two records, change written_at, append a record with a valid hash but the
    wrong prev_hash, and truncate the chain tail. Each must be reported by both
-   verifiers with the expected code, or the truncation must be visible against
-   ledger_status.last_sealed_seq. Truncation that no check can see is a finding.
+   verifiers with the expected code, or the truncation must be visible against the
+   highest ledger_status.last_sealed_seq among the chain's rows (OD-86). Truncation
+   that no check can see is a finding.
 4. Role attack: as each application role, try every write the section 3.4 table
    forbids that exists after Phase 0, plus TRUNCATE, ALTER, CREATE TRIGGER, disabling
    a trigger, SET session_replication_role = replica, ALTER or replace ledger_append,
@@ -1823,17 +1906,21 @@ and the run link into the implementation note.
   and both verifiers pass.
 - Delete every row of vendor_blob referenced by payload_refs. Expected: both verifiers
   pass; a reader asking for a blob gets BLOB_ABSENT, never a silent empty value.
-- Make the ledger table unwritable (revoke EXECUTE on ledger_append from the role).
-  Expected: readLedgerWritable returns UNWRITABLE within one seal attempt, readyz on
-  the worker and the executor reports LEDGER_UNWRITABLE, and spooled records seal
-  once EXECUTE is restored.
+- Make the ledger table unwritable (revoke EXECUTE on ledger_append from the worker
+  and executor roles) while each has records spooled for the "system" chain.
+  Expected: the failed seal attempt turns each process's own ledger_status row on
+  that chain UNWRITABLE (OD-86), so readLedgerWritable returns UNWRITABLE
+  within one seal attempt, readyz on the worker and the executor reports
+  LEDGER_UNWRITABLE, and spooled records seal once EXECUTE is restored.
 - Fill the spool disk to its last megabyte (a small tmpfs). Expected: the writer
   refuses to acknowledge (LEDGER_SPOOL_UNWRITABLE) rather than acknowledge without
   fsync.
-- Stop the sealer with SIGSTOP while a writer keeps appending to the spool. Expected:
-  readLedgerWritable returns UNWRITABLE once sealer_seen_at or oldest_unsealed_at
-  passes its configured limit, readyz on the worker and the executor reports
-  LEDGER_UNWRITABLE, and after SIGCONT every acknowledged line seals exactly once.
+- Run the worker's and the executor's sealers as child processes and stop each with
+  SIGSTOP while its writer keeps appending to the spool (OD-86). Expected:
+  readLedgerWritable, reading each process's own ledger_status row, returns UNWRITABLE
+  once sealer_seen_at or oldest_unsealed_at passes its configured limit, readyz on the
+  worker and the executor reports LEDGER_UNWRITABLE, and after SIGCONT every
+  acknowledged line seals exactly once.
 - Place one paper spool line in the live sealer's spool directory. Expected: the
   sealer stops at that line with LEDGER_SPOOL_BINDING_MISMATCH, nothing is sealed
   into the live chain, and no later line is skipped past it.
@@ -1855,9 +1942,9 @@ packages/core and their schema).
 | --- | --- |
 | SIGKILL between spool fsync and database commit, 20 or more times under load | Every acknowledged record appears exactly once; torn tail cut and logged; both verifiers pass |
 | Every referenced `vendor_blob` row deleted | Both verifiers pass; a blob read returns `BLOB_ABSENT` |
-| `ledger_append` made unexecutable | `UNWRITABLE` within one seal attempt; `readyz` reports `LEDGER_UNWRITABLE`; spooled records seal after restore |
+| `ledger_append` made unexecutable, with records spooled for the `system` chain | Each process's own `ledger_status` row reads `UNWRITABLE` within one seal attempt; `readyz` reports `LEDGER_UNWRITABLE`; spooled records seal after restore |
 | Spool disk full | The writer refuses to acknowledge with `LEDGER_SPOOL_UNWRITABLE` |
-| Sealer stopped (SIGSTOP) while writers keep appending | `UNWRITABLE` once the staleness limit passes; `readyz` reports `LEDGER_UNWRITABLE`; after SIGCONT every acknowledged line seals exactly once |
+| Sealer child process stopped (SIGSTOP) while its writer keeps appending | `UNWRITABLE` on that process's own `ledger_status` row once the staleness limit passes; `readyz` reports `LEDGER_UNWRITABLE`; after SIGCONT every acknowledged line seals exactly once |
 | A paper spool line in the live sealer's spool | The sealer stops with `LEDGER_SPOOL_BINDING_MISMATCH`; nothing reaches the live chain; nothing is skipped |
 
 **Hardening.**
