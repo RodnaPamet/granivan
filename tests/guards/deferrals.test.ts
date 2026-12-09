@@ -1,6 +1,6 @@
 // A deferred check carries a date, and the guard fails once the date has passed.
 import { DEFERRAL_MARKER, deferralProblems } from './lib/deferrals.ts';
-import { readRepoFile, repoFiles } from './lib/repo-files.ts';
+import { readRepoFile, repoFiles } from '../helpers/repo-files.ts';
 
 const today = new Date().toISOString().slice(0, 10);
 

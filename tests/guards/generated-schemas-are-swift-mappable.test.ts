@@ -1,6 +1,6 @@
 // UI-25, §4.1, G1: every emitted JSON Schema maps to Swift exactly. No union without a
 // discriminator, no unbounded union, no float, and no money field typed as a number.
-import { readRepoFile, repoFiles } from './lib/repo-files.ts';
+import { readRepoFile, repoFiles } from '../helpers/repo-files.ts';
 import { nameMarksMoney, nameWords, schemaMappabilityProblems } from './lib/schema-mappability.ts';
 
 const rules = (schema: unknown): string[] => schemaMappabilityProblems(schema, 'planted.json').map((p) => `${p.rule} ${p.pointer}`);

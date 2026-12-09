@@ -1,6 +1,6 @@
 // Every Dockerfile base image carries an @sha256 digest and builds linux/arm64 (MH-1).
 import { dockerfileProblems } from './lib/docker-pins.ts';
-import { readRepoFile, repoFiles } from './lib/repo-files.ts';
+import { readRepoFile, repoFiles } from '../helpers/repo-files.ts';
 
 const DIGEST = 'python:3.12.16-slim@sha256:' + 'a'.repeat(64);
 

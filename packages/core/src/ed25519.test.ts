@@ -11,7 +11,10 @@ interface Rfc8032Vector {
   signature: string;
 }
 
-const { vectors } = JSON.parse(readFileSync(resolve(__dirname, 'fixtures/rfc8032-ed25519.json'), 'utf8')) as { vectors: Rfc8032Vector[] };
+// The vectors hold private keys in the clear, so the file lives under
+// tests/fixtures/secrets/, the one directory the secret scan never reads (OD-87).
+const FIXTURE = resolve(__dirname, '../../../tests/fixtures/secrets/rfc8032-ed25519.json');
+const { vectors } = JSON.parse(readFileSync(FIXTURE, 'utf8')) as { vectors: Rfc8032Vector[] };
 const bytes = (hex: string): Uint8Array => new Uint8Array(Buffer.from(hex, 'hex'));
 const hex = (b: Uint8Array): string => Buffer.from(b).toString('hex');
 

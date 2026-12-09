@@ -1,0 +1,236 @@
+# The similarity scan's sources (G33): the copyleft and unlicensed repositories that
+# docs/roadmap/04-port-github.md names. granivan reads them for ideas only and copies
+# no file from them. .github/workflows/similarity-scan.yml runs
+# scripts/ci/similarity-scan.ts weekly and on dispatch: it fetches each source and
+# reports every file here that shares a run of min_token_run tokens or more with one of
+# its files. A hit opens or updates one issue. The scan never runs on a pull request and
+# holds no secret but the workflow's own token.
+#
+# min_token_run: 100 tokens. Tokens are identifiers, numbers and single punctuation
+# characters, with comments and whitespace dropped, so 100 tokens are about 8 to 12
+# lines of code: a small function. Measured on 2026-12-09 against inflect-compliance,
+# the largest outside code base this repository has read (11,073 files, 138 MB): at 100
+# the scan reported exactly the four files ported from it on purpose, with runs of 295
+# to 9,067 tokens, and nothing else. Lower values add pairs of shared idioms (ESLint
+# rule boilerplate, a gh api call, a YAML header): 7 at 64, 9 at 50, 67 at 30. A copied
+# file or function is far above 100; a shared idiom is below it.
+#
+# How the sources were enumerated (2026-12-09):
+#   1. Every row of every table in 04-port-github.md whose licence column reads GPL,
+#      AGPL, LGPL, none, no licence or NOASSERTION. The guard
+#      tests/guards/similarity-scan-covers-every-copyleft-source.test.ts parses the
+#      column and fails when such a row names nothing listed below.
+#   2. A grep of its prose for "study-only", "no licence", "no LICENSE", "AGPL",
+#      "GPL", "unlicensed", "NOASSERTION" and "all rights reserved". The guard does
+#      not parse prose; a name the prose adds must be added here by hand.
+#   3. The appendix, 04-port-github-appendix.md: its licence column, parsed by the same
+#      guard, and its prose. It adds Heman10x-NGU/openJev-verdict-2.0 (no licence), and
+#      the owner/name of entries the main file names without an owner
+#      (paradedb/paradedb, supervc-stack/VectorChord, TraderAlice/OpenAlice,
+#      QuantConnect/Lean.Brokerages.Alpaca, gammagrid/gammagrid). All are in. Five of
+#      its rows read NOASSERTION, GitHub's word for a licence text it cannot match to a
+#      template; each states a permissive licence, so each is excluded below.
+#
+# sources: one entry per repository.
+#   repository  owner/name on GitHub, exactly as the docs write it, or `unresolved` when
+#               the docs name the project but not its repository. The scan cannot read an
+#               unresolved source and fails until a reviewed change names it. Never guess
+#               a repository; take it from the project's own page.
+#   licence     as the docs report it.
+#   commit      a full 40-character commit SHA, or `unpinned`. An unpinned source is read
+#               at its default branch and the run reports the SHA it read; the run then
+#               fails, after scanning everything, so it never calls itself complete while
+#               any source is unpinned. A follow-up pull request copies the SHAs in
+#               (owner ruling, 2026-12-09: the session that wrote this file could not
+#               read the sources, so it pinned none of them).
+#   why         where the docs name it, and what they say.
+#   named_as    the other names the docs use for it (optional; required when unresolved).
+#
+# excluded: named by the docs and deliberately not scanned, each with its reason.
+# not_compared: files of this repository the scan does not read, each with its reason.
+# Exact paths only. A lockfile lists third-party package names, versions, URLs and
+# hashes; it shares long runs with any source that locks the same packages, and it holds
+# no code anybody wrote.
+
+min_token_run: 100
+
+sources:
+  # 1. The licence column of 04-port-github.md.
+  - repository: Lumiwealth/lumibot
+    licence: GPL-3.0
+    commit: unpinned
+    why: Licence column of the LLM, Alpaca and backtest tables, "GPL-3.0 (not usable)"; read only, copy nothing.
+    named_as: [lumibot]
+  - repository: brndnmtthws/thetagang
+    licence: AGPL-3.0-only
+    commit: unpinned
+    why: Licence column of the Interactive Brokers and options tables; clean-room rewrite from the description only.
+    named_as: [thetagang]
+  - repository: tyleree/jevbot
+    licence: none (all rights reserved)
+    commit: unpinned
+    why: Licence column of the Alpaca table, "none (all rights reserved)"; ideas only.
+    named_as: [jevbot]
+  - repository: matthewchung74/alpaca-gatekeeper
+    licence: none (all rights reserved)
+    commit: unpinned
+    why: Licence column of the Alpaca table, "none (all rights reserved)"; ideas only.
+    named_as: [gatekeeper]
+  - repository: nautechsystems/nautilus_trader
+    licence: LGPL-3.0
+    commit: unpinned
+    why: Licence column of the backtest and risk tables, "LGPL-3.0 (ideas only)".
+    named_as: [nautilus_trader, NautilusTrader]
+  - repository: TraderAlice/OpenAlice
+    licence: AGPL-3.0-only
+    commit: unpinned
+    why: Licence cell of the HKUDS/Vibe-Trading row, "OpenAlice race-guard idea is AGPL, idea only"; owner/name from the appendix.
+    named_as: [OpenAlice]
+  - repository: swechencheng/spx-xsp-option-trade-bot
+    licence: none (NOASSERTION, treated as no licence)
+    commit: unpinned
+    why: Licence column of the coverage-critic table; study-only.
+  - repository: beancount/beancount
+    licence: GPL-2.0
+    commit: unpinned
+    why: Licence column of the coverage-critic table; run as a separate tool on exported files, never linked or copied.
+  - repository: bgizdov/bg-nra-annual-tax-return
+    licence: none
+    commit: unpinned
+    why: Licence column of the coverage-critic table; study-only checklist for the tax export.
+  - repository: event-driven-io/emmett
+    licence: none
+    commit: unpinned
+    why: Licence column of the coverage-critic ledger row, "Do not use immudb (BSL) or emmett (no licence)".
+    named_as: [emmett]
+  - repository: vollib/lets_be_rational
+    licence: none (no licence file)
+    commit: unpinned
+    why: Licence cell of the vollib/py_vollib row, "the C++ original has no licence file; do not vendor it".
+
+  # 2. The prose of 04-port-github.md.
+  - repository: goldspanlabs/optopsy
+    licence: AGPL
+    commit: unpinned
+    why: Options summary, "optopsy (now goldspanlabs, AGPL)"; copyleft, study-only. Moved from michaelchu/optopsy.
+    named_as: [optopsy]
+  - repository: gammagrid/gammagrid
+    licence: AGPL
+    commit: unpinned
+    why: Options summary, "thetagang, optopsy and gammagrid are AGPL"; owner/name from the appendix.
+    named_as: [gammagrid]
+  - repository: FinancePy-Org/FinancePy
+    licence: GPL
+    commit: unpinned
+    why: Options summary, "FinancePy, optionlab and lumibot are GPL". Moved from domokane/FinancePy.
+    named_as: [FinancePy]
+  - repository: QuantConnect/Lean.Brokerages.Alpaca
+    licence: none (no root licence file)
+    commit: unpinned
+    why: Options summary, "Lean's Alpaca plugin has no licence"; owner/name from the appendix.
+    named_as: ["Lean's Alpaca plugin"]
+  - repository: HKUDS/AI-Trader
+    licence: none (no LICENSE file)
+    commit: unpinned
+    why: Memory and evaluation summary, "HKUDS/AI-Trader ... with no LICENSE file".
+  - repository: paradedb/paradedb
+    licence: AGPL-3.0
+    commit: unpinned
+    why: PDF and retrieval section, "ParadeDB and VectorChord are AGPL"; owner/name from the appendix.
+    named_as: [ParadeDB]
+  - repository: supervc-stack/VectorChord
+    licence: AGPL-3.0 or ELv2 (dual)
+    commit: unpinned
+    why: PDF and retrieval section, "VectorChord (AGPL/ELv2)"; owner/name from the appendix.
+    named_as: [VectorChord]
+
+  # 3. The appendix only.
+  - repository: Heman10x-NGU/openJev-verdict-2.0
+    licence: none
+    commit: unpinned
+    why: Appendix, claims not to believe, "No licence, unverified". In because the appendix is the evidence behind 04-port-github.md and G33 covers what was read.
+
+  # 4. Named by the docs with no repository. Each fails the scan until a reviewed change names it.
+  - repository: unresolved
+    licence: GPL
+    commit: unpinned
+    why: Options summary, "FinancePy, optionlab and lumibot are GPL"; the docs name no owner.
+    named_as: [optionlab]
+  - repository: unresolved
+    licence: AGPL-3.0-only (by its README; GitHub reports NOASSERTION)
+    commit: unpinned
+    why: The tradememory-protocol rows, "the AGPL evaluator is excluded" and "Do not use the AGPL mnemox-control evaluator"; the docs name no owner.
+    named_as: [mnemox-control, AGPL evaluator]
+  - repository: unresolved
+    licence: AGPL
+    commit: unpinned
+    why: Memory and evaluation section, "Avoid ... AGPL tracers such as langtrace"; the docs name no owner.
+    named_as: [langtrace]
+  - repository: unresolved
+    licence: AGPL
+    commit: unpinned
+    why: Machine learning section, "easy-dataset under AGPL" and "Do not depend on ... easy-dataset (AGPL)"; the docs name no owner.
+    named_as: [easy-dataset]
+  - repository: unresolved
+    licence: AGPL
+    commit: unpinned
+    why: Machine learning section, "Do not depend on ... pypbo (AGPL)"; the docs name no owner.
+    named_as: [pypbo]
+  - repository: unresolved
+    licence: GPL
+    commit: unpinned
+    why: Machine learning section, "Do not depend on ... deephedging (GPL)"; the docs name no owner.
+    named_as: [deephedging]
+  - repository: unresolved
+    licence: AGPL-3.0 (or commercial)
+    commit: unpinned
+    why: PDF section, "real blockers are AGPL PyMuPDF and pymupdf4llm"; the docs name no owner.
+    named_as: [PyMuPDF]
+  - repository: unresolved
+    licence: AGPL
+    commit: unpinned
+    why: PDF section, "real blockers are AGPL PyMuPDF and pymupdf4llm"; the docs name no owner.
+    named_as: [pymupdf4llm]
+
+excluded:
+  - name: codenotary/immudb
+    licence: BSL-1.1
+    reason: BSL is not one of the licences the Step 0a2 prompt scans (GPL, AGPL, LGPL, none). The docs say not to use it.
+    named_as: [immudb]
+  - name: OptraBot
+    licence: MIT by its package metadata, with no LICENSE file in the wheel
+    reason: No public repository exists to fetch; it is a commercial PyPI package (optrabot).
+  - name: IBC
+    licence: GPL-3.0
+    reason: Bundled in the gnzsnz/ib-gateway-docker image, which runs it as a separate program. It is consumed as an image, never read for code, and the docs name no repository for it.
+  - name: MinerU2.5-2509
+    licence: AGPL-3.0 (model weights)
+    reason: Model weights on Hugging Face, not source code, so a token scan cannot compare them. The docs pin the Apache-2.0 2605 revision instead.
+  - name: Morphik
+    licence: BSL
+    reason: BSL is not one of the licences the Step 0a2 prompt scans (GPL, AGPL, LGPL, none).
+
+  # The appendix rows whose licence cell reads NOASSERTION over a permissive licence.
+  # As dependencies, their licences are the licence check's to decide
+  # (scripts/ci/check-licences.ts, deploy/licence-allowlist.yaml).
+  - name: opendatalab/MinerU
+    licence: MinerU Open Source License (Apache-2.0 plus extra terms); GitHub reports NOASSERTION
+    reason: A licence is present (LICENSE.md); its extra terms are commercial thresholds and attribution, not copyleft. GitHub reports NOASSERTION because the text is custom.
+  - name: lballabio/QuantLib
+    licence: BSD-3-Clause; GitHub reports NOASSERTION
+    reason: Permissive. GitHub reports NOASSERTION only because LICENSE.TXT does not match its template byte for byte.
+  - name: langfuse/langfuse
+    licence: MIT core, commercial Enterprise License for its ee/ directories; GitHub reports NOASSERTION
+    reason: The core is permissive. The ee/ directories are under a commercial licence, which, like BSL, is not one of the licences the Step 0a2 prompt scans; the docs use it only as an optional viewer and copy nothing.
+  - name: mrnetwork0001/Deflow
+    licence: MIT with an appended notice; GitHub reports NOASSERTION
+    reason: Permissive. The appended "not investment advice" notice is why GitHub reports NOASSERTION.
+  - name: clearfills/clearfills
+    licence: Apache-2.0; GitHub reports NOASSERTION
+    reason: Permissive (LICENSE file and pyproject).
+
+not_compared:
+  - path: package-lock.json
+    reason: Generated by npm; it lists package names, versions, URLs and hashes, and shares long runs with any source that locks the same packages.
+  - path: uv.lock
+    reason: Generated by uv; it lists package names, versions, URLs and hashes, and shares long runs with any source that locks the same packages.

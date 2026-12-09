@@ -40,7 +40,7 @@ pythonVersion = "3.12"
 venvPath = "."
 venv = ".venv"
 extraPaths = ["tests/py"]
-include = ["py", "tests/py", "conftest.py"]
+include = ["py", "tests/py", "conftest.py", "scripts/ci/python-licence-metadata.py"]
 exclude = ["**/node_modules", "**/.venv", "**/__pycache__"]
 
 [tool.pytest.ini_options]

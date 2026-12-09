@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Refuses a commit that stages a secret (scripts/detect-secrets.sh, patterns in
+# .secret-patterns). `npm install` sets core.hooksPath=.githooks through the prepare
+# script (scripts/ci/install-git-hooks.ts).
+set -euo pipefail
+exec "$(dirname -- "$0")/../scripts/detect-secrets.sh"
