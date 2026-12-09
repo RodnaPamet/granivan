@@ -1,0 +1,3318 @@
+{
+  "format": "granivan.display-vectors/1",
+  "about": "Display vectors (Step 0b2, 02-architecture section 9.5). Each vector is the 4-tuple (value, instrument, kind, context) and the string every client must render for it. packages/core and py/core both read this file, and Swift will. The expected strings were derived by an independent Python reference (decimal module, explicit context, no float). Every leaf is a string or null: no JSON numbers or booleans. The stale group uses now = 2026-12-09T15:00:00.000000Z, an input, never the wall clock.",
+  "tick_tables": "evals/money/tick-tables.json",
+  "vectors": [
+    {
+      "id": "D01",
+      "name": "money, plain",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "125.00",
+          "currency": "USD"
+        },
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "money",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "USD 125.00"
+    },
+    {
+      "id": "D02",
+      "name": "money, zero is unsigned",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "0.00",
+          "currency": "USD"
+        },
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "money",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "USD 0.00"
+    },
+    {
+      "id": "D03",
+      "name": "money, negative on text: U+2212 after the code",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "-90.00",
+          "currency": "USD"
+        },
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "money",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "USD −90.00"
+    },
+    {
+      "id": "D04",
+      "name": "money, negative on a table: still no parentheses (only P&L losses take them)",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "-90.00",
+          "currency": "USD"
+        },
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "money",
+      "context": {
+        "surface": "table",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "USD −90.00"
+    },
+    {
+      "id": "D05",
+      "name": "money, EUR with thousands separators",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "1234567.89",
+          "currency": "EUR"
+        },
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "money",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "EUR 1,234,567.89"
+    },
+    {
+      "id": "D06",
+      "name": "money, the largest amount (2^63 - 1 minor units)",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "92233720368547758.07",
+          "currency": "USD"
+        },
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "money",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "USD 92,233,720,368,547,758.07"
+    },
+    {
+      "id": "D07",
+      "name": "money, below the first separator",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "999.99",
+          "currency": "USD"
+        },
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "money",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "USD 999.99"
+    },
+    {
+      "id": "D08",
+      "name": "money, the first separator",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "1000.00",
+          "currency": "USD"
+        },
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "money",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "USD 1,000.00"
+    },
+    {
+      "id": "D09",
+      "name": "pnl, gain on text carries +",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "125.00",
+          "currency": "USD"
+        },
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "pnl",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "USD +125.00"
+    },
+    {
+      "id": "D10",
+      "name": "pnl, loss on text carries U+2212, no parentheses",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "-125.00",
+          "currency": "USD"
+        },
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "pnl",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "USD −125.00"
+    },
+    {
+      "id": "D11",
+      "name": "pnl, loss on a table: sign kept, inside parentheses, code outside",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "-125.00",
+          "currency": "USD"
+        },
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "pnl",
+      "context": {
+        "surface": "table",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "USD (−125.00)"
+    },
+    {
+      "id": "D12",
+      "name": "pnl, gain on a table: + and no parentheses",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "125.00",
+          "currency": "USD"
+        },
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "pnl",
+      "context": {
+        "surface": "table",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "USD +125.00"
+    },
+    {
+      "id": "D13",
+      "name": "pnl, zero on a table is unsigned",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "0.00",
+          "currency": "USD"
+        },
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "pnl",
+      "context": {
+        "surface": "table",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "USD 0.00"
+    },
+    {
+      "id": "D14",
+      "name": "pnl, the smallest loss on a table",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "-0.01",
+          "currency": "USD"
+        },
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "pnl",
+      "context": {
+        "surface": "table",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "USD (−0.01)"
+    },
+    {
+      "id": "D15",
+      "name": "pnl, EUR loss on a table with a separator",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "-1234.50",
+          "currency": "EUR"
+        },
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "pnl",
+      "context": {
+        "surface": "table",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "EUR (−1,234.50)"
+    },
+    {
+      "id": "D16",
+      "name": "price at the table's scale",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.25"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "1.25"
+    },
+    {
+      "id": "D17",
+      "name": "price padded to the table's scale",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.2"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "1.20"
+    },
+    {
+      "id": "D18",
+      "name": "price tie, odd digit rounds up (HALF_EVEN)",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.255"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "1.26"
+    },
+    {
+      "id": "D19",
+      "name": "price tie, even digit stays (HALF_EVEN, not HALF_UP)",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.265"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "1.26"
+    },
+    {
+      "id": "D20",
+      "name": "price above the tie rounds up",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.2651"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "1.27"
+    },
+    {
+      "id": "D21",
+      "name": "price zero is padded",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "0"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "0.00"
+    },
+    {
+      "id": "D22",
+      "name": "price with a thousands separator",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1234.5"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "1,234.50"
+    },
+    {
+      "id": "D23",
+      "name": "price where float formatting differs (float gives 2.67)",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "2.675"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "2.68"
+    },
+    {
+      "id": "D24",
+      "name": "price on the SPX table, padded",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "3.1"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-spx"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "3.10"
+    },
+    {
+      "id": "D25",
+      "name": "price on the SPX table is not snapped to the 0.05 tick",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.27"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-spx"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "1.27"
+    },
+    {
+      "id": "D26",
+      "name": "price on the scale-3 table is padded to 3 (the scale comes from the table, H5)",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.25"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-12-09",
+          "name": "test-tick-0005"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "1.250"
+    },
+    {
+      "id": "D27",
+      "name": "price tie at scale 3, even digit stays",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.2505"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-12-09",
+          "name": "test-tick-0005"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "1.250"
+    },
+    {
+      "id": "D28",
+      "name": "price change up",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "0.05"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price_change",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "+0.05"
+    },
+    {
+      "id": "D29",
+      "name": "price change down, padded",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "-0.1"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price_change",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "−0.10"
+    },
+    {
+      "id": "D30",
+      "name": "price change zero is unsigned",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "0"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price_change",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "0.00"
+    },
+    {
+      "id": "D31",
+      "name": "price change that rounds to zero is unsigned",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "-0.004"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price_change",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "0.00"
+    },
+    {
+      "id": "D32",
+      "name": "price change down on a table: no parentheses (not money)",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "-0.10"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price_change",
+      "context": {
+        "surface": "table",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "−0.10"
+    },
+    {
+      "id": "D33",
+      "name": "quantity long",
+      "value": {
+        "state": "present",
+        "value": "2",
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "quantity",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "+2"
+    },
+    {
+      "id": "D34",
+      "name": "quantity short",
+      "value": {
+        "state": "present",
+        "value": "-1",
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "quantity",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "−1"
+    },
+    {
+      "id": "D35",
+      "name": "quantity flat is unsigned",
+      "value": {
+        "state": "present",
+        "value": "0",
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "quantity",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "0"
+    },
+    {
+      "id": "D36",
+      "name": "quantity with a separator",
+      "value": {
+        "state": "present",
+        "value": "1000",
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "quantity",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "+1,000"
+    },
+    {
+      "id": "D37",
+      "name": "missing money",
+      "value": {
+        "state": "missing",
+        "reason": "NO_QUOTE"
+      },
+      "instrument": null,
+      "kind": "money",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "— NO_QUOTE"
+    },
+    {
+      "id": "D38",
+      "name": "missing price",
+      "value": {
+        "state": "missing",
+        "reason": "MARKET_CLOSED"
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "— MARKET_CLOSED"
+    },
+    {
+      "id": "D39",
+      "name": "missing pnl on a table: no parentheses, no zero",
+      "value": {
+        "state": "missing",
+        "reason": "NO_MARK"
+      },
+      "instrument": null,
+      "kind": "pnl",
+      "context": {
+        "surface": "table",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "— NO_MARK"
+    },
+    {
+      "id": "D40",
+      "name": "missing quantity",
+      "value": {
+        "state": "missing",
+        "reason": "NOT_RECONCILED"
+      },
+      "instrument": null,
+      "kind": "quantity",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "— NOT_RECONCILED"
+    },
+    {
+      "id": "D41",
+      "name": "fresh: age 3 s, stale after 5 s",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.25"
+        },
+        "as_of": "2026-12-09T14:59:57.000000Z"
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": "2026-12-09T15:00:00.000000Z",
+        "stale_after_s": "5"
+      },
+      "expected": "1.25"
+    },
+    {
+      "id": "D42",
+      "name": "fresh: an age equal to stale_after is not stale",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.25"
+        },
+        "as_of": "2026-12-09T14:59:55.000000Z"
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": "2026-12-09T15:00:00.000000Z",
+        "stale_after_s": "5"
+      },
+      "expected": "1.25"
+    },
+    {
+      "id": "D43",
+      "name": "stale: 5.999999 s floors to 5s",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.25"
+        },
+        "as_of": "2026-12-09T14:59:54.000001Z"
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": "2026-12-09T15:00:00.000000Z",
+        "stale_after_s": "5"
+      },
+      "expected": "1.25 · 5s old"
+    },
+    {
+      "id": "D44",
+      "name": "stale: 12 s",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.25"
+        },
+        "as_of": "2026-12-09T14:59:48.000000Z"
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": "2026-12-09T15:00:00.000000Z",
+        "stale_after_s": "5"
+      },
+      "expected": "1.25 · 12s old"
+    },
+    {
+      "id": "D45",
+      "name": "stale: minutes and zero-padded seconds",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.25"
+        },
+        "as_of": "2026-12-09T14:55:55.000000Z"
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": "2026-12-09T15:00:00.000000Z",
+        "stale_after_s": "5"
+      },
+      "expected": "1.25 · 4m 05s old"
+    },
+    {
+      "id": "D46",
+      "name": "stale: hours and minutes, seconds dropped",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.25"
+        },
+        "as_of": "2026-12-09T11:47:30.000000Z"
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": "2026-12-09T15:00:00.000000Z",
+        "stale_after_s": "5"
+      },
+      "expected": "1.25 · 3h 12m old"
+    },
+    {
+      "id": "D47",
+      "name": "stale: days and zero-padded hours",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.25"
+        },
+        "as_of": "2026-12-07T11:00:00.000000Z"
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": "2026-12-09T15:00:00.000000Z",
+        "stale_after_s": "5"
+      },
+      "expected": "1.25 · 2d 04h old"
+    },
+    {
+      "id": "D48",
+      "name": "stale P&L loss on a table: the age follows the parentheses",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "-125.00",
+          "currency": "USD"
+        },
+        "as_of": "2026-12-09T14:59:00.000000Z"
+      },
+      "instrument": null,
+      "kind": "pnl",
+      "context": {
+        "surface": "table",
+        "now": "2026-12-09T15:00:00.000000Z",
+        "stale_after_s": "5"
+      },
+      "expected": "USD (−125.00) · 1m 00s old"
+    },
+    {
+      "id": "D49",
+      "name": "as_of 0.5 s after now (within the 1 s skew) reads as age 0",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.25"
+        },
+        "as_of": "2026-12-09T15:00:00.500000Z"
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": "2026-12-09T15:00:00.000000Z",
+        "stale_after_s": "5"
+      },
+      "expected": "1.25"
+    },
+    {
+      "id": "D50",
+      "name": "as_of 2 s after now is beyond the skew bound",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.25"
+        },
+        "as_of": "2026-12-09T15:00:02.000000Z"
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": "2026-12-09T15:00:00.000000Z",
+        "stale_after_s": "5"
+      },
+      "expected": "— AS_OF_AFTER_NOW"
+    },
+    {
+      "id": "D51",
+      "name": "money, the most negative amount",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "-92233720368547758.07",
+          "currency": "USD"
+        },
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "money",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "USD −92,233,720,368,547,758.07"
+    },
+    {
+      "id": "D52",
+      "name": "pnl, the largest gain on a table",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "92233720368547758.07",
+          "currency": "USD"
+        },
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "pnl",
+      "context": {
+        "surface": "table",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "USD +92,233,720,368,547,758.07"
+    },
+    {
+      "id": "D53",
+      "name": "pnl, the largest loss on a table",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "-92233720368547758.07",
+          "currency": "USD"
+        },
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "pnl",
+      "context": {
+        "surface": "table",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "USD (−92,233,720,368,547,758.07)"
+    },
+    {
+      "id": "D54",
+      "name": "money, the smallest positive amount",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "0.01",
+          "currency": "USD"
+        },
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "money",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "USD 0.01"
+    },
+    {
+      "id": "D55",
+      "name": "money, the smallest negative amount on a table: no parentheses",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "-0.01",
+          "currency": "USD"
+        },
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "money",
+      "context": {
+        "surface": "table",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "USD −0.01"
+    },
+    {
+      "id": "D56",
+      "name": "money, a separator after six digits",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "100000.00",
+          "currency": "USD"
+        },
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "money",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "USD 100,000.00"
+    },
+    {
+      "id": "D57",
+      "name": "money, EUR just below a million",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "999999.99",
+          "currency": "EUR"
+        },
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "money",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "EUR 999,999.99"
+    },
+    {
+      "id": "D58",
+      "name": "pnl, EUR zero on text is unsigned",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "0.00",
+          "currency": "EUR"
+        },
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "pnl",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "EUR 0.00"
+    },
+    {
+      "id": "D59",
+      "name": "pnl, the smallest gain on a table",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "0.01",
+          "currency": "USD"
+        },
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "pnl",
+      "context": {
+        "surface": "table",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "USD +0.01"
+    },
+    {
+      "id": "D60",
+      "name": "price rounding carries into a new thousands group",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "999.995"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "1,000.00"
+    },
+    {
+      "id": "D61",
+      "name": "price rounding carries into a new integer digit",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "9.995"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "10.00"
+    },
+    {
+      "id": "D62",
+      "name": "price tie with a separator, even digit stays",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1234.565"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "1,234.56"
+    },
+    {
+      "id": "D63",
+      "name": "price tie at zero stays zero (HALF_EVEN)",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "0.005"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "0.00"
+    },
+    {
+      "id": "D64",
+      "name": "price tie rounds up to the even 2 (float formatting gives 0.01)",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "0.015"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "0.02"
+    },
+    {
+      "id": "D65",
+      "name": "price where float formatting differs (float gives 1.01)",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.015"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "1.02"
+    },
+    {
+      "id": "D66",
+      "name": "price on SPX above 3.00, a tie, not snapped to the 0.10 tick",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "3.125"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-spx"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "3.12"
+    },
+    {
+      "id": "D67",
+      "name": "price tie at scale 3 rounds to the even 0",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "0.0005"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-12-09",
+          "name": "test-tick-0005"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "0.000"
+    },
+    {
+      "id": "D68",
+      "name": "price tie at scale 3 rounds to the even 2",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "0.0015"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-12-09",
+          "name": "test-tick-0005"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "0.002"
+    },
+    {
+      "id": "D69",
+      "name": "price, the smallest positive Dec (34 fraction digits)",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "0.0000000000000000000000000000000001"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "0.00"
+    },
+    {
+      "id": "D70",
+      "name": "price 10^-8 shows fixed notation (Python str gives 1E-8)",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "0.00000001"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-12-09",
+          "name": "test-tick-0005"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "0.000"
+    },
+    {
+      "id": "D71",
+      "name": "price 10^23 shows fixed notation, never an exponent (JS String(1e23) is 1e+23)",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "100000000000000000000000"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "100,000,000,000,000,000,000,000.00"
+    },
+    {
+      "id": "D72",
+      "name": "price, the largest Dec integer (34 nines)",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "9999999999999999999999999999999999"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "9,999,999,999,999,999,999,999,999,999,999,999.00"
+    },
+    {
+      "id": "D73",
+      "name": "price with 34 significant digits, rounded at display",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1234567890123456789012345678901.235"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "1,234,567,890,123,456,789,012,345,678,901.24"
+    },
+    {
+      "id": "D74",
+      "name": "price change, a negative tie keeps HALF_EVEN (not away from zero)",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "-1.265"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price_change",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "−1.26"
+    },
+    {
+      "id": "D75",
+      "name": "price change, a negative tie rounds to the even 8",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "-1.275"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price_change",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "−1.28"
+    },
+    {
+      "id": "D76",
+      "name": "price change, a negative tie that rounds to zero is unsigned",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "-0.005"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price_change",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "0.00"
+    },
+    {
+      "id": "D77",
+      "name": "price change, a negative tie that rounds away from zero is signed",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "-0.015"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price_change",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "−0.02"
+    },
+    {
+      "id": "D78",
+      "name": "price change up, rounding carries into a new group",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "999.995"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price_change",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "+1,000.00"
+    },
+    {
+      "id": "D79",
+      "name": "price change down with separators on a table",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "-1234567.891"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price_change",
+      "context": {
+        "surface": "table",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "−1,234,567.89"
+    },
+    {
+      "id": "D80",
+      "name": "price change, the smallest positive Dec rounds to unsigned zero",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "0.0000000000000000000000000000000001"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price_change",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "0.00"
+    },
+    {
+      "id": "D81",
+      "name": "price change at the scale-3 table keeps 3 decimals and its sign",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "0.005"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-12-09",
+          "name": "test-tick-0005"
+        }
+      },
+      "kind": "price_change",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "+0.005"
+    },
+    {
+      "id": "D82",
+      "name": "quantity, the largest long",
+      "value": {
+        "state": "present",
+        "value": "9223372036854775807",
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "quantity",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "+9,223,372,036,854,775,807"
+    },
+    {
+      "id": "D83",
+      "name": "quantity, the largest short",
+      "value": {
+        "state": "present",
+        "value": "-9223372036854775807",
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "quantity",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "−9,223,372,036,854,775,807"
+    },
+    {
+      "id": "D84",
+      "name": "quantity short on a table: no parentheses",
+      "value": {
+        "state": "present",
+        "value": "-1000",
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "quantity",
+      "context": {
+        "surface": "table",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "−1,000"
+    },
+    {
+      "id": "D85",
+      "name": "quantity below the first separator",
+      "value": {
+        "state": "present",
+        "value": "999",
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "quantity",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "+999"
+    },
+    {
+      "id": "D86",
+      "name": "missing price change",
+      "value": {
+        "state": "missing",
+        "reason": "NO_QUOTE"
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price_change",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "— NO_QUOTE"
+    },
+    {
+      "id": "D87",
+      "name": "missing value in a staleness context: no age, no as_of needed",
+      "value": {
+        "state": "missing",
+        "reason": "NO_QUOTE"
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": "2026-12-09T15:00:00.000000Z",
+        "stale_after_s": "5"
+      },
+      "expected": "— NO_QUOTE"
+    },
+    {
+      "id": "D88",
+      "name": "as_of is ignored without a staleness context",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.25"
+        },
+        "as_of": "2026-12-09T14:00:00.000000Z"
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "1.25"
+    },
+    {
+      "id": "D89",
+      "name": "as_of exactly 1 s after now is within the skew bound",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.25"
+        },
+        "as_of": "2026-12-09T15:00:01.000000Z"
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": "2026-12-09T15:00:00.000000Z",
+        "stale_after_s": "5"
+      },
+      "expected": "1.25"
+    },
+    {
+      "id": "D90",
+      "name": "as_of 1.000001 s after now is beyond the skew bound",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.25"
+        },
+        "as_of": "2026-12-09T15:00:01.000001Z"
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": "2026-12-09T15:00:00.000000Z",
+        "stale_after_s": "5"
+      },
+      "expected": "— AS_OF_AFTER_NOW"
+    },
+    {
+      "id": "D91",
+      "name": "stale: 59.999999 s floors to 59s",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.25"
+        },
+        "as_of": "2026-12-09T14:59:00.000001Z"
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": "2026-12-09T15:00:00.000000Z",
+        "stale_after_s": "5"
+      },
+      "expected": "1.25 · 59s old"
+    },
+    {
+      "id": "D92",
+      "name": "stale: 3599.999999 s floors to 59m 59s",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.25"
+        },
+        "as_of": "2026-12-09T14:00:00.000001Z"
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": "2026-12-09T15:00:00.000000Z",
+        "stale_after_s": "5"
+      },
+      "expected": "1.25 · 59m 59s old"
+    },
+    {
+      "id": "D93",
+      "name": "stale: exactly one hour",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.25"
+        },
+        "as_of": "2026-12-09T14:00:00.000000Z"
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": "2026-12-09T15:00:00.000000Z",
+        "stale_after_s": "5"
+      },
+      "expected": "1.25 · 1h 00m old"
+    },
+    {
+      "id": "D94",
+      "name": "stale: 86399.999999 s floors to 23h 59m",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.25"
+        },
+        "as_of": "2026-12-08T15:00:00.000001Z"
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": "2026-12-09T15:00:00.000000Z",
+        "stale_after_s": "5"
+      },
+      "expected": "1.25 · 23h 59m old"
+    },
+    {
+      "id": "D95",
+      "name": "stale: exactly one day",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.25"
+        },
+        "as_of": "2026-12-08T15:00:00.000000Z"
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": "2026-12-09T15:00:00.000000Z",
+        "stale_after_s": "5"
+      },
+      "expected": "1.25 · 1d 00h old"
+    },
+    {
+      "id": "D96",
+      "name": "stale: 1000 days, the day count grouped",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.25"
+        },
+        "as_of": "2024-03-14T15:00:00.000000Z"
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": "2026-12-09T15:00:00.000000Z",
+        "stale_after_s": "5"
+      },
+      "expected": "1.25 · 1,000d 00h old"
+    },
+    {
+      "id": "D97",
+      "name": "stale money on text",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "125.00",
+          "currency": "USD"
+        },
+        "as_of": "2026-12-09T14:59:48.000000Z"
+      },
+      "instrument": null,
+      "kind": "money",
+      "context": {
+        "surface": "text",
+        "now": "2026-12-09T15:00:00.000000Z",
+        "stale_after_s": "5"
+      },
+      "expected": "USD 125.00 · 12s old"
+    },
+    {
+      "id": "D98",
+      "name": "stale short quantity on a table",
+      "value": {
+        "state": "present",
+        "value": "-1",
+        "as_of": "2026-12-09T14:55:55.000000Z"
+      },
+      "instrument": null,
+      "kind": "quantity",
+      "context": {
+        "surface": "table",
+        "now": "2026-12-09T15:00:00.000000Z",
+        "stale_after_s": "5"
+      },
+      "expected": "−1 · 4m 05s old"
+    },
+    {
+      "id": "D99",
+      "name": "stale price change that rounds to zero stays unsigned",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "-0.004"
+        },
+        "as_of": "2026-12-09T14:59:48.000000Z"
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price_change",
+      "context": {
+        "surface": "text",
+        "now": "2026-12-09T15:00:00.000000Z",
+        "stale_after_s": "5"
+      },
+      "expected": "0.00 · 12s old"
+    },
+    {
+      "id": "D100",
+      "name": "stale under a longer threshold: 61 s against 60 s",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.25"
+        },
+        "as_of": "2026-12-09T14:58:59.000000Z"
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": "2026-12-09T15:00:00.000000Z",
+        "stale_after_s": "60"
+      },
+      "expected": "1.25 · 1m 01s old"
+    },
+    {
+      "id": "D101",
+      "name": "pnl, EUR loss on text with a separator: no parentheses off a table",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "-1234.50",
+          "currency": "EUR"
+        },
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "pnl",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "EUR −1,234.50"
+    },
+    {
+      "id": "D102",
+      "name": "fresh: 60 s against 60 s is not stale (second boundary vector)",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.25"
+        },
+        "as_of": "2026-12-09T14:59:00.000000Z"
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": "2026-12-09T15:00:00.000000Z",
+        "stale_after_s": "60"
+      },
+      "expected": "1.25"
+    },
+    {
+      "id": "D103",
+      "name": "money, positive on a table: no + and no parentheses (A1, A4)",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "1234.50",
+          "currency": "USD"
+        },
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "money",
+      "context": {
+        "surface": "table",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "USD 1,234.50"
+    },
+    {
+      "id": "D104",
+      "name": "quantity, positive on a table: + as on text (A1)",
+      "value": {
+        "state": "present",
+        "value": "2",
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "quantity",
+      "context": {
+        "surface": "table",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "+2"
+    },
+    {
+      "id": "D105",
+      "name": "a reason of exactly 64 characters is accepted",
+      "value": {
+        "state": "missing",
+        "reason": "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR"
+      },
+      "instrument": null,
+      "kind": "money",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "— RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR"
+    },
+    {
+      "id": "D106",
+      "name": "price in EUR against an EUR instrument",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "EUR",
+          "price": "1.25"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "EUR",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "expected": "1.25"
+    },
+    {
+      "id": "D107",
+      "name": "stale_after_s 0 at age 0 is fresh (equal is fresh, A16)",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.25"
+        },
+        "as_of": "2026-12-09T15:00:00.000000Z"
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": "2026-12-09T15:00:00.000000Z",
+        "stale_after_s": "0"
+      },
+      "expected": "1.25"
+    },
+    {
+      "id": "D108",
+      "name": "stale_after_s 0 at age 1 s is stale",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.25"
+        },
+        "as_of": "2026-12-09T14:59:59.000000Z"
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": "2026-12-09T15:00:00.000000Z",
+        "stale_after_s": "0"
+      },
+      "expected": "1.25 · 1s old"
+    }
+  ],
+  "refused": [
+    {
+      "id": "X01",
+      "name": "missing with no reason",
+      "value": {
+        "state": "missing"
+      },
+      "instrument": null,
+      "kind": "money",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X02",
+      "name": "a reason that is not a code",
+      "value": {
+        "state": "missing",
+        "reason": "no quote"
+      },
+      "instrument": null,
+      "kind": "money",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X03",
+      "name": "a negative price",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "-1.25"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X04",
+      "name": "a price in EUR against a USD instrument",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "EUR",
+          "price": "1.25"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X05",
+      "name": "a staleness context with a present value and no as_of",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.25"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": "2026-12-09T15:00:00.000000Z",
+        "stale_after_s": "5"
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X06",
+      "name": "money with an instrument",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "125.00",
+          "currency": "USD"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "money",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X07",
+      "name": "an unknown kind",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "125.00",
+          "currency": "USD"
+        },
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "delta",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X08",
+      "name": "an unknown tick-table reference (the right name, a different date)",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.25"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-17",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X09",
+      "name": "money not at the currency's scale",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "125.0",
+          "currency": "USD"
+        },
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "money",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X10",
+      "name": "now without stale_after_s",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.25"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": "2026-12-09T15:00:00.000000Z",
+        "stale_after_s": null
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X11",
+      "name": "stale_after_s without now",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.25"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": "5"
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X12",
+      "name": "an empty reason",
+      "value": {
+        "state": "missing",
+        "reason": ""
+      },
+      "instrument": null,
+      "kind": "money",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X13",
+      "name": "a reason of 65 characters",
+      "value": {
+        "state": "missing",
+        "reason": "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR"
+      },
+      "instrument": null,
+      "kind": "money",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X14",
+      "name": "a negative price that would round to zero is still negative",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "-0.004"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X15",
+      "name": "money one minor unit above 2^63 - 1",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "92233720368547758.08",
+          "currency": "USD"
+        },
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "money",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X16",
+      "name": "a quantity of 2^63",
+      "value": {
+        "state": "present",
+        "value": "9223372036854775808",
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "quantity",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X17",
+      "name": "a quantity written with a fraction, even .0",
+      "value": {
+        "state": "present",
+        "value": "2.0",
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "quantity",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X18",
+      "name": "a fractional quantity",
+      "value": {
+        "state": "present",
+        "value": "2.5",
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "quantity",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X19",
+      "name": "money of negative zero",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "-0.00",
+          "currency": "USD"
+        },
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "money",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X20",
+      "name": "money written with U+2212 (a display glyph, never input)",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "−1.00",
+          "currency": "USD"
+        },
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "money",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X21",
+      "name": "money written with a thousands separator",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "1,000.00",
+          "currency": "USD"
+        },
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "money",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X22",
+      "name": "an unknown surface",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "125.00",
+          "currency": "USD"
+        },
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "money",
+      "context": {
+        "surface": "chart",
+        "now": null,
+        "stale_after_s": null
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X23",
+      "name": "an unknown currency",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "125.00",
+          "currency": "GBP"
+        },
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "money",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X24",
+      "name": "a price with no instrument",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.25"
+        },
+        "as_of": null
+      },
+      "instrument": null,
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X25",
+      "name": "a quantity with an instrument",
+      "value": {
+        "state": "present",
+        "value": "2",
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "quantity",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X26",
+      "name": "a Money object given for a price",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "1.25",
+          "currency": "USD"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X27",
+      "name": "an as_of not in the canonical 6-digit form",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.25"
+        },
+        "as_of": "2026-12-09T14:59:57Z"
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": "2026-12-09T15:00:00.000000Z",
+        "stale_after_s": "5"
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X28",
+      "name": "a price with 35 significant digits",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1234567890123456789012345678901.2345"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X29",
+      "name": "stale_after_s with a fraction",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.25"
+        },
+        "as_of": "2026-12-09T14:59:57.000000Z"
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": "2026-12-09T15:00:00.000000Z",
+        "stale_after_s": "5.5"
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X30",
+      "name": "a price with an exponent",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1e2"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X31",
+      "name": "a missing value that also carries as_of",
+      "value": {
+        "state": "missing",
+        "reason": "NO_QUOTE",
+        "as_of": "2026-12-09T14:59:59.000000Z"
+      },
+      "instrument": null,
+      "kind": "money",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X32",
+      "name": "a present value with no as_of key",
+      "value": {
+        "state": "present",
+        "value": {
+          "amount": "125.00",
+          "currency": "USD"
+        }
+      },
+      "instrument": null,
+      "kind": "money",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X33",
+      "name": "stale_after_s negative",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.25"
+        },
+        "as_of": "2026-12-09T14:59:57.000000Z"
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": "2026-12-09T15:00:00.000000Z",
+        "stale_after_s": "-1"
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X34",
+      "name": "stale_after_s with a leading zero",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.25"
+        },
+        "as_of": "2026-12-09T14:59:57.000000Z"
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": "2026-12-09T15:00:00.000000Z",
+        "stale_after_s": "01"
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X35",
+      "name": "now not in the canonical 6-digit form",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.25"
+        },
+        "as_of": "2026-12-09T14:59:57.000000Z"
+      },
+      "instrument": {
+        "currency": "USD",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": "2026-12-09T15:00:00Z",
+        "stale_after_s": "5"
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X36",
+      "name": "an instrument in an unknown currency",
+      "value": {
+        "state": "present",
+        "value": {
+          "currency": "USD",
+          "price": "1.25"
+        },
+        "as_of": null
+      },
+      "instrument": {
+        "currency": "GBP",
+        "tick_table": {
+          "effective_from": "2026-11-16",
+          "name": "test-xsp"
+        }
+      },
+      "kind": "price",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    },
+    {
+      "id": "X37",
+      "name": "a reason code with a digit",
+      "value": {
+        "state": "missing",
+        "reason": "E2BIG"
+      },
+      "instrument": null,
+      "kind": "money",
+      "context": {
+        "surface": "text",
+        "now": null,
+        "stale_after_s": null
+      },
+      "code": "DISPLAY_INPUT_INVALID"
+    }
+  ]
+}
