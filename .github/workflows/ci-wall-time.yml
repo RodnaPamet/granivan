@@ -1,0 +1,37 @@
+# G50: pull-request CI is at most 15 minutes at p90, measured weekly.
+# Reads the last 7 days of pull-request CI runs through the GitHub API (GitHub is not a
+# vendor under G49) and writes p50 and p90 wall time to the job summary.
+name: CI wall time
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  wall-time:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out the commit under test
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init -q .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c "http.extraheader=$auth" fetch -q --no-tags --depth=1 origin "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+      - uses: ./.github/actions/setup
+        with:
+          npm-install: 'false'
+      - name: p50 and p90 of pull-request CI wall time, last 7 days
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/ci-wall-time.ts --repo "$GITHUB_REPOSITORY" --days 7 >> "$GITHUB_STEP_SUMMARY"

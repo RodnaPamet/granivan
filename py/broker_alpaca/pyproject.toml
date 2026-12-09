@@ -1,0 +1,10 @@
+[project]
+name = "granivan-broker-alpaca"
+version = "0.0.0"
+description = "granivan: Alpaca read and order services on alpaca-py"
+requires-python = "==3.12.*"
+dependencies = []
+
+[build-system]
+requires = ["uv_build==0.13.13"]
+build-backend = "uv_build"

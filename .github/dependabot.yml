@@ -1,0 +1,33 @@
+# Dependabot opens pull requests only; nothing merges without CI (and, from Step 0a2,
+# the change-class path rule, which classes a bump under a money-path directory
+# Significant).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    versioning-strategy: increase
+  - package-ecosystem: uv
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: docker
+    directories:
+      - "/py/quant"
+      - "/py/broker_ibkr"
+      - "/py/broker_alpaca"
+      - "/py/collector"
+      - "/py/library"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: github-actions
+    directories:
+      - "/"
+      - "/.github/actions/setup"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5

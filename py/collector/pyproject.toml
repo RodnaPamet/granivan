@@ -1,0 +1,10 @@
+[project]
+name = "granivan-collector"
+version = "0.0.0"
+description = "granivan: feed adapters and the tape"
+requires-python = "==3.12.*"
+dependencies = []
+
+[build-system]
+requires = ["uv_build==0.13.13"]
+build-backend = "uv_build"

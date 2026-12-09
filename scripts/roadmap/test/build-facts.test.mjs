@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, writeFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { REPO_ROOT, read } from '../lib.mjs';
 import { HEADER, splitSheet, buildFromDir, nextFreeId } from '../build-facts.mjs';

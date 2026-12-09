@@ -467,3 +467,15 @@ settles a reading; these rows do not.
 - **OD-33 and deploys.** GitHub advises against self-hosted runners that hold secrets (MH-24), so the Mac pulls signed releases rather than running a runner.
 - **D13 / OA-9 and Apple's programme.** Push, Time Sensitive alerts and App Attest need the paid Apple Developer Program (UI-17), and passkeys need a publicly reachable domain (UI-22), so the phone enrols with a Secure Enclave key and the owner enrols in the programme.
 - **OD-35 and web charts.** TradingView's Advanced Charts exclude private use (UI-6); lightweight-charts covers candles, fills and payoff with attribution kept (UI-4, UI-5).
+## 12. CI and toolchain
+
+| Id | Fact | Confidence | Source | Binds |
+| --- | --- | --- | --- | --- |
+| CI-1 | Node.js 26 is the Active LTS line ("Lithium"); 26.14.0 was released on 2026-11-30. Node 24 ("Krypton") is the previous LTS line. Read on 2026-12-09. | high | https://nodejs.org/dist/index.json | 0a |
+| CI-2 | typescript-eslint 8.75.0 declares `typescript >=4.8.4 <6.1.0` as its peer range, so TypeScript 7.0, npm's `latest` tag on 2026-12-09, is outside it; 6.0.3 is the newest version inside it. | high | the npm registry, `npm view typescript-eslint@8.75.0 peerDependencies` | 0a |
+
+## Facts measured during the build
+
+| Id | Fact | Confidence | Source | Measured | Binds |
+| --- | --- | --- | --- | --- | --- |
+| CI-3 | The first reading of pull-request CI wall time (G50) covers 1 run, of `ci.yml` on pull request #2 (run 48194678802, 2026-12-09): p50 0m 33s, p90 0m 33s, within the 15-minute budget. One run is not a distribution; Step 0H-evidence reads a full week. | high | `node scripts/ci/ci-wall-time.ts --repo rodnapamet/granivan --days 7`, run from the Step 0a branch with the gh CLI token on 2026-12-09 | 2026-12-09 | 0a, 0H-evidence |

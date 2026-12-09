@@ -1,0 +1,31 @@
+// Usage: node scripts/ci/ci-wall-time.ts --repo <owner/name> [--days 7] [--json]
+// Reads completed pull-request runs of .github/workflows/ci.yml through `gh api`
+// and prints p50 and p90 wall time (run start to last update) as markdown.
+import { execFileSync } from 'node:child_process';
+import { summarise, wallSeconds, type RunTiming } from './lib/wall-time.ts';
+
+const args = process.argv.slice(2);
+const value = (flag: string): string | undefined => (args.includes(flag) ? args[args.indexOf(flag) + 1] : undefined);
+const repo = value('--repo');
+const days = Number(value('--days') ?? '7');
+if (repo === undefined || !Number.isInteger(days) || days < 1) {
+  console.error('usage: ci-wall-time.ts --repo <owner/name> [--days 7] [--json]');
+  process.exit(2);
+}
+const since = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+const runs: RunTiming[] = [];
+for (let page = 1; ; page += 1) {
+  const out = execFileSync(
+    'gh',
+    ['api', `repos/${repo}/actions/workflows/ci.yml/runs?event=pull_request&status=completed&created=>=${since}&per_page=100&page=${page}`],
+    { encoding: 'utf8' },
+  );
+  const batch = (JSON.parse(out) as { workflow_runs: { id: number; run_started_at: string; updated_at: string }[] }).workflow_runs;
+  for (const r of batch) runs.push({ id: r.id, startedAt: r.run_started_at, updatedAt: r.updated_at });
+  if (batch.length < 100) break;
+}
+if (args.includes('--json')) {
+  console.log(JSON.stringify({ since, days, runs: runs.map((r) => ({ id: r.id, seconds: wallSeconds(r) })) }, null, 2));
+} else {
+  console.log(summarise(runs, days));
+}
