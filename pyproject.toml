@@ -19,7 +19,8 @@ required-version = "==0.13.13"
 [tool.ruff]
 target-version = "py312"
 line-length = 100
-extend-exclude = ["node_modules"]
+# docs/plans/prep holds draft specs whose Python blocks are sketches, not code.
+extend-exclude = ["node_modules", "docs/plans/prep"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "N", "S", "RUF"]

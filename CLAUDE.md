@@ -61,10 +61,10 @@ The directories with one today: [services/executor](services/executor/CLAUDE.md)
   Significant (it changes a lockfile), so `change-class` fails until a person writes
   its rollback plan and risk assessment. Both are by design; neither is bypassed.
 - **No person's name, e-mail address or account number** anywhere in the repository.
-- **Owner rulings not yet in the register.** OD-86 to OD-91 (2026-12-09) are cited only
-  in `CLAUDE.md` files, implementation notes and code comments until
-  `docs/roadmap/00-decisions.md` holds them; `scripts/roadmap/check-ids.mjs` refuses an
-  undefined id under `docs/roadmap`, `docs/facts` and `docs/decisions`.
+- **Owner rulings are in the register.** OD-86 to OD-93 (2026-12-09) are rows of
+  `docs/roadmap/00-decisions.md` with files in `docs/decisions/`;
+  `scripts/roadmap/check-ids.mjs` refuses an undefined id under `docs/roadmap`,
+  `docs/facts` and `docs/decisions`.
 
 ## Commands
 
