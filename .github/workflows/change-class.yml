@@ -1,0 +1,59 @@
+# The change-class check (02-architecture §13.4, §13.5): a Significant or
+# Live-affecting pull request carries a rollback plan and a risk assessment in its body.
+# The class is the higher of the path rule (scripts/ci/lib/change-class.ts) and the
+# class the body ticks, so the body may raise it and never lower it.
+#
+# Required on main by name (OA-30): change-class. tests/guards/required-checks.test.ts
+# holds the name, and tests/guards/significant-change-carries-rollback-and-risk.test.ts
+# holds this file's shape.
+#
+# Its own workflow, not a job in ci.yml: it must run again when the body is edited, and
+# an `edited` trigger in ci.yml would cancel CI on every body edit and add runs to the
+# G50 wall-time sample. The body and the changed files are read live through the API
+# (pull-requests: read), never from the event payload, so a re-run judges the body as
+# it is now. No third-party action runs; G49: no secret beyond the workflow's own token.
+name: Change class
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: change-class-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  change-class:
+    name: change-class
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out the commit under test
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init -q .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c "http.extraheader=$auth" fetch -q --no-tags --depth=1 origin "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+      - uses: ./.github/actions/setup
+        with:
+          npm-install: 'false'
+      - name: A Significant change carries a rollback plan and a risk assessment
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}" > "$RUNNER_TEMP/pull.json"
+          # --paginate: the endpoint returns at most 100 files a page.
+          gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files?per_page=100" > "$RUNNER_TEMP/files.json"
+          node scripts/ci/change-class.ts --event "$GITHUB_EVENT_NAME" --pr "$RUNNER_TEMP/pull.json" --files "$RUNNER_TEMP/files.json"

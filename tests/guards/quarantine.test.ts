@@ -1,6 +1,6 @@
 // G51: quarantine entries carry an issue link and at most 14 days, and never name a money-path test.
 import { quarantineProblems } from './lib/quarantine.ts';
-import { readRepoFile } from './lib/repo-files.ts';
+import { readRepoFile } from '../helpers/repo-files.ts';
 
 const today = new Date().toISOString().slice(0, 10);
 const ISSUE = 'https://github.com/RodnaPamet/granivan/issues/7';

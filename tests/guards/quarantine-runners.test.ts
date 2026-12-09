@@ -3,7 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { REPO_ROOT } from './lib/repo-files.ts';
+import { REPO_ROOT } from '../helpers/repo-files.ts';
 
 jest.setTimeout(60_000);
 

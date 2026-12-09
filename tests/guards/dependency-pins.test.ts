@@ -1,7 +1,7 @@
 // G33: every dependency is pinned exactly, npm and Python alike.
 import { npmPinProblems } from './lib/npm-pins.ts';
 import { lockedVersions, pythonPinProblems } from './lib/python-pins.ts';
-import { readRepoFile, repoFiles } from './lib/repo-files.ts';
+import { readRepoFile, repoFiles } from '../helpers/repo-files.ts';
 
 const files = repoFiles();
 

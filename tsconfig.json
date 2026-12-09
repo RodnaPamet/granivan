@@ -19,6 +19,6 @@
     "noEmit": true,
     "types": ["node", "jest"]
   },
-  "include": ["apps", "services", "packages", "tests", "scripts/ci"],
+  "include": ["apps", "services", "packages", "tests", "scripts/ci", "eslint-rules"],
   "exclude": ["**/node_modules", "**/.venv"]
 }
