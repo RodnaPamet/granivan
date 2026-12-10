@@ -1,0 +1,5 @@
+/// @scope chain
+model Journal {
+  seq BigInt @id
+  @@map("journal")
+}

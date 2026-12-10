@@ -157,13 +157,13 @@ id appears exactly once and that every name resolves.
 | G16 | A decision uses only decision_grade snapshots; plumbing_only runs only at binding PAPER. | not yet enforced, Step 1d |
 | G17 | Every field carries event time and receipt time; a later value is never served as of an earlier time. | not yet enforced, Step 1b |
 | G18 | An empty result from a source that should have data is a failure. | not yet enforced, Step 1b |
-| G19 | Every market-data field carries a licence class, and is used only where the licence register clears that use. | not yet enforced, Step 2a |
+| G19 | Every market-data field carries a licence class, and is used only where the licence register clears that use. | the closed licence classes and IBKR bytes for validator and executor only: `packages/core/schemas/licence-class.test.ts`, `packages/ledger/tests/db/licence-enum.test.ts`, `packages/ledger/tests/db/vendor-blob.test.ts`; the licence register: not yet enforced, Step 2a |
 | G20 | A model sees only fields on the model-view allowlist; never an account number, a name or a credential. | not yet enforced, Step 10a0 |
 | G21 | Untrusted text reaches a model only inside the fenced envelope; no output derived from it reaches a writing tool. | not yet enforced, Step 10b |
 | G22 | A failed or absent model answer is an incident, never read as "hold" or "no veto". | not yet enforced, Step 4i |
 | G23 | A model's authority changes only by the ladder, with an evaluation record and an owner signature. | not yet enforced, Step 10e |
 | G24 | No model output is a training label, feature or example; every dataset row carries its origin. | not yet enforced, Step 14a |
-| G25 | The ledger is append-only and hash-chained; if the journal cannot be written, nothing is sent. | not yet enforced, Step 0d |
+| G25 | The ledger is append-only and hash-chained; if the journal cannot be written, nothing is sent. | `packages/ledger/tests/tamper/tamper-detect.test.ts`, `packages/ledger/tests/tamper/append-only-every-role.test.ts`, `packages/ledger/tests/db/grants.test.ts`, `packages/ledger/tests/db/concurrency.test.ts`, `packages/ledger/src/spool/writer.test.ts`, `packages/ledger/tests/crash/kill-before-fsync.test.ts`, `packages/ledger/tests/crash/spool-unwritable.test.ts`, `packages/ledger/tests/db/status.test.ts`, `tests/guards/ledger-writes-only-through-the-ledger-package.test.ts`; nothing sent without the journal: not yet enforced, Step 1e |
 | G26 | Refusals and no-trade cycles are recorded as fully as trades. | not yet enforced, Step 1f |
 | G27 | Every evaluation is registered before it runs; a result without its trial count is not reported. | not yet enforced, Step 3e |
 | G28 | A secret lives in one zone; the ticket signing key only in its validator signer. | `tests/guards/no-secret-in-repository.test.ts`, `tests/guards/pre-commit-refuses-staged-secrets.test.ts`, `tests/guards/secret-pattern-vectors.test.ts`, `tests/guards/secret-patterns-compile-in-both-engines.test.ts`, `tests/py/test_secret_patterns.py`; zones and the signing key: not yet enforced, Step 0e |
@@ -175,13 +175,13 @@ id appears exactly once and that every name resolves.
 | G34 | One step, one pull request, one fresh session; every prompt opens by reading the code as built. | held by review, no guard: the pull-request template's Step section and §13.3 |
 | G35 | Structural rules are lint rules or guards named for the invariant they protect. | `tests/guards/guards-are-named-for-invariants.test.ts`, `tests/guards/local-lint-rules-are-registered-and-tested.test.ts` |
 | G36 | A test that only matches source text is not evidence; ship a test that fails when the behaviour regresses. | not yet enforced, Step 0H-review |
-| G37 | account_id is on every account row; only the validator signer and the executor see the account number. | `tests/guards/account-scoped-tables-carry-account-id.test.ts`, `tests/db/account-seam.test.ts`, `tests/db/role-grants.test.ts`, `tests/tamper/account-id-random.test.ts`, `tests/guards/repositories-filter-by-account-and-never-delete.test.ts`, `tests/guards/account-tables-lead-with-account-id-index.test.ts` |
+| G37 | account_id is on every account row; only the validator signer and the executor see the account number. | `tests/guards/account-scoped-tables-carry-account-id.test.ts`, `tests/db/account-seam.test.ts`, `tests/db/role-grants.test.ts`, `tests/tamper/account-id-random.test.ts`, `tests/guards/repositories-filter-by-account-and-never-delete.test.ts`, `tests/guards/account-tables-lead-with-account-id-index.test.ts`, `packages/ledger/tests/db/account-no-leak.test.ts` |
 | G38 | At most one working exit order per structure at any time. | not yet enforced, Step 1g2 |
 | G39 | An owner signature is verified by the process that acts on it, never by DESK. | not yet enforced, Step 1g |
 | G40 | Commands are classed by effect: narrowing needs a session, widening a fresh owner signature. | not yet enforced, Step 1g |
 | G41 | Paper and live are separate stacks: processes, keys, credentials and databases. | the databases and their roles: `tests/db/cross-binding.test.ts`, `tests/db/role-grants.test.ts`, `tests/tamper/account-binding.test.ts`, `tests/db/migrate-command.test.ts`; processes, keys and credentials: not yet enforced, Step 0e |
 | G42 | The soak is bound to the digests of the soak-frozen components; a merge that changes one starts a new segment. | `tests/guards/significant-change-carries-rollback-and-risk.test.ts`, job `change-class.yml:change-class`; the soak record: not yet enforced, Step 7d |
-| G43 | Vendor-licensed bytes live in vendor_blob by hash and can be purged without breaking the chain. | not yet enforced, Step 0d |
+| G43 | Vendor-licensed bytes live in vendor_blob by hash and can be purged without breaking the chain. | `packages/ledger/tests/tamper/blobs-absent.test.ts`, `packages/ledger/tests/tamper/vendor-blob-checks.test.ts`, `packages/ledger/tests/db/vendor-blob.test.ts`, `packages/ledger/src/verify/verify.test.ts` |
 | G44 | No apps/desk page, server component or layout imports the database client or a repository. | not yet enforced, Step 1h |
 | G45 | The owner's own orders take the same path as the agent's. | not yet enforced, Step 8f2 |
 | G46 | No model slot is created above SHADOW. | not yet enforced, Step 1c |

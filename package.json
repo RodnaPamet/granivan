@@ -23,6 +23,8 @@
     "db:bootstrap": "node scripts/db/bootstrap-roles.ts",
     "db:migrate": "node scripts/db/migrate.ts",
     "db:test:reap": "node scripts/db/reap-test-databases.ts",
+    "ledger:verify": "node packages/ledger/src/verify/cli.ts verify",
+    "ledger:vectors": "node packages/ledger/scripts/generate-vectors.ts",
     "schemas:generate": "node packages/core/scripts/generate-schemas.ts",
     "schemas:check": "node packages/core/scripts/generate-schemas.ts --check",
     "prepare": "node scripts/ci/install-git-hooks.ts",

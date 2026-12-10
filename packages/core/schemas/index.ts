@@ -6,8 +6,12 @@
  * py/core/src/granivan_core/generated/<stem with - as _>.py.
  */
 import type { z } from 'zod';
+import { LedgerSynthetic } from './ledger-synthetic.ts';
+import { LicenceClass } from './licence-class.ts';
 import { PipelineSample } from './pipeline-sample.ts';
 
 export const SCHEMAS: Readonly<Record<string, z.ZodType>> = {
+  'ledger-synthetic': LedgerSynthetic,
+  'licence-class': LicenceClass,
   'pipeline-sample': PipelineSample,
 };

@@ -79,3 +79,19 @@ export function dbCodeOf(err: unknown): DbRaisedCode | null {
   if (typeof message !== 'string') return null;
   return (DB_RAISED_CODES as readonly string[]).includes(message) ? (message as DbRaisedCode) : null;
 }
+
+/**
+ * The SQLSTATE and the PostgreSQL MESSAGE of a refusal from pg or from Prisma's pg adapter
+ * (Step 0d: the ledger reads its own LEDGER_* codes from the message). Both are null for
+ * an error that did not come from the server (a dropped connection, a closed client).
+ */
+export function pgErrorOf(err: unknown): { readonly sqlstate: string | null; readonly message: string | null } {
+  const sqlstate = sqlstateOf(err);
+  const cause = prismaCause(err);
+  if (cause !== null) {
+    const m = cause['originalMessage'];
+    return { sqlstate, message: typeof m === 'string' ? m : null };
+  }
+  if (isRecord(err) && typeof err['severity'] === 'string' && err instanceof Error) return { sqlstate, message: err.message };
+  return { sqlstate, message: null };
+}

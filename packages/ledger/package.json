@@ -3,5 +3,14 @@
   "version": "0.0.0",
   "private": true,
   "license": "UNLICENSED",
-  "main": "src/index.ts"
+  "type": "module",
+  "main": "src/index.ts",
+  "bin": {
+    "granivan-ledger": "src/verify/cli.ts"
+  },
+  "dependencies": {
+    "@granivan/core": "0.0.0",
+    "@granivan/db": "0.0.0",
+    "zod": "4.6.7"
+  }
 }

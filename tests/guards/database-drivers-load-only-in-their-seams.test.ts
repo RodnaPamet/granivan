@@ -31,3 +31,11 @@ test('a planted Prisma call outside a repository fails; a test file and the fact
   expect(prismaOutsideRepositoryProblems('packages/db/src/client.ts', 'prisma.$transaction(fn)')).toEqual([]);
   expect(prismaOutsideRepositoryProblems('tests/db/x.test.ts', 'tx.account.findMany()')).toEqual([]);
 });
+
+test('the ledger seam may call the tagged $queryRaw and $executeRaw, and nothing else of Prisma', () => {
+  expect(prismaOutsideRepositoryProblems('packages/ledger/src/x.ts', 'await tx.$queryRaw`SELECT 1`; await tx.$executeRaw`SELECT 1`')).toEqual([]);
+  expect(prismaOutsideRepositoryProblems('packages/ledger/src/x.ts', "await tx.$queryRawUnsafe('SELECT 1')")).toHaveLength(1);
+  expect(prismaOutsideRepositoryProblems('packages/ledger/src/x.ts', 'await tx.account.findMany({ take: 1 })')).toHaveLength(1);
+  expect(prismaOutsideRepositoryProblems('packages/ledger/src/x.ts', 'await prisma.$transaction(fn)')).toHaveLength(1);
+  expect(prismaOutsideRepositoryProblems('packages/ledgerx/src/x.ts', 'await tx.$queryRaw`SELECT 1`')).toHaveLength(1);
+});

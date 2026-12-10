@@ -64,8 +64,10 @@ that bind this directory and the database tools beside it (`prisma/`, `scripts/d
 
 ## Layering
 
-Prisma is called only from `src/repositories/`, built only by `src/client.ts`; `pg` is
-loaded only by `scripts/db/` and `tests/helpers/db/`
+Prisma is called only from `src/repositories/`, built only by `src/client.ts`, with one
+other seam: `packages/ledger/src/`, the ledger's one write seam (Step 0d), may call the
+tagged `$queryRaw`/`$executeRaw` on a `Tx`. `pg` is loaded only by `scripts/db/` and
+`tests/helpers/db/`
 (`tests/guards/database-drivers-load-only-in-their-seams.test.ts`). A repository write takes
 a `Tx`, which only `DbClient.transaction` makes, so a side write is on the caller's
 transaction. A repository has no delete path, and every query on an account-scoped model

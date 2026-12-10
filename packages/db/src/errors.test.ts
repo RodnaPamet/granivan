@@ -1,6 +1,6 @@
 // sqlstateOf and dbCodeOf read the two error shapes the database reaches callers in:
 // pg's DatabaseError and Prisma's pg-adapter error (P2010 raw, P2039 model query).
-import { dbCodeOf, sqlstateOf } from './errors.ts';
+import { dbCodeOf, pgErrorOf, sqlstateOf } from './errors.ts';
 
 const pgError = Object.assign(new Error('APPEND_ONLY_VIOLATION'), { code: '23001', severity: 'ERROR' });
 const prisma = (code: string, originalCode: string, originalMessage: string) =>
@@ -27,4 +27,11 @@ test('anything else is null', () => {
   expect(sqlstateOf(null)).toBeNull();
   expect(dbCodeOf(new Error('permission denied'))).toBeNull();
   expect(dbCodeOf('APPEND_ONLY_VIOLATION')).toBeNull();
+});
+
+test('pgErrorOf reads the SQLSTATE and the server message of both shapes, and nothing else', () => {
+  expect(pgErrorOf(pgError)).toEqual({ sqlstate: '23001', message: 'APPEND_ONLY_VIOLATION' });
+  expect(pgErrorOf(prisma('P2010', '22023', 'LEDGER_CHAIN_UNKNOWN'))).toEqual({ sqlstate: '22023', message: 'LEDGER_CHAIN_UNKNOWN' });
+  expect(pgErrorOf(new Error('Connection terminated'))).toEqual({ sqlstate: null, message: null });
+  expect(pgErrorOf(undefined)).toEqual({ sqlstate: null, message: null });
 });
