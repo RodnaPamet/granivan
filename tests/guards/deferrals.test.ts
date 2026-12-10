@@ -1,8 +1,9 @@
 // A deferred check carries a date, and the guard fails once the date has passed.
 import { DEFERRAL_MARKER, deferralProblems } from './lib/deferrals.ts';
 import { readRepoFile, repoFiles } from '../helpers/repo-files.ts';
+import { systemClock } from '../../packages/core/src/clock.ts';
 
-const today = new Date().toISOString().slice(0, 10);
+const today = systemClock.now().utcDate().toString();
 
 test('a deferral whose date has passed fails', () => {
   expect(deferralProblems('ci.yml', `# ${DEFERRAL_MARKER} 2027-01-01 the e2e job is advisory\n`, '2027-01-02')).toEqual([

@@ -10,7 +10,8 @@
  * a second content id, of the value zero.
  *
  * The scale (how many fraction digits, whether trailing zeros are kept) is fixed per
- * type; Step 0b2 defines the types. This module is only the grammar.
+ * type; Step 0b2 defines the types (decimal.ts, money.ts, price.ts, quantity.ts). This
+ * module is the grammar and the DecimalString brand.
  */
 
 export const DECIMAL_STRING_INVALID = 'DECIMAL_STRING_INVALID';
@@ -35,11 +36,15 @@ export class DecimalStringError extends Error {
   }
 }
 
-export function isDecimalString(value: unknown): value is string {
+declare const decimalStringBrand: unique symbol;
+/** A string that passed the grammar. Only isDecimalString and assertDecimalString make one. */
+export type DecimalString = string & { readonly [decimalStringBrand]: true };
+
+export function isDecimalString(value: unknown): value is DecimalString {
   return typeof value === 'string' && DECIMAL_STRING_RE.test(value);
 }
 
-export function assertDecimalString(value: unknown): string {
+export function assertDecimalString(value: unknown): DecimalString {
   if (!isDecimalString(value)) throw new DecimalStringError(value);
   return value;
 }

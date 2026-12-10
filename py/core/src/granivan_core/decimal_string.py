@@ -4,15 +4,19 @@
 
 No exponent, no leading plus, no leading zeros, no trailing dot, ASCII digits only. A
 negative zero ("-0", "-0.00") is refused: it would be a second spelling, and so a
-second content id, of zero. The scale is fixed per type in Step 0b2.
+second content id, of zero. The scale is fixed per type (Step 0b2: decimals.py, money.py,
+price.py, quantity.py).
 """
 
 from __future__ import annotations
 
 import re
-from typing import Final
+from typing import Final, NewType
 
 DECIMAL_STRING_INVALID: Final = "DECIMAL_STRING_INVALID"
+
+# A string that passed the grammar; only assert_decimal_string and the value types make one.
+DecimalString = NewType("DecimalString", str)
 
 # The grammar minus negative zero, without look-around, so pydantic's Rust regex engine
 # and the Swift generator read the same pattern from the emitted JSON Schema.
@@ -37,7 +41,7 @@ def is_decimal_string(value: object) -> bool:
     return type(value) is str and _DECIMAL_STRING_RE.fullmatch(value) is not None
 
 
-def assert_decimal_string(value: object) -> str:
+def assert_decimal_string(value: object) -> DecimalString:
     if type(value) is not str or _DECIMAL_STRING_RE.fullmatch(value) is None:
         raise DecimalStringError(value)
-    return value
+    return DecimalString(value)
