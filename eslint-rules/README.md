@@ -211,7 +211,9 @@ the project service for every later case.
 ### `single-import-seam` (G1)
 
 **Scope.** Every file ESLint lints. The option maps a module to the files allowed to load
-it, by exact path: `{ "decimal.js": ["packages/core/src/decimal.ts"] }`.
+it, by exact path: `{ "decimal.js": ["packages/core/src/decimal.ts"] }`. Step 0f adds
+`pg-boss` (G48): the worker's adapter (`apps/worker/src/queue/pgboss-adapter.ts`), its
+test clock and the generator's `scripts/queue/lib/pgboss-plans.ts`.
 
 **What it refuses.** Any import of the module or a subpath from another file: import
 (type-only too), `import x = require()`, `export … from`, `export * from`, `import()` and
@@ -219,3 +221,20 @@ it, by exact path: `{ "decimal.js": ["packages/core/src/decimal.ts"] }`.
 
 **Why a rule.** A later config block that sets `no-restricted-imports` for the same files
 replaces the earlier list silently; a rule is turned on once and stays on.
+
+### `no-raw-prompt-logging` (Step 0f)
+
+**Scope.** The code that talks to models: `apps/worker/src/model-slots/**`,
+`services/validator-review/**` and `packages/model-client/**`, held by
+`rules/no-raw-prompt-logging.config.test.ts`. No model call exists yet; the scope is in
+place for Steps 10a0 and 11a.
+
+**What it refuses.** A value whose name reads as model content (prompt, completion,
+messages, system, body, content, input, output, text) passed to a log method on a logger
+receiver, or to a metric or span call: as an argument, a member chain's last property, an
+object key or value, a spread, an array element, a template expression or a branch of a
+conditional.
+
+**What it leaves alone and cannot see.** A value passed through another call first
+(`hash(prompt)`), a receiver whose last name does not say log, and content under a name
+that does not read as content. The rule's header lists the details.

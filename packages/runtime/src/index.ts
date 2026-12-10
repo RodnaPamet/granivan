@@ -6,6 +6,7 @@ export * from './config/read.ts';
 export * from './config/refusal.ts';
 export * from './config/strict-yaml.ts';
 export { SCHEMAS_BY_KIND, PROFILES, type Profile, type ProfileSchemas } from './config/schemas/index.ts';
+export { WORKER_JOB_CLASS_KEYS } from './config/schemas/worker.ts';
 export * from './database-binding.ts';
 export * from './ledger-ready.ts';
 export * from './probe-server.ts';

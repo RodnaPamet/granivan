@@ -6,7 +6,11 @@ probe:
   port: 8080
   check_timeout_ms: 2000
 shutdown:
-  deadline_ms: 10000
+  grace_ms: 20000
+  stages:
+    stop_taking_work_ms: 1000
+    close_database_ms: 2000
+    flush_logs_ms: 1000
 connections:
   paper:
     host: "postgres"

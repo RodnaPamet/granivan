@@ -74,10 +74,37 @@ export interface LedgerConfig {
   readonly oldestUnsealedLimitMs: number;
 }
 
+export interface ShutdownConfig {
+  /** The ceiling a container's grace period must cover (Step 7b checks stop_grace_period). */
+  readonly graceMs: number;
+  /** One budget per stage this kind runs, keyed by the configuration key (e.g. stop_sealer_ms). */
+  readonly stages: Readonly<Record<string, number>>;
+}
+
 export interface CommonConfig {
   readonly profile: Profile;
   readonly probe: { readonly host: string; readonly port: number; readonly checkTimeoutMs: number };
-  readonly shutdown: { readonly deadlineMs: number };
+  readonly shutdown: ShutdownConfig;
+}
+
+/** A job class's policy, as configured (Step 0f). */
+export interface JobPolicyConfig {
+  readonly retryLimit: number;
+  readonly retryDelaySeconds: number;
+  readonly retryBackoff: boolean;
+  readonly retryDelayMaxSeconds: number;
+  readonly expireSeconds: number;
+  readonly retentionSeconds: number;
+  readonly deleteAfterSeconds: number;
+  readonly concurrency: number;
+  readonly heartbeatLimitSeconds: number;
+}
+
+/** The worker's queue section (Step 0f). Job classes are keyed by their class name (hyphens). */
+export interface WorkerQueueConfig {
+  readonly poolSize: number;
+  readonly pollingIntervalSeconds: number;
+  readonly jobs: Readonly<Record<string, JobPolicyConfig>>;
 }
 
 export interface OrderPathConfig extends CommonConfig {
@@ -86,6 +113,8 @@ export interface OrderPathConfig extends CommonConfig {
   readonly database: ConnectionConfig;
   /** Present for the worker and the executor. */
   readonly ledger: LedgerConfig | null;
+  /** Present for the worker. */
+  readonly queue: WorkerQueueConfig | null;
 }
 
 export interface DeskConfig extends CommonConfig {
@@ -169,11 +198,37 @@ function connectionOf(c: Record<string, unknown>): ConnectionConfig {
 
 function commonOf(d: Record<string, unknown>, profile: Profile): CommonConfig {
   const probe = d['probe'] as Record<string, number | string>;
-  const sd = d['shutdown'] as Record<string, number>;
+  const sd = d['shutdown'] as { grace_ms: number; stages: Record<string, number> };
   return {
     profile,
     probe: { host: probe['host'] as string, port: probe['port'] as number, checkTimeoutMs: probe['check_timeout_ms'] as number },
-    shutdown: { deadlineMs: sd['deadline_ms'] as number },
+    shutdown: { graceMs: sd.grace_ms, stages: { ...sd.stages } },
+  };
+}
+
+function queueOf(d: Record<string, unknown>): WorkerQueueConfig | null {
+  const q = d['queue'] as Record<string, number> | undefined;
+  const jobs = d['jobs'] as Record<string, Record<string, number | boolean>> | undefined;
+  if (q === undefined || jobs === undefined) return null;
+  return {
+    poolSize: q['pool_size'] as number,
+    pollingIntervalSeconds: q['polling_interval_s'] as number,
+    jobs: Object.fromEntries(
+      Object.entries(jobs).map(([k, j]) => [
+        k.replaceAll('_', '-'),
+        {
+          retryLimit: j['retry_limit'] as number,
+          retryDelaySeconds: j['retry_delay_s'] as number,
+          retryBackoff: j['retry_backoff'] as boolean,
+          retryDelayMaxSeconds: j['retry_delay_max_s'] as number,
+          expireSeconds: j['expire_s'] as number,
+          retentionSeconds: j['retention_s'] as number,
+          deleteAfterSeconds: j['delete_after_s'] as number,
+          concurrency: j['concurrency'] as number,
+          heartbeatLimitSeconds: j['heartbeat_limit_s'] as number,
+        },
+      ]),
+    ),
   };
 }
 
@@ -283,6 +338,25 @@ export function checkProcessConfig(i: ConfigInputs, opts: CheckOptions = {}): Pr
       refuse('CONFIG_REFUSED', `${p}.lock_wait_timeout_ms must be below ${p}.transaction_timeout_ms`, { keyPath: `${p}.lock_wait_timeout_ms` });
     }
   }
+  // Step 0f: the stage budgets fit the grace ceiling with a 1000 ms margin for the exit.
+  const sd = d['shutdown'] as { grace_ms: number; stages: Record<string, number> };
+  const stageSum = Object.values(sd.stages).reduce((a, b) => a + b, 0);
+  if (stageSum + 1000 > sd.grace_ms) refuse('CONFIG_REFUSED', 'the sum of shutdown.stages plus 1000 must be at most shutdown.grace_ms', { keyPath: 'shutdown.grace_ms' });
+  // Step 0f: a job outlives its claim transaction and the drain before pg-boss expires it, so
+  // no second attempt starts while the first's transaction is still open; back-off grows.
+  const jobsRaw = d['jobs'] as Record<string, Record<string, number | boolean>> | undefined;
+  if (jobsRaw !== undefined) {
+    const txMs = (d['database'] as Record<string, number>)['transaction_timeout_ms'] as number;
+    const drainMs = sd.stages['finish_or_release_job_ms'] ?? 0;
+    for (const [k, j] of Object.entries(jobsRaw)) {
+      if ((j['expire_s'] as number) * 1000 <= txMs + drainMs) {
+        refuse('CONFIG_REFUSED', `jobs.${k}.expire_s x 1000 must exceed database.transaction_timeout_ms + shutdown.stages.finish_or_release_job_ms`, { keyPath: `jobs.${k}.expire_s` });
+      }
+      if ((j['retry_delay_max_s'] as number) < (j['retry_delay_s'] as number)) {
+        refuse('CONFIG_REFUSED', `jobs.${k}.retry_delay_max_s must be at least jobs.${k}.retry_delay_s`, { keyPath: `jobs.${k}.retry_delay_max_s` });
+      }
+    }
+  }
   const ledgerRaw = d['ledger'] as Record<string, number | string> | undefined;
   if (ledgerRaw !== undefined) {
     const db = d['database'] as Record<string, number>;
@@ -332,6 +406,7 @@ export function checkProcessConfig(i: ConfigInputs, opts: CheckOptions = {}): Pr
     kind: 'order-path',
     binding: entry.binding,
     database: connectionOf(d['database'] as Record<string, unknown>),
+    queue: queueOf(d),
     ledger:
       ledgerRaw === undefined
         ? null

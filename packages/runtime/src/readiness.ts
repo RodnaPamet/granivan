@@ -5,8 +5,9 @@
 import { codeOf, type Binding, type ErrorCode } from '@granivan/core';
 import type { LedgerWritableReason } from '@granivan/ledger';
 
-export type CheckName = 'database' | 'database_binding' | 'ledger' | 'signing_key' | 'desk_live_connection';
-export type ReadyDetail = LedgerWritableReason | 'SEALER_EXITED';
+export type CheckName = 'database' | 'database_binding' | 'ledger' | 'signing_key' | 'desk_live_connection' | 'worker_heartbeat';
+/** A ledger reason, a dead sealer child, or the job class of a stale worker heartbeat (Step 0f). */
+export type ReadyDetail = LedgerWritableReason | 'SEALER_EXITED' | (string & {});
 
 export type CheckResult =
   | { readonly status: 'ok'; readonly live?: 'closed' }

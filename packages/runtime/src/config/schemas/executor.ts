@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { ledger, orderPathShape, type ProfileSchemas } from './common.ts';
 
 export const executorSchemas: ProfileSchemas = {
-  dev: z.strictObject({ ...orderPathShape('dev'), ledger }),
-  paper: z.strictObject({ ...orderPathShape('paper'), ledger }),
-  live: z.strictObject({ ...orderPathShape('live'), ledger }),
+  dev: z.strictObject({ ...orderPathShape('dev', 'executor'), ledger }),
+  paper: z.strictObject({ ...orderPathShape('paper', 'executor'), ledger }),
+  live: z.strictObject({ ...orderPathShape('live', 'executor'), ledger }),
 };

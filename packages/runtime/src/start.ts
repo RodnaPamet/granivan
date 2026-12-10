@@ -4,7 +4,11 @@
 //    3 the live brake    4-9 the configuration and the secrets (config/check.ts)
 //   10 the actor context 11 the spool (worker, executor)
 //   12 connect, and check current_database() and the database_binding row
-//   13 the sealer child (worker, executor)       14 the probe server, then one line
+//   13 the sealer child (worker, executor)       13b the process's own start (the worker's queue)
+//   14 the probe server, then one line
+// A running process stops in the stages of shutdown.ts (Step 0f): stop taking work, finish or
+// release the job in flight (worker), stop the sealer child (killed if its budget runs out),
+// close the database, flush the logs.
 // A refusal writes one line, `refused <CODE>: <reason>`, and exits with statusOf(code).
 // The reason names a flag, a key, a file name or a line, never a value.
 //
@@ -13,28 +17,35 @@
 import path from 'node:path';
 import {
   codeOf,
+  createLogger,
   databasePasswordDecl,
   GranivanError,
   LIVE_BINDING_ENABLED,
   lookupProcess,
   roleOf,
+  noopMetrics,
+  runStages,
   serviceContext,
+  systemClock,
   type ActorContext,
   type Binding,
   type ErrorCode,
+  type Logger,
+  type MetricSink,
   type ProcessEntry,
   type ProcessKind,
+  type ShutdownStage,
 } from '@granivan/core';
 import { createDbClient, type DbClient, type DbClientOptions } from '@granivan/db';
 import { createLedgerWritableReader, type SealerChildHandle, type SealerEvent, type SpoolHealth, type SpoolWriter } from '@granivan/ledger';
-import { checkProcessConfig, type ConnectionConfig, type DeskConfig, type ProcessConfig } from './config/check.ts';
+import { checkProcessConfig, type ConnectionConfig, type DeskConfig, type OrderPathConfig, type ProcessConfig } from './config/check.ts';
 import { readConfigText, readSecretsSnapshot, type SecretsFs } from './config/read.ts';
 import { formatRefusal } from './config/refusal.ts';
 import { checkDatabaseBinding, databaseBindingCheck, databaseCheck } from './database-binding.ts';
 import { forkSealer, ledgerReadyCheck, openProcessSpool, watchSealer } from './ledger-ready.ts';
 import { startProbeServer, type ProbeServer } from './probe-server.ts';
 import { singleFlightReadiness, type ReadinessReport, type ReadyCheck } from './readiness.ts';
-import { installShutdown } from './shutdown.ts';
+import { installShutdown, STAGE_ORDER, type StageName } from './shutdown.ts';
 
 export const RUN_SECRETS_ROOT = '/run/secrets';
 
@@ -72,9 +83,32 @@ export interface Connected {
   close(): Promise<void>;
 }
 
+/** What an order-path process's own start (step 13b) is given. */
+export interface ExtendContext extends StartContext {
+  readonly config: OrderPathConfig;
+  readonly binding: Binding;
+  readonly db: DbClient;
+  readonly dbOptions: DbClientOptions;
+  readonly log: Logger;
+  readonly metrics: MetricSink;
+}
+
+/** A process's own work on top of the runtime's (the worker's queue, Step 0f). */
+export interface ProcessExtension {
+  readonly checks: readonly ReadyCheck[];
+  /** Stage stop_taking_work: take no new work. */
+  stopTakingWork(): Promise<void>;
+  /** Stage finish_or_release_job: let the work in flight finish; `signal` aborts on the cut. */
+  drain(signal: AbortSignal): Promise<void>;
+  /** The drain's cut: abandon what is still running (its transaction rolls back). */
+  onDrainCut(): void;
+}
+
 export interface StartOptions {
   readonly kind: ProcessKind;
   readonly argv: readonly string[];
+  /** Step 13b: an order-path process's own start, after the sealer and before the probe server. */
+  readonly extend?: (ctx: ExtendContext) => Promise<ProcessExtension>;
   /** Checks after the runtime's own (the validator's signing_key). */
   readonly extraChecks?: (ctx: StartContext) => readonly ReadyCheck[];
   /** Desk only: opens its connections and checks the paper binding (step 12). */
@@ -95,6 +129,8 @@ export interface RunStartOptions extends StartOptions {
   readonly secretsFs?: SecretsFs;
   /** Tests only: a spy for the configuration file read. */
   readonly readConfig?: (file: string) => string;
+  /** The flush_logs stage: resolves once stdout and stderr have drained. */
+  readonly flush?: () => Promise<void>;
 }
 
 export interface RunningProcess {
@@ -102,10 +138,14 @@ export interface RunningProcess {
   readonly binding: Binding | null;
   readonly probe: { readonly host: string; readonly port: number };
   readonly sealer: SealerChildHandle | null;
-  readonly shutdownDeadlineMs: number;
+  /** shutdown.grace_ms: the ceiling of the whole shutdown. */
+  readonly shutdownGraceMs: number;
+  readonly log: Logger;
   readiness(): Promise<ReadinessReport>;
-  /** The stop of a signal: probe server, sealer child, spool writer, database clients. */
-  stop(): Promise<void>;
+  /** The shutdown stages of this process, in order, with their configured budgets. */
+  stages(): readonly ShutdownStage[];
+  /** Runs the stages; true when every one was ok. */
+  stop(): Promise<boolean>;
 }
 
 export type StartOutcome =
@@ -185,7 +225,15 @@ function refusalLine(err: unknown): { code: ErrorCode | null; line: string } {
 }
 
 export async function runStart(o: RunStartOptions): Promise<StartOutcome> {
+  // On a refusal part-way, what was opened is closed in reverse; a running process stops in stages.
   const closers: (() => Promise<void>)[] = [];
+  const work: Record<StageName, { run: (signal: AbortSignal) => Promise<void>; cut?: () => void }[]> = {
+    stop_taking_work: [],
+    finish_or_release_job: [],
+    stop_sealer: [],
+    close_database: [],
+    flush_logs: [],
+  };
   let stopping = false;
   const closeAll = async () => {
     const all = closers.splice(0).reverse();
@@ -209,6 +257,16 @@ export async function runStart(o: RunStartOptions): Promise<StartOutcome> {
     // 10.
     const actor = serviceContext(entry);
     const ctx: StartContext = { entry, config, actor, secretsRoot: o.secretsRoot };
+    // No exporter until Step 7f; the sinks are wired so a stage, a seal and a job are counted.
+    const metrics: MetricSink = noopMetrics;
+    const log = createLogger({
+      clock: systemClock,
+      sink: { write: (line) => o.stderr(line) },
+      process: entry.name,
+      binding: entry.orderPath ? entry.binding : null,
+      level: 'warn',
+      metrics,
+    });
     const timeoutMs = config.probe.checkTimeoutMs;
     const checks: ReadyCheck[] = [];
     let sealer: SealerChildHandle | null = null;
@@ -227,11 +285,14 @@ export async function runStart(o: RunStartOptions): Promise<StartOutcome> {
         );
         const w = writer;
         closers.push(() => w.close());
+        // After the sealer child: the child stops before the writer releases the owner lock.
+        work.stop_sealer.push({ run: () => w.close() });
       }
       // 12.
       const dbOptions = dbClientOptionsOf(config.database, roleOf(entry), path.join(o.secretsRoot, databasePasswordDecl(entry).name), binding);
       const db: DbClient = createDbClient(dbOptions);
       closers.push(() => db.close());
+      work.close_database.push({ run: () => db.close() });
       await checkDatabaseBinding(db, { binding, database: config.database.name }, timeoutMs);
       checks.push(databaseCheck(db, timeoutMs), databaseBindingCheck(db, { binding, database: config.database.name }, timeoutMs));
       // 13.
@@ -239,6 +300,7 @@ export async function runStart(o: RunStartOptions): Promise<StartOutcome> {
         const ledger = config.ledger;
         const events = (e: SealerEvent) => {
           if (e.type === 'sealer.halted') o.stderr(`sealer halted ${e.code}`);
+          if (e.type === 'sealer.sealed') metrics.counter('ledger.records_sealed', 1, { kind: 'spool' });
         };
         const handle = await forkSealer({ binding, database: config.database.name, processName: entry.name, ledger }, dbOptions, events, o.sealerExecArgv ?? []);
         sealer = handle;
@@ -247,6 +309,14 @@ export async function runStart(o: RunStartOptions): Promise<StartOutcome> {
         // The child stops before the writer releases the owner lock its sealer checks.
         closers.push(async () => {
           await handle.stop();
+        });
+        // Its cut kills the child: every unsealed line stays in the spool for the next start.
+        work.stop_sealer.unshift({
+          run: async () => {
+            stopping = true;
+            await handle.stop();
+          },
+          cut: () => handle.kill(),
         });
         void handle.exited.then((e) => {
           if (!stopping) o.stderr(`sealer exited code ${String(e.code)} signal ${String(e.signal)} halt ${String(e.haltCode)}`);
@@ -259,10 +329,22 @@ export async function runStart(o: RunStartOptions): Promise<StartOutcome> {
         });
         checks.push(ledgerReadyCheck(reader, watchSealer(handle)));
       }
+      // 13b.
+      if (o.extend !== undefined) {
+        const ext = await o.extend({ ...ctx, config, binding, db, dbOptions, log, metrics });
+        checks.push(...ext.checks);
+        closers.push(async () => {
+          await ext.stopTakingWork();
+          await ext.drain(new AbortController().signal);
+        });
+        work.stop_taking_work.push({ run: () => ext.stopTakingWork() });
+        work.finish_or_release_job.push({ run: (signal) => ext.drain(signal), cut: () => ext.onDrainCut() });
+      }
     } else if (!entry.orderPath && config.kind === 'desk') {
       if (o.connectDesk === undefined) throw new GranivanError('CONFIG_REFUSED', 'desk started without its connections');
       const connected = await o.connectDesk(config, ctx, brake);
       closers.push(() => connected.close());
+      work.close_database.push({ run: () => connected.close() });
       checks.push(...connected.checks);
     }
     checks.push(...(o.extraChecks?.(ctx) ?? []));
@@ -272,17 +354,44 @@ export async function runStart(o: RunStartOptions): Promise<StartOutcome> {
     const readiness = singleFlightReadiness(checks, timeoutMs, binding);
     const probe: ProbeServer = await startProbeServer(config.probe.host, config.probe.port, readiness);
     closers.push(() => probe.close());
+    // The probe closes first: an orchestrator stops sending to a process that is leaving.
+    work.stop_taking_work.unshift({ run: () => probe.close() });
+    work.flush_logs.push({ run: () => o.flush?.() ?? Promise.resolve() });
+    const budgets = config.shutdown.stages;
+    for (const name of STAGE_ORDER) {
+      if (work[name].length > 0 && budgets[`${name}_ms`] === undefined) throw new GranivanError('CONFIG_REFUSED', `shutdown.stages.${name}_ms is required for this process`);
+    }
+    const stages = (): ShutdownStage[] =>
+      STAGE_ORDER.filter((name) => budgets[`${name}_ms`] !== undefined).map((name) => {
+        const items = work[name];
+        return {
+          name,
+          budgetMs: budgets[`${name}_ms`] as number,
+          // In order (the sealer child before the spool writer); a failed step does not stop the rest.
+          run: async (signal: AbortSignal) => {
+            let failed = 0;
+            for (const i of items) await i.run(signal).catch(() => void failed++);
+            if (failed > 0) throw new GranivanError('SHUTDOWN_STAGE_TIMEOUT', `${name}: ${String(failed)} step(s) failed`);
+          },
+          onCut: () => {
+            for (const i of items) i.cut?.();
+          },
+        };
+      });
     o.stdout(entry.orderPath ? `started ${entry.name} ${entry.binding} probe ${probe.host}:${String(probe.port)}` : `started desk probe ${probe.host}:${String(probe.port)}`);
     const handle: RunningProcess = {
       processName: entry.name,
       binding,
       probe: { host: probe.host, port: probe.port },
       sealer,
-      shutdownDeadlineMs: config.shutdown.deadlineMs,
+      shutdownGraceMs: config.shutdown.graceMs,
+      log,
       readiness,
+      stages,
       stop: async () => {
         stopping = true;
-        await closeAll();
+        closers.splice(0);
+        return (await runStages(stages(), { metrics })).ok;
       },
     };
     return { kind: 'running', handle };
@@ -302,6 +411,10 @@ export async function startProcess(opts: StartOptions): Promise<void> {
     env: process.env,
     stdout: (l) => process.stdout.write(`${l}\n`),
     stderr: (l) => process.stderr.write(`${l}\n`),
+    flush: async () => {
+      await new Promise<void>((r) => process.stdout.write('', () => r()));
+      await new Promise<void>((r) => process.stderr.write('', () => r()));
+    },
   });
   if (outcome.kind === 'refused') {
     process.exitCode = outcome.status;
@@ -310,5 +423,12 @@ export async function startProcess(opts: StartOptions): Promise<void> {
     return;
   }
   const running = outcome.handle;
-  installShutdown({ stop: () => running.stop(), deadlineMs: running.shutdownDeadlineMs, exit: (s) => process.exit(s) });
+  installShutdown({
+    stages: () => running.stages(),
+    graceMs: running.shutdownGraceMs,
+    exit: (s) => process.exit(s),
+    onStage: (r) => {
+      if (r.outcome !== 'ok') running.log.warn('shutdown.stage_not_ok', { stage: r.name, outcome: r.outcome });
+    },
+  });
 }

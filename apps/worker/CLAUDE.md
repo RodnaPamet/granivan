@@ -1,0 +1,55 @@
+# apps/worker
+
+BRAIN's worker (`docs/roadmap/02-architecture.md` §10): cycles, exit rules and nightly jobs
+on the Postgres job queue (Step 0f, D45). The root [CLAUDE.md](../../CLAUDE.md) holds the
+index of every G rule, what enforces each one, the working agreements and the commands;
+§11 holds the full text. This file names the rules that bind this directory. A new rule
+that binds it goes here.
+
+## Rules that bind this directory
+
+- **G42.** Soak-frozen, except `src/model-slots/`: a merge that changes the rest starts a
+  new soak segment. The change-class path rule classes every change here Significant (the
+  model slots for model authority, G23 and G46).
+- **G48.** The queue is the worker's alone. `pg-boss` is loaded only by
+  `src/queue/pgboss-adapter.ts`, `src/queue/test-clock.ts` (tests) and the migration
+  generator's `scripts/queue/lib/pgboss-plans.ts` (`local/single-import-seam`); no file reachable from
+  `services/executor`, `services/validator` or `services/validator-review` imports it or
+  this package (`tests/guards/order-path-takes-no-queue.test.ts`); only the `worker` role
+  holds any privilege on the `pgboss` schema, `job_idempotency`, `worker_heartbeat` or the
+  heartbeat functions (`tests/db/queue-privileges.test.ts`).
+- **G12.** Every job class's retry count, back-off, expiry, retention, concurrency and
+  heartbeat limit is a required key of `jobs.<class>` in the worker's configuration; the
+  adapter passes each to pg-boss, so no pg-boss default reaches a job. The heartbeat limit
+  is at least three cadences (`tests/guards/heartbeat-limits-span-three-occurrences.test.ts`).
+- **G3.** Schedules are crons in America/New_York (pg-boss evaluates them); a period is the
+  New York calendar date (`src/queue/period.ts`). Step 1g0 rebinds both to the session
+  table (a dated marker in `src/queue/schedules.ts`). No schedule runs within 30 minutes of
+  New York midnight (`src/queue/schedules.test.ts`).
+- **G25, G26.** A job's writes, its ledger seal, its claim, its heartbeat and pg-boss's
+  completion commit in one transaction (`src/queue/run-job.ts`).
+
+## Writing a job class
+
+1. Add the class to `JobClass`, `JOB_CLASSES` and `JOB_HANDLER_REGISTRY` in
+   `src/queue/job-classes.ts`: a strict payload schema, its trigger (`schedule` or
+   `enqueue`), `watched` or `on-demand` for the heartbeat, and the handler.
+2. A scheduled class gets one row in `src/queue/schedules.ts` with its bindings and a
+   written reason for its time; an enqueued one is enqueued with `enqueue()` in the
+   caller's transaction, with an idempotency key and the caller's trace carrier.
+3. Add `jobs.<class with _ for ->` to `WORKER_JOB_CLASS_KEYS` in
+   `packages/runtime/src/config/schemas/worker.ts`, to both `deploy/config/worker-*.yaml`,
+   to `tests/helpers/runtime-config.ts` and to the worker model in
+   `py/core/tests/test_settings.py`.
+   `src/queue/job-classes.test.ts` fails until the keys and the classes agree.
+4. A handler re-reads what it acts on; nothing in its payload is a snapshot to trust. Its
+   writes go through `ctx.tx`. An effect outside that transaction (a broker or vendor
+   call) can repeat: delivery is at least once.
+5. A pg-boss bump that moves its schema adds a migration with
+   `node scripts/queue/write-pgboss-migration.ts --bump`; never edit the install file.
+
+## Tests here (§13.6)
+
+Real Postgres on harness clones as `worker_paper` (`src/queue/*.test.ts`), the spawned main
+on the real `granivan_paper` (`tests/start.process.test.ts` runs the sample job through the
+process), and pure tests of the period, the envelope, staleness and the schedules.

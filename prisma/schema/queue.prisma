@@ -1,0 +1,26 @@
+/// @scope binding
+model JobIdempotency {
+  jobClass       String    @map("job_class")
+  idempotencyKey String    @map("idempotency_key")
+  enqueuedAt     DateTime  @default(now()) @map("enqueued_at") @db.Timestamptz(6)
+  jobId          String?   @map("job_id") @db.Uuid
+  completedAt    DateTime? @map("completed_at") @db.Timestamptz(6)
+  completedJobId String?   @map("completed_job_id") @db.Uuid
+  failedAt       DateTime? @map("failed_at") @db.Timestamptz(6)
+  failedCode     String?   @map("failed_code")
+
+  @@id([jobClass, idempotencyKey], map: "job_idempotency_pkey")
+  @@map("job_idempotency")
+}
+
+/// @scope binding
+model WorkerHeartbeat {
+  processName    String    @map("process_name")
+  jobClass       String    @map("job_class")
+  watchSince     DateTime  @default(now()) @map("watch_since") @db.Timestamptz(6)
+  lastJobId      String?   @map("last_job_id") @db.Uuid
+  lastFinishedAt DateTime? @map("last_finished_at") @db.Timestamptz(6)
+
+  @@id([processName, jobClass], map: "worker_heartbeat_pkey")
+  @@map("worker_heartbeat")
+}

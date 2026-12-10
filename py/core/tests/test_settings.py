@@ -43,8 +43,40 @@ class Probe(ConfigSection):
     check_timeout_ms: Annotated[int, Field(ge=1, le=10_000)]
 
 
+class WorkerStages(ConfigSection):
+    """The worker's shutdown stages (Step 0f); pg-boss never stops in under 1000 ms."""
+
+    stop_taking_work_ms: Annotated[int, Field(ge=1, le=60_000)]
+    finish_or_release_job_ms: Annotated[int, Field(ge=1000, le=60_000)]
+    stop_sealer_ms: Annotated[int, Field(ge=1, le=60_000)]
+    close_database_ms: Annotated[int, Field(ge=1, le=60_000)]
+    flush_logs_ms: Annotated[int, Field(ge=1, le=60_000)]
+
+
 class Shutdown(ConfigSection):
-    deadline_ms: Annotated[int, Field(ge=1000, le=60_000)]
+    grace_ms: Annotated[int, Field(ge=1000, le=120_000)]
+    stages: WorkerStages
+
+
+class Queue(ConfigSection):
+    pool_size: Annotated[int, Field(ge=1, le=32)]
+    polling_interval_s: Annotated[int, Field(ge=1, le=60)]
+
+
+class JobPolicy(ConfigSection):
+    retry_limit: Annotated[int, Field(ge=0, le=100)]
+    retry_delay_s: Annotated[int, Field(ge=0, le=3600)]
+    retry_backoff: bool
+    retry_delay_max_s: Annotated[int, Field(ge=0, le=86_400)]
+    expire_s: Annotated[int, Field(ge=1, le=86_400)]
+    retention_s: Annotated[int, Field(ge=60, le=31_536_000)]
+    delete_after_s: Annotated[int, Field(ge=0, le=31_536_000)]
+    concurrency: Annotated[int, Field(ge=1, le=16)]
+    heartbeat_limit_s: Annotated[int, Field(ge=1, le=31_536_000)]
+
+
+class Jobs(ConfigSection):
+    sample_daily_seal: JobPolicy
 
 
 class Connection(ConfigSection):
@@ -75,13 +107,41 @@ class Worker(GranivanSettings):
     shutdown: Shutdown
     database: Connection
     ledger: Ledger
+    queue: Queue
+    jobs: Jobs
 
     def cross_key_problem(self) -> tuple[str, str] | None:
-        db, ledger = self.database, self.ledger
+        db, ledger, sd = self.database, self.ledger, self.shutdown
         if db.lock_wait_timeout_ms >= db.transaction_timeout_ms:
             return (
                 "database.lock_wait_timeout_ms",
                 "database.lock_wait_timeout_ms must be below database.transaction_timeout_ms",
+            )
+        stages = sd.stages
+        stage_sum = (
+            stages.stop_taking_work_ms
+            + stages.finish_or_release_job_ms
+            + stages.stop_sealer_ms
+            + stages.close_database_ms
+            + stages.flush_logs_ms
+        )
+        if stage_sum + 1000 > sd.grace_ms:
+            return (
+                "shutdown.grace_ms",
+                "the sum of shutdown.stages plus 1000 must be at most shutdown.grace_ms",
+            )
+        job = self.jobs.sample_daily_seal
+        if job.expire_s * 1000 <= db.transaction_timeout_ms + stages.finish_or_release_job_ms:
+            return (
+                "jobs.sample_daily_seal.expire_s",
+                "jobs.sample_daily_seal.expire_s x 1000 must exceed database.transaction_timeout_ms"
+                " + shutdown.stages.finish_or_release_job_ms",
+            )
+        if job.retry_delay_max_s < job.retry_delay_s:
+            return (
+                "jobs.sample_daily_seal.retry_delay_max_s",
+                "jobs.sample_daily_seal.retry_delay_max_s must be at least"
+                " jobs.sample_daily_seal.retry_delay_s",
             )
         if db.transaction_timeout_ms > ledger.lock_timeout_ms + 5000:
             return (

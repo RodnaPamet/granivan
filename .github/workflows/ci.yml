@@ -232,6 +232,8 @@ jobs:
           python: 'true'
       - name: The generated JSON Schema and pydantic files match packages/core/schemas
         run: npm run schemas:check
+      - name: The secret-rule tables match .secret-patterns
+        run: npm run secret-patterns:check
 
   required-checks:
     name: required-checks

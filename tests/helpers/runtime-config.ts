@@ -51,7 +51,7 @@ export function connection(binding: 'paper' | 'live', applicationName: string, o
 
 /** A valid document for a kind and profile; order-path kinds take the profile's binding (dev: paper). */
 export function validConfig(kind: ProcessKind, profile: Profile): Doc {
-  const common: Doc = { profile, probe: { host: '127.0.0.1', port: 0, check_timeout_ms: 2000 }, shutdown: { deadline_ms: 10_000 } };
+  const common: Doc = { profile, probe: { host: '127.0.0.1', port: 0, check_timeout_ms: 2000 }, shutdown: shutdownFixture(kind) };
   if (kind === 'desk') return { ...common, connections: { paper: connection('paper', 'desk'), live: connection('live', 'desk') } };
   const binding = profile === 'live' ? 'live' : 'paper';
   const doc: Doc = { ...common, binding, database: connection(binding, `${kind}-${binding}`) };
@@ -65,8 +65,39 @@ export function validConfig(kind: ProcessKind, profile: Profile): Doc {
       oldest_unsealed_limit_ms: 60_000,
     };
   }
+  if (kind === 'worker') {
+    doc['queue'] = { pool_size: 2, polling_interval_s: 1 };
+    doc['jobs'] = { sample_daily_seal: jobPolicyFixture() };
+  }
   if (kind === 'worker' && profile === 'dev') doc['dev_fake_broker'] = false;
   return doc;
+}
+
+/** Step 0f: the stage budgets each kind runs, within a 20 s grace ceiling. */
+export const STAGE_FIXTURE: Readonly<Record<ProcessKind, Readonly<Record<string, number>>>> = {
+  worker: { stop_taking_work_ms: 1000, finish_or_release_job_ms: 4000, stop_sealer_ms: 2000, close_database_ms: 1000, flush_logs_ms: 500 },
+  executor: { stop_taking_work_ms: 1000, stop_sealer_ms: 2000, close_database_ms: 1000, flush_logs_ms: 500 },
+  validator: { stop_taking_work_ms: 1000, close_database_ms: 1000, flush_logs_ms: 500 },
+  'validator-review': { stop_taking_work_ms: 1000, close_database_ms: 1000, flush_logs_ms: 500 },
+  desk: { stop_taking_work_ms: 1000, close_database_ms: 1000, flush_logs_ms: 500 },
+};
+
+export function shutdownFixture(kind: ProcessKind): Doc {
+  return { grace_ms: 20_000, stages: { ...STAGE_FIXTURE[kind] } };
+}
+
+export function jobPolicyFixture(): Doc {
+  return {
+    retry_limit: 1,
+    retry_delay_s: 1,
+    retry_backoff: false,
+    retry_delay_max_s: 1,
+    expire_s: 60,
+    retention_s: 3600,
+    delete_after_s: 3600,
+    concurrency: 1,
+    heartbeat_limit_s: 259_200,
+  };
 }
 
 export function processNameOf(kind: ProcessKind, profile: Profile): string {

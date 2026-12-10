@@ -7,7 +7,12 @@ probe:
   port: 8084
   check_timeout_ms: 2000
 shutdown:
-  deadline_ms: 10000
+  grace_ms: 20000
+  stages:
+    stop_taking_work_ms: 1000
+    stop_sealer_ms: 4000
+    close_database_ms: 2000
+    flush_logs_ms: 1000
 database:
   host: "postgres"
   port: 5432

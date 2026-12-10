@@ -1,10 +1,11 @@
 // prepareRecord (Step 0d item 8, spec 2.8.1): the checks every sealing path runs before a
 // spool write or a database call. The payload is re-canonicalised and a difference is
 // refused (LEDGER_PAYLOAD_NOT_CANONICAL): a schema that strips, defaults or coerces would
-// otherwise hash a different form than the caller wrote. Step 0f adds the egress scan
-// (LEDGER_PAYLOAD_SECRET) here.
+// otherwise hash a different form than the caller wrote. Then the egress scan (Step 0f,
+// spec 2.8.5): a payload or a ref that a rule of .secret-patterns fires on is refused
+// (LEDGER_PAYLOAD_SECRET), never written redacted, and the refusal names rule ids only.
 import { z } from 'zod';
-import { canonicalJsonText, compareUtf16 } from '@granivan/core';
+import { canonicalJsonText, compareUtf16, scan } from '@granivan/core';
 import { LicenceClass, LICENCE_CLASSES } from '@granivan/core/schemas/licence-class.ts';
 import { LedgerError } from './codes.ts';
 import { parseChainId, type ChainId } from './chain-id.ts';
@@ -85,6 +86,10 @@ export function prepareRecord(input: LedgerRecordInput, registry: RecordTypeRegi
   }
   if (payloadText[0] !== '{') throw new LedgerError('LEDGER_PAYLOAD_SCHEMA_INVALID', 'a payload is a JSON object');
   const payloadRefsText = prepareRefs(input.payloadRefs);
+  // After the canonical checks, before any spool write or database call. Ids only: the
+  // matched text never reaches the error.
+  const ruleIds = [...new Set([...scan(input.payload), ...scan(input.payloadRefs)])].sort();
+  if (ruleIds.length > 0) throw new LedgerError('LEDGER_PAYLOAD_SECRET', `rules ${ruleIds.join(', ')} fire on the payload`);
   const carried = Buffer.byteLength(canonical({ payload: payloadText, payload_refs: payloadRefsText }), 'utf8');
   if (carried + LINE_ENVELOPE_BYTES > MAX_SPOOL_LINE_BYTES) {
     throw new LedgerError('LEDGER_RECORD_TOO_LARGE', `the spool line would exceed ${MAX_SPOOL_LINE_BYTES} bytes`);

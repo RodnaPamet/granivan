@@ -88,6 +88,13 @@ the list; `src/grants.ts` is what each may do, compared with the database both w
 `tests/db/role-grants.test.ts`. A step that adds a table adds its grants in its
 migration and its entry in `GRANTS` in the same pull request.
 
+The queue (Step 0f) lives in the `pgboss` schema, outside Prisma: its migrations are
+generated from the pinned pg-boss by `scripts/queue/write-pgboss-migration.ts`, its
+grants are `PGBOSS_RELATION_GRANTS` in `src/grants.ts` (the worker only), compared both
+ways by `tests/db/queue-privileges.test.ts`. The claim table `job_idempotency` and the
+heartbeat `worker_heartbeat` are Prisma models; the heartbeat is written only through its
+two SECURITY DEFINER functions.
+
 One secret file per LOGIN role, `db-<base>-<binding>` (the binding is the last token),
 written by `scripts/db/bootstrap-roles.ts`. Who reads which in production (0e and 7c must
 match this):
@@ -122,7 +129,8 @@ files, and remove this line. Step 7c changes it for `deploy/secrets.yaml`: a
    `SELECT granivan_make_append_only('<table>');` (`appendOnlySql`) for an append-only table.
 3. Mirror it in `prisma/schema/<model>.prisma`: one model per file, its `/// @scope` tag,
    `/// @append-only` where it applies, and every database default as
-   `@default(dbgenerated("…"))` (`tests/tamper/prisma-schema-matches-migrations.test.ts`).
+   `@default(dbgenerated("…"))`, except `now()`, which Prisma requires as `@default(now())`
+   (`tests/tamper/prisma-schema-matches-migrations.test.ts`).
 4. A later step that builds one of the authority tables (`device_registry`, `mandate`,
    `ladder_state`, `slot_authority`, `trading_state`, `trading_trigger`, `promotion`)
    removes its line from `tests/fixtures/db/authority-fixtures.sql` in the same pull

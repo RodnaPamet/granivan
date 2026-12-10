@@ -74,6 +74,10 @@ export const GRANTS: readonly TableGrants[] = [
     columnPrivileges: { desk: { INSERT: ['command_id', 'account_id', 'body', 'assertion'] } },
   },
   { table: 'granivan_migration', testOnly: false, tablePrivileges: {}, columnPrivileges: {} },
+  // Step 0f: the worker's queue tables (G48: nobody else). The heartbeat is written only
+  // through worker_heartbeat_record; there is no DELETE on the idempotency claims.
+  { table: 'job_idempotency', testOnly: false, tablePrivileges: { worker: ['SELECT', 'INSERT', 'UPDATE'] }, columnPrivileges: {} },
+  { table: 'worker_heartbeat', testOnly: false, tablePrivileges: { worker: ['SELECT'] }, columnPrivileges: {} },
   // Step 0d: the ledger. No role writes ledger_record or ledger_status; the two
   // SECURITY DEFINER functions below do. vendor_blob gets its grants from the first
   // step that writes or reads a non-IBKR class.
@@ -128,12 +132,29 @@ export const SECURITY_DEFINER_FUNCTIONS: readonly SecurityDefinerFunction[] = [
     executableBy: LEDGER_ROLES,
     writesAuthorityTables: [],
     readsBrokerAccountNumber: false,
+  },  {
+    schema: 'public',
+    name: 'worker_heartbeat_record',
+    identityArgs: 'p_job_class text, p_job_id uuid',
+    reason: 'the worker writes its heartbeat only through this function, with database time and its own session user (Step 0f)',
+    executableBy: ['worker'],
+    writesAuthorityTables: [],
+    readsBrokerAccountNumber: false,
+  },
+  {
+    schema: 'public',
+    name: 'worker_heartbeat_watch',
+    identityArgs: 'p_job_class text',
+    reason: 'the worker opens the heartbeat row of a watched job class for its own session user only (Step 0f)',
+    executableBy: ['worker'],
+    writesAuthorityTables: [],
+    readsBrokerAccountNumber: false,
   },
 ];
 
-/** A SECURITY INVOKER function an application role may execute (Step 0d). */
+/** A SECURITY INVOKER function an application role may execute (Step 0d; pgboss from Step 0f). */
 export interface InvokerFunctionGrants {
-  readonly schema: 'public';
+  readonly schema: 'public' | 'pgboss';
   readonly name: string;
   /** pg_get_function_identity_arguments. */
   readonly identityArgs: string;
@@ -162,4 +183,35 @@ export const INVOKER_FUNCTION_GRANTS: readonly InvokerFunctionGrants[] = [
     identityArgs: 'p_chain_id text, p_process_name text, p_seen_limit_ms integer, p_unsealed_limit_ms integer',
     executableBy: LEDGER_ROLES,
   },
+  // Step 0f: the two pg-boss functions its worker calls (create_queue for an unpartitioned
+  // queue only inserts a row; job_now reads the time). The other four are the owner's.
+  { schema: 'pgboss', name: 'create_queue', identityArgs: 'queue_name text, options jsonb', executableBy: ['worker'] },
+  { schema: 'pgboss', name: 'job_now', identityArgs: '', executableBy: ['worker'] },
+];
+
+/** A privilege on one pgboss relation (Step 0f). Only the worker holds any (G48). */
+export interface PgbossRelationGrants {
+  readonly relation: string;
+  readonly worker: readonly TablePrivilege[];
+  /** Column privileges of the worker beyond its table privileges. */
+  readonly workerColumns: Partial<Record<ColumnPrivilege, readonly string[]>>;
+}
+
+/**
+ * What pg-boss 12.41.0 does as the worker, derived from its SQL (implementation note
+ * 2026-12-10-step-0f): the job tables are read, written and pruned; the queue and schedule
+ * rows are kept by createQueue, updateQueue and schedule; the version row's four
+ * maintenance stamps are claimed by the supervisor and the cron monitor; the instance table
+ * is read and cleared. Nobody else holds USAGE on the schema. No role holds CREATE on it,
+ * TRUNCATE, REFERENCES, TRIGGER or MAINTAIN on its relations, or owns any of them.
+ */
+export const PGBOSS_RELATION_GRANTS: readonly PgbossRelationGrants[] = [
+  ...['job', 'job_common', 'queue', 'schedule', 'subscription', 'job_dependency'].map((relation) => ({
+    relation,
+    worker: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'] as const,
+    workerColumns: {},
+  })),
+  { relation: 'version', worker: ['SELECT'], workerColumns: { UPDATE: ['cron_on', 'flow_on', 'reindex_on', 'monitor_backoff_on'] } },
+  { relation: 'bam', worker: ['SELECT'], workerColumns: {} },
+  { relation: 'instance', worker: ['SELECT', 'DELETE'], workerColumns: {} },
 ];

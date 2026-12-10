@@ -145,8 +145,8 @@ describe('the index', () => {
   });
 
   test('a lint rule that is not turned on at "error" fails', () => {
-    const md = withRow('G7', (row) => row.replace('lint `local/no-retrying-http`', 'lint `no-console`'));
-    expect(added(md)).toEqual(['G7: lint `no-console` is not turned on at "error" in eslint.config.mjs']);
+    const md = withRow('G7', (row) => row.replace('lint `local/no-retrying-http`', 'lint `no-alert`'));
+    expect(added(md)).toEqual(['G7: lint `no-alert` is not turned on at "error" in eslint.config.mjs']);
   });
 
   test('the G7 lint rule set to "off" in eslint.config.mjs fails the G7 row', () => {
@@ -162,6 +162,7 @@ describe('the index', () => {
       'G1: lint `local/single-import-seam` is not a rule of eslint-rules/index.js',
       'G3: lint `local/no-wall-clock` is not a rule of eslint-rules/index.js',
       'G7: lint `local/no-retrying-http` is not a rule of eslint-rules/index.js',
+      'G48: lint `local/single-import-seam` is not a rule of eslint-rules/index.js',
     ]);
   });
 

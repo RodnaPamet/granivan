@@ -9,11 +9,15 @@ import type { z } from 'zod';
 import { ErrorCodeSchema } from './error-code.ts';
 import { LedgerSynthetic } from './ledger-synthetic.ts';
 import { LicenceClass } from './licence-class.ts';
+import { LogLine } from './log-line.ts';
 import { PipelineSample } from './pipeline-sample.ts';
+import { QueueSample } from './queue-sample.ts';
 
 export const SCHEMAS: Readonly<Record<string, z.ZodType>> = {
   'error-code': ErrorCodeSchema,
   'ledger-synthetic': LedgerSynthetic,
   'licence-class': LicenceClass,
+  'log-line': LogLine,
   'pipeline-sample': PipelineSample,
+  'queue-sample': QueueSample,
 };

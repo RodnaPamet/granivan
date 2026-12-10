@@ -17,6 +17,7 @@ module.exports = {
   rules: {
     'no-bare-error': require('./rules/no-bare-error.js'),
     'no-float-money': require('./rules/no-float-money.js'),
+    'no-raw-prompt-logging': require('./rules/no-raw-prompt-logging.js'),
     'no-retrying-http': require('./rules/no-retrying-http.js'),
     'no-wall-clock': require('./rules/no-wall-clock.js'),
     'single-import-seam': require('./rules/single-import-seam.js'),

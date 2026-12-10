@@ -48,8 +48,9 @@ const DEPS = 'changes the resolved dependencies';
  */
 export const SIGNIFICANT_PATHS: readonly PathRule[] = [
   // G42: the soak-frozen components. G42 leaves the worker's model-slot directory
-  // (apps/worker/src/model-slots/) out of the freeze; it does not exist yet, so all of
-  // apps/worker counts. The step that creates it narrows this rule.
+  // (apps/worker/src/model-slots/, created in Step 0f) out of the freeze. A change there is
+  // still Significant, for model authority rather than the soak: it matches first.
+  { kind: 'dir', path: 'apps/worker/src/model-slots', why: 'the model slots: outside the soak freeze (G42), but model authority (G23, G46)' },
   { kind: 'dir', path: 'services/validator', why: SOAK },
   { kind: 'dir', path: 'services/executor', why: SOAK },
   { kind: 'dir', path: 'packages/core', why: SOAK },

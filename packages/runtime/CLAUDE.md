@@ -44,7 +44,16 @@ rules that bind this directory. A new rule that binds it goes here.
 - Raw SQL is not called here: the database reads go through `DatabaseBindingRepository`
   in `packages/db` and the ledger's reader.
 - Exit statuses: 64 `LIVE_NOT_ENABLED`, 65 a configuration refusal, 66
-  `DATABASE_BINDING_MISMATCH`, 69 `DATABASE_UNREACHABLE`, 70 anything else, 0 on SIGTERM.
+  `DATABASE_BINDING_MISMATCH`, 69 `DATABASE_UNREACHABLE`, 70 anything else; 0 on SIGTERM
+  when every shutdown stage was ok, 70 when one failed, was cut, or the grace ran out.
+- Shutdown (Step 0f) runs the stages of `shutdown.stages` in the order of `STAGE_ORDER`
+  (`src/shutdown.ts`): stop taking work (the probe server first), finish or release the
+  job (worker), stop the sealer (killed when its budget runs out; the spool keeps every
+  unsealed line), close the database, flush the logs. The stage budgets plus 1000 ms fit
+  in `shutdown.grace_ms` (a cross-key rule with loader vectors). A process's own start and
+  stop go through `StartOptions.extend` (step 13b): the worker's queue is the one user.
+- The process logger writes JSON lines to stderr at `warn` and above; its metrics sink is
+  the no-op one until Step 7f.
 
 ## Tests here
 

@@ -684,6 +684,61 @@
         "308187020100301306072a8648ce3d0201",
         "06082a8648ce3d030107046d306b02010104200f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f"
       ]
+    },
+    {
+      "name": "an Alpaca account number in a .env line",
+      "family": "alpaca",
+      "rules": [
+        "alpaca-account-number"
+      ],
+      "parts": [
+        "ALPACA_ACCOUNT_NUM",
+        "BER=PA0FAKE0ACCT1"
+      ]
+    },
+    {
+      "name": "an Alpaca account number in JSON, the documented example shape",
+      "family": "alpaca",
+      "rules": [
+        "alpaca-account-number"
+      ],
+      "parts": [
+        "\"alpacaAccountNum",
+        "ber\": \"010203FAKE\""
+      ]
+    },
+    {
+      "name": "an Alpaca account id in YAML, with an underscore",
+      "family": "alpaca",
+      "rules": [
+        "alpaca-account-number"
+      ],
+      "parts": [
+        "  APCA_ACCOUNT_",
+        "ID: PFAKE_ACCT_123"
+      ]
+    },
+    {
+      "name": "an Alpaca paper account number passed to docker run",
+      "family": "alpaca",
+      "rules": [
+        "alpaca-account-number"
+      ],
+      "parts": [
+        "docker run -e ALPACA_PAPER_ACCOUNT_NUM",
+        "BER=PA0FAKE0ACCT1 granivan/executor"
+      ]
+    },
+    {
+      "name": "an Alpaca account number under a binding suffix",
+      "family": "alpaca",
+      "rules": [
+        "alpaca-account-number"
+      ],
+      "parts": [
+        "const alpacaAcctNoLive = '",
+        "PA0FAKE0ACCT1';"
+      ]
     }
   ],
   "must_not_fire": [
@@ -930,6 +985,26 @@
     {
       "name": "account fields that hold no account number",
       "text": "accountId: \"acct_123456\"; account = 12345; accountName: \"Paper\""
+    },
+    {
+      "name": "an Alpaca account field that is not the number",
+      "text": "alpaca_account_status: \"ACTIVE\"; alpacaAccountEquity: \"100000\""
+    },
+    {
+      "name": "an Alpaca account id that is the account UUID, longer than 32",
+      "text": "\"alpaca_account_id\": \"904837e3-3b76-47ec-b432-046db621571b\""
+    },
+    {
+      "name": "an Alpaca account number read from the environment",
+      "text": "ALPACA_ACCOUNT_NUMBER = os.environ[\"ALPACA_ACCOUNT_NUMBER\"]"
+    },
+    {
+      "name": "the name of the Alpaca account variable, with no digit",
+      "text": "ACCOUNT_ENV = \"ALPACA_ACCOUNT_NUMBER\"; alpaca_account_id = \"PAPERACCT\""
+    },
+    {
+      "name": "an Alpaca account number from a secret reference",
+      "text": "          APCA_ACCOUNT_ID: ${{ secrets.APCA_ACCOUNT_ID }}"
     }
   ]
 }

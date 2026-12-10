@@ -64,8 +64,22 @@ export default defineConfig(
     rules: { 'local/no-wall-clock': ['error', { allow: ['packages/core/src/clock.ts'] }] },
   },
   {
-    // G1: decimal.js is loaded only by its wrapper. Every file ESLint lints.
-    rules: { 'local/single-import-seam': ['error', { 'decimal.js': ['packages/core/src/decimal.ts'] }] },
+    // G1: decimal.js is loaded only by its wrapper. Step 0f: pg-boss only by the worker's adapter,
+    // the test clock and the migration generator, so no other process can hold a queue (G48).
+    // Every file ESLint lints.
+    rules: {
+      'local/single-import-seam': [
+        'error',
+        {
+          'decimal.js': ['packages/core/src/decimal.ts'],
+          'pg-boss': [
+            'apps/worker/src/queue/pgboss-adapter.ts',
+            'apps/worker/src/queue/test-clock.ts',
+            'scripts/queue/lib/pgboss-plans.ts',
+          ],
+        },
+      ],
+    },
   },
   {
     // G1: no float or number arithmetic on Money, Price, Quantity, Dec or a decimal string.
@@ -98,6 +112,23 @@ export default defineConfig(
         },
       ],
     },
+  },
+  {
+    // Step 0f (spec 2.5.5): a process logs through the logger (packages/core/src/observability),
+    // never the console. Application source only; scripts/ are command-line tools that print.
+    // tests/guards/no-console.test.ts holds this scope.
+    files: ['apps/*/src/**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}', 'services/*/src/**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}', 'packages/*/src/**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}'],
+    rules: { 'no-console': 'error' },
+  },
+  {
+    // G20, G21 (Step 0f): no raw prompt, completion or body in a log, metric or span call where
+    // models are called. eslint-rules/rules/no-raw-prompt-logging.config.test.ts holds this scope.
+    files: [
+      'apps/worker/src/model-slots/**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}',
+      'services/validator-review/**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}',
+      'packages/model-client/**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}',
+    ],
+    rules: { 'local/no-raw-prompt-logging': 'error' },
   },
   {
     // eslint-rules/ is CommonJS: require() is how it loads its rules.

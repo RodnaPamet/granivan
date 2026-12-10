@@ -31,6 +31,12 @@ const body = (rollback: string, risk: string, declared = ''): string =>
 
 const TEMPLATE = readRepoFile('.github/PULL_REQUEST_TEMPLATE.md');
 
+test('the worker\'s model slots are outside the soak freeze (G42) and still Significant', () => {
+  expect(significantRule('apps/worker/src/model-slots/slot.ts')?.why).toBe('the model slots: outside the soak freeze (G42), but model authority (G23, G46)');
+  expect(significantRule('apps/worker/src/queue/run-job.ts')?.why).toBe('soak-frozen (G42)');
+  expect(significantRule('apps/worker/src/model-slotsx/a.ts')?.why).toBe('soak-frozen (G42)');
+});
+
 describe('the path rule classes every soak-frozen, schema, gate and dependency path Significant', () => {
   test.each([
     // G42: the soak-frozen components.
