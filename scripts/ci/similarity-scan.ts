@@ -31,6 +31,7 @@
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
+import { systemClock } from '../../packages/core/src/clock.ts';
 import {
   ISSUE_TITLE,
   SOURCES_FILE,
@@ -191,11 +192,11 @@ function scanSource(source: SimilaritySource, n: number): SourceScan {
 
 mkdirSync(work, { recursive: true });
 const scans: SourceScan[] = config.sources.map((source, n) => {
-  const started = Date.now();
+  const started = systemClock.monotonicNs();
   const scan = scanSource(source, n);
   const name = source.repository === UNRESOLVED ? `${source.namedAs.join(' / ')} (unresolved)` : source.repository;
   const outcome = scan.error ?? (scan.sha === null ? 'not read' : `read ${scan.sha}, ${scan.filesCompared} files, ${hitPairs(scan).length} hit pair(s)`);
-  console.error(`similarity-scan: ${name}: ${outcome} (${((Date.now() - started) / 1000).toFixed(1)} s)`);
+  console.error(`similarity-scan: ${name}: ${outcome} (${(Number((systemClock.monotonicNs() - started) / 1_000_000n) / 1000).toFixed(1)} s)`);
   return scan;
 });
 

@@ -3,6 +3,9 @@
 // and prints p50 and p90 wall time (run start to last update) as markdown.
 import { execFileSync } from 'node:child_process';
 import { summarise, wallSeconds, type RunTiming } from './lib/wall-time.ts';
+// The one clock (G3). ci-wall-time.yml runs this file with no npm install, so clock.ts
+// and instant.ts import no package (packages/core/src/clock-runs-without-node-modules.test.ts).
+import { systemClock } from '../../packages/core/src/clock.ts';
 
 const args = process.argv.slice(2);
 const value = (flag: string): string | undefined => (args.includes(flag) ? args[args.indexOf(flag) + 1] : undefined);
@@ -12,7 +15,7 @@ if (repo === undefined || !Number.isInteger(days) || days < 1) {
   console.error('usage: ci-wall-time.ts --repo <owner/name> [--days 7] [--json]');
   process.exit(2);
 }
-const since = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+const since = systemClock.now().plusMicros(-BigInt(days) * 86_400_000_000n).utcDate().toString();
 const runs: RunTiming[] = [];
 for (let page = 1; ; page += 1) {
   const out = execFileSync(

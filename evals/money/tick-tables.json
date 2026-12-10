@@ -1,0 +1,86 @@
+{
+  "format": "granivan.tick-tables/1",
+  "about": "Test tick tables for Step 0b2, read by packages/core, py/core and later Swift. Every name starts with test-: these are not market data. test-xsp and test-spx follow facts MK-1, MK-2 and MK-7 (Cboe rulebook of 2026-11-16, the date used as effective_from, a label for the test table, not a claim about when the rule took effect); test-tick-0005 is an injected table that proves no tick is hard-coded. The real tables are built in Step 2d. Every leaf is a string or null: scale is a decimal string.",
+  "tables": [
+    {
+      "name": "test-xsp",
+      "effective_from": "2026-11-16",
+      "scale": "2",
+      "source": {
+        "fact": "MK-1, MK-7",
+        "read_on": "2026-12-09"
+      },
+      "tiers": {
+        "simple": [
+          {
+            "from": "0",
+            "below": null,
+            "increment": "0.01"
+          }
+        ],
+        "complex": [
+          {
+            "from": "0",
+            "below": null,
+            "increment": "0.01"
+          }
+        ]
+      }
+    },
+    {
+      "name": "test-spx",
+      "effective_from": "2026-11-16",
+      "scale": "2",
+      "source": {
+        "fact": "MK-2, MK-7",
+        "read_on": "2026-12-09"
+      },
+      "tiers": {
+        "simple": [
+          {
+            "from": "0",
+            "below": "3.00",
+            "increment": "0.05"
+          },
+          {
+            "from": "3.00",
+            "below": null,
+            "increment": "0.10"
+          }
+        ],
+        "complex": [
+          {
+            "from": "0",
+            "below": null,
+            "increment": "0.05"
+          }
+        ]
+      }
+    },
+    {
+      "name": "test-tick-0005",
+      "effective_from": "2026-12-09",
+      "scale": "3",
+      "source": {
+        "fact": "none: an injected table for the no-hard-coded-tick proof",
+        "read_on": "2026-12-09"
+      },
+      "tiers": {
+        "simple": [
+          {
+            "from": "0",
+            "below": null,
+            "increment": "0.005"
+          }
+        ],
+        "complex": [
+          {
+            "from": "0",
+            "below": null,
+            "increment": "0.005"
+          }
+        ]
+      }
+    }
+  ]
+}

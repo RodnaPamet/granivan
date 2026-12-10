@@ -23,7 +23,32 @@ line-length = 100
 extend-exclude = ["node_modules", "docs/plans/prep"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP", "N", "S", "RUF"]
+select = ["E", "F", "W", "I", "B", "UP", "N", "S", "RUF", "TID251"]
+
+# G1, G3 (Step 0b2). The standard decimal module is used only in
+# py/core/src/granivan_core/decimals.py: operators on decimal.Decimal use the thread-local
+# context (precision 28) and would round silently. The wall clock is read only in
+# granivan_core/clock.py. tests/py/test_wall_clock_and_decimal_bans.py runs ruff on a
+# planted file for each entry. builtins.float is out of ruff's reach; the guard
+# tests/py/test_no_float_money.py covers it.
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"decimal".msg = "Use granivan_core.decimals: operators on decimal.Decimal use the thread-local context (precision 28)."
+"time.time".msg = "Wall clock: inject a granivan_core.clock.Clock (G3)."
+"time.time_ns".msg = "Wall clock: inject a granivan_core.clock.Clock (G3)."
+"time.monotonic".msg = "Wall clock: inject a granivan_core.clock.Clock (G3)."
+"time.monotonic_ns".msg = "Wall clock: inject a granivan_core.clock.Clock (G3)."
+"time.perf_counter".msg = "Wall clock: inject a granivan_core.clock.Clock (G3)."
+"time.perf_counter_ns".msg = "Wall clock: inject a granivan_core.clock.Clock (G3)."
+"time.clock_gettime".msg = "Wall clock: inject a granivan_core.clock.Clock (G3)."
+"time.clock_gettime_ns".msg = "Wall clock: inject a granivan_core.clock.Clock (G3)."
+"time.localtime".msg = "Wall clock: inject a granivan_core.clock.Clock (G3)."
+"time.gmtime".msg = "Wall clock: inject a granivan_core.clock.Clock (G3)."
+"time.ctime".msg = "Wall clock: inject a granivan_core.clock.Clock (G3)."
+"time.asctime".msg = "Wall clock: inject a granivan_core.clock.Clock (G3)."
+"datetime.datetime.now".msg = "Wall clock: inject a granivan_core.clock.Clock (G3)."
+"datetime.datetime.utcnow".msg = "Wall clock: inject a granivan_core.clock.Clock (G3)."
+"datetime.datetime.today".msg = "Wall clock: inject a granivan_core.clock.Clock (G3)."
+"datetime.date.today".msg = "Wall clock: inject a granivan_core.clock.Clock (G3)."
 
 [tool.ruff.lint.isort]
 # Declared, not inferred from the file's location: the schema check formats generated
@@ -34,6 +59,12 @@ known-first-party = ["granivan_*"]
 # assert is how pytest tests state their claims.
 "**/tests/**" = ["S101"]
 "tests/py/**" = ["S101"]
+# The one reader of the wall clock, and the one importer of the decimal module (G1, G3).
+"py/core/src/granivan_core/clock.py" = ["TID251"]
+"py/core/src/granivan_core/decimals.py" = ["TID251"]
+# Tests that import decimal to prove the writer refuses a Decimal, and to assert CONTEXT.
+"py/core/tests/test_canonical_json.py" = ["TID251"]
+"py/core/tests/test_decimals_context.py" = ["TID251"]
 
 [tool.pyright]
 typeCheckingMode = "strict"
