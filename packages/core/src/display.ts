@@ -4,7 +4,7 @@
  * packages/core, py/core (granivan_core.display) and later the Swift client all pass it.
  *
  * The readings of §9.5 behind each rule are in the 0b2 implementation note
- * (docs/implementation-notes/2026-12-10-money-and-contract-identity.md):
+ * (docs/implementation-notes/2026-12-10-step-0b2.md):
  * - ASCII digits, "," groups the integer part from 1,000, "." is the decimal point.
  * - Minus is U+2212 "−", plus is "+". Zero is never signed.
  * - money: "USD 125.00", the ISO code, a space, the number; a sign only when negative.

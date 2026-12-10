@@ -3,7 +3,7 @@ packages/core/src/display.ts. Both pass every vector of evals/display/vectors.js
 
 ASCII digits, "," groups from 1,000, "." the decimal point; minus is U+2212, plus "+", zero
 never signed. money: "USD 125.00", a sign only when negative. pnl: signed, and a loss on a
-table also in parentheses, "USD (-125.00)". price: at the tick table's scale, HALF_EVEN,
+table also in parentheses around the signed figure. price: at the tick table's scale, HALF_EVEN,
 never snapped, no currency, negative refused. price_change: signed by the rounded value.
 quantity: a signed integer. missing: "— " and the reason code. stale: "<x> · 4m 05s old"
 when the age is more than stale_after; an as_of more than 1 s after now is
