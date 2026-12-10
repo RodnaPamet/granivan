@@ -1,0 +1,15 @@
+{
+  "name": "@granivan/runtime",
+  "version": "0.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "main": "src/index.ts",
+  "dependencies": {
+    "@granivan/core": "0.0.0",
+    "@granivan/db": "0.0.0",
+    "@granivan/ledger": "0.0.0",
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
+  }
+}

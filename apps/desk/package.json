@@ -3,5 +3,11 @@
   "version": "0.0.0",
   "private": true,
   "license": "UNLICENSED",
-  "main": "src/index.ts"
+  "type": "module",
+  "main": "src/index.ts",
+  "dependencies": {
+    "@granivan/core": "0.0.0",
+    "@granivan/db": "0.0.0",
+    "@granivan/runtime": "0.0.0"
+  }
 }

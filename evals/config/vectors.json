@@ -1,0 +1,147 @@
+{
+ "format": "granivan.config-vectors/1",
+ "tokens": [
+  {
+   "text": "delivery",
+   "tokens": [
+    "delivery"
+   ],
+   "bindings": []
+  },
+  {
+   "text": "delivery-window-paper",
+   "tokens": [
+    "delivery",
+    "window",
+    "paper"
+   ],
+   "bindings": [
+    "paper"
+   ],
+   "ends_in": "paper"
+  },
+  {
+   "text": "deliver-live",
+   "tokens": [
+    "deliver",
+    "live"
+   ],
+   "bindings": [
+    "live"
+   ],
+   "ends_in": "live"
+  },
+  {
+   "text": "live",
+   "tokens": [
+    "live"
+   ],
+   "bindings": [
+    "live"
+   ],
+   "ends_in": "live"
+  },
+  {
+   "text": "LIVE",
+   "tokens": [
+    "live"
+   ],
+   "bindings": [
+    "live"
+   ],
+   "ends_in": "live"
+  },
+  {
+   "text": "paper_live",
+   "tokens": [
+    "paper",
+    "live"
+   ],
+   "bindings": [
+    "paper",
+    "live"
+   ],
+   "ends_in": "live"
+  },
+  {
+   "text": "livestock",
+   "tokens": [
+    "livestock"
+   ],
+   "bindings": []
+  },
+  {
+   "text": "alive",
+   "tokens": [
+    "alive"
+   ],
+   "bindings": []
+  },
+  {
+   "text": "paperless",
+   "tokens": [
+    "paperless"
+   ],
+   "bindings": []
+  },
+  {
+   "text": "db-desk-live",
+   "tokens": [
+    "db",
+    "desk",
+    "live"
+   ],
+   "bindings": [
+    "live"
+   ],
+   "ends_in": "live"
+  },
+  {
+   "text": "ticket-signing-key-live",
+   "tokens": [
+    "ticket",
+    "signing",
+    "key",
+    "live"
+   ],
+   "bindings": [
+    "live"
+   ],
+   "ends_in": "live"
+  },
+  {
+   "text": "db-validator_review-paper",
+   "tokens": [
+    "db",
+    "validator",
+    "review",
+    "paper"
+   ],
+   "bindings": [
+    "paper"
+   ],
+   "ends_in": "paper"
+  },
+  {
+   "text": "/var/lib/granivan/live/spool",
+   "tokens": [
+    "var",
+    "lib",
+    "granivan",
+    "live",
+    "spool"
+   ],
+   "bindings": [
+    "live"
+   ],
+   "ends_in": null
+  },
+  {
+   "text": "",
+   "tokens": [],
+   "bindings": []
+  }
+ ],
+ "yaml": [],
+ "loader": []
+}

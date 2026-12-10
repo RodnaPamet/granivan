@@ -1,0 +1,347 @@
+// The configuration and secret checker (Step 0e, items 2, 4 and 5; G12, G28, G41, OD-91).
+// Pure: it judges values already read (the file text, the secrets directory listing, the
+// file stats and the start-required secrets' bytes); read.ts does the reading. Its order
+// is fixed (spec 2.1, start steps 4 to 9), so a file with several faults always reports
+// the same one first:
+//   4 the YAML subset        5 the profile          6 the binding key
+//   7 connection strings, secrets-root paths, empty strings as unset, then the schema
+//   8 foreign binding tokens in values, and the database name
+//   9 secrets: foreign names, undeclared names, file type, mode, missing, contents,
+//     repeated values, a configuration value equal to a secret
+// Every refusal names a key path, a secret's file name or a line; never a value.
+import { createHash } from 'node:crypto';
+import path from 'node:path';
+import {
+  bindingTokensIn,
+  declaredSecrets,
+  otherBinding,
+  tokensOf,
+  type Binding,
+  type ErrorCode,
+  type ProcessEntry,
+  type SecretDecl,
+} from '@granivan/core';
+import type { z } from 'zod';
+import { ConfigRefusal } from './refusal.ts';
+import { SCHEMAS_BY_KIND, PROFILES, type Profile } from './schemas/index.ts';
+import { parseStrictYaml, type YamlMap, type YamlValue } from './strict-yaml.ts';
+
+export const RUN_SECRETS_PREFIX = '/run/secrets/';
+export const SECRET_MAX_BYTES = 4096;
+
+export interface SecretStat {
+  readonly isFile: boolean;
+  readonly isSymbolicLink: boolean;
+  readonly mode: number;
+  readonly size: number;
+}
+
+export interface SecretsSnapshot {
+  /** Every name in the secrets directory. */
+  readonly names: readonly string[];
+  /** lstat of the declared start-required and checked-if-present names that exist. */
+  readonly stats: ReadonlyMap<string, SecretStat>;
+  /** The bytes of the declared start-required names that are regular files of a sane size. */
+  readonly contents: ReadonlyMap<string, Uint8Array>;
+}
+
+export interface ConfigInputs {
+  readonly entry: ProcessEntry;
+  readonly file: string;
+  readonly text: string;
+  readonly dev: boolean;
+  readonly secretsRoot: string;
+  readonly secrets: SecretsSnapshot;
+}
+
+export interface ConnectionConfig {
+  readonly host: string;
+  readonly port: number;
+  readonly name: string;
+  readonly poolSize: number;
+  readonly connectTimeoutMs: number;
+  readonly lockWaitTimeoutMs: number;
+  readonly transactionTimeoutMs: number;
+  readonly applicationName: string;
+}
+
+export interface LedgerConfig {
+  readonly spoolRoot: string;
+  readonly sealerChildEntry: string;
+  readonly lockTimeoutMs: number;
+  readonly passIntervalMs: number;
+  readonly sealerSeenLimitMs: number;
+  readonly oldestUnsealedLimitMs: number;
+}
+
+export interface CommonConfig {
+  readonly profile: Profile;
+  readonly probe: { readonly host: string; readonly port: number; readonly checkTimeoutMs: number };
+  readonly shutdown: { readonly deadlineMs: number };
+}
+
+export interface OrderPathConfig extends CommonConfig {
+  readonly kind: 'order-path';
+  readonly binding: Binding;
+  readonly database: ConnectionConfig;
+  /** Present for the worker and the executor. */
+  readonly ledger: LedgerConfig | null;
+}
+
+export interface DeskConfig extends CommonConfig {
+  readonly kind: 'desk';
+  readonly connections: { readonly paper: ConnectionConfig; readonly live: ConnectionConfig };
+}
+
+export type ProcessConfig = OrderPathConfig | DeskConfig;
+
+const refuse = (code: ErrorCode, reason: string, fields: ConstructorParameters<typeof ConfigRefusal>[2] = {}): never => {
+  throw new ConfigRefusal(code, reason, fields);
+};
+
+/** Every leaf of a parsed document, with its dotted key path. */
+export function leaves(map: YamlMap, prefix = ''): [string, Exclude<YamlValue, YamlMap>][] {
+  const out: [string, Exclude<YamlValue, YamlMap>][] = [];
+  for (const [k, v] of Object.entries(map)) {
+    const p = prefix === '' ? k : `${prefix}.${k}`;
+    if (typeof v === 'object') out.push(...leaves(v, p));
+    else out.push([p, v]);
+  }
+  return out;
+}
+
+/** A value that is, or carries, a database connection string (OD-91: never a URL with a password). */
+export function isConnectionString(v: string): boolean {
+  return v.includes('://') || /[^\s/@:]+:[^\s/@]*@/.test(v) || /password=/i.test(v);
+}
+
+function namesSecretsPath(v: string, root: string): boolean {
+  if (v.startsWith(RUN_SECRETS_PREFIX) || v === '/run/secrets') return true;
+  if (!v.startsWith('/')) return false;
+  const resolved = path.resolve(v);
+  const r = path.resolve(root);
+  return resolved === r || resolved.startsWith(`${r}/`);
+}
+
+function withoutEmptyStrings(map: YamlMap): YamlMap {
+  const out: Record<string, YamlValue> = {};
+  for (const [k, v] of Object.entries(map)) {
+    if (v === '') continue;
+    out[k] = typeof v === 'object' ? withoutEmptyStrings(v) : v;
+  }
+  return out;
+}
+
+function hasPath(map: YamlMap, keyPath: readonly PropertyKey[]): boolean {
+  let cur: YamlValue | undefined = map;
+  for (const k of keyPath) {
+    if (typeof cur !== 'object' || !Object.hasOwn(cur, String(k))) return false;
+    cur = (cur as YamlMap)[String(k)];
+  }
+  return true;
+}
+
+/** A Zod issue as a refusal: the path and the kind of fault, never the input. */
+function issueRefusal(issue: z.core.$ZodIssue, data: YamlMap): never {
+  const p = issue.path.map(String).join('.');
+  if (issue.code === 'unrecognized_keys') {
+    const key = [...issue.keys].sort()[0] ?? '';
+    return refuse('CONFIG_REFUSED', `unknown key ${p === '' ? key : `${p}.${key}`}`, { keyPath: p === '' ? key : `${p}.${key}` });
+  }
+  if (issue.code === 'invalid_type' && !hasPath(data, issue.path)) return refuse('CONFIG_REFUSED', `missing required key ${p}`, { keyPath: p });
+  const what =
+    issue.code === 'invalid_type' ? 'has the wrong type' : issue.code === 'too_small' || issue.code === 'too_big' ? 'is out of range' : issue.code === 'invalid_format' ? 'is malformed' : 'is not an allowed value';
+  return refuse('CONFIG_REFUSED', `${p} ${what}`, { keyPath: p });
+}
+
+function connectionOf(c: Record<string, unknown>): ConnectionConfig {
+  return {
+    host: c['host'] as string,
+    port: c['port'] as number,
+    name: c['name'] as string,
+    poolSize: c['pool_size'] as number,
+    connectTimeoutMs: c['connect_timeout_ms'] as number,
+    lockWaitTimeoutMs: c['lock_wait_timeout_ms'] as number,
+    transactionTimeoutMs: c['transaction_timeout_ms'] as number,
+    applicationName: c['application_name'] as string,
+  };
+}
+
+function commonOf(d: Record<string, unknown>, profile: Profile): CommonConfig {
+  const probe = d['probe'] as Record<string, number | string>;
+  const sd = d['shutdown'] as Record<string, number>;
+  return {
+    profile,
+    probe: { host: probe['host'] as string, port: probe['port'] as number, checkTimeoutMs: probe['check_timeout_ms'] as number },
+    shutdown: { deadlineMs: sd['deadline_ms'] as number },
+  };
+}
+
+const sha256 = (b: Uint8Array | string): string => createHash('sha256').update(b).digest('hex');
+
+/** Step 9's checks over the snapshot; returns nothing but refuses on the first fault. */
+function checkSecrets(entry: ProcessEntry, secrets: SecretsSnapshot, data: YamlMap): void {
+  const declared = declaredSecrets(entry);
+  const byName = new Map<string, SecretDecl>(declared.map((d) => [d.name, d]));
+  const names = [...secrets.names].sort();
+  // 1. A file of the other binding (order-path processes; desk declares both).
+  if (entry.orderPath) {
+    const foreign = otherBinding(entry.binding);
+    const hit = names.find((n) => tokensOf(n).includes(foreign));
+    if (hit !== undefined) refuse('SECRET_BINDING_MISMATCH', `secret ${hit} carries the binding token ${foreign}`, { secretName: hit });
+  }
+  // 2. A file this process does not declare.
+  const undeclared = names.find((n) => !byName.has(n));
+  if (undeclared !== undefined) refuse('SECRET_NOT_IN_ZONE', `${undeclared} is not declared by ${entry.name}`, { secretName: undeclared });
+  const checked = declared.filter((d) => d.policy === 'start-required' || d.policy === 'checked-if-present').sort((a, b) => (a.name < b.name ? -1 : 1));
+  const present = checked.filter((d) => names.includes(d.name));
+  // 3. A declared entry that is not a regular file.
+  for (const d of present) {
+    const st = secrets.stats.get(d.name);
+    if (st === undefined || st.isSymbolicLink || !st.isFile) refuse('SECRET_FILE_INVALID', `secret ${d.name} is not a regular file`, { secretName: d.name });
+  }
+  // 4. The wrong mode.
+  for (const d of present) {
+    if (((secrets.stats.get(d.name) as SecretStat).mode & 0o777) !== 0o400) {
+      refuse('SECRET_FILE_MODE', `secret ${d.name} must have mode 0400`, { secretName: d.name });
+    }
+  }
+  // 5. A start-required file missing.
+  for (const d of checked) {
+    if (d.policy === 'start-required' && !names.includes(d.name)) refuse('CONFIG_REFUSED', `secret ${d.name} missing`, { secretName: d.name });
+  }
+  // Contents: size, and no NUL, CR or LF in a password (a key file may hold LF: PEM).
+  const digests: [string, string][] = [];
+  for (const d of present) {
+    const st = secrets.stats.get(d.name) as SecretStat;
+    if (st.size < 1 || st.size > SECRET_MAX_BYTES) refuse('SECRET_FILE_INVALID', `secret ${d.name} must hold 1 to ${SECRET_MAX_BYTES} bytes`, { secretName: d.name });
+    if (d.policy !== 'start-required') continue;
+    const bytes = secrets.contents.get(d.name);
+    if (bytes === undefined || bytes.length !== st.size) return refuse('SECRET_FILE_INVALID', `secret ${d.name} could not be read whole`, { secretName: d.name });
+    if (bytes.some((b) => b === 0 || b === 0x0a || b === 0x0d)) refuse('SECRET_FILE_INVALID', `secret ${d.name} holds a NUL, CR or LF`, { secretName: d.name });
+    digests.push([d.name, sha256(bytes)]);
+  }
+  for (let i = 0; i < digests.length; i++) {
+    for (let j = i + 1; j < digests.length; j++) {
+      const [a, da] = digests[i] as [string, string];
+      const [b, db] = digests[j] as [string, string];
+      if (da === db) refuse('CONFIG_REFUSED', `secrets ${a} and ${b} hold the same value`, { secretName: a });
+    }
+  }
+  for (const [keyPath, v] of leaves(data)) {
+    if (typeof v !== 'string') continue;
+    const dv = sha256(v);
+    const hit = digests.find(([, d]) => d === dv);
+    if (hit !== undefined) refuse('CONFIG_REFUSED', `${keyPath} holds the value of secret ${hit[0]}`, { keyPath, secretName: hit[0] });
+  }
+}
+
+export interface CheckOptions {
+  /** Skip step 9 (the deploy-file test checks a committed file without a secrets directory). */
+  readonly skipSecrets?: boolean;
+}
+
+export function checkProcessConfig(i: ConfigInputs, opts: CheckOptions = {}): ProcessConfig {
+  const { entry } = i;
+  // 4. The subset.
+  const doc = parseStrictYaml(i.text, i.file);
+  // 5. The profile.
+  const profile = doc['profile'];
+  if (profile === undefined || profile === '') refuse('CONFIG_REFUSED', 'missing required key profile', { keyPath: 'profile' });
+  if (typeof profile !== 'string' || !(PROFILES as readonly string[]).includes(profile)) refuse('CONFIG_REFUSED', 'profile is not an allowed value', { keyPath: 'profile' });
+  const prof = profile as Profile;
+  if (entry.orderPath) {
+    const allowed: readonly Profile[] = entry.binding === 'paper' ? ['dev', 'paper'] : ['live'];
+    if (!allowed.includes(prof)) refuse('BINDING_MISMATCH', `profile ${prof} is not allowed for the ${entry.binding} process ${entry.name}`, { keyPath: 'profile' });
+  }
+  if (prof === 'dev' && !i.dev) refuse('CONFIG_REFUSED', 'profile dev needs --dev on the command line', { keyPath: 'profile' });
+  if (prof !== 'dev' && i.dev) refuse('CONFIG_REFUSED', '--dev needs profile dev', { keyPath: '--dev' });
+  // 6. The binding key.
+  if (entry.orderPath && typeof doc['binding'] === 'string' && doc['binding'] !== entry.binding) {
+    refuse('BINDING_MISMATCH', `binding does not match the process name ${entry.name}`, { keyPath: 'binding' });
+  }
+  // 7. Connection strings and secret paths in any value, then empty strings as unset, then the schema.
+  for (const [keyPath, v] of leaves(doc)) {
+    if (typeof v !== 'string') continue;
+    if (isConnectionString(v)) refuse('CONFIG_REFUSED', `${keyPath}: a connection string`, { keyPath });
+    if (namesSecretsPath(v, i.secretsRoot)) {
+      const foreign = entry.orderPath && bindingTokensIn(v).includes(otherBinding(entry.binding));
+      refuse(foreign ? 'SECRET_BINDING_MISMATCH' : 'SECRET_NOT_IN_ZONE', `${keyPath} names a path in the secrets directory`, { keyPath });
+    }
+  }
+  const data = withoutEmptyStrings(doc);
+  const schema = SCHEMAS_BY_KIND[entry.kind][prof];
+  const parsed = schema.safeParse(data);
+  if (!parsed.success) issueRefusal(parsed.error.issues[0] as z.core.$ZodIssue, data);
+  const d = parsed.data as Record<string, unknown>;
+  // Cross-key rules, naming both keys.
+  const connections: [string, Record<string, number>][] = entry.orderPath
+    ? [['database', d['database'] as Record<string, number>]]
+    : Object.entries(d['connections'] as Record<string, Record<string, number>>).map(([b, c]) => [`connections.${b}`, c]);
+  for (const [p, c] of connections) {
+    if ((c['lock_wait_timeout_ms'] as number) >= (c['transaction_timeout_ms'] as number)) {
+      refuse('CONFIG_REFUSED', `${p}.lock_wait_timeout_ms must be below ${p}.transaction_timeout_ms`, { keyPath: `${p}.lock_wait_timeout_ms` });
+    }
+  }
+  const ledgerRaw = d['ledger'] as Record<string, number | string> | undefined;
+  if (ledgerRaw !== undefined) {
+    const db = d['database'] as Record<string, number>;
+    if ((db['transaction_timeout_ms'] as number) > (ledgerRaw['lock_timeout_ms'] as number) + 5000) {
+      refuse('CONFIG_REFUSED', 'database.transaction_timeout_ms must be at most ledger.lock_timeout_ms + 5000', { keyPath: 'database.transaction_timeout_ms' });
+    }
+    if ((ledgerRaw['sealer_seen_limit_ms'] as number) <= 2 * (ledgerRaw['pass_interval_ms'] as number)) {
+      refuse('CONFIG_REFUSED', 'ledger.sealer_seen_limit_ms must exceed 2 x ledger.pass_interval_ms', { keyPath: 'ledger.sealer_seen_limit_ms' });
+    }
+  }
+  // 8. Foreign binding tokens, and the database name.
+  const scan = (map: YamlMap, prefix: string, b: Binding, dbKey: string) => {
+    for (const [keyPath, v] of leaves(map, prefix)) {
+      if (typeof v !== 'string') continue;
+      if (bindingTokensIn(v).includes(otherBinding(b))) {
+        refuse(keyPath === dbKey ? 'DATABASE_BINDING_MISMATCH' : 'BINDING_MISMATCH', `${keyPath} carries the binding token ${otherBinding(b)}`, { keyPath });
+      }
+    }
+  };
+  const dbName = (c: Record<string, unknown>, keyPath: string, b: Binding) => {
+    if (c['name'] !== `granivan_${b}`) refuse('DATABASE_BINDING_MISMATCH', `${keyPath} must be granivan_${b}`, { keyPath });
+  };
+  if (entry.orderPath) {
+    scan(data, '', entry.binding, 'database.name');
+    dbName(d['database'] as Record<string, unknown>, 'database.name', entry.binding);
+  } else {
+    const conns = data['connections'] as YamlMap;
+    for (const b of ['paper', 'live'] as const) {
+      scan(conns[b] as YamlMap, `connections.${b}`, b, `connections.${b}.name`);
+      dbName((d['connections'] as Record<string, Record<string, unknown>>)[b] as Record<string, unknown>, `connections.${b}.name`, b);
+    }
+    for (const [keyPath, v] of leaves(data)) {
+      if (keyPath === 'profile' || keyPath.startsWith('connections.')) continue;
+      if (typeof v === 'string' && bindingTokensIn(v).length > 0) refuse('BINDING_MISMATCH', `${keyPath} carries a binding token outside connections`, { keyPath });
+    }
+  }
+  // 9. Secrets.
+  if (opts.skipSecrets !== true) checkSecrets(entry, i.secrets, data);
+
+  const common = commonOf(d, prof);
+  if (!entry.orderPath) {
+    const c = d['connections'] as Record<string, Record<string, unknown>>;
+    return { ...common, kind: 'desk', connections: { paper: connectionOf(c['paper'] as Record<string, unknown>), live: connectionOf(c['live'] as Record<string, unknown>) } };
+  }
+  return {
+    ...common,
+    kind: 'order-path',
+    binding: entry.binding,
+    database: connectionOf(d['database'] as Record<string, unknown>),
+    ledger:
+      ledgerRaw === undefined
+        ? null
+        : {
+            spoolRoot: ledgerRaw['spool_root'] as string,
+            sealerChildEntry: ledgerRaw['sealer_child_entry'] as string,
+            lockTimeoutMs: ledgerRaw['lock_timeout_ms'] as number,
+            passIntervalMs: ledgerRaw['pass_interval_ms'] as number,
+            sealerSeenLimitMs: ledgerRaw['sealer_seen_limit_ms'] as number,
+            oldestUnsealedLimitMs: ledgerRaw['oldest_unsealed_limit_ms'] as number,
+          },
+  };
+}
