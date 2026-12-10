@@ -1,5 +1,5 @@
 <!--
-  One step, one pull request, one session (G34). Fill the sections that apply and keep
+  One step, one pull request (G34). Fill the sections that apply and keep
   every heading: the change-class check (.github/workflows/change-class.yml) reads them.
   Text inside these comment markers is not read, so delete nothing you mean to say.
 -->

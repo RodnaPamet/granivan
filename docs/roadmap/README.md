@@ -142,8 +142,9 @@ OER (IB-17, MK-20, AL-20, DT-11) bind 4b2; `2d` calendar facts (MK-8, MK-24) bin
 
 ## How to use this roadmap
 
-- **One step, one pull request, one fresh session.** Paste the step's prompt into a
-  new Claude Code session on a new branch. The prompt says what to read.
+- **One step, one pull request.** Run the step's prompt in a Claude Code session on a
+  new branch; one session may run several steps in turn (OD-95). The prompt says what
+  to read.
 - **Every prompt first reads the code as built.** If a contract the prompt relies on
   differs from what the prompt assumes, the session stops and reports. It does not
   bend the code to the prompt or the prompt to the code (OD-62).
