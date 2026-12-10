@@ -151,46 +151,47 @@ sources:
     commit: bff28567cff463b833bf044f351a8b7945d53e07
     why: Appendix, claims not to believe, "No licence, unverified". In because the appendix is the evidence behind 04-port-github.md and G33 covers what was read.
 
-  # 4. Named by the docs with no repository. Each fails the scan until a reviewed change names it.
-  - repository: unresolved
+  # 4. Named by the docs with no repository. The appendix section "Repositories of projects named
+  #    without an owner" records each owner/name and where it came from (2026-12-10).
+  - repository: rgaveiga/optionlab
     licence: GPL
     commit: unpinned
-    why: Options summary, "FinancePy, optionlab and lumibot are GPL"; the docs name no owner.
+    why: Options summary, "FinancePy, optionlab and lumibot are GPL"; the docs name no owner, so the appendix records it (2026-12-10), taken from its PyPI page, which names the author and links the author's GitHub account.
     named_as: [optionlab]
-  - repository: unresolved
+  - repository: mnemox-ai/mnemox-control
     licence: AGPL-3.0-only (by its README; GitHub reports NOASSERTION)
     commit: unpinned
-    why: The tradememory-protocol rows, "the AGPL evaluator is excluded" and "Do not use the AGPL mnemox-control evaluator"; the docs name no owner.
+    why: The tradememory-protocol rows, "the AGPL evaluator is excluded" and "Do not use the AGPL mnemox-control evaluator"; the docs name no owner, so the appendix records it (2026-12-10), taken from the Source link on its PyPI page.
     named_as: [mnemox-control, AGPL evaluator]
-  - repository: unresolved
+  - repository: Scale3-Labs/langtrace
     licence: AGPL
     commit: unpinned
-    why: Memory and evaluation section, "Avoid ... AGPL tracers such as langtrace"; the docs name no owner.
+    why: Memory and evaluation section, "Avoid ... AGPL tracers such as langtrace"; the docs name no owner, so the appendix records it (2026-12-10), taken from the langtrace-python-sdk PyPI page, which links the AGPL server repository.
     named_as: [langtrace]
-  - repository: unresolved
+  - repository: ConardLi/easy-dataset
     licence: AGPL
     commit: unpinned
-    why: Machine learning section, "easy-dataset under AGPL" and "Do not depend on ... easy-dataset (AGPL)"; the docs name no owner.
+    why: Machine learning section, "easy-dataset under AGPL" and "Do not depend on ... easy-dataset (AGPL)"; the docs name no owner, so the appendix records it (2026-12-10), taken of the project's own repository, whose page shows the AGPL-3.0 badge (dgonier/easy-dataset is a fork).
     named_as: [easy-dataset]
-  - repository: unresolved
+  - repository: esvhd/pypbo
     licence: AGPL
     commit: unpinned
-    why: Machine learning section, "Do not depend on ... pypbo (AGPL)"; the docs name no owner.
+    why: Machine learning section, "Do not depend on ... pypbo (AGPL)"; the docs name no owner, so the appendix records it (2026-12-10), taken of the project's own repository.
     named_as: [pypbo]
-  - repository: unresolved
+  - repository: hansbuehler/deephedging
     licence: GPL
     commit: unpinned
-    why: Machine learning section, "Do not depend on ... deephedging (GPL)"; the docs name no owner.
+    why: Machine learning section, "Do not depend on ... deephedging (GPL)"; the docs name no owner, so the appendix records it (2026-12-10), taken of the reference implementation by the Deep Hedging paper's first author.
     named_as: [deephedging]
-  - repository: unresolved
+  - repository: pymupdf/PyMuPDF
     licence: AGPL-3.0 (or commercial)
     commit: unpinned
-    why: PDF section, "real blockers are AGPL PyMuPDF and pymupdf4llm"; the docs name no owner.
+    why: PDF section, "real blockers are AGPL PyMuPDF and pymupdf4llm"; the docs name no owner, so the appendix records it (2026-12-10), taken from the Source and Tracker links on its PyPI page.
     named_as: [PyMuPDF]
-  - repository: unresolved
+  - repository: pymupdf/pymupdf4llm
     licence: AGPL
     commit: unpinned
-    why: PDF section, "real blockers are AGPL PyMuPDF and pymupdf4llm"; the docs name no owner.
+    why: PDF section, "real blockers are AGPL PyMuPDF and pymupdf4llm"; the docs name no owner, so the appendix records it (2026-12-10), taken of the project's own repository in the pymupdf organisation.
     named_as: [pymupdf4llm]
 
 excluded:

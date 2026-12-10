@@ -312,7 +312,7 @@ add `prisma7.config.ts` or any other config candidate, which would take preceden
 
 **Forward-only migrations, explicit command, no migrate on start.** `prisma/migrations/<YYYYMMDDHHMMSS>_<name>/migration.sql`,
 written once. The **runner is Inflect-free and Prisma-free**: `packages/db/src/migrate/runner.ts`
-applies the SQL files itself over `pg` (proposed in 8.2 T1; **open, 8.1 item 1**: it is not among
+applies the SQL files itself over `pg` (8.2 T1; **settled by OD-94 on 2026-12-10**, formerly 8.1 item 1: it is not among
 the owner-accepted defaults and it changes 0c2's prompt, so it needs a roadmap ruling before 0c ships). Prisma's CLI is used only to
 generate the client and, on a developer machine, to draft DDL (`prisma migrate diff` against a
 throwaway local shadow database). A guard refuses `prisma migrate deploy|dev|reset|resolve` and
@@ -1748,7 +1748,8 @@ confidence); fallback `5432:5432`, still reached at 127.0.0.1.
 
 ### 8.1 Owner decisions and roadmap questions
 
-1. **Migration runner: this spec's own runner (T1) or Prisma Migrate. Open; raise with the owner or
+1. **Settled 2026-12-10 as (b), the runner: see OD-94. The text below is the question as it was put.**
+   **Migration runner: this spec's own runner (T1) or Prisma Migrate. Open; raise with the owner or
    in the H-series before 0c ships, and do not settle it inside the 0c pull request.** Plan §5.3's
    goal says "forward-only Prisma migrations", and that is what the owner accepted; the own runner
    is this spec's proposal, not an accepted default. It also meets 0c2's prompt as written: item 1
@@ -1799,7 +1800,7 @@ its one privileged input arrives through the root conftest's fixture, 2.10).
 
 ### 8.2 Technical defaults (decided here, with reasons)
 
-- **T1. Proposed, not decided (8.1 item 1): own migration runner over `pg`, not `prisma migrate deploy`.** The Prisma CLI passes the
+- **T1. Settled by OD-94 (2026-12-10), formerly 8.1 item 1: own migration runner over `pg`, not `prisma migrate deploy`.** The Prisma CLI passes the
   datasource URL, password included, to the native schema engine's argv (draft §4 item 3, code
   read), against OD-91's "never from the URL"; the runner also keeps the native engine out of the
   production migrate path. Cost: 0c2 ports inflect's failed/applied-drift checks against
