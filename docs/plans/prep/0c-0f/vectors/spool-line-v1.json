@@ -1,0 +1,105 @@
+{
+ "format": "granivan.ledger-spool-line-vectors/1",
+ "domain": "granivan.ledger-spool-line/1",
+ "reader_context": {
+  "process": "worker-paper",
+  "binding": "paper",
+  "database": "granivan_paper"
+ },
+ "valid": [
+  {
+   "name": "system chain, paper",
+   "line": "{\"binding\":\"paper\",\"chain_id\":\"system\",\"database\":\"granivan_paper\",\"format\":\"granivan.ledger-spool-line/1\",\"line_hash\":\"d0a27aed503c5de723dc624ec22860f50e006046fce7c337dc81fa552d6182ce\",\"payload\":\"{\\\"n\\\":1}\",\"payload_refs\":\"[]\",\"process\":\"worker-paper\",\"schema_version\":1,\"spool_id\":\"00000000-0000-4000-8000-000000000201\",\"type\":\"ledger-synthetic\"}\n",
+   "line_hash": "d0a27aed503c5de723dc624ec22860f50e006046fce7c337dc81fa552d6182ce"
+  },
+  {
+   "name": "account chain",
+   "line": "{\"binding\":\"paper\",\"chain_id\":\"6f1c2a3b-4d5e-4f60-8a71-92b3c4d5e6f7\",\"database\":\"granivan_paper\",\"format\":\"granivan.ledger-spool-line/1\",\"line_hash\":\"2b38630c96c86346bde47357303db6b68034cfe2be6b0876a7b00b8f0bb0657b\",\"payload\":\"{\\\"n\\\":2}\",\"payload_refs\":\"[]\",\"process\":\"worker-paper\",\"schema_version\":1,\"spool_id\":\"00000000-0000-4000-8000-000000000202\",\"type\":\"ledger-synthetic\"}\n",
+   "line_hash": "2b38630c96c86346bde47357303db6b68034cfe2be6b0876a7b00b8f0bb0657b"
+  },
+  {
+   "name": "payload with e-acute, CJK and an astral emoji",
+   "line": "{\"binding\":\"paper\",\"chain_id\":\"system\",\"database\":\"granivan_paper\",\"format\":\"granivan.ledger-spool-line/1\",\"line_hash\":\"d855ecfe574b20f74321346a3b66815f6654af831127f889fdcb8fa6989d5513\",\"payload\":\"{\\\"text\\\":\\\"é中😀\\\"}\",\"payload_refs\":\"[]\",\"process\":\"worker-paper\",\"schema_version\":1,\"spool_id\":\"00000000-0000-4000-8000-000000000203\",\"type\":\"ledger-synthetic\"}\n",
+   "line_hash": "d855ecfe574b20f74321346a3b66815f6654af831127f889fdcb8fa6989d5513"
+  },
+  {
+   "name": "two refs",
+   "line": "{\"binding\":\"paper\",\"chain_id\":\"system\",\"database\":\"granivan_paper\",\"format\":\"granivan.ledger-spool-line/1\",\"line_hash\":\"d3385cec833b36308d0e7eb2dc508d5852a3aacbbad7fd33003c983f4ca16489\",\"payload\":\"{\\\"n\\\":4}\",\"payload_refs\":\"[{\\\"licence\\\":\\\"IBKR\\\",\\\"sha256\\\":\\\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\\"},{\\\"licence\\\":\\\"OWN\\\",\\\"sha256\\\":\\\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\\\"}]\",\"process\":\"worker-paper\",\"schema_version\":1,\"spool_id\":\"00000000-0000-4000-8000-000000000204\",\"type\":\"ledger-synthetic\"}\n",
+   "line_hash": "d3385cec833b36308d0e7eb2dc508d5852a3aacbbad7fd33003c983f4ca16489"
+  },
+  {
+   "name": "live binding",
+   "line": "{\"binding\":\"live\",\"chain_id\":\"system\",\"database\":\"granivan_live\",\"format\":\"granivan.ledger-spool-line/1\",\"line_hash\":\"d470b76744e11deca96478271311fa04909317e35b8f5da3f90ff4c4146a0c00\",\"payload\":\"{\\\"n\\\":5}\",\"payload_refs\":\"[]\",\"process\":\"executor-live\",\"schema_version\":1,\"spool_id\":\"00000000-0000-4000-8000-000000000205\",\"type\":\"ledger-synthetic\"}\n",
+   "line_hash": "d470b76744e11deca96478271311fa04909317e35b8f5da3f90ff4c4146a0c00"
+  }
+ ],
+ "reader": [
+  {
+   "name": "a valid line",
+   "text": "{\"binding\":\"paper\",\"chain_id\":\"system\",\"database\":\"granivan_paper\",\"format\":\"granivan.ledger-spool-line/1\",\"line_hash\":\"d0a27aed503c5de723dc624ec22860f50e006046fce7c337dc81fa552d6182ce\",\"payload\":\"{\\\"n\\\":1}\",\"payload_refs\":\"[]\",\"process\":\"worker-paper\",\"schema_version\":1,\"spool_id\":\"00000000-0000-4000-8000-000000000201\",\"type\":\"ledger-synthetic\"}\n",
+   "expect": "OK"
+  },
+  {
+   "name": "last line without its newline",
+   "text": "{\"binding\":\"paper\",\"chain_id\":\"system\",\"database\":\"granivan_paper\",\"format\":\"granivan.ledger-spool-line/1\",\"line_hash\":\"d0a27aed503c5de723dc624ec22860f50e006046fce7c337dc81fa552d6182ce\",\"payload\":\"{\\\"n\\\":1}\",\"payload_refs\":\"[]\",\"process\":\"worker-paper\",\"schema_version\":1,\"spool_id\":\"00000000-0000-4000-8000-000000000201\",\"type\":\"ledger-synthetic\"}",
+   "expect": "TORN",
+   "where": "tail",
+   "file": "closed"
+  },
+  {
+   "name": "last line cut mid-object",
+   "text": "{\"binding\":\"paper\",\"chain_id\":\"system\",\"",
+   "expect": "TORN",
+   "where": "tail",
+   "file": "closed"
+  },
+  {
+   "name": "bad line_hash on the last line",
+   "text": "{\"binding\":\"paper\",\"chain_id\":\"system\",\"database\":\"granivan_paper\",\"format\":\"granivan.ledger-spool-line/1\",\"line_hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"payload\":\"{\\\"n\\\":1}\",\"payload_refs\":\"[]\",\"process\":\"worker-paper\",\"schema_version\":1,\"spool_id\":\"00000000-0000-4000-8000-000000000201\",\"type\":\"ledger-synthetic\"}\n",
+   "expect": "TORN",
+   "where": "tail",
+   "file": "closed"
+  },
+  {
+   "name": "bad line_hash before a good line",
+   "text": "{\"binding\":\"paper\",\"chain_id\":\"system\",\"database\":\"granivan_paper\",\"format\":\"granivan.ledger-spool-line/1\",\"line_hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"payload\":\"{\\\"n\\\":1}\",\"payload_refs\":\"[]\",\"process\":\"worker-paper\",\"schema_version\":1,\"spool_id\":\"00000000-0000-4000-8000-000000000201\",\"type\":\"ledger-synthetic\"}\n{\"binding\":\"paper\",\"chain_id\":\"6f1c2a3b-4d5e-4f60-8a71-92b3c4d5e6f7\",\"database\":\"granivan_paper\",\"format\":\"granivan.ledger-spool-line/1\",\"line_hash\":\"2b38630c96c86346bde47357303db6b68034cfe2be6b0876a7b00b8f0bb0657b\",\"payload\":\"{\\\"n\\\":2}\",\"payload_refs\":\"[]\",\"process\":\"worker-paper\",\"schema_version\":1,\"spool_id\":\"00000000-0000-4000-8000-000000000202\",\"type\":\"ledger-synthetic\"}\n",
+   "expect": "CORRUPT",
+   "where": "middle",
+   "code": "LEDGER_SPOOL_CORRUPT"
+  },
+  {
+   "name": "non-canonical text (a space after a colon)",
+   "text": "{\"binding\": \"paper\",\"chain_id\":\"system\",\"database\":\"granivan_paper\",\"format\":\"granivan.ledger-spool-line/1\",\"line_hash\":\"d0a27aed503c5de723dc624ec22860f50e006046fce7c337dc81fa552d6182ce\",\"payload\":\"{\\\"n\\\":1}\",\"payload_refs\":\"[]\",\"process\":\"worker-paper\",\"schema_version\":1,\"spool_id\":\"00000000-0000-4000-8000-000000000201\",\"type\":\"ledger-synthetic\"}\n{\"binding\":\"paper\",\"chain_id\":\"6f1c2a3b-4d5e-4f60-8a71-92b3c4d5e6f7\",\"database\":\"granivan_paper\",\"format\":\"granivan.ledger-spool-line/1\",\"line_hash\":\"2b38630c96c86346bde47357303db6b68034cfe2be6b0876a7b00b8f0bb0657b\",\"payload\":\"{\\\"n\\\":2}\",\"payload_refs\":\"[]\",\"process\":\"worker-paper\",\"schema_version\":1,\"spool_id\":\"00000000-0000-4000-8000-000000000202\",\"type\":\"ledger-synthetic\"}\n",
+   "expect": "CORRUPT",
+   "where": "middle",
+   "code": "LEDGER_SPOOL_CORRUPT"
+  },
+  {
+   "name": "an extra key, hashed",
+   "text": "{\"binding\":\"paper\",\"chain_id\":\"system\",\"database\":\"granivan_paper\",\"extra\":1,\"format\":\"granivan.ledger-spool-line/1\",\"line_hash\":\"fe7a1dfc70c35330f8658abd8afdee4fa47ca71b74b0098528c59ed6ad500c38\",\"payload\":\"{\\\"n\\\":1}\",\"payload_refs\":\"[]\",\"process\":\"worker-paper\",\"schema_version\":1,\"spool_id\":\"00000000-0000-4000-8000-000000000201\",\"type\":\"ledger-synthetic\"}\n{\"binding\":\"paper\",\"chain_id\":\"6f1c2a3b-4d5e-4f60-8a71-92b3c4d5e6f7\",\"database\":\"granivan_paper\",\"format\":\"granivan.ledger-spool-line/1\",\"line_hash\":\"2b38630c96c86346bde47357303db6b68034cfe2be6b0876a7b00b8f0bb0657b\",\"payload\":\"{\\\"n\\\":2}\",\"payload_refs\":\"[]\",\"process\":\"worker-paper\",\"schema_version\":1,\"spool_id\":\"00000000-0000-4000-8000-000000000202\",\"type\":\"ledger-synthetic\"}\n",
+   "expect": "CORRUPT",
+   "where": "middle",
+   "code": "LEDGER_SPOOL_CORRUPT"
+  },
+  {
+   "name": "unknown format",
+   "text": "{\"binding\":\"paper\",\"chain_id\":\"system\",\"database\":\"granivan_paper\",\"format\":\"granivan.ledger-spool-line/2\",\"line_hash\":\"5fc73a669454b3ecf501fb6ed615dba2122b1807caf4b64a2a13f0d73fa3cfaf\",\"payload\":\"{\\\"n\\\":1}\",\"payload_refs\":\"[]\",\"process\":\"worker-paper\",\"schema_version\":1,\"spool_id\":\"00000000-0000-4000-8000-000000000201\",\"type\":\"ledger-synthetic\"}\n{\"binding\":\"paper\",\"chain_id\":\"6f1c2a3b-4d5e-4f60-8a71-92b3c4d5e6f7\",\"database\":\"granivan_paper\",\"format\":\"granivan.ledger-spool-line/1\",\"line_hash\":\"2b38630c96c86346bde47357303db6b68034cfe2be6b0876a7b00b8f0bb0657b\",\"payload\":\"{\\\"n\\\":2}\",\"payload_refs\":\"[]\",\"process\":\"worker-paper\",\"schema_version\":1,\"spool_id\":\"00000000-0000-4000-8000-000000000202\",\"type\":\"ledger-synthetic\"}\n",
+   "expect": "CORRUPT",
+   "where": "middle",
+   "code": "LEDGER_SPOOL_CORRUPT"
+  },
+  {
+   "name": "written by another process",
+   "text": "{\"binding\":\"paper\",\"chain_id\":\"system\",\"database\":\"granivan_paper\",\"format\":\"granivan.ledger-spool-line/1\",\"line_hash\":\"d53f706125c34e75233cd38f95a05ccb9df087ab04900cefb7db83da370ec91d\",\"payload\":\"{\\\"n\\\":1}\",\"payload_refs\":\"[]\",\"process\":\"executor-paper\",\"schema_version\":1,\"spool_id\":\"00000000-0000-4000-8000-000000000201\",\"type\":\"ledger-synthetic\"}\n",
+   "expect": "NOT_OWNED",
+   "code": "LEDGER_SPOOL_NOT_OWNED"
+  },
+  {
+   "name": "another binding",
+   "text": "{\"binding\":\"live\",\"chain_id\":\"system\",\"database\":\"granivan_live\",\"format\":\"granivan.ledger-spool-line/1\",\"line_hash\":\"1a270e963ec4b78ab59cbc17769f242a5873467c64ffab8c357f85b30a15f889\",\"payload\":\"{\\\"n\\\":1}\",\"payload_refs\":\"[]\",\"process\":\"worker-paper\",\"schema_version\":1,\"spool_id\":\"00000000-0000-4000-8000-000000000201\",\"type\":\"ledger-synthetic\"}\n",
+   "expect": "BINDING_MISMATCH",
+   "code": "LEDGER_SPOOL_BINDING_MISMATCH"
+  }
+ ],
+ "reader_note": "TORN cases are the last line of a closed file (0d 2.4.3: cut by ftruncate); the same line in the active file is left for the next pass. CORRUPT cases sit before a valid line. The other-process and other-binding cases are judged against reader_context."
+}
