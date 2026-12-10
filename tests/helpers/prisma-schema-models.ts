@@ -3,7 +3,8 @@
 // each model. Written for granivan in Step 0c after the shape of inflect-compliance
 // tests/helpers/prisma-schema-models.ts (models, fields, dbColumn from @map, tableName
 // from @@map, relations), which this session could not read; nothing was copied. Takes
-// text, so a guard can read a planted schema exactly as it reads the real one.
+// text, so a guard can read a planted schema exactly as it reads the real one. Step 0c2
+// added block indexes (@@index, @@unique, @@id, with their field order) and @unique.
 import { readRepoFile, repoFiles } from './repo-files.ts';
 
 export interface SchemaField {
@@ -21,6 +22,14 @@ export interface SchemaField {
   readonly isRelation: boolean;
   /** For a relation field, the scalar fields it names in @relation(fields: [...]). */
   readonly relationFields: readonly string[];
+  /** True when the field carries @unique. */
+  readonly isUnique: boolean;
+}
+
+/** An @@index, @@unique or @@id, with its fields in order (field names, not columns). */
+export interface SchemaIndex {
+  readonly kind: 'index' | 'unique' | 'id';
+  readonly fields: readonly string[];
 }
 
 export interface SchemaModel {
@@ -28,10 +37,16 @@ export interface SchemaModel {
   readonly tableName: string;
   readonly docTags: readonly string[];
   readonly fields: readonly SchemaField[];
+  readonly indexes: readonly SchemaIndex[];
   readonly file: string;
 }
 
 const MODEL_RE = /^model\s+([A-Za-z][A-Za-z0-9_]*)\s*\{\s*$/;
+
+/** The number of `model X {` lines: the denominator a guard compares its parse with. */
+export function countModelLines(text: string): number {
+  return text.split(/\r?\n/).filter((l) => MODEL_RE.test(l.trim())).length;
+}
 
 export function parseSchemaModels(text: string, file = '<text>'): SchemaModel[] {
   const lines = text.split(/\r?\n/);
@@ -55,11 +70,19 @@ export function parseSchemaModels(text: string, file = '<text>'): SchemaModel[] 
   return raw.map((r) => {
     let tableName = r.name;
     const fields: SchemaField[] = [];
+    const indexes: SchemaIndex[] = [];
     for (const line of r.body) {
       if (line === '' || line.startsWith('//')) continue;
       if (line.startsWith('@@')) {
         const map = /^@@map\("([^"]+)"\)/.exec(line);
         if (map !== null) tableName = map[1] as string;
+        const block = /^@@(index|unique|id)\(\s*(?:fields:\s*)?\[([^\]]*)\]/.exec(line);
+        if (block !== null) {
+          indexes.push({
+            kind: block[1] as SchemaIndex['kind'],
+            fields: (block[2] as string).split(',').map((x) => x.trim().replace(/\(.*$/, '')).filter(Boolean),
+          });
+        }
         continue;
       }
       const f = /^([A-Za-z][A-Za-z0-9_]*)\s+([A-Za-z][A-Za-z0-9_]*)(\[\])?(\?)?(.*)$/.exec(line);
@@ -76,10 +99,11 @@ export function parseSchemaModels(text: string, file = '<text>'): SchemaModel[] 
         dbColumn: /@map\("([^"]+)"\)/.exec(attrs)?.[1] ?? (f[1] as string),
         nativeType: /@db\.([A-Za-z]+)/.exec(attrs)?.[1] ?? null,
         isRelation: relation !== null || modelNames.has(type),
+        isUnique: /(^|\s)@unique(\s|$|\()/.test(attrs),
         relationFields: relation === null ? [] : (/fields:\s*\[([^\]]*)\]/.exec(relation[1] ?? '')?.[1] ?? '').split(',').map((s) => s.trim()).filter(Boolean),
       });
     }
-    return { name: r.name, tableName, docTags: r.docTags, fields, file };
+    return { name: r.name, tableName, docTags: r.docTags, fields, indexes, file };
   });
 }
 

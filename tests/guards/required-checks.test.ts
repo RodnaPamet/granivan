@@ -6,7 +6,7 @@ import { parseWorkflow, requiredCheckProblems } from './lib/workflows.ts';
 import { requiredCheckWorkflowProblems, type Workflow } from './lib/required-checks.ts';
 import { readRepoFile, repoFiles } from '../helpers/repo-files.ts';
 
-export const REQUIRED_CHECKS = ['lint', 'typecheck', 'test-ts', 'test-py', 'roadmap', 'audit', 'schema-drift', 'change-class'] as const;
+export const REQUIRED_CHECKS = ['lint', 'typecheck', 'test-ts', 'test-py', 'roadmap', 'audit', 'schema-drift', 'migration-safety', 'change-class'] as const;
 export const AGGREGATE_CHECK = 'required-checks';
 
 /**

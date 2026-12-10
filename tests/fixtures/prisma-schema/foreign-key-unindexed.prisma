@@ -1,0 +1,28 @@
+/// @scope account-root
+model Account {
+  accountId String  @id @map("account_id")
+  orders    Order[]
+  fills     Fill[]
+  @@map("account")
+}
+
+/// @scope account
+model Order {
+  orderId   String  @id @map("order_id")
+  accountId String  @map("account_id")
+  account   Account @relation(fields: [accountId], references: [accountId])
+  fills     Fill[]
+  @@index([accountId])
+  @@map("order")
+}
+
+/// @scope account
+model Fill {
+  fillId    String  @id @map("fill_id")
+  accountId String  @map("account_id")
+  account   Account @relation(fields: [accountId], references: [accountId])
+  orderId   String  @map("order_id")
+  order     Order   @relation(fields: [orderId], references: [orderId])
+  @@index([accountId, fillId])
+  @@map("fill")
+}

@@ -1,0 +1,8 @@
+export const R = {
+  async page(tx: Tx, take: number) {
+    return tx.account.findMany({ take });
+  },
+  async first(tx: Tx) {
+    return tx.ownerCommand.findMany({ where: { accountId: 'x' }, take: 100 });
+  },
+};

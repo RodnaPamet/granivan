@@ -1,0 +1,1 @@
+ALTER TYPE leg_side ADD VALUE 'OPEN' BEFORE 'BUY';

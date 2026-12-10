@@ -33,6 +33,35 @@ that bind this directory and the database tools beside it (`prisma/`, `scripts/d
   (`tests/guards/migrations-run-only-through-the-runner.test.ts`). No process migrates on start.
 - **OD-91.** A password is read from its secret file, never from a URL, an argv or a log.
 
+## Migration safety (Step 0c2)
+
+- **Merged migrations are never edited.** The `migration-safety` job (a required check)
+  compares this change's `prisma/migrations` with main's (`MIGRATION_MERGED_EDITED`,
+  `MIGRATION_OUT_OF_ORDER`), builds each binding from main's migrations then this
+  change's, and again from this change's alone, through `scripts/db/migrate.ts` (live
+  under its flag), and checks each history (`check-migration-history.ts`) and schema
+  (`check-schema-drift.ts`: `prisma migrate diff` and enum order), plus the generated
+  client (`check-prisma-client-fresh.ts`). Orchestrator: `scripts/db/migration-safety.ts`;
+  recovery and codes: `docs/runbooks/failed-migration-recovery.md`.
+- **Checks run only on throwaway databases**, as an ephemeral role (`granivan_check_<hex>`,
+  SCRAM verifier, ten minutes, two connections, CONNECT on one database and
+  `pg_read_all_data`, dropped after): a harness database with a run marker, or
+  `granivan_<binding>` on a cluster marked by `scripts/db/mark-throwaway-cluster.ts`, which
+  refuses any cluster that already holds a database. The role's password reaches Prisma's
+  engine argv; no OD-91 role's password ever does.
+- **One transaction per file:** no `COMMIT`, `BEGIN`, `CALL`, `CREATE INDEX CONCURRENTLY` or
+  other statement that ends or cannot run in a transaction
+  (`tests/guards/migration-files-run-in-one-transaction.test.ts`).
+- **Enum members are appended only:** no `ADD VALUE … BEFORE/AFTER`, `RENAME VALUE`, renamed
+  or dropped type, or enum DDL built at run time; the migrations' enums equal the schema's
+  (`tests/guards/enum-members-are-append-only.test.ts`).
+- **Indexes:** every table with `account_id` has an index, unique or key led by it
+  (`tests/guards/account-tables-lead-with-account-id-index.test.ts`); every foreign key's
+  columns lead one, or follow `account_id` in one (`tests/guards/foreign-keys-are-indexed.test.ts`).
+- **Bounded reads:** every `findMany` names `take` (`tests/guards/find-many-is-bounded.test.ts`).
+- **Exemptions** for the three guards above start empty; an entry needs a written reason
+  of 25 characters or more, and an entry that matches nothing fails (`tests/helpers/exemptions.ts`).
+
 ## Layering
 
 Prisma is called only from `src/repositories/`, built only by `src/client.ts`; `pg` is

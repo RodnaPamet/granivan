@@ -10,11 +10,22 @@ export interface CliRun {
   readonly stderr: string;
 }
 
-export function runDbCli(script: string, args: readonly string[], env: Readonly<Record<string, string>> = {}): CliRun {
+/** `tree` is the root of the work tree whose scripts/db runs (a copy, for planted migrations). */
+export function runDbCli(script: string, args: readonly string[], env: Readonly<Record<string, string>> = {}, tree: string = REPO_ROOT): CliRun {
   const r = spawnSync(
     process.execPath,
-    ['--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', '--import', join(REPO_ROOT, 'tests/setup/network-guard.setup.ts'), join(REPO_ROOT, 'scripts/db', script), ...args],
-    { cwd: REPO_ROOT, encoding: 'utf8', env: { PATH: process.env['PATH'] ?? '', ...env }, timeout: 120_000 },
+    ['--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', '--import', join(REPO_ROOT, 'tests/setup/network-guard.setup.ts'), join(tree, 'scripts/db', script), ...args],
+    {
+      cwd: tree,
+      encoding: 'utf8',
+      env: {
+        PATH: process.env['PATH'] ?? '',
+        HOME: process.env['HOME'] ?? '',
+        PRISMA_SCHEMA_ENGINE_BINARY: process.env['PRISMA_SCHEMA_ENGINE_BINARY'] ?? '',
+        ...env,
+      },
+      timeout: 180_000,
+    },
   );
   return { status: r.status, stdout: r.stdout, stderr: r.stderr };
 }
