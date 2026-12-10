@@ -15,6 +15,9 @@ module.exports = {
     version: '0.0.0',
   },
   rules: {
+    'no-float-money': require('./rules/no-float-money.js'),
     'no-retrying-http': require('./rules/no-retrying-http.js'),
+    'no-wall-clock': require('./rules/no-wall-clock.js'),
+    'single-import-seam': require('./rules/single-import-seam.js'),
   },
 };

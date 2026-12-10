@@ -36,8 +36,10 @@ export const fakeMoney: Money<'USD'> = { currency: 'USD', minor: 100n };
 
 // ── H2: no notional without the multiplier ──────────────────────────────
 export const n: Money<'USD'> = notional(xsp, one, p); // positive control
+/** Number arithmetic: what `quantity * price` would need its operands to be. */
+declare function times(a: number, b: number): number;
 // @ts-expect-error -- a quantity times a price without the multiplier must not compile (G2)
-export const product = one * p;
+times(one, p);
 // @ts-expect-error -- Quantity has no times(Price): notional() is the only way to money (G2)
 one.times(p);
 // @ts-expect-error -- shares are not contracts: notional takes Quantity<'CONTRACT'>
@@ -58,10 +60,10 @@ export const fakePrice: Price<'USD'> = { currency: 'USD', value: Dec.ONE, scale:
 
 // ── H3: no ContractId without a multiplier ──────────────────────────────
 export const built = ContractId.of(literal); // positive control
-const { multiplier: _dropped, ...withoutMultiplier } = literal;
+declare const withoutMultiplier: Omit<typeof literal, 'multiplier'>;
 // @ts-expect-error -- the multiplier is required; there is no default (H3)
 ContractId.of(withoutMultiplier);
-const { settlementTime: _droppedTime, ...withoutSettlementTime } = literal;
+declare const withoutSettlementTime: Omit<typeof literal, 'settlementTime'>;
 // @ts-expect-error -- the settlement time is required; there is no default (H4)
 ContractId.of(withoutSettlementTime);
 

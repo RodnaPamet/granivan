@@ -188,8 +188,7 @@ describe('contract fixtures', () => {
 
   test('a ContractId without a multiplier or a settlement time is refused at parse (H3, H4)', () => {
     for (const key of ['multiplier', 'settlement_time', 'style', 'settlement']) {
-      const json: Record<string, unknown> = { ...xsp.toCanonical() };
-      delete json[key];
+      const json = Object.fromEntries(Object.entries(xsp.toCanonical()).filter(([k]) => k !== key));
       let error: { code?: string; field?: string; reason?: string } = {};
       try {
         ContractId.parse(json);

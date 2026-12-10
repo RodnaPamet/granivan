@@ -157,7 +157,12 @@ describe('the index', () => {
 
   test('a local rule the plugin does not register fails', () => {
     const planted = { ...ctx, localRules: new Set<string>() };
-    expect(added(root, planted)).toEqual(['G7: lint `local/no-retrying-http` is not a rule of eslint-rules/index.js']);
+    expect(added(root, planted)).toEqual([
+      'G1: lint `local/no-float-money` is not a rule of eslint-rules/index.js',
+      'G1: lint `local/single-import-seam` is not a rule of eslint-rules/index.js',
+      'G3: lint `local/no-wall-clock` is not a rule of eslint-rules/index.js',
+      'G7: lint `local/no-retrying-http` is not a rule of eslint-rules/index.js',
+    ]);
   });
 
   test('a CI job that does not exist fails, and so does a workflow that does not', () => {
@@ -176,21 +181,21 @@ describe('the index', () => {
     // 0b9 has the shape of a step id and is not in the index; 99z has neither.
     expect(ctx.steps.has('0b9')).toBe(false);
     for (const step of ['0b9', '99z']) {
-      expect(added(withRow('G2', (row) => row.replace('Step 0b2', `Step ${step}`)))).toEqual([
-        `G2: Step ${step} is not a step of docs/roadmap/05-step-index.md`,
+      expect(added(withRow('G5', (row) => row.replace('Step 1a', `Step ${step}`)))).toEqual([
+        `G5: Step ${step} is not a step of docs/roadmap/05-step-index.md`,
       ]);
     }
   });
 
   test('"not yet enforced" with no step fails', () => {
-    expect(added(withRow('G2', (row) => row.replace('not yet enforced, Step 0b2', 'not yet enforced')))).toEqual([
-      'G2: "not yet enforced" must be followed by ", Step <id>" naming the step that will enforce it',
+    expect(added(withRow('G5', (row) => row.replace('not yet enforced, Step 1a', 'not yet enforced')))).toEqual([
+      'G5: "not yet enforced" must be followed by ", Step <id>" naming the step that will enforce it',
     ]);
   });
 
   test('a row that names nothing fails', () => {
-    expect(added(withRow('G2', (row) => row.replace('not yet enforced, Step 0b2', 'a later step')))).toEqual([
-      'G2: names no test, lint rule or CI job, and no "not yet enforced, Step <id>"',
+    expect(added(withRow('G5', (row) => row.replace('not yet enforced, Step 1a', 'a later step')))).toEqual([
+      'G5: names no test, lint rule or CI job, and no "not yet enforced, Step <id>"',
     ]);
   });
 

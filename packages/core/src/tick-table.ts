@@ -61,7 +61,6 @@ export interface TickTable {
 
 const NAME_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const SCALE_RE = /^(0|[1-9][0-9]?)$/;
-const JSON_ORDER_TYPE: { readonly [K in OrderType]: string } = { SIMPLE: 'simple', COMPLEX: 'complex' };
 
 const isPlainObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;

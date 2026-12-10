@@ -10,10 +10,18 @@ that binds it goes here.
 
 - **G42.** Soak-frozen, like `packages/core`: a merge that changes this directory starts
   a new soak segment. The change-class path rule classes every change here Significant.
-- **G1.** Money is integer minor units; Python uses `decimal.Decimal` with a fixed
-  context and never a float. Canonical JSON and the decimal-string grammar match
-  `packages/core` byte for byte, proved by the shared vectors in `evals/canonical/`.
-- **G3.** No code reads the wall clock; a clock is injected.
+- **G1.** Money is integer minor units; Python uses `decimal.Decimal` with one fixed
+  context (`granivan_core.decimals.CONTEXT`) and never a float. Only `decimals.py`
+  imports `decimal` (ruff TID251 bans it elsewhere, because operators on Decimal use the
+  thread-local context); every rounding is keyword `mode=` and required.
+  `tests/py/test_no_float_money.py` refuses `float()` under `py/core/src` and
+  `py/broker_*/src`. Canonical JSON, the decimal-string grammar, the money types and the
+  display match `packages/core` byte for byte, proved by the shared vectors in
+  `evals/canonical/`, `evals/money/` and `evals/display/`.
+- **G2.** A `ContractId` has no defaults; `contract_id.notional` is the only way from a
+  price to money, and nothing builds a ContractId from an OCC symbol.
+- **G3.** No code reads the wall clock; a clock is injected (`clock.py`, the one module
+  TID251 allows to read it).
 - **G25.** The ledger client appends; it never edits or deletes a record.
 - **G28.** The egress scanner (Step 0f) reads `.secret-patterns` by rule id; keep the
   patterns in the subset JavaScript and Python `re` both accept.

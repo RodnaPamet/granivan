@@ -11,5 +11,23 @@
   itself; it names the exact rule ids it fires. Must-not-fire covers digests, content
   ids, public keys, signatures and lock-file hashes, which carry no key-like name.
 
-Golden snapshots, injection corpora, parser golden pages and display vectors arrive in
-later steps.
+- `money/vectors.json`: hand-chosen vectors for decimals, money and FX, prices,
+  quantities, tick tables, contract ids, notional, OCC symbols, instants and calendar
+  dates (Step 0b2). `packages/core` and `py/core` both read it. A vector carries one of
+  `expected` or `refused` (an error code, with `refused_field` and `refused_reason` when
+  the error names them). The inputs were chosen by hand; each expected value was
+  computed by an independent reference and re-derived with `fractions.Fraction` (the 0b2
+  implementation note says how).
+- `money/tick-tables.json`: the dated test tick tables the vectors and fixtures name, all
+  called `test-…`. The real tables arrive in Step 2d.
+- `display/vectors.json`: display vectors (Step 0b2, `02-architecture.md` §9.5). Each
+  vector is the 4-tuple `(value, instrument, kind, context)` and the string every client
+  must render for it; `refused` lists inputs the formatter must refuse with
+  `DISPLAY_INPUT_INVALID`. `packages/core` and `py/core` both read it, and the Swift
+  client will. Price vectors name a test table in `money/tick-tables.json`, which gives
+  the display scale. The stale group fixes `now` as an input.
+
+Every leaf of the `money/` and `display/` files is a string, `null`, a boolean (money
+only), an object or an array, never a JSON number: Swift would read a number as a float.
+
+Golden snapshots, injection corpora and parser golden pages arrive in later steps.

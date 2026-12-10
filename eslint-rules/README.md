@@ -158,3 +158,64 @@ the order path are G7's behavioural half.
 subtree, each read resolved through scope back to its import, and a test for
 type positions. One selector cannot say that, and a regex cannot tell a type
 from a value or a comment from code.
+
+### `no-wall-clock` (G3)
+
+**Scope.** Every file ESLint lints, every source extension. One file is allowed by exact
+path in the rule's `allow` option: `packages/core/src/clock.ts`, the injected Clock's
+process reader. Held by `rules/no-wall-clock.config.test.ts`, which also lints every real
+source file git lists.
+
+**What it refuses.** `Date.now` (called or passed as a value), `new Date()` with no
+argument, `Date()` called as a function, `performance.now`, `performance.timeOrigin`,
+`process.hrtime` (and `.bigint`), and any member of `Temporal.Now`; each also through
+`globalThis.`, `window.` or `self.`, and only when the name is the global.
+
+**What it leaves alone.** `new Date(x)` with an argument (a conversion), `Date.UTC`,
+`Date.parse`, a `now()` on anything else, a local that shadows a global.
+
+**What it cannot see.** Computed access (`globalThis['Da' + 'te']`), destructuring
+(`const { now } = Date`), and a clock read inside a dependency. Python's twin is ruff's
+TID251 list in `pyproject.toml`.
+
+### `no-float-money` (G1)
+
+**Scope.** TypeScript under `packages/`, `services/` and `apps/worker/src`, in a typed
+block (`parserOptions.projectService`). `apps/desk` renders preformatted strings and is
+left out. JavaScript files carry no types and are outside the block. Held by
+`rules/no-float-money.config.test.ts`.
+
+**What it refuses.** `parseFloat` and `Number.parseFloat` everywhere in scope. When an
+operand's type is `Money`, `Price`, `Quantity`, `Dec`, `DecimalString` or `PriceText`
+declared in `packages/core/src` (or a union or intersection holding one): `Number()`,
+`BigInt()`, `Math.*()`, unary `+`/`-`, arithmetic, relational operators, and equality on
+the classes (identity, not value). The same on `m.minor` and `q.count`.
+
+**What it leaves alone.** The types' own methods, `String()` and template literals,
+`===` on two decimal strings, a comparison with `null` or `undefined`, and the defining
+modules the `definingModules` option names by exact path (they implement the arithmetic);
+`parseFloat` is refused there too.
+
+**What it cannot see.** A plain `string` holding a decimal (only branded strings are
+proved), an `any`, and a bigint copied out of `minor` before the arithmetic. Python's twin
+is `tests/py/test_no_float_money.py`.
+
+**Planted files and the project service.** A file no tsconfig includes is refused by
+the project service ("was not found by the project service") once a typed block covers
+its path. A config test that plants such a file passes it in `allowDefaultProject`, by
+exact path, at most 8 per process: `tests/helpers/lint-with-repo-config.ts` does this
+for every config test here. A typed RuleTester plants its cases as `planted-*.ts` beside
+the rule; never plant text at the path of a real module, which replaces that module in
+the project service for every later case.
+
+### `single-import-seam` (G1)
+
+**Scope.** Every file ESLint lints. The option maps a module to the files allowed to load
+it, by exact path: `{ "decimal.js": ["packages/core/src/decimal.ts"] }`.
+
+**What it refuses.** Any import of the module or a subpath from another file: import
+(type-only too), `import x = require()`, `export … from`, `export * from`, `import()` and
+`require()` with a literal.
+
+**Why a rule.** A later config block that sets `no-restricted-imports` for the same files
+replaces the earlier list silently; a rule is turned on once and stays on.

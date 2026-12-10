@@ -9,17 +9,19 @@
 // not the order path (it makes the Validator's model calls). Then the real files git
 // lists under the three directories are linted, and must be clean of the rule.
 //
-// ESLint runs in a child process because it loads eslint.config.mjs with a native
-// dynamic import, which Jest's module system does not provide. It runs this rule and
-// one canary, no-debugger, which the config turns on for every file. The planted text
-// holds a `debugger` statement, so a planted path that the config ignores, or that
-// matches no config, cannot pass the "not fired" case by never being linted. A fatal
-// message (a file that did not parse) fails the run for the same reason.
+// tests/helpers/lint-with-repo-config.ts runs ESLint in a child process (it loads
+// eslint.config.mjs with a native dynamic import, which Jest's module system does not
+// provide), and passes the planted TypeScript paths of the typed block to the project
+// service. It runs this rule and one canary, no-debugger, which the config turns on for
+// every file. The planted text holds a `debugger` statement, so a planted path that the
+// config ignores, or that matches no config, cannot pass the "not fired" case by never
+// being linted. A fatal message (a file that did not parse) fails the run for the same
+// reason.
 //
 // Ported in approach from inflect-compliance
 // eslint-rules/__tests__/anthropic-client-single-seam.config.test.ts.
-import { execFileSync } from 'node:child_process';
-import { REPO_ROOT, repoFiles } from '../../tests/helpers/repo-files.ts';
+import { lintWithRepoConfig, resultFor, type LintResult } from '../../tests/helpers/lint-with-repo-config.ts';
+import { repoFiles } from '../../tests/helpers/repo-files.ts';
 
 const RULE_ID = 'local/no-retrying-http';
 const CANARY = 'no-debugger';
@@ -51,47 +53,14 @@ const OUT_OF_SCOPE = ['apps/desk/src/planted-retry.ts', 'services/validator-revi
 
 const SOURCE = /\.(?:[cm]?[jt]s|[jt]sx)$/;
 
-type Message = { ruleId: string | null; messageId: string | null; fatal: boolean; message: string };
-type LintResult = { filePath: string; messages: Message[] };
-
 /** Lints `text` as each of `plantedPaths`, then the files `onDisk`, with the repository config. */
-function lint(text: string, plantedPaths: readonly string[], onDisk: readonly string[]): LintResult[] {
-  const program = `
-    const { ESLint } = require('eslint');
-    const path = require('node:path');
-    const [text, planted, disk, keep] = JSON.parse(process.argv[1]);
-    const eslint = new ESLint({ cwd: process.cwd(), ruleFilter: ({ ruleId }) => keep.includes(ruleId) });
-    (async () => {
-      const results = [];
-      for (const filePath of planted) results.push(...(await eslint.lintText(text, { filePath })));
-      if (disk.length > 0) results.push(...(await eslint.lintFiles(disk)));
-      process.stdout.write(JSON.stringify(results.map((r) => ({
-        filePath: path.relative(process.cwd(), r.filePath),
-        messages: r.messages.map((m) => ({
-          ruleId: m.ruleId ?? null,
-          messageId: m.messageId ?? null,
-          fatal: m.fatal === true,
-          message: m.message,
-        })),
-      }))));
-    })().catch((e) => { process.stderr.write(String((e && e.stack) || e)); process.exit(1); });
-  `;
-  const out = execFileSync(process.execPath, ['-e', program, JSON.stringify([text, plantedPaths, onDisk, [RULE_ID, CANARY]])], {
-    cwd: REPO_ROOT,
-    encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024,
-  });
-  return JSON.parse(out) as LintResult[];
-}
+const lint = (text: string, plantedPaths: readonly string[], onDisk: readonly string[]): LintResult[] =>
+  lintWithRepoConfig(text, plantedPaths, onDisk, [RULE_ID, CANARY]);
 
 const orderPathFiles = repoFiles().filter((f) => SOURCE.test(f) && ORDER_PATH.some((dir) => f.startsWith(`${dir}/`)));
 
 let results: LintResult[] = [];
-const planted = (filePath: string): LintResult => {
-  const found = results.find((r) => r.filePath === filePath);
-  if (found === undefined) throw new Error(`no lint result for ${filePath}`);
-  return found;
-};
+const planted = (filePath: string): LintResult => resultFor(results, filePath);
 const fired = (result: LintResult): (string | null)[] =>
   result.messages.filter((m) => m.ruleId === RULE_ID).map((m) => m.messageId);
 

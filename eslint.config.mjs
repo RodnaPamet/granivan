@@ -34,6 +34,48 @@ export default defineConfig(
     linterOptions: { noInlineConfig: true },
   },
   {
+    // G3: no wall-clock read outside the injected Clock. Every file ESLint lints;
+    // packages/core/src/clock.ts is the one reader. eslint-rules/rules/no-wall-clock.config.test.ts
+    // holds this scope.
+    rules: { 'local/no-wall-clock': ['error', { allow: ['packages/core/src/clock.ts'] }] },
+  },
+  {
+    // G1: decimal.js is loaded only by its wrapper. Every file ESLint lints.
+    rules: { 'local/single-import-seam': ['error', { 'decimal.js': ['packages/core/src/decimal.ts'] }] },
+  },
+  {
+    // G1: no float or number arithmetic on Money, Price, Quantity, Dec or a decimal string.
+    // Typed: TypeScript files under packages/, services/ and apps/worker/src (exit rules
+    // live there). apps/desk renders preformatted strings and is left out.
+    // eslint-rules/rules/no-float-money.config.test.ts holds this scope and the module list.
+    files: [
+      'packages/**/*.{ts,tsx,mts,cts}',
+      'services/**/*.{ts,tsx,mts,cts}',
+      'apps/worker/src/**/*.{ts,tsx,mts,cts}',
+    ],
+    languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
+    rules: {
+      'local/no-float-money': [
+        'error',
+        {
+          // The modules that implement the arithmetic on minor units, counts and decimal
+          // strings; the type-based checks do not apply in them (parseFloat still does).
+          definingModules: [
+            'packages/core/src/decimal.ts',
+            'packages/core/src/money.ts',
+            'packages/core/src/price.ts',
+            'packages/core/src/quantity.ts',
+            'packages/core/src/tick-table.ts',
+            'packages/core/src/contract-id.ts',
+            'packages/core/src/display.ts',
+            'packages/core/src/money.test.ts',
+            'packages/core/src/money-vectors.test.ts',
+          ],
+        },
+      ],
+    },
+  },
+  {
     // eslint-rules/ is CommonJS: require() is how it loads its rules.
     files: ['eslint-rules/**/*.js'],
     languageOptions: { sourceType: 'commonjs' },
