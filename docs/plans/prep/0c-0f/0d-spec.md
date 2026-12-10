@@ -298,6 +298,7 @@ export const INVOKER_FUNCTION_GRANTS: readonly InvokerFunctionGrants[];
 |---|---|
 | table `ledger_record` | SELECT: `worker validator executor registrar updater` |
 | table `ledger_status` | SELECT: same five |
+| table `database_binding` (0c's) | SELECT: same five (seam check, 2026-12-10): the sealer's start check reads it (2.4.6), and 0c grants no role SELECT on it (0d2 request R5). 0c's `database-binding.test.ts` is updated in the same PR: the five may SELECT, every other base is still refused. |
 | table `vendor_blob` | none in 0d (prompt item 6: grants come with the first writer or reader) |
 | table `vendor_blob_ibkr` | SELECT, INSERT: `validator executor` (SELECT is needed by `put`'s `ON CONFLICT`, F29) |
 | `ledger_append(…)` | EXECUTE: the five; SECURITY DEFINER |
@@ -1013,6 +1014,8 @@ CREATE TABLE public.ledger_status (
   CONSTRAINT ledger_status_attempt_pair CHECK ((last_attempt IS NULL) = (last_success_at IS NULL AND last_failure_at IS NULL))
 );
 GRANT SELECT ON public.ledger_status TO worker, validator, executor, registrar, updater;
+-- Seam check (2026-12-10, 0d2 R5): the sealer's start check reads database_binding.
+GRANT SELECT ON public.database_binding TO worker, validator, executor, registrar, updater;
 ```
 
 Not append-only (OD-86): rows are updated in place, and only through:

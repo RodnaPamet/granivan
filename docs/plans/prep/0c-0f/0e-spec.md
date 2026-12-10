@@ -442,19 +442,22 @@ SELECT current_database() AS db, (SELECT binding FROM public.database_binding) A
    other value refuses. **Depends on 0c as merged** for the table name, column name and values.
 
 (rev1) 0c grants no role SELECT on `database_binding` (`0c-spec.md:589-592`, grants table
-`:1304`, `:1338`), so the grant is 0e's own forward migration
-`prisma/migrations/<ts>_database_binding_select/migration.sql`:
+`:1304`, `:1338`). (Seam check, 2026-12-10.) 0d grants it to its five ledger roles, `worker`,
+`validator`, `executor`, `registrar` and `updater`, because its sealer reads the row at start
+(0d spec, grants table, and 0d2 request R5). So 0e's own forward migration
+`prisma/migrations/<ts>_database_binding_select/migration.sql` grants only the two roles 0e
+connects with that 0d did not:
 
 ```sql
-GRANT SELECT ON public.database_binding TO desk, worker, validator, validator_review, executor;
+GRANT SELECT ON public.database_binding TO desk, validator_review;
 ```
 
-It grants to the five group roles 0e connects with and to no other (plan §5.7, `plan:465`: "a
+With 0d's grant, the five group roles 0e connects with can read it, as can 0d's `registrar` and `updater`; no other role can (plan §5.7, `plan:465`: "a
 forward migration granting SELECT only"). The 0c migration that "is checked against how 0d's
 single-writer guard treats GRANT" (`plan:465`) is re-read at implementation: if that guard counts
 a GRANT on another table as a write, stop and report. The same PR updates the 0c tests that assert
 the refusal for every role: `tests/db/database-binding.test.ts` (`0c-spec.md:1495`) keeps the
-refusal for the other eight bases and asserts SELECT succeeds for the five, and 0c's statement at
+refusal for the other six bases and asserts SELECT succeeds for the seven roles 0d and 0e grant, and 0c's statement at
 `0c-spec.md:1363` is updated in `packages/db/CLAUDE.md` if it was copied there. **Depends on 0c as
 merged** for the group role names.
 
@@ -927,19 +930,18 @@ export function codeOf(err: unknown): ErrorCode | null;   // GranivanError, or a
 | `LIVE_NOT_ENABLED` | prompt | every live process at start | `LIVE_BINDING_ENABLED` is false (removed by Step 7d, OD-90) |
 | `BINDING_MISMATCH` | prompt | every process at start | Process name, kind, profile, `binding` key or a value disagree on the binding |
 | `DATABASE_BINDING_MISMATCH` | prompt | every process at start and in readyz | Database name not `granivan_<binding>`, or the `database_binding` row names another binding |
-| `CONFIG_REFUSED` | prompt | every process at start | Missing, empty, unknown or invalid key; a URL with a password; a repeated secret value; a bad argv |
+| `CONFIG_REFUSED` | prompt | every process at start | Missing, empty, unknown or invalid key; a connection string; a repeated secret value; a bad argv; a `PG*` variable set; `dev` without `--dev` |
 | `SECRET_NOT_IN_ZONE` | prompt | every process at start | An undeclared secret name, path or file |
 | `SECRET_BINDING_MISMATCH` | prompt | every order-path process at start | A secret name or path without its own binding as last token, or with the foreign token |
-| `SIGNING_KEY_ABSENT` | prompt | validator readyz | The ticket signing key file is absent or unusable (until Step 1d) |
+| `SIGNING_KEY_ABSENT` | prompt | validator readyz | (rev1) The ticket signing key file is absent (until Step 1d); a present but unusable file reports `SECRET_FILE_INVALID` or `SECRET_FILE_MODE` (2.1.1) |
 | `LEDGER_UNWRITABLE` | prompt | worker and executor readyz | The process's own `ledger_status` row on `system` reads UNKNOWN or UNWRITABLE, or its sealer child exited |
 | `DATABASE_UNREACHABLE` | **new** (plan) | every process at start and in readyz | The database did not answer within `connect_timeout_ms` |
 | `READY_CHECK_TIMEOUT` | **new** (plan) | readyz | A readiness check did not finish within `probe.check_timeout_ms` |
 | `SECRET_FILE_MODE` | **new** (plan) | every process at start and in readyz | A secret file's mode is not exactly 0400 |
 | `SECRET_FILE_INVALID` | **new** | every process at start and in readyz | A secret file is not a regular file, is empty, too long, or holds a control character |
-| `TICKET_PUBLIC_KEY_ABSENT` | **new** | executor readyz | The ticket public key file is absent or unusable (until Step 1d) |
 
 Every code with `orderPath: true` gets a §6.3.1 row in the same PR (plan §5.7, `plan:459`), "Raised
-by" as in the table above. All 13 rows above are order-path (desk shares them, but the rows are
+by" as in the table above. (rev1) All 12 rows above are order-path (desk shares them, but the rows are
 needed for the order-path processes).
 
 ### 2.6.2 Generated Python enum
@@ -951,14 +953,16 @@ export const ErrorCodeSchema = z.enum(ERROR_CODES).meta({ title: 'ErrorCode' });
 ```
 
 Registered in `SCHEMAS` (`packages/core/schemas/index.ts`) as stem `error-code`. The pipeline
-(`scripts/schema-pipeline.ts`: `z.toJSONSchema` draft 2020-12, then datamodel-codegen with
+(`packages/core/scripts/schema-pipeline.ts`: `z.toJSONSchema` draft 2020-12, then datamodel-codegen with
 `--enum-field-as-literal all --use-title-as-name`) emits
 `packages/core/schemas/generated/error-code.schema.json` (`{"type":"string","enum":[...]}`, zod
 4.6.7 probe today, high) and `py/core/src/granivan_core/generated/error_code.py`. An earlier probe
 today (`prep2/scripts-0e/dmcg/`) shows datamodel-codegen renders a `RootModel[Literal[...]]`
 named `ErrorCode` (medium: that probe is from today's prep, not re-run in this pass).
-`errors.py` builds `ErrorCodeLiteral = Literal[...]` from it and `GranivanError(ValueError)` with a
-`code: ErrorCodeLiteral`. The existing guards `generated-schemas-match-sources.test.ts` and
+(rev1) `errors.py` does not derive a `Literal` from the generated `RootModel` at run time: pyright
+cannot check a type built that way. It holds one hand-written `ErrorCodeLiteral = Literal[...]`,
+and `GranivanError(ValueError)` takes `code: ErrorCodeLiteral`. P-ERR-1 compares that list with the
+generated enum, both ways, so the hand-written list cannot drift. The existing guards `generated-schemas-match-sources.test.ts` and
 `generated-schemas-are-swift-mappable.test.ts` then cover the enum without change.
 
 ### 2.6.3 No bare errors in services
@@ -967,7 +971,10 @@ Lint rule `local/no-bare-error` (**depends on 0a2 as merged**): in `services/**`
 `apps/**/src/**`, refuse `throw <string literal or template>`, `throw new Error(...)`,
 `throw new TypeError(...)` and other built-in error constructors, and `Promise.reject(<non-GranivanError>)`
 where the argument is a literal or a built-in error construction. `throw new GranivanError(...)`
-and re-throwing a caught binding (`throw err`) pass. It is an AST rule (G35), with a `RuleTester`
+and re-throwing a caught binding (`throw err`) pass. (rev1) An identifier whose `const` or
+`let` declaration in the same function is initialised with a built-in error construction
+(`const e = new Error('x'); throw e`) is refused like the construction itself; a `catch`
+parameter is not, because the rule cannot know what was thrown. It is an AST rule (G35), with a `RuleTester`
 test holding each refused and accepted form. Packages are out of the rule's scope in 0e: core's
 existing classes already carry codes; widening to `packages/**` is Step 0f's decision (technical
 default T9).
@@ -1050,11 +1057,14 @@ export function ledgerReadyCheck(reader: LedgerWritableReader, sealer: SealerChi
 
 ### 2.7.4 Grants
 
-`ledger_status` reads go through 0d's SECURITY DEFINER function, with EXECUTE granted to worker,
-validator, executor, registrar and updater (`0d-spec.md`, F9 and T11). `database_binding` SELECT is
-granted to all 13 groups by 0c. 0e adds no grant unless one of these is missing when merged; then
-a SELECT- or EXECUTE-only forward migration (plan §5.7, `plan:465`; risk "grants widened",
-`plan:500`). **Depends on 0c/0d as merged.**
+(rev1) `ledger_status` is read through 0d's `ledger_writable`, which is SECURITY INVOKER: it relies
+on 0d's SELECT grant on `ledger_status` and its EXECUTE grant on the function, both to worker,
+validator, executor, registrar and updater (`0d-spec.md` grants table, `:296-310`, and
+`:1088-1117`). The first draft called it SECURITY DEFINER; it is not. `database_binding` SELECT is
+not granted by 0c; 0e grants it to its five group roles in its own forward migration (2.2.3). 0e
+adds no other grant unless one of 0d's is missing when merged; then a SELECT- or EXECUTE-only
+forward migration (plan §5.7, `plan:465`; risk "grants widened", `plan:500`). **Depends on 0c/0d
+as merged.**
 
 ### 2.7.5 The sealer child
 
@@ -1073,115 +1083,137 @@ Worker and executor start the 0d sealer as a child process (OD-86 allows it; `0d
 ## 3. Tests
 
 Conventions: Jest files `*.test.ts`; pytest `test_*.py` under `py/` or `tests/py/`
-(`scripts/ci/lib/population.ts`). Loader-level tests inject a temporary secrets root (Q15). Spawned
-tests (`*.process.test.ts`) use the real `/run/secrets` and the real `granivan_paper`, and run only
-`LIVE_NOT_ENABLED`, readyz and SIGTERM (Q15, `plan:89`), plus the ledger cases.
+(`scripts/ci/lib/population.ts`). (rev1) Every refusal is proved in-process: through the pure
+checker, or through `runStart` with an injected temporary secrets root (Q15). Spawned tests
+(`*.process.test.ts`) run the real mains and cover only Q15's three cases: `LIVE_NOT_ENABLED`, a
+`/readyz` answer, and SIGTERM (`plan:89`). They use the real `/run/secrets`, because a main has no
+root flag (T-ARGV-2), and the real `granivan_paper` that CI bootstraps with 0c's bootstrap
+(section 6).
 
-**D-TEST (spawned test harness)**, `tests/helpers/process-harness.ts`:
+**D-TEST (spawned test harness)**, `tests/helpers/process-harness.ts`. (rev1) It never removes or
+overwrites a file it did not write:
 
-- `withRunSecrets(processName, fn)`: takes an exclusive lock (a file created with flag `wx` at
-  `os.tmpdir()/granivan-run-secrets.lock`, retried with a bound, removed in `finally`), empties
-  `/run/secrets`, copies exactly the process's declared
-  start-required files from 0c's harness role-secrets directory (mode 0400), runs `fn`, and empties
-  it again. Role passwords are cluster-wide, so the harness's files work for `granivan_paper`.
-  **Depends on 0c as merged** for the harness directory (`0c-spec.md:875-876`).
-- `spawnMain(kind, processName, configPath)`: `child_process.spawn(process.execPath,
-  ['--import', networkGuardSetup, mainPath, '--process', name, '--config', configPath])` with an
-  empty environment except `PATH`. The probe port is a free loopback port found by binding port 0
-  and closing it; the config fixture is written per test.
-- `waitReady(port, timeoutMs)` polls `GET /readyz`.
+- `withRunSecrets(processName, fn)`:
+  1. Takes the harness lock: a file `os.tmpdir()/granivan-run-secrets.lock` created with flag `wx`,
+     holding the test process's pid and start time. A lock whose pid is not alive is stale and is
+     replaced; a live one is waited for, with a bound, and the wait failing names the holder.
+  2. Reads its manifest (`os.tmpdir()/granivan-run-secrets.manifest`, the names it wrote last time
+     and their SHA-256). `/run/secrets` must hold nothing but those names with those digests;
+     anything else fails the test with one message naming the file and asking the operator to
+     empty the directory. The harness never deletes it, so a real mounted secret is never touched.
+  3. Removes its own previous files, copies exactly the process's declared start-required files
+     from 0c's harness role-secrets directory (mode 0400), writes the manifest, runs `fn`, then
+     removes its files and the manifest and releases the lock in `finally`.
+  Role passwords are cluster-wide, so the harness's files work for `granivan_paper`. **Depends on
+  0c as merged** for the harness directory (`0c-spec.md:875-876`).
+- `spawnMain(kind, processName, configPath)`: `child_process.spawn(process.execPath, ['--import',
+  networkGuardSetup, mainPath, '--process', name, '--config', configPath])` with an environment of
+  `PATH` only, so no `PG*` variable reaches the child (start step 1b would refuse it).
+- (rev1) The probe port is 0 in every spawned config. The harness reads the bound port from the
+  child's `started … probe <host>:<port>` line, so there is no free-port race.
+- `waitReady(port, timeoutMs)` polls `GET /readyz` with a bound; no sleeps.
 - When `/run/secrets` is absent or not writable by the test user, the harness fails with one
   message naming the CI preparation step. It never skips (G51).
 
 ### 3.1 Unit and loader tests (TypeScript)
 
+Loader tests call the pure checker (`checkProcessConfig`) or `runStart` with a temporary root.
+
 | ID | File | Asserts | Planted failure (G36) |
 |---|---|---|---|
 | T-ERR-1 | `packages/core/src/errors.test.ts` | `ERROR_CODES` is sorted and unique; every member of `ERROR_CODE_INFO` is in the list; `codeOf` returns the code of a `GranivanError` and of each existing core error class, and null for a bare `Error`. | — |
-| T-ERR-2 | `packages/core/src/errors.test.ts` | Existing core constants (`CANONICAL_VALUE_REFUSED`, ...) are members of the union (type-level `satisfies` plus a runtime check). | — |
+| T-ERR-2 | `tests/guards/every-raised-code-is-in-the-union.test.ts` | (rev1) The union is built from every merged step's codes, 0b2's included. The guard takes the code lists each package exports (0b2's core codes, 0c's `packages/db` codes, 0d's ledger codes; **depends on them as merged** for the export names) and asserts each is a subset of `ERROR_CODES`. As a backstop it walks, with the TypeScript compiler API, every `.ts` file `repoFiles()` lists under `packages/*/src`, `services/*/src` and `apps/*/src`, and collects each upper-snake string literal passed as `code` to an error construction; each must be in the union. | A fixture source that constructs `new GranivanError('NOT_A_REAL_CODE', …)` is reported; an exported list with an extra code is reported. |
 | T-ERR-3 | `scripts/roadmap/check-refusal-codes.ts` (run in the `roadmap` job) and its test | Every code in §6.3.1's table is in `ERROR_CODES`; every code with `orderPath: true` has a §6.3.1 row. | Test fixture: an arch copy missing the `LIVE_NOT_ENABLED` row fails; a union missing `TICKET_INVALID` fails. |
 | T-REG-1 | `packages/core/src/process-registry.test.ts` | Nine entries; for each order-path entry the binding equals the last token of its name, the role is `<base>_<binding>`, and every secret's `binding` equals the entry's. | — |
 | T-TOK-1 | `packages/core/src/binding-token.test.ts` | Runs `evals/config/vectors.json` `tokens` cases: `delivery` has no token; `signing-key-live` has `live`; `db-validator_review-paper` ends in `paper`; `livestock` and `alive` have none. Property test (fast-check 4.11.0): for any name built from non-binding words plus `-paper`, `endsInBinding(name,'paper')` holds and `bindingTokensIn` is `['paper']`. | — |
-| T-YAML-1 | `packages/core/src/config/strict-yaml.test.ts` | Every `evals/config/vectors.json` `yaml` case: accepted ones give the expected value; refused ones give `CONFIG_REFUSED` and the expected line. Cases: duplicate key, anchor, alias, tag, flow map, sequence, `%YAML 1.1`, two documents, `yes`, `017`, `0x1F`, `1e3`, single-quoted, backslash escape, NUL escape. | — |
+| T-YAML-1 | `packages/runtime/src/config/strict-yaml.test.ts` | Every `evals/config/vectors.json` `yaml` case: accepted ones give the expected value; refused ones give `CONFIG_REFUSED`, and the expected line where the vector pins one (2.4.2). Cases: duplicate key, anchor, alias, tag, flow map, sequence, `%YAML 1.1`, `%YAML 1.2`, two documents, `yes`, `017`, `0x1F`, `1e3`, single-quoted, backslash escape, NUL escape, a key not at its line's first column. | — |
 | T-YAML-2 | same | A refused line holding a planted value: the error text does not contain it (yaml's own message did, probe today). | — |
-| T-CFG-1 | `packages/core/src/config/loader.test.ts` | For each process kind: each required key removed in turn → `CONFIG_REFUSED` naming the key path; each set to `""` → same message as missing; an extra key at each level → `CONFIG_REFUSED` naming it. | — |
-| T-CFG-2 | same | `database_url: "postgres://u:planted@h/granivan_paper"` → `CONFIG_REFUSED` naming `database_url` as a password URL (not "unknown key"); the output does not contain `planted`. Also `database.host: "u:p@h"`-style userinfo forms. | — |
+| T-CFG-1 | `packages/runtime/src/config/check.test.ts` | (rev1) The key population comes from each profile schema (`z.toJSONSchema` properties, recursively), not from a list in the test. For each process kind and profile: each required key removed in turn → `CONFIG_REFUSED` naming the key path; each set to `""` → the same message as missing; an extra key at each level → `CONFIG_REFUSED` naming it. | — |
+| T-CFG-2 | same | (rev1) The nine refusing values of 2.4.4 (`postgres://u:planted@h/granivan_paper`, `POSTGRES://u:planted@h/granivan_paper`, `postgresql://h/db?password=planted`, `u:planted@h`, `//u:planted@h/db`, `host=h password=planted`, `postgres:///db?host=/tmp&PASSWORD=planted`, and the two more the probe ran), each placed in a known key and in an unknown key: `CONFIG_REFUSED` naming the key as a connection string (not "unknown key"); the output does not contain `planted`. The nine accepted values (host names, file paths, `granivan_paper`, `0.0.0.0`) are not refused by this rule. | — |
 | T-CFG-3 | same | Two secrets with the same value → `CONFIG_REFUSED` naming both names; a config value equal to a secret value → refused naming the key and the secret. Output searched for the value. | — |
-| T-CFG-4 | `tests/guards/dev-only-key-refused-outside-dev.test.ts` | For every process kind and every key declared in its dev schema and not in paper: loading a paper and a live fixture holding that key refuses `CONFIG_REFUSED` naming it. At least one such key exists (`dev_fake_broker`), so the population is not empty (invariant: zero is never a pass). | Plant: a test-only schema set where `paper` is accidentally `dev.extend(...)`; the guard function returns a failure for it. |
-| T-CFG-5 | `tests/config/deploy-config-files.test.ts` | Each of the nine `deploy/config/*.yaml` loads through the loader with a prepared temporary secrets root (brake check not involved: the loader does not read the brake); each names its profile and binding; no file has profile `dev`. | — |
-| T-CFG-6 | `tests/guards/config-schemas-have-no-defaults.test.ts` | Walks `z.toJSONSchema` of every profile schema of every kind: no `default`, every property in `required`, `additionalProperties: false` on every object. | Plant: a schema with one `.default(1)` and one `.optional()` key; the walker reports both. |
-| T-BIND-1 | `packages/core/src/config/loader.test.ts` | `BINDING_MISMATCH`: `binding: "live"` in `worker-paper.yaml`; `profile: "live"` in a paper process; `profile: "paper"` in a live process; `spool_root: "/x/live"` in a paper process. | — |
-| T-DBB-1 | same | `DATABASE_BINDING_MISMATCH` from config: `database.name: "granivan_live"` in a paper process; `"granivan_paper2"`; `"granivan_test_t_0123456789ab_paper"` (a harness name is refused by mains). No socket opened (network guard would throw). | — |
-| T-SEC-1 | `packages/core/src/config/secrets.test.ts` | `SECRET_NOT_IN_ZONE`: `read('db-executor-paper')` from a worker reader; a `password_file` pointing at an undeclared name; an undeclared file present in the directory. | — |
-| T-SEC-2 | same | `SECRET_BINDING_MISMATCH`: a paper process's directory holding `ticket-signing-key-live`; a config path `/run/secrets/db-worker-live` in `worker-paper`; a registry-shaped test entry declaring `db-worker` (no token) or `delivery-key` (no token). `delivery-window-paper` passes. | — |
+| T-CFG-4 | `tests/guards/dev-only-key-refused-outside-dev.test.ts` | For every process kind and every key declared in its dev schema and not in paper: loading a paper and a live fixture holding that key refuses `CONFIG_REFUSED` naming it. At least one such key exists (`dev_fake_broker`), so the population is not empty (zero is never a pass). | Plant: a test-only schema set where `paper` is accidentally `dev.extend(...)`; the guard function returns a failure for it. |
+| T-CFG-5 | `tests/config/deploy-config-files.test.ts` | Each of the nine `deploy/config/*.yaml` passes the checker with a prepared temporary secrets root (the loader does not read the brake); each names its profile and binding. (rev1) No committed file has profile `dev` or `probe.port: 0`. | — |
+| T-CFG-6 | `tests/guards/config-schemas-have-no-defaults.test.ts` | (rev1) Two checks. Behavioural: walks `z.toJSONSchema` of every profile schema of every kind: no `default`, every property in `required`, `additionalProperties: false` on every object. Source: with the compiler API over `packages/runtime/src/config/schemas/**`, no call to `.default`, `.prefault`, `.catch`, `.optional`, `.nullish` or `z.preprocess` (2.4.3 says why the JSON Schema walk alone misses `prefault`, `preprocess` and `catch`). | Plant: a schema with one `.default(1)`, one `.optional()`, one `.prefault(1)` and one `z.preprocess(...)`; both checks report each that they can see. |
+| T-CFG-7 | `packages/runtime/src/start.test.ts` | (rev1) A paper process with `profile: "dev"` and no `--dev` refuses `CONFIG_REFUSED` naming `profile`; `--dev` with a paper profile refuses naming `--dev`; a live process with `--dev` refuses `LIVE_NOT_ENABLED` first (the brake runs before the profile). | — |
+| T-BIND-1 | `packages/runtime/src/config/check.test.ts` | `BINDING_MISMATCH`: `binding: "live"` in `worker-paper.yaml`; `profile: "live"` in a paper process; `profile: "paper"` in a live process (in-process, with the brake argument of the test seam); a value `"/x/live"` in a paper process. | — |
+| T-DBB-1 | same | `DATABASE_BINDING_MISMATCH` from config: `database.name: "granivan_live"` in a paper process; `"granivan_paper2"`; `"granivan_test_t_0123456789ab_paper"` (a harness name is refused by mains). No socket opened (the network guard would throw). | — |
+| T-SEC-1 | `packages/runtime/src/config/secrets.test.ts` | `SECRET_NOT_IN_ZONE`: `read('db-executor-paper')` from a worker reader; (rev1) a config value naming a path in the secrets root (`/run/secrets/db-executor-paper`, and the injected root's own path); an undeclared file present in the directory. | — |
+| T-SEC-2 | same | `SECRET_BINDING_MISMATCH`: a paper process's directory holding `ticket-signing-key-live`; a config value `/run/secrets/db-worker-live` in `worker-paper`; a registry-shaped test entry declaring `db-worker` (no token) or `delivery-key` (no token). `delivery-window-paper` passes. (rev1) Order: a directory holding both an undeclared `x-paper` file and a foreign `y-live` file reports `SECRET_BINDING_MISMATCH` for `y-live` (rule 1 before rule 2, 2.5.2); one holding `b-paper` and `a-paper`, both undeclared, reports `a-paper` (byte order). | — |
 | T-SEC-3 | same | `SECRET_FILE_MODE` for 0440, 0600, 0444; `SECRET_FILE_INVALID` for a symlink, an empty file, a 4097-byte file, a file with a trailing newline, a directory entry. | — |
+| T-SEC-4 | same | (rev1) The four policies of 2.5.1: a missing signing key does not refuse start; a present executor public key with mode 0440 refuses `SECRET_FILE_MODE`, and an absent one does not refuse; `db-desk-live` with mode 0000 does not refuse a desk start (it is not opened or stat-ed while the brake holds; an `fs` spy sees no call on it). | — |
 | T-ACT-1 | `packages/core/src/actor-context.test.ts` | JOB and SYSTEM with a non-null id refuse; OPERATOR without an id refuses; `bindingAllows(ctx with binding null, b)` is false for both bindings; `accountAllows(null)` is false. | — |
-| T-DESK-1 | `apps/desk/src/connections.test.ts` | `openDeskConnections` with brake false and a live profile: returns live `state: 'closed'`; spies show `createDbClient` and the secret reader were never called for live; the paper connection is open. With brake true (test argument), both open. Dev and paper profiles holding `connections.live` refuse as unknown key. Every `readFrom` result carries the binding. | — |
-| T-ARGV-1 | `packages/runtime/src/start.test.ts` | Unknown flag, repeated flag, positional argument, missing `--config` → `CONFIG_REFUSED`. | — |
+| T-DESK-1 | `apps/desk/src/connections.test.ts` | (rev1) For each desk profile (dev, paper, live), each holding both `connections` sections: with brake false, `openDeskConnections` returns live `state: 'closed'`, and spies show `createDbClient` and the secret reader were never called for live; the paper connection is open. With brake true (the test argument), both open. A desk file missing `connections.live` refuses `CONFIG_REFUSED` naming it. Every `readFrom` result carries the binding. | — |
+| T-ARGV-1 | `packages/runtime/src/start.test.ts` | Unknown flag, repeated flag, positional argument, missing `--config`, a value after `--dev` → `CONFIG_REFUSED`; an executor main given `--process worker-paper` → `BINDING_MISMATCH`. | — |
 | T-ARGV-2 | same | `--secrets-root /tmp/x` refuses `CONFIG_REFUSED` (there is no way to change the root from a main). | — |
+| T-ENV-1 | same | (rev1) `runStart` with `env` holding `PGPASSWORD` (or `PGHOST`, or `NODE_PG_FORCE_NATIVE`) refuses `CONFIG_REFUSED` naming the variable and never its value; an unrelated variable is ignored. | — |
 | T-ORDER-1 | same | With an unreachable database host and a missing key, the refusal is `CONFIG_REFUSED` (config before connect). With a live process name and no config file at all, the refusal is `LIVE_NOT_ENABLED` (brake before any read). | — |
-| T-READY-1 | `packages/runtime/src/readiness.test.ts` | Two failing fake checks → 503 and `failed` lists both codes in check order; one hanging check → `READY_CHECK_TIMEOUT`; a throwing check → its code, and the thrown message does not appear in the body. All ok → 200. | — |
-| T-READY-2 | `packages/runtime/src/probe-server.test.ts` | Only `GET /livez` and `GET /readyz` answer; `POST /readyz`, `/`, `/livez/x` → 404; livez body has no timestamp field. | — |
+| T-EXIT-1 | same | (rev1) One `runStart` case per row of the exit table (2.1), each asserting both the code and the status: 64 (`LIVE_NOT_ENABLED`), 65 (one case for each of the six configuration codes), 66 (`DATABASE_BINDING_MISMATCH`, from a config database name), 69 (`DATABASE_UNREACHABLE`, a closed loopback port), 70 (`LEDGER_SPOOL_DIR_UNSAFE`, a symlinked `<root>/paper` at start step 11). 0 is T-RUN-1's SIGTERM. A unit test also asserts `statusOf` is total over `ERROR_CODES`. | — |
+| T-LEAK-1 | `packages/runtime/src/no-secret-in-output.test.ts` | (rev1, in-process; it was a spawned test) Plant `planted-0e-a7f3c9e1d5b2` as the content of a duplicated secret and as a config value; run the refusal paths through `runStart` (repeated value, connection string, bad YAML on the planted line, wrong mode, a `PG*` variable holding it); for each, search the captured stdout and stderr: the planted value never appears. | — |
+| T-READY-1 | `packages/runtime/src/readiness.test.ts` | Two failing fake checks → 503 and `failed` lists both codes in check order; one hanging check → `READY_CHECK_TIMEOUT`; a throwing check → its code, and the thrown message does not appear in the body. All ok → 200. (rev1) Two concurrent `/readyz` requests during one slow run get the same report, and the check ran once (single-flight). | — |
+| T-READY-2 | `packages/runtime/src/probe-server.test.ts` | Only `GET /livez` and `GET /readyz` answer; `POST /readyz`, `/`, `/livez/x` → 404; the livez body has no timestamp field. | — |
 
 ### 3.2 Database-backed tests (TypeScript, 0c harness databases)
 
-**Depend on 0c/0d as merged** (`dbClientAs`, harness test databases, `withSuperuserForTamperTest`).
+**Depend on 0c/0d as merged** (`dbClientAs`, harness test databases, `t.scratchDatabase`,
+`withSuperuserForTamperTest`).
 
 | ID | File | Asserts |
 |---|---|---|
-| T-DB-1 | `packages/runtime/src/database-binding.test.ts` | `checkDatabaseBinding` against a paper harness database (name check off; the harness name is not a production name): PAPER row passes for binding paper; fails `DATABASE_BINDING_MISMATCH` for binding live. |
-| T-DB-2 | `tests/tamper/database-binding-row.test.ts` | On a paper clone, the tamper helper rewrites `database_binding` to LIVE (the table is append-only, so the helper disables the trigger as superuser, as 0c's tamper tests do). A `worker_paper` client then gets `DATABASE_BINDING_MISMATCH` from both the start check and the readiness check. This is "whatever the database name" (`phase-00:1657`). Plan: tamper a paper clone, not a live template (`plan:463`). |
+| T-DB-1 | `packages/runtime/src/database-binding.test.ts` | `checkDatabaseBinding` against a paper harness database (name check off; the harness name is not a production name): the PAPER row passes for binding paper and fails `DATABASE_BINDING_MISMATCH` for binding live. |
+| T-DB-2 | `tests/tamper/database-binding-row.test.ts` | (rev1) On a scratch database (0c's `t.scratchDatabase`, built from the paper template and dropped after the test), the tamper helper rewrites `database_binding` to LIVE (the table is append-only, so the helper disables the trigger as superuser, as 0c's tamper tests do). A `worker_paper` client then gets `DATABASE_BINDING_MISMATCH` from both the start check and the readiness check. This is "whatever the database name" (`phase-00:1657`). The shared per-worker database is never touched. |
 | T-DB-3 | `packages/runtime/src/database-binding.test.ts` | A client to a port where nothing listens → `DATABASE_UNREACHABLE` within `connect_timeout_ms` plus 1 s. |
+| T-DB-4 | `packages/runtime/src/database-binding.test.ts` | (rev1) With 0d's and 0e's grant migrations: `desk`, `worker`, `validator`, `validator_review`, `executor`, `registrar` and `updater` may SELECT `database_binding`; the other six bases may not (`42501`). 0c's refusal test is updated to match (2.2.3). |
 | T-LED-1 | `tests/tamper/ledger-ready-own-row.test.ts` | Rows on chain `system`: `executor-paper` (own) and `worker-paper` (other), both written through `ledger_status_write` by their own roles. Tamper the own row's `sealer_seen_at` back past the limit; keep the other fresh. `ledgerReadyCheck` for `executor-paper` → `LEDGER_UNWRITABLE` (`SEALER_STALE`). Then refresh the own row: ok. Proves OD-86's "another process's fresh row does not make it pass". |
-| T-LED-2 | `packages/runtime/src/ledger-ready.test.ts` | No own row → `LEDGER_UNWRITABLE` (`NO_ROW`, verdict UNKNOWN); closed client → `LEDGER_UNWRITABLE` (`READ_FAILED`); a fake sealer handle whose `exited` resolved → `LEDGER_UNWRITABLE` (`SEALER_EXITED`). |
+| T-LED-2 | `packages/runtime/src/ledger-ready.test.ts` | No own row → `LEDGER_UNWRITABLE` (`NO_ROW`, verdict UNKNOWN); a row owned by another role → `LEDGER_UNWRITABLE` (`NOT_OWNER`, 0d's revised verdict); a closed client → `LEDGER_UNWRITABLE` (`READ_FAILED`); a fake sealer handle whose `exited` resolved → `LEDGER_UNWRITABLE` (`SEALER_EXITED`). |
+| T-LED-3 | `packages/runtime/src/ledger-sealer-start.test.ts` | (rev1) Under 0d's real refusal: `runStart` for `worker-paper` opens the spool, then forks the real child sealer; the child is still alive after three pass intervals and has written its own row (`ledger_writable` → `WRITABLE`). Forking with the spool not opened first (the step order reversed in a test-only start) makes the child exit with `LEDGER_SPOOL_NOT_OWNED`, so the order is load-bearing. |
 
-### 3.3 Spawned process tests
+### 3.3 Spawned process tests (Q15's three cases only)
 
-Run under `withRunSecrets`, against the real `granivan_paper` created by CI (section 6).
+Run under `withRunSecrets`, against the real `granivan_paper` that CI bootstraps (section 6).
 
 | ID | File | Asserts |
 |---|---|---|
 | T-LIVE-1 | `services/executor/tests/live-not-enabled.process.test.ts`, `services/validator/tests/live-not-enabled.process.test.ts`, `services/validator-review/tests/live-not-enabled.process.test.ts`, `apps/worker/tests/live-not-enabled.process.test.ts` | Each live main (`executor-live`, `validator-live`, `validator-review-live`, `worker-live`) exits 64 with `refused LIVE_NOT_ENABLED` on stderr, with `--config` naming a file that does not exist. No `/run/secrets` and no database needed. Also run with the committed `deploy/config/<name>-live.yaml`. |
-| T-RUN-1 | `apps/worker/tests/start.process.test.ts` | `worker-paper` starts, `/livez` 200, `/readyz` 200 with checks `database`, `database_binding`, `ledger` ok once its sealer has written its row; SIGTERM → exit 0 within the deadline and the sealer child gone. |
-| T-RUN-2 | `services/executor/tests/start.process.test.ts` | `executor-paper` starts; `/readyz` 503 with exactly `["TICKET_PUBLIC_KEY_ABSENT"]` (the ledger check passes, no key exists until 1d); SIGTERM → exit 0. |
+| T-RUN-1 | `apps/worker/tests/start.process.test.ts` | `worker-paper` starts, `/livez` 200, `/readyz` 200 with checks `database`, `database_binding`, `ledger` ok once its sealer has written its row; SIGTERM → exit 0 within the deadline, the sealer child gone, and the spool owner lock released. |
+| T-RUN-2 | `services/executor/tests/start.process.test.ts` | (rev1) `executor-paper` starts; `/readyz` 200 with `database`, `database_binding` and `ledger` ok (no key check in 0e, 2.1.1); SIGTERM → exit 0. |
 | T-RUN-3 | `services/validator/tests/start.process.test.ts` | `validator-paper`: `/readyz` 503 with exactly `["SIGNING_KEY_ABSENT"]`; SIGTERM → 0. |
 | T-RUN-4 | `services/validator-review/tests/start.process.test.ts` | `validator-review-paper`: `/readyz` 200; SIGTERM → 0. |
-| T-RUN-5 | `apps/desk/tests/start.process.test.ts` | `desk` with a paper profile: `/readyz` 200; with a live profile: `/readyz` 200, body `"live":"closed"`, and `/run/secrets` holds no `db-desk-live` file (the helper did not copy it; the desk did not need it). SIGTERM → 0. |
-| T-RUN-6 | `apps/worker/tests/ledger-unwritable.process.test.ts` | `worker-paper` whose `ledger.spool_root` is a symlink to a temporary directory: 0d's sealer refuses `LEDGER_SPOOL_DIR_UNSAFE` (`0d-spec.md:1243`) and the child exits 3; `/readyz` 503 with `LEDGER_UNWRITABLE` and `detail: SEALER_EXITED`. This is the prompt's "readyz returns 503 with LEDGER_UNWRITABLE when ledger_status is unreadable" at process level; T-LED-2 covers `NO_ROW` and `READ_FAILED`. |
-| T-LEAK-1 | `apps/worker/tests/no-secret-in-output.process.test.ts` | Plant `planted-0e-a7f3c9e1d5b2` as the content of a duplicated secret and as a config value; run the refusal paths (repeated value, URL with password, bad YAML on the planted line, wrong mode); for each, search stdout, stderr and (for a started process) the readyz body: the planted value never appears. |
+| T-RUN-5 | `apps/desk/tests/start.process.test.ts` | (rev1) `desk` with a live profile, with `db-desk-live` present (the harness writes it with mode 0400): `/readyz` 200 and the body's `desk_live_connection` check reads `"live":"closed"`. While it runs, `pg_stat_activity` (read through the superuser test helper) has no session for `desk_live` and one or more for `desk_paper`. SIGTERM → 0. |
+| T-RUN-6 | `apps/worker/tests/ledger-unwritable.process.test.ts` | (rev1) `worker-paper` with its sealer killed after start (SIGKILL to the main's only child process, found through `/proc/<pid>/task/<pid>/children`; CI is Linux): `/readyz` 503 with `failed: ["LEDGER_UNWRITABLE"]` and `detail: SEALER_EXITED`. This is the prompt's "readyz returns 503 with LEDGER_UNWRITABLE when ledger_status is unreadable" at process level. A symlinked spool directory refuses at start step 11 instead (0d refuses `<root>/<binding>` and `<root>/<binding>/<processName>` as symlinks, not the root itself, `0d-spec.md:553-555`); that refusal is T-EXIT-1's status-70 case, in-process. T-LED-2 covers `NO_ROW`, `NOT_OWNER` and `READ_FAILED`. |
 
 ### 3.4 Guards (each with a planted failure, G36)
 
 | ID | File | Invariant | Planted failure |
 |---|---|---|---|
 | T-G1 | `tests/guards/live-binding-enabled-single-definition.test.ts` | Only `packages/core/src/live-binding.ts` declares, assigns or aliases `LIVE_BINDING_ENABLED`; its initialiser is `false`. | The detector function run over in-memory sources: `LIVE_BINDING_ENABLED = true` in another file; `const { LIVE_BINDING_ENABLED: x } = core`; `import { LIVE_BINDING_ENABLED as on }`; `export const LIVE_BINDING_ENABLED = false` in a second file; `live-binding.ts` with `= !false`. Each is reported. |
-| T-G2 | `tests/guards/every-live-process-refuses.test.ts` | For every registry entry with binding `live`, the start sequence (called in-process with a fake `exit`) refuses `LIVE_NOT_ENABLED` before reading any file (an `fs` spy sees no call). Population comes from the registry, so a new live entry is covered. | A test-only start function that reads the config before the brake check: the guard's assertion fails for it. |
-| T-G3 | `tests/guards/every-main-runs-the-start-sequence.test.ts` | Each of the five mains (found from `repoFiles()`: every `apps/*/src/main.ts` and `services/*/src/main.ts`), spawned with `--process <its live name or desk> --config /nonexistent`, refuses before serving: live names exit 64; desk exits 65 naming `--config`. Behavioural replacement for inflect's text ratchet (`tests/guardrails/encryption-key-enforcement.test.ts:44-96`). | A temporary main in a temp workspace copy that serves HTTP without calling `startProcess`: the guard sees exit status 0 or a listening port and reports it. |
+| T-G2 | `tests/guards/every-live-process-refuses.test.ts` | For every registry entry with binding `live`, `runStart` refuses `LIVE_NOT_ENABLED` before reading any file (an `fs` spy sees no call). The population comes from the registry, so a new live entry is covered. | A test-only start function that reads the config before the brake check: the guard's assertion fails for it. |
+| T-G3 | `tests/guards/every-main-runs-the-start-sequence.test.ts` | (rev1) Each order-path main (found from `repoFiles()`: every `apps/*/src/main.ts` and `services/*/src/main.ts` but desk's), spawned with its live name and `--config /nonexistent`, exits 64 with `refused LIVE_NOT_ENABLED` on stderr within 10 s and prints no `started` line. Desk has no live name; T-RUN-5 proves its main runs the sequence (no `started desk` line before its checks pass). Behavioural replacement for inflect's text ratchet (`tests/guardrails/encryption-key-enforcement.test.ts:44-96`). | A temporary main in a temp workspace copy that starts an HTTP server without calling `startProcess`: within the 10 s bound it neither exits 64 nor prints the refusal line, so the guard reports it. |
 | T-G4 | `tests/guards/signing-key-declared-only-by-signers.test.ts` | Over `PROCESSES`: only `validator-paper` and `validator-live` declare a `signing-key` secret; desk declares no key and no broker credential; every order-path secret name ends in its binding. | A registry copy with `executor-paper` declaring `ticket-signing-key-paper`, and one with desk declaring a key: each reported. |
-| T-G5 | `tests/guards/no-process-declares-a-migrator-secret.test.ts` | No registry secret and no value in any `deploy/config/*.yaml` (loaded through the strict parser) names `db-migrator-*`, `migrator_paper` or `migrator_live`. Ticks 0c's deferred item. | A registry copy declaring `db-migrator-paper`; a config document with `password_file: "/run/secrets/db-migrator-live"`: each reported. |
-| T-G6 | `eslint-rules/no-bare-error.js` + `eslint-rules/__tests__/no-bare-error.test.js` | No thrown string or built-in error in `services/**` and `apps/**/src/**`. | `RuleTester` invalid cases: `throw 'x'`, `` throw `x` ``, `throw new Error('x')`, `throw new TypeError('x')`, `Promise.reject(new Error('x'))`. A config test (inflect's pattern) lints a planted file under `services/` with the real config and expects the error. |
+| T-G5 | `tests/guards/no-process-declares-a-migrator-secret.test.ts` | No registry secret and no value in any `deploy/config/*.yaml` (loaded through the strict parser) names `db-migrator-*`, `migrator_paper` or `migrator_live`. Ticks 0c's deferred item. | A registry copy declaring `db-migrator-paper`; a config document with a value `"/run/secrets/db-migrator-live"`: each reported. |
+| T-G6 | `eslint-rules/no-bare-error.js` + `eslint-rules/__tests__/no-bare-error.test.js` | No thrown string or built-in error in `services/**` and `apps/**/src/**`. | `RuleTester` invalid cases: `throw 'x'`, `` throw `x` ``, `throw new Error('x')`, `throw new TypeError('x')`, `Promise.reject(new Error('x'))`, (rev1) `const e = new Error('x'); throw e`. A config test (inflect's pattern) lints a planted file under `services/` with the real config and expects the error. |
 | T-G7 | `tests/guards/config-schemas-have-no-defaults.test.ts` | (= T-CFG-6) | as T-CFG-6 |
 | T-G8 | `tests/guards/dev-only-key-refused-outside-dev.test.ts` | (= T-CFG-4) | as T-CFG-4 |
-| T-G9 | `eslint` `no-restricted-syntax` selector in `eslint.config.mjs` | No `reportInput` property in `packages/core/src/config/**`; no `process.env` read in `apps/**/src/**`, `services/**/src/**`, `packages/runtime/src/**`. | A lint test with a planted file for each. |
+| T-G9 | `eslint` `no-restricted-syntax` selector in `eslint.config.mjs` | No `reportInput` property in `packages/runtime/src/config/**`; no `process.env` read in `apps/**/src/**`, `services/**/src/**` or `packages/runtime/src/**` outside `start.ts`'s one read for step 1b. | A lint test with a planted file for each. |
 
 ### 3.5 Python tests
 
 | ID | File | Asserts |
 |---|---|---|
-| P-YAML-1 | `py/core/tests/test_strict_yaml.py` | Every `evals/config/vectors.json` `yaml` case gives the same result and line as TS. A refused line with a planted value: the error text does not contain it. |
-| P-TOK-1 | `py/core/tests/test_binding_token.py` | Every `tokens` vector; hypothesis property mirroring T-TOK-1. |
+| P-YAML-1 | `py/core/tests/test_strict_yaml.py` | Every `evals/config/vectors.json` `yaml` case gives the same result as TS, and the same line where the vector pins one; run through `SafeLoader` and, when libyaml is present, `CSafeLoader` too (2.4.2). A refused line with a planted value: the error text does not contain it. |
+| P-TOK-1 | `py/core/tests/test_binding_token.py` | Every `tokens` vector; a hypothesis property mirroring T-TOK-1. |
 | P-SET-1 | `py/core/tests/test_settings.py` | `load_settings` refuses with `CONFIG_REFUSED` and the key named: a missing key; an empty string; an unknown key; a repeated secret value (two files, same content). The prompt's four cases (`phase-00:1631-1633`). |
 | P-SET-2 | same | An environment variable named like a field (set with `monkeypatch.setenv`) is ignored: a missing key still refuses. A `.env` file in the working directory is ignored. |
 | P-SET-3 | same | No `GranivanError` string and no `repr` contains a planted value; `errors()` entries carry no `input`. |
 | P-SET-4 | same | `SECRET_NOT_IN_ZONE`, `SECRET_BINDING_MISMATCH` (`delivery` passes, `x-live` in a paper helper call refuses), `SECRET_FILE_MODE`, `BINDING_MISMATCH`, `DATABASE_BINDING_MISMATCH` from the shared loader vectors. |
-| P-ERR-1 | `py/core/tests/test_errors.py` | The generated `ErrorCode` literal set equals the JSON Schema enum read from `packages/core/schemas/generated/error-code.schema.json`. |
+| P-ERR-1 | `py/core/tests/test_errors.py` | (rev1) The hand-written `ErrorCodeLiteral` members equal the JSON Schema enum in `packages/core/schemas/generated/error-code.schema.json`, both ways (`typing.get_args`). |
 
 ### 3.6 Shared vectors
 
 `evals/config/vectors.json` has three arrays: `yaml` (subset cases), `tokens` (matcher cases) and
 `loader` (a config document, a secrets directory listing with modes and contents, a process name,
-and the expected code and key path). Both languages run all three. Values in the vectors are
-planted strings that do not match `.secret-patterns`.
+and the expected code and key path). Both languages run all three. (rev1) A `yaml` vector always
+names the expected code, and names the line only where both languages were checked to agree
+(2.4.2). Values in the vectors are planted strings that do not match `.secret-patterns`.
 
 ---
 
@@ -1193,24 +1225,24 @@ planted strings that do not match `.secret-patterns`.
 | H2 | Every live process refuses with `LIVE_NOT_ENABLED`; only one file defines the constant | T-LIVE-1 (each live main), T-G2 (registry population), T-G1 (single definition) |
 | H3 | Missing key, empty string, unknown key each refuse with the key named | T-CFG-1; P-SET-1 |
 | H4 | Two keys with the same secret value refuse | T-CFG-3; P-SET-1 |
-| H5 | A URL with a password refuses `CONFIG_REFUSED`; the password is read only from its file | T-CFG-2 (refusal); registry and schema shape (no password key exists; `password_file` must be `<root>/<declared name>`, T-SEC-1); 0c's `readPasswordFile` |
+| H5 | A URL with a password refuses `CONFIG_REFUSED`; the password is read only from its file | T-CFG-2 (refusal); (rev1) the schema has no password key and the path is derived from the registry (T-CFG-1's population, T-SEC-1); 0c's `readPasswordFile` |
 | H6 | readyz reads its own row; another process's fresh row does not make it pass | T-LED-1 |
-| H7 | Reading an undeclared secret is refused | T-SEC-1 |
-| H8 | No refusal message or log line contains a secret value | T-LEAK-1, T-YAML-2, T-CFG-2, T-CFG-3, P-SET-3. Planted values only (plan "hardest to prove", `plan:504`). |
-| H9 | readyz lists every failing check by code and returns 503 | T-READY-1, T-RUN-2, T-RUN-3 |
-| H10 | Name/binding disagreement gives `BINDING_MISMATCH` | T-BIND-1; start-step-2 case in T-ARGV-1 (executor main given `worker-paper`) |
+| H7 | Reading an undeclared secret is refused | T-SEC-1, T-SEC-4 |
+| H8 | No refusal message or log line contains a secret value | T-LEAK-1, T-YAML-2, T-CFG-2, T-CFG-3, T-ENV-1, P-SET-3. Planted values only (plan "hardest to prove", `plan:504`). |
+| H9 | readyz lists every failing check by code and returns 503 | T-READY-1, T-RUN-3, T-RUN-6 |
+| H10 | Name/binding disagreement gives `BINDING_MISMATCH` | T-BIND-1; start-step-2 case in T-ARGV-1 (executor main given `worker-paper`); T-EXIT-1 |
 | H11 | Whole-token match: "delivery" passes, `signing-key-live` refuses in a paper process | T-TOK-1, T-SEC-2, P-TOK-1 |
 | H12 | Only the two validator signers can declare a signing key path | T-G4 |
-| H13 | A paper process on a database whose row reads LIVE refuses `DATABASE_BINDING_MISMATCH`, whatever the name | T-DB-2 (tamper), T-DB-1 |
+| H13 | A paper process on a database whose row reads LIVE refuses `DATABASE_BINDING_MISMATCH`, whatever the name | T-DB-2 (tamper, on a scratch database), T-DB-1 |
 | H14 | A dev-only key refuses in paper and live profiles | T-CFG-4 / T-G8 |
 | — | 0c's deferred item "the migrator credential is mounted in no service" | T-G5 for process schemas and `deploy/config`; marker removed. Compose is still 7b/7c's (the marker's own text). |
 
-Deferrals in 0e (each dated with `(deferral marker)` in the phase file's hardening list, reviewed on
-the date):
+Not proved in 0e, and not hardening items of 0e (recorded in the implementation note, handed on in
+8.4, never as a dated deferral marker: (rev1) the first draft invented a date, which would have
+turned CI red on that day for a reason no step owns):
 
-- Real 0400 mounts and the container uid under Docker Desktop: `(deferral marker) 2027-03-31` (Step
-  7b, which builds Compose). Not a hardening item of 0e, but recorded in the note.
-- PID 1 SIGTERM in a container: same date and step.
+- Real 0400 mounts and the container uid under Docker Desktop: Step 7b, which builds Compose.
+- PID 1 SIGTERM in a container: Step 7b.
 
 ---
 
@@ -1251,28 +1283,33 @@ Postgres is 0c's pin (`postgres:18.7-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406
 
 ## 6. CI
 
-No new job and no new check name. `REQUIRED_CHECKS` stays
-`['lint','typecheck','test-ts','test-py','roadmap','audit','schema-drift']` and the aggregate
-stays `required-checks` (`tests/guards/required-checks.test.ts`). Every job keeps
+No new job and no new check name. (rev1) `REQUIRED_CHECKS` keeps whatever it holds when 0e starts
+(today `lint`, `typecheck`, `test-ts`, `test-py`, `roadmap`, `audit`, `schema-drift` and
+`change-class`, plus 0c2's `migration-safety` if 0c2 has merged; read it as built), and the
+aggregate stays `required-checks` (`tests/guards/required-checks.test.ts`). Every job keeps
 `timeout-minutes: 10` (G50).
 
 Changes, all in `.github/workflows/ci.yml` (a Significant change by path, arch §13.4):
 
-`test-ts` (after 0c's Postgres service and bootstrap steps, **depends on 0c as merged**):
+`test-ts` (after 0c's Postgres service and its bootstrap and migrate steps, **depends on 0c as
+merged**):
 
 ```yaml
       - name: Prepare /run/secrets for the process tests (Q15)
         run: |
           sudo install -d -m 0700 -o "$(id -u)" -g "$(id -g)" /run/secrets
-      - name: Create and migrate granivan_paper for the process tests
-        run: node scripts/db/migrate.ts --binding paper --database granivan_paper --create --host 127.0.0.1 --port 5432 --superuser postgres --superuser-password-file "$RUNNER_TEMP/pg-superuser"
 ```
 
-- The exact migrate command line is 0c's; the shape above is a placeholder (**depends on 0c as
-  merged**). `granivan_live` is not created: 0e's live tests refuse before connecting, and the
-  tamper test uses a paper clone (plan, `plan:463`).
-- `/run/secrets` is filled per test by `withRunSecrets` from 0c's role-secrets copy. Nothing is
-  committed (OD-91).
+- (rev1) 0e adds no database step. 0c's CI already runs its bootstrap, which creates
+  `granivan_paper` and `granivan_live` and every role, and migrates both databases with their own
+  migrators (`migrator_paper`, `migrator_live`; live behind the flag), so the spawned tests find
+  `granivan_paper` as production would. The first draft created only `granivan_paper` with a
+  `--create --superuser` command of its own and said `granivan_live` was absent; that contradicted
+  0c's bootstrap and would have been a second way to build a database.
+- 0e's own forward migration (the `database_binding` SELECT grant, 2.2.3) is applied by 0c's
+  migrate steps like any other.
+- `/run/secrets` is filled per test by `withRunSecrets` from 0c's role-secrets copy, and emptied of
+  the harness's own files afterwards. Nothing is committed (OD-91).
 - `GRANIVAN_TEST_DB_HOST` stays unset; the database is on loopback (`0c-spec.md:209`).
 
 `roadmap`: runs `scripts/roadmap/check-refusal-codes.ts` (T-ERR-3).
@@ -1281,11 +1318,11 @@ Changes, all in `.github/workflows/ci.yml` (a Significant change by path, arch �
 
 `test-py`: no change beyond what 0c adds; the new pytest files are found by the population check.
 
-Wall time: the spawned tests add about nine process starts (each a Node start plus a Prisma
-client and, for two, a sealer child). Estimate 15 to 30 seconds on `test-ts`, not measured
-today. The PR records the measured duration (plan §2.1). If `test-ts` p90 moves past 10
-minutes, the spawned tests move to their own job, which then needs a new required check name
-(owner-visible change; not expected).
+Wall time: the spawned tests add nine process starts (four live refusals, which exit at once, and
+five paper starts, each a Node start plus a database client and, for two, a sealer child). Estimate
+15 to 30 seconds on `test-ts`, not measured today. The PR records the measured duration (plan §2.1).
+If `test-ts` p90 moves past 10 minutes, the spawned tests move to their own job, which then needs a
+new required check name (owner-visible change; not expected).
 
 ---
 
@@ -1309,31 +1346,21 @@ minutes, the spawned tests move to their own job, which then needs a new require
 
 ## 8. Risks and open questions
 
-### 8.1 Owner decisions (each with a recommended answer)
+### 8.1 Owner decisions
 
-- **OD-A. Where the runtime lives.** The probe server, start sequence, shutdown and the database
-  and ledger checks need `node:http`, 0c's client and 0d's ledger. Options: (a) a new package
-  `packages/runtime`, added to arch §10, to the Significant-path list and to the G42 soak-frozen
-  list (it runs inside the validator and executor); (b) put it in `packages/core`, which would
-  make core depend on `packages/db` and `packages/ledger` (a cycle: ledger depends on core);
-  (c) copy it into each main. **Recommend (a).** It keeps core free of I/O, has no cycle, and the
-  soak covers it. It needs one arch §10 row and one G42 list edit, which is why it is the owner's.
-- **OD-B. Spawned tests on the Mac.** The spawned tests need a writable `/run/secrets` and a
-  database named `granivan_paper`. CI prepares both with sudo. Whether `/run` can be created on the
-  macOS host (sealed system volume; `synthetic.conf`) was not verified today (to read: Apple's
-  documentation). Options: (a) the spawned tests run in CI and, locally, only inside the Linux dev
-  container (Step 1a2); on a host without a prepared `/run/secrets` they fail with one clear message;
-  (b) let mains take a secrets root from a test-only flag (refused: a second config path, plan
-  risk 1). **Recommend (a).**
-- **OD-C. Undeclared files in `/run/secrets`.** The plan says refuse foreign **or undeclared**
-  files (`plan:467`). This spec does that. It means each spawned test must lay out exactly one
-  process's files, so the tests serialise on a lock. The weaker rule (refuse only foreign-token
-  files) would let tests share one directory but would accept a file mounted into the wrong
-  service. **Recommend keeping the plan's rule** (as designed).
-- **OD-D. Executor key-absent code.** The prompt names only `SIGNING_KEY_ABSENT`. This spec adds
-  `TICKET_PUBLIC_KEY_ABSENT` for the executor. **Recommend accepting the new code** (a
-  §6.3.1 row; the alternative, reusing `SIGNING_KEY_ABSENT` for a public key, reports the wrong
-  thing to an operator).
+(rev1) None. The first draft raised four; each is already decided:
+
+- **Where the runtime lives** (first draft OD-A): a new workspace `packages/runtime`, done the way
+  Q10 did it (technical default T16).
+- **Spawned tests on the Mac** (OD-B): settled by Q15. Spawned tests run in CI against a
+  `/run/secrets` prepared with sudo; locally they run only where such a directory exists (the Linux
+  dev container of Step 1a2), and elsewhere they fail with one message (D-TEST). The rejected
+  alternative, a test-only secrets-root flag on mains, is what Q15 refused.
+- **Undeclared files in `/run/secrets`** (OD-C): settled by the plan §5.7 row, "refuse foreign or
+  undeclared files" (`plan:468`). 2.5.2 does that.
+- **The executor's key-absent code** (OD-D): moot. 0e adds no executor key check (2.1.1), so no
+  `TICKET_PUBLIC_KEY_ABSENT`. Plan §3.4 says a new code and its §6.3.1 row are not owner decisions
+  in any case; Step 1d adds that one.
 
 ### 8.2 Technical defaults (decided here, each with a reason)
 
@@ -1348,9 +1375,12 @@ minutes, the spawned tests move to their own job, which then needs a new require
   subset. Integers and booleans stay plain because Zod and pydantic need their types.
 - **T4. The role is derived, not configured.** The plan says so (`plan:470`); a config key would be
   a second source.
-- **T5. `TICKET_PUBLIC_KEY_ABSENT`** (pending OD-D).
-- **T6. No ledger check in the validator's readyz in 0e.** The prompt names worker and executor
-  only. Step 1d, which first writes from the validator, adds it.
+- **T5.** (rev1) Withdrawn: there is no `TICKET_PUBLIC_KEY_ABSENT` in 0e (8.1).
+- **T6. No ledger check in the validator's readyz in 0e.** (rev1) OD-86 says each process's readyz
+  reads its own row, and the validator's own row is the one its own sealer writes. In 0e only the
+  worker and the executor seal (prompt item 7), so a validator check would read `NO_ROW` for ever.
+  Step 1d, which gives the validator its first ledger write and so its spool and sealer, adds the
+  check (2.1.1).
 - **T7. Key file names** `ticket-signing-key-<b>` and `ticket-public-key-<b>`. Step 1d may rename them in
   the registry.
 - **T8. A sealer child exit is not restarted in 0e.** readyz reports it at once. 0f owns
@@ -1368,6 +1398,13 @@ minutes, the spawned tests move to their own job, which then needs a new require
 - **T14. Config files use `snake_case`; options are mapped once** to 0c and 0d's camelCase in one
   function per process.
 - **T15. `deploy/config` holds paper and live files only;** dev files arrive with Step 1a2.
+- **T16. A new workspace `packages/runtime`** (rev1, the Q10 precedent). The probe server, start
+  sequence, shutdown, the configuration checker and reader, and the database and ledger checks
+  need `node:http`, file I/O, 0c's client and 0d's ledger. In core they would give core I/O and a
+  cycle (ledger depends on core); copied into each main they would be five copies. As Q10 did for
+  its workspace: create it, add its arch §10 row and its Significant-path rule in
+  `scripts/ci/lib/change-class.ts` in the same PR, and leave whether it joins the G42 soak-frozen
+  list to the 0H-review, which reviews that list.
 
 ### 8.3 Risks
 
@@ -1376,8 +1413,40 @@ minutes, the spawned tests move to their own job, which then needs a new require
   `openDeskConnections`'s brake argument is removed by 7d.
 - Leaks through library messages (Zod input, YAML line text, pg error text, a URL). Mitigation:
   2.5.6 and the leak tests. Not proved for unplanted values.
-- Spawned tests on money paths cannot be quarantined (G51). Mitigation: no sleeps, readiness by
-  polling with a bound, serialisation by lock, free ports.
+- Spawned tests on money paths cannot be quarantined (G51). Mitigation: (rev1) only Q15's three
+  cases are spawned; no sleeps; readiness by polling with a bound; serialisation by a lock the test
+  process owns; port 0 read back from the started line.
+- (rev1) A test harness deleting a real secret. Mitigation: D-TEST removes only files its own
+  manifest names with matching digests, and fails on anything else in `/run/secrets`.
 - Grants widened to make readyz work (plan). Mitigation: 2.7.4: SELECT and EXECUTE only, and
   only if 0c or 0d did not grant them.
 - 0c and 0d are designs, not code. Every "depends on" item is re-read when they merge.
+
+### 8.4 Handed to later steps
+
+- **Step 7b** (Compose): refuse `--dev` in every committed service definition (2.1 step 5); prove
+  the real 0400 mounts and the container uid under Docker Desktop; prove PID 1 SIGTERM handling in
+  a container.
+- **Step 1d**: the validator's `ledger` readiness check, with its spool and sealer (T6); the
+  executor's public-key readiness check and its code (2.1.1).
+- **Step 0f**: supervision and restart of a sealer child that exits (T8); whether `no-bare-error`
+  widens to `packages/**` (T9).
+- **0H-review**: whether `packages/runtime` joins the G42 soak-frozen list (T16).
+
+---
+
+## 9. Checker findings rejected
+
+(rev1) The checker raised 18 findings on 2026-12-09. Each was checked against the sources before it
+was applied. Sixteen were applied as proposed. These parts were not:
+
+- **Finding 6, "use an injected temporary secrets root everywhere".** Applied for every refusal
+  test, which now runs in-process with an injected root. Not applied to the spawned tests: a main
+  has no root flag, by design (T-ARGV-2, Q15), so a spawned main reads `/run/secrets` and nothing
+  else. The finding's real risk, a harness deleting files it did not write, is closed another way:
+  D-TEST touches only files its own manifest names with matching digests, and fails on anything
+  else. Its two other parts (port 0, a lock owned by the test process) are applied. Source: Q15
+  (`plan:89`), 2.1 command line; 2026-12-10; high.
+- **Finding 18, "list the deep imports that `exports` must keep".** Moot, not applied: the
+  revision adds no `"exports"` field to core (the loader moved to `packages/runtime`, 2.0), so no
+  deep import is closed. Source: C19, 2.0; 2026-12-10; high.
