@@ -27,7 +27,8 @@ The directories with one today: [services/executor](services/executor/CLAUDE.md)
 - **Merge every green pull request.** Green means every required check is present by
   name and succeeded. `REQUIRED_CHECKS` in `tests/guards/required-checks.test.ts` names
   them (today `lint`, `typecheck`, `test-ts`, `test-py`, `roadmap`, `audit`,
-  `schema-drift`, `change-class`); the `required-checks` job gathers those of `ci.yml`.
+  `schema-drift`, `migration-safety`, `change-class`); the `required-checks` job gathers
+  those of `ci.yml`.
   Pending, failed, cancelled or skipped is not green, and a check that never ran looks
   like one that passed, so read the names. Never merge past a red check and never
   admin-merge: fix the failure or report the blocker.
@@ -174,7 +175,7 @@ id appears exactly once and that every name resolves.
 | G34 | One step, one pull request, one fresh session; every prompt opens by reading the code as built. | held by review, no guard: the pull-request template's Step section and §13.3 |
 | G35 | Structural rules are lint rules or guards named for the invariant they protect. | `tests/guards/guards-are-named-for-invariants.test.ts`, `tests/guards/local-lint-rules-are-registered-and-tested.test.ts` |
 | G36 | A test that only matches source text is not evidence; ship a test that fails when the behaviour regresses. | not yet enforced, Step 0H-review |
-| G37 | account_id is on every account row; only the validator signer and the executor see the account number. | `tests/guards/account-scoped-tables-carry-account-id.test.ts`, `tests/db/account-seam.test.ts`, `tests/db/role-grants.test.ts`, `tests/tamper/account-id-random.test.ts`, `tests/guards/repositories-filter-by-account-and-never-delete.test.ts` |
+| G37 | account_id is on every account row; only the validator signer and the executor see the account number. | `tests/guards/account-scoped-tables-carry-account-id.test.ts`, `tests/db/account-seam.test.ts`, `tests/db/role-grants.test.ts`, `tests/tamper/account-id-random.test.ts`, `tests/guards/repositories-filter-by-account-and-never-delete.test.ts`, `tests/guards/account-tables-lead-with-account-id-index.test.ts` |
 | G38 | At most one working exit order per structure at any time. | not yet enforced, Step 1g2 |
 | G39 | An owner signature is verified by the process that acts on it, never by DESK. | not yet enforced, Step 1g |
 | G40 | Commands are classed by effect: narrowing needs a session, widening a fresh owner signature. | not yet enforced, Step 1g |

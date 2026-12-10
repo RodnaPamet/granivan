@@ -1,0 +1,17 @@
+export const R = {
+  async all(tx: Tx) {
+    return tx.ownerCommand.findMany({ where: { accountId: 'x' } });
+  },
+  async none(tx: Tx) {
+    return tx.account.findMany();
+  },
+  async spread(tx: Tx, q: object) {
+    return tx.account.findMany({ ...q });
+  },
+  async passed(tx: Tx, q: object) {
+    return tx.account.findMany(q);
+  },
+  async undef(tx: Tx) {
+    return tx.account['findMany']({ take: undefined });
+  },
+};

@@ -1,7 +1,8 @@
 # CI for every pull request and every push to main.
 #
 # Required checks (OA-30 protects main with these names, after this workflow has run
-# once): lint, typecheck, test-ts, test-py, roadmap, audit, schema-drift, required-checks.
+# once): lint, typecheck, test-ts, test-py, roadmap, audit, schema-drift,
+# migration-safety, required-checks.
 # tests/guards/required-checks.test.ts holds this list; a job removed from here fails it.
 # Also required, in its own workflow: change-class (change-class.yml), which must run
 # when a pull-request body is edited; that trigger here would cancel CI on every edit.
@@ -135,6 +136,54 @@ jobs:
       - name: The job ran every Python test file git lists, and not zero
         run: node scripts/ci/check-test-population.ts --runner pytest --ran "$RUNNER_TEMP/pytest.json"
 
+  migration-safety:
+    # Step 0c2 (OD-94): on a throwaway cluster, each binding is built from main's
+    # migrations and then this change's, and again from this change's alone, through the
+    # real migrate command; each history and schema is checked, a merged migration must be
+    # unedited, and the generated client must be what the schema generates.
+    # tests/guards/migration-safety-runs-for-every-binding.test.ts holds this job's shape.
+    name: migration-safety
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres: *postgres
+    env: *pg-env
+    steps:
+      - name: Check out the commit under test and its base
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          git init -q .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c "http.extraheader=$auth" fetch -q --no-tags --depth=2 origin "$GITHUB_SHA"
+          if [ "$EVENT" = push ] && [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ]; then
+            git -c "http.extraheader=$auth" fetch -q --no-tags --depth=1 origin "$BEFORE"
+          fi
+          git checkout -q --detach "$GITHUB_SHA"
+      - uses: ./.github/actions/setup
+      - *pg-secrets
+      - name: Mark the cluster throwaway (refused once any database but the maintenance ones exists)
+        run: node scripts/db/mark-throwaway-cluster.ts --host 127.0.0.1 --port 5432 --superuser postgres --superuser-password-file "$GRANIVAN_TEST_PG_SUPERUSER_FILE"
+      - *pg-bootstrap
+      - name: Resolve the base (main before this change)
+        id: base
+        env:
+          GRANIVAN_EVENT_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          out="$(node scripts/db/resolve-base.ts)"
+          echo "$out"
+          echo "${out}" | grep -E '^base=[0-9a-f]{40}$' >> "$GITHUB_OUTPUT"
+      - name: Migration safety, every binding
+        env:
+          BASE: ${{ steps.base.outputs.base }}
+        run: node scripts/db/migration-safety.ts --base "$BASE" --host 127.0.0.1 --port 5432 --superuser postgres --superuser-password-file "$GRANIVAN_TEST_PG_SUPERUSER_FILE" --secrets-dir "$GRANIVAN_TEST_PG_SECRETS_DIR" --work "$RUNNER_TEMP/migration-safety"
+
   roadmap:
     name: roadmap
     runs-on: ubuntu-24.04
@@ -181,7 +230,7 @@ jobs:
   required-checks:
     name: required-checks
     if: always()
-    needs: [lint, typecheck, test-ts, test-py, roadmap, audit, schema-drift]
+    needs: [lint, typecheck, test-ts, test-py, roadmap, audit, schema-drift, migration-safety]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
