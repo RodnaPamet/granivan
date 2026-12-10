@@ -1,6 +1,7 @@
 // Queue clients for tests (Step 0f): pg-boss as worker_<binding> on this Jest worker's clone
 // (or a given database), with the harness password file read at each connection. The pool's
 // connections are reserved from the worker's budget and released on stop.
+import { randomBytes } from 'node:crypto';
 import { readPasswordFile } from '../../packages/db/src/password-file.ts';
 import type { Binding } from '../../packages/db/src/roles.ts';
 import { createQueueClient, type JobClassPolicy, type QueueClient, type QueueEventSink } from '../../apps/worker/src/queue/pgboss-adapter.ts';
@@ -36,7 +37,14 @@ export function queueAs(binding: Binding, db: TestDatabase = testDatabase(bindin
       port: o.port ?? run.port,
       database: db.name,
       user: `worker_${binding}`,
-      password: () => readPasswordFile(rolePasswordFile('worker', binding)),
+      // Never throws mid-handshake (OD-91), as in production.
+      password: () => {
+        try {
+          return readPasswordFile(rolePasswordFile('worker', binding));
+        } catch {
+          return randomBytes(32).toString('hex');
+        }
+      },
       poolSize,
       applicationName: 'granivan-test-queue',
       connectTimeoutMs: 2000,

@@ -145,8 +145,8 @@ describe('the index', () => {
   });
 
   test('a lint rule that is not turned on at "error" fails', () => {
-    const md = withRow('G7', (row) => row.replace('lint `local/no-retrying-http`', 'lint `no-console`'));
-    expect(added(md)).toEqual(['G7: lint `no-console` is not turned on at "error" in eslint.config.mjs']);
+    const md = withRow('G7', (row) => row.replace('lint `local/no-retrying-http`', 'lint `no-alert`'));
+    expect(added(md)).toEqual(['G7: lint `no-alert` is not turned on at "error" in eslint.config.mjs']);
   });
 
   test('the G7 lint rule set to "off" in eslint.config.mjs fails the G7 row', () => {

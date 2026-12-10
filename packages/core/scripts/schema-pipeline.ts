@@ -84,6 +84,9 @@ export function generate(jsonDir: string, pyDir: string): void {
   uv(['ruff', 'format', '--config', config, '--quiet', init, ...pyFiles]);
 }
 
+/** A file in the pydantic directory that another generator writes: npm run secret-patterns:generate (Step 0f). */
+const OTHER_GENERATORS = new Set(['secret_patterns.py']);
+
 function listFiles(dir: string): string[] {
   let names: string[];
   try {
@@ -91,7 +94,7 @@ function listFiles(dir: string): string[] {
   } catch {
     return [];
   }
-  return names.filter((n) => n !== '__pycache__' && statSync(path.join(dir, n)).isFile()).sort();
+  return names.filter((n) => n !== '__pycache__' && !OTHER_GENERATORS.has(n) && statSync(path.join(dir, n)).isFile()).sort();
 }
 
 export interface Difference {

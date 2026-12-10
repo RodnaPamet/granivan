@@ -10,6 +10,15 @@
   must-fire text is stored in parts and joined at test time, so the file does not match
   itself; it names the exact rule ids it fires. Must-not-fire covers digests, content
   ids, public keys, signatures and lock-file hashes, which carry no key-like name.
+- `egress-scan/vectors.json`: hit and clean values for the egress scanner (Step 0f;
+  `packages/core/src/egress-scan.ts`, `py/core/src/granivan_core/egress_scan.py`), each a
+  JSON value with the exact rule ids it gives. A hit value's planted secret is stored as
+  `fill` tokens whose parts are joined at test time, so the file does not match itself.
+  Clean values hold OCC symbols, ISINs, CUSIPs, order, contract, job and trace ids,
+  content ids, hashes, public keys and signatures. Both tests also run every
+  `secret-patterns` vector through the scanner; `secret_pattern_vectors_folded` names
+  the must-not-fire texts that NFKC folds into a secret (a Kelvin sign, a long s). Only
+  code points assigned by Unicode 15.0 with an unchanged NFKC mapping are used.
 
 - `money/vectors.json`: hand-chosen vectors for decimals, money and FX, prices,
   quantities, tick tables, contract ids, notional, OCC symbols, instants and calendar

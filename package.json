@@ -27,6 +27,8 @@
     "ledger:vectors": "node packages/ledger/scripts/generate-vectors.ts",
     "schemas:generate": "node packages/core/scripts/generate-schemas.ts",
     "schemas:check": "node packages/core/scripts/generate-schemas.ts --check",
+    "secret-patterns:generate": "node packages/core/scripts/secret-patterns-generate.ts",
+    "secret-patterns:check": "node packages/core/scripts/secret-patterns-generate.ts --check",
     "prepare": "node scripts/ci/install-git-hooks.ts",
     "hooks:install": "node scripts/ci/install-git-hooks.ts",
     "pretest": "node scripts/ci/install-git-hooks.ts --check"

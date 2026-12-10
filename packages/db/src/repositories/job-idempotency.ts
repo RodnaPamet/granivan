@@ -20,6 +20,12 @@ interface ClaimRow {
 const toClaim = (r: ClaimRow): JobClaim => ({ jobId: r.job_id, completedAt: r.completed_at, failedAt: r.failed_at, failedCode: r.failed_code });
 
 export const JobIdempotencyRepository = {
+  /** Bounds the claim transaction on the server too (SET LOCAL transaction_timeout). */
+  async boundTransaction(tx: Tx, timeoutMs: number): Promise<void> {
+    const ms = String(Math.trunc(timeoutMs));
+    await tx.$queryRaw`SELECT set_config('transaction_timeout', ${ms}::text, true) AS v`;
+  },
+
   /** Inserts a fresh claim; false when one exists for the key. */
   async claim(tx: Tx, jobClass: string, key: string): Promise<boolean> {
     const rows = await tx.$queryRaw<{ ok: number }[]>`INSERT INTO public.job_idempotency (job_class, idempotency_key)

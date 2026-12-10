@@ -3,6 +3,7 @@
 // is refused, never stripped. 0d registers one type, ledger-synthetic v1.
 import type { z } from 'zod';
 import { LedgerSynthetic } from '@granivan/core/schemas/ledger-synthetic.ts';
+import { QueueSample } from '@granivan/core/schemas/queue-sample.ts';
 
 export const RECORD_TYPE_RE = /^[a-z][a-z0-9]*(-[a-z0-9]+)*(\.[a-z][a-z0-9]*(-[a-z0-9]+)*)*$/;
 
@@ -32,5 +33,11 @@ export class RecordTypeRegistry {
 
 export const LEDGER_SYNTHETIC_TYPE = 'ledger-synthetic';
 
-/** The types Step 0d registers. A later step adds its own types beside this one. */
-export const LEDGER_RECORD_TYPES = new RecordTypeRegistry([{ type: LEDGER_SYNTHETIC_TYPE, schemaVersion: 1, schema: LedgerSynthetic }]);
+/** The worker's sample job record (Step 0f): one a New York day, paper binding only. */
+export const QUEUE_SAMPLE_TYPE = 'system.queue-sample';
+
+/** The types Step 0d registers, and those later steps add beside them. */
+export const LEDGER_RECORD_TYPES = new RecordTypeRegistry([
+  { type: LEDGER_SYNTHETIC_TYPE, schemaVersion: 1, schema: LedgerSynthetic },
+  { type: QUEUE_SAMPLE_TYPE, schemaVersion: 1, schema: QueueSample },
+]);

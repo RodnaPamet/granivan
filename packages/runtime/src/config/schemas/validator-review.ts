@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { orderPathShape, type ProfileSchemas } from './common.ts';
 
 export const validatorReviewSchemas: ProfileSchemas = {
-  dev: z.strictObject(orderPathShape('dev')),
-  paper: z.strictObject(orderPathShape('paper')),
-  live: z.strictObject(orderPathShape('live')),
+  dev: z.strictObject(orderPathShape('dev', 'validator-review')),
+  paper: z.strictObject(orderPathShape('paper', 'validator-review')),
+  live: z.strictObject(orderPathShape('live', 'validator-review')),
 };

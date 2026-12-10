@@ -1,0 +1,671 @@
+{
+  "format": "granivan.egress-scan-vectors/1",
+  "about": "Shared vectors for the egress scanner (packages/core/src/egress-scan.ts, py/core/src/granivan_core/egress_scan.py). A hit value must give exactly its rules, sorted; a clean value must give none. In a hit value every string (key or leaf) has each token of fill replaced by the token's parts joined with nothing between them, so that this file does not match .secret-patterns itself. Every code point used is assigned in Unicode 15.0 with an NFKC mapping unchanged since. Both tests also run evals/secret-patterns/vectors.json through scan(): each must_fire text gives its rules, and each must_not_fire text is clean except those listed in secret_pattern_vectors_folded, which NFKC folds into a secret on purpose.",
+  "hit": [
+    {
+      "name": "an Alpaca key id planted in a free-text value",
+      "value": {
+        "note": "@S@"
+      },
+      "fill": {
+        "@S@": [
+          "APCA_API_K",
+          "EY_ID=PKFAKE0KEYID0EXAMPLE"
+        ]
+      },
+      "rules": [
+        "alpaca-key-id"
+      ]
+    },
+    {
+      "name": "the same name as an object key, the value under it",
+      "value": {
+        "@N@": "PKFAKE0KEYID0EXAMPLE"
+      },
+      "fill": {
+        "@N@": [
+          "APCA_API_K",
+          "EY_ID"
+        ]
+      },
+      "rules": [
+        "alpaca-key-id"
+      ]
+    },
+    {
+      "name": "a secret name split by U+200B ZERO WIDTH SPACE",
+      "value": {
+        "note": "@S@"
+      },
+      "fill": {
+        "@S@": [
+          "APCA_API_K\u200b",
+          "EY_ID=PKFAKE0KEYID0EXAMPLE"
+        ]
+      },
+      "rules": [
+        "alpaca-key-id"
+      ]
+    },
+    {
+      "name": "a secret name split by U+202E RIGHT-TO-LEFT OVERRIDE",
+      "value": {
+        "note": "@S@"
+      },
+      "fill": {
+        "@S@": [
+          "APCA_API_\u202eK",
+          "EY_ID=PKFAKE0KEYID0EXAMPLE"
+        ]
+      },
+      "rules": [
+        "alpaca-key-id"
+      ]
+    },
+    {
+      "name": "a secret behind U+00AD, U+2060, U+2063, U+FEFF and U+180E",
+      "value": {
+        "\u00adAPCA_API_\u2060KEY_ID": "@V@"
+      },
+      "fill": {
+        "@V@": [
+          "PKFAKE0\u2063KEYID0",
+          "\ufeffEXAM\u180ePLE"
+        ]
+      },
+      "rules": [
+        "alpaca-key-id"
+      ]
+    },
+    {
+      "name": "a secret written in full-width letters (NFKC folds it)",
+      "value": {
+        "note": "@S@"
+      },
+      "fill": {
+        "@S@": [
+          "\uff21\uff30\uff23\uff21_API_K",
+          "EY_ID=PKFAKE0KEYID0EXAMPLE"
+        ]
+      },
+      "rules": [
+        "alpaca-key-id"
+      ]
+    },
+    {
+      "name": "a key name under a Kelvin sign, which NFKC folds to K",
+      "value": {
+        "@N@": "PKFAKE0KEYID0EXAMPLE"
+      },
+      "fill": {
+        "@N@": [
+          "APCA_API_\u212a",
+          "EY_ID"
+        ]
+      },
+      "rules": [
+        "alpaca-key-id"
+      ]
+    },
+    {
+      "name": "33 nested arrays: past the depth limit, a hit whatever the leaf",
+      "value": [
+        [
+          [
+            [
+              [
+                [
+                  [
+                    [
+                      [
+                        [
+                          [
+                            [
+                              [
+                                [
+                                  [
+                                    [
+                                      [
+                                        [
+                                          [
+                                            [
+                                              [
+                                                [
+                                                  [
+                                                    [
+                                                      [
+                                                        [
+                                                          [
+                                                            [
+                                                              [
+                                                                [
+                                                                  [
+                                                                    [
+                                                                      [
+                                                                        "hello"
+                                                                      ]
+                                                                    ]
+                                                                  ]
+                                                                ]
+                                                              ]
+                                                            ]
+                                                          ]
+                                                        ]
+                                                      ]
+                                                    ]
+                                                  ]
+                                                ]
+                                              ]
+                                            ]
+                                          ]
+                                        ]
+                                      ]
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "rules": [
+        "egress-depth-exceeded"
+      ]
+    },
+    {
+      "name": "33 nested objects",
+      "value": {
+        "a": {
+          "a": {
+            "a": {
+              "a": {
+                "a": {
+                  "a": {
+                    "a": {
+                      "a": {
+                        "a": {
+                          "a": {
+                            "a": {
+                              "a": {
+                                "a": {
+                                  "a": {
+                                    "a": {
+                                      "a": {
+                                        "a": {
+                                          "a": {
+                                            "a": {
+                                              "a": {
+                                                "a": {
+                                                  "a": {
+                                                    "a": {
+                                                      "a": {
+                                                        "a": {
+                                                          "a": {
+                                                            "a": {
+                                                              "a": {
+                                                                "a": {
+                                                                  "a": {
+                                                                    "a": {
+                                                                      "a": {
+                                                                        "a": 1
+                                                                      }
+                                                                    }
+                                                                  }
+                                                                }
+                                                              }
+                                                            }
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "rules": [
+        "egress-depth-exceeded"
+      ]
+    },
+    {
+      "name": "an IBKR account id under IBKR_ACCOUNT_ID",
+      "value": {
+        "IBKR_ACCOUNT_ID": "@V@"
+      },
+      "fill": {
+        "@V@": [
+          "DU000",
+          "0001"
+        ]
+      },
+      "rules": [
+        "ibkr-account-id"
+      ]
+    },
+    {
+      "name": "an IBKR account number under accountId",
+      "value": {
+        "accountId": "@V@"
+      },
+      "fill": {
+        "@V@": [
+          "U000",
+          "0001"
+        ]
+      },
+      "rules": [
+        "ibkr-account-number"
+      ]
+    },
+    {
+      "name": "an IBKR account number under acctCode, inside an array of objects",
+      "value": {
+        "positions": [
+          {
+            "acctCode": "@V@"
+          }
+        ]
+      },
+      "fill": {
+        "@V@": [
+          "DU000",
+          "0001"
+        ]
+      },
+      "rules": [
+        "ibkr-account-number"
+      ]
+    },
+    {
+      "name": "an Alpaca account number under alpacaAccountNumber",
+      "value": {
+        "alpacaAccountNumber": "@V@"
+      },
+      "fill": {
+        "@V@": [
+          "PA0FAKE",
+          "0ACCT1"
+        ]
+      },
+      "rules": [
+        "alpaca-account-number"
+      ]
+    },
+    {
+      "name": "an Alpaca account number given as a JSON number",
+      "value": {
+        "ALPACA_ACCOUNT_NUMBER": 123456789
+      },
+      "rules": [
+        "alpaca-account-number"
+      ]
+    },
+    {
+      "name": "a PEM private key in a multi-line value",
+      "value": {
+        "note": "@S@"
+      },
+      "fill": {
+        "@S@": [
+          "-----BEGIN PRIV",
+          "ATE KEY-----\nMC4CAQAwBQYDK2Vw",
+          "BCIEIFakeFakeFakeFakeFakeFakeFakeFakeFakeFake000\n-----END PRIVATE KEY-----\n"
+        ]
+      },
+      "rules": [
+        "ed25519-pkcs8-base64",
+        "pem-private-key"
+      ]
+    },
+    {
+      "name": "raw Ed25519 hex under private_key",
+      "value": {
+        "private_key": "@V@"
+      },
+      "fill": {
+        "@V@": [
+          "0123456789abcdef0123456789abcdef",
+          "0123456789abcdef0123456789abcdef"
+        ]
+      },
+      "rules": [
+        "ed25519-private-key-hex"
+      ]
+    },
+    {
+      "name": "raw Ed25519 hex in an array under signing_key: the nearest key is used",
+      "value": {
+        "signing_key": [
+          "@V@"
+        ]
+      },
+      "fill": {
+        "@V@": [
+          "0123456789abcdef0123456789abcdef",
+          "0123456789abcdef0123456789abcdef"
+        ]
+      },
+      "rules": [
+        "ed25519-private-key-hex"
+      ]
+    },
+    {
+      "name": "a value a formatter moved to the next line (continuation join)",
+      "value": {
+        "note": "@S@"
+      },
+      "fill": {
+        "@S@": [
+          "const seed =\n  '",
+          "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';"
+        ]
+      },
+      "rules": [
+        "ed25519-private-key-hex"
+      ]
+    },
+    {
+      "name": "a bearer token in a header value",
+      "value": {
+        "headers": {
+          "authorization": "@S@"
+        }
+      },
+      "fill": {
+        "@S@": [
+          "Bearer FakeBearer0",
+          "Example0Token0001"
+        ]
+      },
+      "rules": [
+        "bearer-token"
+      ]
+    },
+    {
+      "name": "an Anthropic key alone in an array",
+      "value": [
+        "ok",
+        "@S@"
+      ],
+      "fill": {
+        "@S@": [
+          "sk-ant-api03-",
+          "FakeFakeFake0Example0Example0Example0Example0Example0000AA"
+        ]
+      },
+      "rules": [
+        "anthropic-api-key"
+      ]
+    },
+    {
+      "name": "a secret in the key of a nested object",
+      "value": {
+        "outer": {
+          "@S@": true
+        }
+      },
+      "fill": {
+        "@S@": [
+          "TWS_PASSWORD=Fake-Pa",
+          "ss-0001"
+        ]
+      },
+      "rules": [
+        "ibkr-password"
+      ]
+    }
+  ],
+  "clean": [
+    {
+      "name": "OCC symbols from evals/money/vectors.json, bare and under keys",
+      "value": {
+        "symbol": "SPX   311219P20000000",
+        "occ": "SPXW  261218C05900000",
+        "legs": [
+          "SPX   261218C03800000",
+          "QQQ   261218C00204780",
+          "BRKB  261218C00470000"
+        ]
+      }
+    },
+    {
+      "name": "an ISIN alone",
+      "value": "US0378331005"
+    },
+    {
+      "name": "ISINs under isin, security_id and note",
+      "value": {
+        "isin": "US0378331005",
+        "security_id": "US78462F1030",
+        "note": "US0378331005"
+      }
+    },
+    {
+      "name": "CUSIPs alone and under cusip and note",
+      "value": {
+        "cusip": "037833100",
+        "note": "78462F103",
+        "list": [
+          "037833100"
+        ]
+      }
+    },
+    {
+      "name": "an account-shaped value under an unrelated key (only known-value redaction catches it)",
+      "value": {
+        "note": "U0000001",
+        "reference": "DU0000001"
+      }
+    },
+    {
+      "name": "client order ids and IBKR order ids",
+      "value": {
+        "client_order_id": "gv-20261209-0001-7f3a9c2e",
+        "orderId": 1234567890,
+        "permId": 987654321
+      }
+    },
+    {
+      "name": "contract ids",
+      "value": {
+        "conId": 756733,
+        "contract_id": 416904
+      }
+    },
+    {
+      "name": "UUIDs as job ids, bare and keyed",
+      "value": {
+        "job_id": "0f8b7a7e-6f38-4a52-9d64-0c3b5bb6b6a1",
+        "ids": [
+          "5d3c1c8e-1b8f-4f7e-8b4a-2a8c0e6f9d10"
+        ]
+      }
+    },
+    {
+      "name": "a trace id and a span id",
+      "value": {
+        "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736",
+        "span_id": "00f067aa0ba902b7"
+      }
+    },
+    {
+      "name": "a content id and record hashes",
+      "value": {
+        "content_id": "80f70ef679ddf0506ff02e5dbc449d090d7b25cd75ccccf6faef1dad10a892c2",
+        "record_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "prev_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "an Ed25519 public key and signature under public_key and signature",
+      "value": {
+        "public_key": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+        "signature": "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b"
+      }
+    },
+    {
+      "name": "a SHA-256 under sha256 and a signing key id",
+      "value": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "signing_key_id": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "32 nested arrays: at the depth limit, scanned",
+      "value": [
+        [
+          [
+            [
+              [
+                [
+                  [
+                    [
+                      [
+                        [
+                          [
+                            [
+                              [
+                                [
+                                  [
+                                    [
+                                      [
+                                        [
+                                          [
+                                            [
+                                              [
+                                                [
+                                                  [
+                                                    [
+                                                      [
+                                                        [
+                                                          [
+                                                            [
+                                                              [
+                                                                [
+                                                                  [
+                                                                    [
+                                                                      "hello"
+                                                                    ]
+                                                                  ]
+                                                                ]
+                                                              ]
+                                                            ]
+                                                          ]
+                                                        ]
+                                                      ]
+                                                    ]
+                                                  ]
+                                                ]
+                                              ]
+                                            ]
+                                          ]
+                                        ]
+                                      ]
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "a log line's fields",
+      "value": {
+        "ts": "2026-12-10T16:00:00.000000Z",
+        "level": "info",
+        "event": "job.run_finished",
+        "process": "worker-paper",
+        "binding": "paper",
+        "code": null,
+        "job": "sample-daily-seal",
+        "attempt": 1,
+        "fields": {
+          "ok": true,
+          "count": 3
+        }
+      }
+    },
+    {
+      "name": "counts and limits under secret-like names",
+      "value": {
+        "max_tokens": 4096,
+        "token_count": 12,
+        "seed": 42,
+        "password_file": "/run/secrets/db-password-v2"
+      }
+    },
+    {
+      "name": "full-width text that folds to plain words",
+      "value": {
+        "note": "\uff28\uff45\uff4c\uff4c\uff4f \uff37\uff4f\uff52\uff4c\uff44"
+      }
+    },
+    {
+      "name": "two fields that would fire only if joined",
+      "value": {
+        "a": "APCA_API_KEY_ID=",
+        "b": "PKFAKE0KEYID0EXAMPLE"
+      }
+    },
+    {
+      "name": "empty containers, null and booleans",
+      "value": {
+        "a": {},
+        "b": [],
+        "c": null,
+        "d": false
+      }
+    }
+  ],
+  "secret_pattern_vectors_folded": [
+    {
+      "name": "a Kelvin sign is not a k: both readers fold case in ASCII only",
+      "rules": [
+        "alpaca-key-id",
+        "generic-secret-assignment"
+      ]
+    },
+    {
+      "name": "a long s is not an s: both readers fold case in ASCII only",
+      "rules": [
+        "generic-secret-assignment"
+      ]
+    }
+  ]
+}

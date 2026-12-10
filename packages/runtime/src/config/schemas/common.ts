@@ -4,7 +4,7 @@
 // DbClientOptions and 0d's ledger options.
 import { z } from 'zod';
 
-const int = (min: number, max: number) => z.int().min(min).max(max);
+export const int = (min: number, max: number) => z.int().min(min).max(max);
 const text = z.string().min(1).max(255);
 const absolutePath = z.string().min(2).max(1024).regex(/^\//);
 
@@ -18,7 +18,25 @@ export const probe = z.strictObject({
   check_timeout_ms: int(1, 10_000),
 });
 
-export const shutdown = z.strictObject({ deadline_ms: int(1000, 60_000) });
+/** The shutdown stages each process kind runs, in order (Step 0f, spec 2.7.3). */
+export const STAGE_KEYS = {
+  worker: ['stop_taking_work_ms', 'finish_or_release_job_ms', 'stop_sealer_ms', 'close_database_ms', 'flush_logs_ms'],
+  executor: ['stop_taking_work_ms', 'stop_sealer_ms', 'close_database_ms', 'flush_logs_ms'],
+  validator: ['stop_taking_work_ms', 'close_database_ms', 'flush_logs_ms'],
+  'validator-review': ['stop_taking_work_ms', 'close_database_ms', 'flush_logs_ms'],
+  desk: ['stop_taking_work_ms', 'close_database_ms', 'flush_logs_ms'],
+} as const;
+export type StageKey = (typeof STAGE_KEYS)[keyof typeof STAGE_KEYS][number];
+
+/**
+ * A kind's shutdown keys: the grace ceiling and one budget per stage it runs (a stage it does
+ * not run is an unknown key). pg-boss never stops in under 1000 ms, so the drain's budget is
+ * at least that. The sum rule (stages + 1000 <= grace) is checked across keys in check.ts.
+ */
+export function shutdownFor(kind: keyof typeof STAGE_KEYS) {
+  const stages = Object.fromEntries(STAGE_KEYS[kind].map((k) => [k, k === 'finish_or_release_job_ms' ? int(1000, 60_000) : int(1, 60_000)]));
+  return z.strictObject({ grace_ms: int(1000, 120_000), stages: z.strictObject(stages) });
+}
 
 /** One database connection: 0c's client options, less the role and password (both derived). */
 export const connection = z.strictObject({
@@ -50,7 +68,7 @@ export interface ProfileSchemas {
   readonly live: z.ZodType;
 }
 
-/** The keys of an order-path file, for the profile named by `profile`. */
-export function orderPathShape(profile: Profile) {
-  return { profile: z.literal(profile), binding, probe, shutdown, database: connection };
+/** The keys of an order-path file, for the profile named by `profile` and the process kind. */
+export function orderPathShape(profile: Profile, kind: Exclude<keyof typeof STAGE_KEYS, 'desk'>) {
+  return { profile: z.literal(profile), binding, probe, shutdown: shutdownFor(kind), database: connection };
 }

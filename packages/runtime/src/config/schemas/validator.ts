@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { orderPathShape, type ProfileSchemas } from './common.ts';
 
 export const validatorSchemas: ProfileSchemas = {
-  dev: z.strictObject(orderPathShape('dev')),
-  paper: z.strictObject(orderPathShape('paper')),
-  live: z.strictObject(orderPathShape('live')),
+  dev: z.strictObject(orderPathShape('dev', 'validator')),
+  paper: z.strictObject(orderPathShape('paper', 'validator')),
+  live: z.strictObject(orderPathShape('live', 'validator')),
 };

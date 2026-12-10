@@ -24,7 +24,8 @@ line-length = 100
 extend-exclude = ["node_modules", "docs/plans/prep"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP", "N", "S", "RUF", "TID251"]
+# T20 (Step 0f): no print() in source; a process logs through granivan_core.log.
+select = ["E", "F", "W", "I", "B", "UP", "N", "S", "RUF", "TID251", "T20"]
 
 # G1, G3 (Step 0b2). The standard decimal module is used only in
 # py/core/src/granivan_core/decimals.py: operators on decimal.Decimal use the thread-local
@@ -57,9 +58,10 @@ select = ["E", "F", "W", "I", "B", "UP", "N", "S", "RUF", "TID251"]
 known-first-party = ["granivan_*"]
 
 [tool.ruff.lint.per-file-ignores]
-# assert is how pytest tests state their claims.
-"**/tests/**" = ["S101"]
-"tests/py/**" = ["S101"]
+# assert is how pytest tests state their claims; a test and a script may print (T20).
+"**/tests/**" = ["S101", "T20"]
+"tests/py/**" = ["S101", "T20"]
+"scripts/**" = ["T20"]
 # The one reader of the wall clock, and the one importer of the decimal module (G1, G3).
 "py/core/src/granivan_core/clock.py" = ["TID251"]
 "py/core/src/granivan_core/decimals.py" = ["TID251"]

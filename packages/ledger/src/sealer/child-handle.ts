@@ -43,6 +43,8 @@ export interface SealerChildHandle {
   readonly pid: number;
   /** SIGTERM; the child runs stop() and exits 0. */
   stop(): Promise<SealerChildExit>;
+  /** SIGKILL, for a shutdown stage whose budget ran out (Step 0f): the spool keeps every unsealed line. */
+  kill(): void;
   readonly exited: Promise<SealerChildExit>;
   wake(): void;
   reportSpoolHealth(h: SpoolHealth): void;
@@ -165,6 +167,9 @@ export async function startSealerChild(
     async stop() {
       if (child.exitCode === null && child.signalCode === null) child.kill('SIGTERM');
       return exited;
+    },
+    kill() {
+      if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
     },
     wake: () => send({ type: 'wake' }),
     reportSpoolHealth: (h) => send({ type: 'health', state: h.state }),

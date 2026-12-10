@@ -23,3 +23,11 @@ export * from './live-binding.ts';
 export * from './binding-token.ts';
 export * from './process-registry.ts';
 export * from './actor-context.ts';
+// Step 0f: the egress scanner, the generated secret-rule table, and the observability interfaces.
+export * from './egress-scan.ts';
+export * from './generated/secret-patterns.ts';
+export * from './observability/log.ts';
+export * from './observability/redact.ts';
+export * from './observability/metrics.ts';
+export * from './observability/trace.ts';
+export * from './shutdown.ts';
