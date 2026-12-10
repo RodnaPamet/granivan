@@ -185,7 +185,7 @@ class GranivanError(ValueError):
         self.detail = detail
 
 
-class ConfigRefusal(GranivanError):
+class ConfigRefusalError(GranivanError):
     """A start-up refusal (twin of packages/runtime refusal.ts).
 
     Its detail is built from fixed text and the fields below only: a key path, a secret's

@@ -13,10 +13,12 @@ from typing import get_args
 
 import pytest
 
-from granivan_core.errors import ConfigRefusal, ErrorCodeLiteral, GranivanError
+from granivan_core.errors import ConfigRefusalError, ErrorCodeLiteral, GranivanError
 from granivan_core.generated.error_code import ErrorCode
 
-SCHEMA = Path(__file__).resolve().parents[3] / "packages/core/schemas/generated/error-code.schema.json"
+SCHEMA = (
+    Path(__file__).resolve().parents[3] / "packages/core/schemas/generated/error-code.schema.json"
+)
 
 
 def _schema_enum() -> list[str]:
@@ -50,7 +52,16 @@ def test_the_message_is_the_code_or_the_code_and_its_detail() -> None:
 
 
 def test_a_config_refusal_carries_its_fields() -> None:
-    r = ConfigRefusal("SECRET_FILE_MODE", "secret s must have mode 0400", secret_name="s")
-    assert (r.code, r.secret_name, r.key_path, r.file, r.line) == ("SECRET_FILE_MODE", "s", None, None, None)
+    name = "db-worker-paper"
+    r = ConfigRefusalError(
+        "SECRET_FILE_MODE", f"secret {name} must have mode 0400", secret_name=name
+    )
+    assert (r.code, r.secret_name, r.key_path, r.file, r.line) == (
+        "SECRET_FILE_MODE",
+        name,
+        None,
+        None,
+        None,
+    )
     with pytest.raises(GranivanError):
         raise r

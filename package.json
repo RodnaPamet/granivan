@@ -18,7 +18,7 @@
     "typecheck:py": "pyright",
     "test": "jest",
     "test:roadmap": "node --test 'scripts/roadmap/test/*.test.mjs'",
-    "roadmap:check": "node scripts/roadmap/build-facts.mjs --check && node scripts/roadmap/build-step-index.mjs --check && node scripts/roadmap/check-ids.mjs",
+    "roadmap:check": "node scripts/roadmap/build-facts.mjs --check && node scripts/roadmap/build-step-index.mjs --check && node scripts/roadmap/check-ids.mjs && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/roadmap/check-refusal-codes.ts",
     "db:generate": "CHECKPOINT_DISABLE=1 PRISMA_HIDE_UPDATE_MESSAGE=1 prisma generate --no-hints",
     "db:bootstrap": "node scripts/db/bootstrap-roles.ts",
     "db:migrate": "node scripts/db/migrate.ts",

@@ -924,6 +924,18 @@ live in that tool's own document, not here.
 | `LEDGER_PREV_HASH_MISMATCH` | the verifier | A chain break: `prev_hash` is not the previous row's `record_hash` (Step 0d) |
 | `LEDGER_HASH_MISMATCH` | the verifier | A chain break: the recomputed record hash differs from the stored one (Step 0d) |
 | `VENDOR_BLOB_IMMUTABLE` | the database, to every writer | UPDATE on a `vendor_blob` table; DELETE stays open for the purge of Step 6h (Step 0d; 23001) |
+| `LIVE_NOT_ENABLED` | every live process at start | `LIVE_BINDING_ENABLED` is false; checked before any file is read. Step 7d removes the constant (OD-90) (Step 0e) |
+| `BINDING_MISMATCH` | every process at start | The main's kind, the process name, the profile, the `binding` key or a configuration value disagree on the binding (Step 0e) |
+| `DATABASE_BINDING_MISMATCH` | every process at start and in readyz | The database name is not `granivan_<binding>`, or the `database_binding` row names another binding, whatever the name (Step 0e) |
+| `CONFIG_REFUSED` | every process at start | A missing, empty, unknown or invalid key; a connection string; a repeated secret value; a bad argument; a `PG*` variable set; a dev profile without `--dev` (Step 0e) |
+| `SECRET_NOT_IN_ZONE` | every process at start | A secret file, name or path the process does not declare (Step 0e) |
+| `SECRET_BINDING_MISMATCH` | every order-path process at start | A secret name or path that carries the other binding's token (Step 0e) |
+| `SIGNING_KEY_ABSENT` | validator readyz | The ticket signing key file is absent; until Step 1d writes it (Step 0e) |
+| `LEDGER_UNWRITABLE` | worker and executor readyz | The process's own `ledger_status` row on `system` reads UNKNOWN or UNWRITABLE, or its sealer child exited (Step 0e, OD-86) |
+| `DATABASE_UNREACHABLE` | every process at start and in readyz | The database did not answer within `connect_timeout_ms`, or the read failed (Step 0e) |
+| `READY_CHECK_TIMEOUT` | readyz | A readiness check did not finish within `probe.check_timeout_ms` (Step 0e) |
+| `SECRET_FILE_MODE` | every process at start and in readyz | A secret file's mode is not exactly 0400 (Step 0e) |
+| `SECRET_FILE_INVALID` | every process at start and in readyz | A secret file is not a regular file, is empty or over 4096 bytes, or a password holds a NUL, CR or LF (Step 0e) |
 
 Codes reserved for later phases; each is added with its step: `MODEL_PICK_NOT_IN_CANDIDATESET`
 (15c); `EXIT_SHAPE_NOT_PROVEN`, `ASSIGNMENT_MARGIN_SHORTFALL`, `WHEEL_SCOPE_UNDECIDED`

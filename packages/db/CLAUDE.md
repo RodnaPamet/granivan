@@ -90,7 +90,7 @@ match this):
 
 | File | Read by |
 | --- | --- |
-| `db-desk-paper`, `db-desk-live` | `desk`, one process, both bindings; live stays closed until it is enabled (0e) |
+| `db-desk-paper`, `db-desk-live` | `desk`, one process, both bindings; the live file is not opened while `LIVE_BINDING_ENABLED` is false (0e) |
 | `db-worker-<b>`, `db-validator-<b>`, `db-validator_review-<b>`, `db-executor-<b>` | that process of binding `<b>` |
 | `db-model_read-<b>` | `model-read-<b>` (Step 10a0) |
 | `db-registrar-<b>` | `executor-<b>` after verifying a signature (G39), and the host console |
@@ -101,12 +101,12 @@ match this):
 | `db-migrator-paper`, `db-migrator-live` | the migrate command only; mounted into no service |
 
 `tests/guards/migrator-secret-named-only-by-db-tools.test.ts` refuses the migrator's name
-or file outside the database tools. That is the part of "the migrator credential is
-mounted in no service" (Step 0c hardening) that can be checked before any process or
-Compose file exists; the rest is deferred:
-DEFERRED-UNTIL: 2027-01-31 Step 0e adds the guard that no process schema or
-deploy/config file declares a db-migrator-* secret, and removes this line; 7b and 7c
-extend it to the Compose files. Step 7c changes it for `deploy/secrets.yaml`: a
+or file outside the database tools, and `tests/guards/no-process-declares-a-migrator-secret.test.ts`
+(Step 0e) refuses it in the process registry and in every `deploy/config` file. That is
+the part of "the migrator credential is mounted in no service" (Step 0c hardening) that
+can be checked before any Compose file exists; the Compose half is deferred:
+DEFERRED-UNTIL: 2027-01-31 Steps 7b and 7c extend the no-migrator guard to the Compose
+files, and remove this line. Step 7c changes it for `deploy/secrets.yaml`: a
 `db-migrator-<b>` row with an empty service list passes, one naming a service fails.
 
 ## Writing a migration

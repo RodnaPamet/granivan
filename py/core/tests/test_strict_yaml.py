@@ -13,7 +13,7 @@ from typing import Any
 import pytest
 import yaml
 
-from granivan_core.errors import ConfigRefusal
+from granivan_core.errors import ConfigRefusalError
 from granivan_core.strict_yaml import parse_strict_yaml
 
 VECTORS: list[dict[str, Any]] = json.loads(
@@ -43,7 +43,7 @@ def test_yaml_vector(vector: dict[str, Any], loader: Loader) -> None:
         # JSON has one number type: a parsed integer must be an int, a flag a bool.
         assert json.dumps(got, sort_keys=True) == json.dumps(vector["expected"], sort_keys=True)
         return
-    with pytest.raises(ConfigRefusal) as caught:
+    with pytest.raises(ConfigRefusalError) as caught:
         parse_strict_yaml(vector["text"], "v.yaml", loader=loader)
     err = caught.value
     assert err.code == vector["refused"]
@@ -62,7 +62,7 @@ def test_the_loaders_agree_on_every_line_when_libyaml_is_present() -> None:
             try:
                 parse_strict_yaml(v["text"], "v.yaml", loader=loader)
                 lines.append(None)
-            except ConfigRefusal as e:
+            except ConfigRefusalError as e:
                 lines.append(e.line)
         assert lines[0] == lines[1], v["name"]
 
@@ -82,7 +82,7 @@ def test_the_loaders_agree_on_every_line_when_libyaml_is_present() -> None:
     ],
 )
 def test_a_refusal_never_carries_the_planted_value(text: str, loader: Loader) -> None:
-    with pytest.raises(ConfigRefusal) as caught:
+    with pytest.raises(ConfigRefusalError) as caught:
         parse_strict_yaml(text, "v.yaml", loader=loader)
     err = caught.value
     for shown in (str(err), repr(err), repr(err.args), repr(vars(err))):

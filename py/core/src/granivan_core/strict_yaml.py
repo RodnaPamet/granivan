@@ -28,7 +28,7 @@ from typing import Final, NoReturn
 
 import yaml
 
-from granivan_core.errors import ConfigRefusal
+from granivan_core.errors import ConfigRefusalError
 
 type YamlValue = str | int | bool | YamlMap
 type YamlMap = dict[str, YamlValue]
@@ -41,7 +41,7 @@ _PLAIN_STYLES: Final[tuple[str | None, ...]] = (None, "")
 
 
 def _refuse(file: str, line: int) -> NoReturn:
-    raise ConfigRefusal(
+    raise ConfigRefusalError(
         "CONFIG_REFUSED",
         f"{file}: line {line}: not in the configuration subset",
         file=file,
@@ -54,7 +54,9 @@ def _line_of(event: yaml.Event, fallback: int) -> int:
     return fallback if mark is None else mark.line + 1
 
 
-def _events(src: str, loader: type[yaml.SafeLoader] | type[yaml.CSafeLoader]) -> list[yaml.Event] | int:
+def _events(
+    src: str, loader: type[yaml.SafeLoader] | type[yaml.CSafeLoader]
+) -> list[yaml.Event] | int:
     """The whole event stream, or the 1-based line of the library's first error."""
     try:
         return list(yaml.parse(src, Loader=loader))
@@ -71,7 +73,7 @@ def parse_strict_yaml(
     *,
     loader: type[yaml.SafeLoader] | type[yaml.CSafeLoader] = yaml.SafeLoader,
 ) -> YamlMap:
-    """Parse ``src`` in the configuration subset, or raise ``ConfigRefusal`` naming a line."""
+    """Parse ``src`` in the configuration subset, or raise ``ConfigRefusalError`` naming a line."""
     # Bytes first, before the library sees the text.
     line = 1
     for ch in src:

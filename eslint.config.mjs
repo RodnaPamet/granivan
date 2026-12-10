@@ -35,6 +35,29 @@ export default defineConfig(
     linterOptions: { noInlineConfig: true },
   },
   {
+    // §6.3.1: a process throws a coded GranivanError, never a string or a built-in Error.
+    // Test files are left out: a test fails by throwing. Widening to packages/** is
+    // Step 0f's decision. eslint-rules/rules/no-bare-error.config.test.ts holds this scope.
+    files: ['services/**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}', 'apps/*/src/**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}'],
+    ignores: ['**/*.test.{ts,mts,cts,tsx,js,mjs,cjs,jsx}'],
+    rules: { 'local/no-bare-error': 'error' },
+  },
+  {
+    // Step 0e (spec 2.4.3, 3.4): a refusal never reads a Zod issue's input, and only
+    // start.ts reads the environment (for the PG* check of start step 1b).
+    // eslint-rules/rules/no-bare-error.config.test.ts is the pattern; the planted cases are
+    // in tests/guards/runtime-reads-no-environment-and-no-issue-input.test.ts.
+    files: ['packages/runtime/src/**/*.{ts,mts,cts}', 'apps/*/src/**/*.{ts,mts,cts}', 'services/*/src/**/*.{ts,mts,cts}'],
+    ignores: ['packages/runtime/src/start.ts', '**/*.test.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        { selector: "MemberExpression[object.name='process'][property.name='env']", message: 'Only packages/runtime/src/start.ts reads process.env (G12: configuration is the file, never the environment).' },
+        { selector: "Property[key.name='reportInput']", message: 'A configuration refusal never reports a value (Step 0e, spec 2.5.6).' },
+      ],
+    },
+  },
+  {
     // G3: no wall-clock read outside the injected Clock. Every file ESLint lints;
     // packages/core/src/clock.ts is the one reader. eslint-rules/rules/no-wall-clock.config.test.ts
     // holds this scope.

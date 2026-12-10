@@ -19,7 +19,7 @@ vectors of evals/config/vectors.json. ``load_settings`` applies, in this order:
    or LF), two secrets with one value (compared by SHA-256), a configuration value equal
    to a secret.
 
-Every refusal is a ``ConfigRefusal`` naming a key path, a secret's file name or a line,
+Every refusal is a ``ConfigRefusalError`` naming a key path, a secret's file name or a line,
 never a value. Validation errors are read from ``errors(include_input=False, ...)``,
 never ``str(e)``, and every refusal is raised outside the ``except`` block that caught a
 library error, so the library error is not its ``__context__``.
@@ -39,13 +39,13 @@ import stat
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Final, Literal, NoReturn, TypeVar
+from typing import Final, Literal, NoReturn
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
 
 from granivan_core.binding_token import Binding, binding_tokens_in, other_binding, tokens_of
-from granivan_core.errors import ConfigRefusal, ErrorCodeLiteral
+from granivan_core.errors import ConfigRefusalError, ErrorCodeLiteral
 from granivan_core.strict_yaml import YamlMap, YamlValue, parse_strict_yaml
 
 type Profile = Literal["dev", "paper", "live"]
@@ -75,9 +75,7 @@ class SecretDecl:
 class ConfigSection(BaseModel):
     """A nested section of a configuration file: strict, closed, every key required."""
 
-    model_config = ConfigDict(
-        strict=True, extra="forbid", frozen=True, hide_input_in_errors=True
-    )
+    model_config = ConfigDict(strict=True, extra="forbid", frozen=True, hide_input_in_errors=True)
 
 
 class GranivanSettings(BaseSettings):
@@ -119,9 +117,6 @@ class GranivanSettings(BaseSettings):
         return None
 
 
-T = TypeVar("T", bound=GranivanSettings)
-
-
 def _refuse(
     code: ErrorCodeLiteral,
     detail: str,
@@ -130,7 +125,7 @@ def _refuse(
     secret_name: str | None = None,
     file: str | None = None,
 ) -> NoReturn:
-    raise ConfigRefusal(code, detail, key_path=key_path, secret_name=secret_name, file=file)
+    raise ConfigRefusalError(code, detail, key_path=key_path, secret_name=secret_name, file=file)
 
 
 type Leaf = str | int | bool
@@ -280,9 +275,7 @@ def _read_declared(root: Path, declared: Sequence[SecretDecl], process: str, nam
     """The one reader of a secret's bytes: only a name this process declares start-required."""
     d = next((s for s in declared if s.name == name), None)
     if d is None or d.policy != "start-required":
-        _refuse(
-            "SECRET_NOT_IN_ZONE", f"{process} may not read secret {name}", secret_name=name
-        )
+        _refuse("SECRET_NOT_IN_ZONE", f"{process} may not read secret {name}", secret_name=name)
     data: bytes | None = None
     try:
         fd = os.open(root / name, os.O_RDONLY | os.O_NOFOLLOW)
@@ -394,7 +387,9 @@ def _check_secrets(
         raw = secrets.contents.get(d.name)
         if raw is None or len(raw) != st.size:
             _refuse(
-                "SECRET_FILE_INVALID", f"secret {d.name} could not be read whole", secret_name=d.name
+                "SECRET_FILE_INVALID",
+                f"secret {d.name} could not be read whole",
+                secret_name=d.name,
             )
         if any(b in (0x00, 0x0A, 0x0D) for b in raw):
             _refuse(
@@ -404,9 +399,7 @@ def _check_secrets(
     for i, (a, da) in enumerate(digests):
         for b, db in digests[i + 1 :]:
             if da == db:
-                _refuse(
-                    "CONFIG_REFUSED", f"secrets {a} and {b} hold the same value", secret_name=a
-                )
+                _refuse("CONFIG_REFUSED", f"secrets {a} and {b} hold the same value", secret_name=a)
     for key_path, v in leaves(data):
         if not isinstance(v, str):
             continue
@@ -439,7 +432,7 @@ def _read_config_text(config_path: Path) -> str:
     return text
 
 
-def load_settings(
+def load_settings[T: GranivanSettings](
     model: type[T],
     *,
     config_path: Path,
@@ -468,7 +461,9 @@ def load_settings(
             _refuse("CONFIG_REFUSED", f"{key_path}: a connection string", key_path=key_path)
         if names_secrets_path(v, secrets_root):
             code: ErrorCodeLiteral = (
-                "SECRET_BINDING_MISMATCH" if foreign in binding_tokens_in(v) else "SECRET_NOT_IN_ZONE"
+                "SECRET_BINDING_MISMATCH"
+                if foreign in binding_tokens_in(v)
+                else "SECRET_NOT_IN_ZONE"
             )
             _refuse(code, f"{key_path} names a path in the secrets directory", key_path=key_path)
     data = _without_empty_strings(doc)
