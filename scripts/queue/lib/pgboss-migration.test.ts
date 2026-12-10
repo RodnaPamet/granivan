@@ -7,13 +7,10 @@
 // - a plan whose transaction wrapper changed, or that holds a statement which cannot run in
 //   the runner's transaction, is refused.
 import { readdirSync, readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import path from 'node:path';
-import { getConstructionPlans } from 'pg-boss';
 import { REPO_ROOT } from '../../../tests/helpers/repo-files.ts';
-import { installMigration, PGBOSS_SCHEMA, storedSchemaVersion, unwrapPlan } from './pgboss-migration.ts';
-
-const pkg = createRequire(__filename)('pg-boss/package.json') as { version: string; pgboss: { schema: number } };
+import { installMigration, storedSchemaVersion, unwrapPlan } from './pgboss-migration.ts';
+import { constructionPlan, PGBOSS_PACKAGE_VERSION, PGBOSS_SCHEMA_VERSION } from './pgboss-plans.ts';
 const MIGRATIONS = path.join(REPO_ROOT, 'prisma/migrations');
 const queueDirs = () => readdirSync(MIGRATIONS).filter((d) => /^\d{14}_queue_pgboss_/.test(d)).sort();
 const read = (d: string) => readFileSync(path.join(MIGRATIONS, d, 'migration.sql'), 'utf8');
@@ -21,14 +18,14 @@ const read = (d: string) => readFileSync(path.join(MIGRATIONS, d, 'migration.sql
 test('the committed install migration is the generator output for the pinned pg-boss, byte for byte', () => {
   const install = queueDirs()[0];
   expect(install).toBe('20261210210100_queue_pgboss_schema');
-  const generated = installMigration(getConstructionPlans(PGBOSS_SCHEMA, { createSchema: false }), pkg.version, pkg.pgboss.schema).sql;
+  const generated = installMigration(constructionPlan(), PGBOSS_PACKAGE_VERSION, PGBOSS_SCHEMA_VERSION).sql;
   expect(read(install as string)).toBe(generated);
 });
 
 test('the newest queue migration records the schema version the pinned pg-boss expects', () => {
   const versions = queueDirs().map((d) => storedSchemaVersion(read(d)));
   expect(versions.every((v) => v !== null)).toBe(true);
-  expect(Math.max(...(versions as number[]))).toBe(pkg.pgboss.schema);
+  expect(Math.max(...(versions as number[]))).toBe(PGBOSS_SCHEMA_VERSION);
 });
 
 const WRAPPED = (body: string) => `BEGIN;\nSET LOCAL lock_timeout = 30000;\nSET LOCAL idle_in_transaction_session_timeout = 30000;\n${body}\nCOMMIT;\n`;

@@ -91,6 +91,8 @@ async function rig(registry: Record<string, JobDefinition>): Promise<Rig> {
 async function teardown(r: Rig): Promise<void> {
   await r.q.stop();
   await r.db.close();
+  // Every pg-boss path the test drove ran on the worker's grants: no error event.
+  expect(r.q.errors).toEqual([]);
 }
 
 /** Works the queue until one job is delivered; resolves with runJob's outcome or the code it threw. */
@@ -194,6 +196,11 @@ test('a run commits its seal, its claim, its heartbeat and the completion togeth
     expect(await runOne(r, name)).toEqual({ outcome: 'done' });
     expect(calls).toEqual([note]);
     expect(await sealedNotes(note)).toBe(1);
+    // The trace carrier never enters a ledger payload.
+    const payloads = await sql<{ payload: string }>(`SELECT payload FROM public.ledger_record WHERE type = $1 AND payload::jsonb->>'note' = $2`, [LEDGER_SYNTHETIC_TYPE, note]);
+    expect(payloads.map((p) => p.payload)).toEqual([`{"kind":"SYNTHETIC","note":"${note}"}`]);
+    expect(payloads[0]?.payload).not.toContain(TRACE.traceId);
+    expect(payloads[0]?.payload).not.toContain(TRACE.spanId);
     expect(await claimOf(name, `k-${note}`)).toEqual({ job_id: id, completed: true, failed_code: null });
     expect(await heartbeatOf(name)).toEqual({ last_job_id: id });
     expect(await waitForState(r, name, id, 'completed')).toBe('completed');
@@ -220,6 +227,10 @@ test('a failing handler rolls back its seal and its claim; the final attempt rec
     expect(await heartbeatOf(name)).toBeUndefined();
     expect(await claimOf(name, `k-${note}`)).toEqual({ job_id: id, completed: false, failed_code: 'JOB_HANDLER_FAILED' });
     expect(await waitForState(r, name, id, 'failed')).toBe('failed');
+    // pg-boss stores the code alone: no message text, no stack.
+    const output = await sql<{ output: unknown }>(`SELECT output FROM pgboss.job WHERE name = $1 AND id = $2::uuid`, [name, id]);
+    expect(JSON.stringify(output[0]?.output)).not.toMatch(/planted|at |\.ts/);
+    expect(JSON.stringify(output[0]?.output)).toContain('JOB_HANDLER_FAILED');
     const page = r.lines.map((l) => JSON.parse(l) as { level: string; event: string; code: string | null }).find((l) => l.level === 'page');
     expect(page).toMatchObject({ event: 'job.failed_final', code: 'JOB_HANDLER_FAILED' });
 
@@ -229,6 +240,25 @@ test('a failing handler rolls back its seal and its claim; the final attempt rec
     expect(await runOne(r, name)).toEqual({ outcome: 'done' });
     expect(await sealedNotes(note)).toBe(1);
     expect(await claimOf(name, `k-${note}`)).toMatchObject({ completed: true, failed_code: null });
+  } finally {
+    await teardown(r);
+  }
+});
+
+test('a key whose job vanished with no outcome is enqueued again, not reported a duplicate for ever', async () => {
+  const name = `t-echo-${hex()}`;
+  const note = `lost-${hex()}`;
+  const r = await rig({ [name]: echoClass(name, [], () => 'seal') });
+  try {
+    const e = await r.db.transaction((tx) => enqueue(tx, r.deps, name, { note }, { idempotencyKey: `k-${note}`, trace: TRACE }));
+    const id = (e as { jobId: string }).jobId;
+    // The job row is gone (deleted by retention, or by hand) and no outcome was recorded.
+    await sql(`DELETE FROM pgboss.job WHERE name = $1 AND id = $2::uuid`, [name, id]);
+    const again = await r.db.transaction((tx) => enqueue(tx, r.deps, name, { note }, { idempotencyKey: `k-${note}`, trace: TRACE }));
+    expect(again).toMatchObject({ outcome: 'reenqueued', previousJobId: id });
+    expect(await claimOf(name, `k-${note}`)).toMatchObject({ completed: false, failed_code: null });
+    expect(r.lines.filter((l) => l.includes('"queue.reenqueued"'))).toHaveLength(1);
+    expect(await r.q.client.jobState(name, (again as { jobId: string }).jobId)).toBe('live');
   } finally {
     await teardown(r);
   }

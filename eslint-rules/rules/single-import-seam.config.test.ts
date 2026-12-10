@@ -9,7 +9,7 @@ import { readRepoFile, repoFiles } from '../../tests/helpers/repo-files.ts';
 const RULE_ID = 'local/single-import-seam';
 const CANARY = 'no-debugger';
 const PLANTED = "import Decimal from 'decimal.js';\nimport { PgBoss } from 'pg-boss';\ndebugger;\nexport const one = new Decimal(1);\nexport const boss = PgBoss;\n";
-const PGBOSS_ALLOWED = ['apps/worker/src/queue/pgboss-adapter.ts', 'apps/worker/src/queue/test-clock.ts', 'scripts/queue/write-pgboss-migration.ts', 'scripts/queue/lib/pgboss-migration.test.ts'];
+const PGBOSS_ALLOWED = ['apps/worker/src/queue/pgboss-adapter.ts', 'apps/worker/src/queue/test-clock.ts', 'scripts/queue/lib/pgboss-plans.ts'];
 const WRAPPER = 'packages/core/src/decimal.ts';
 
 const IN_SCOPE = [

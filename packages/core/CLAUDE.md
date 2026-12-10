@@ -36,6 +36,20 @@ that binds it goes here.
 - **G33.** Every dependency is pinned exactly; the decimal library is one of them.
 - **G39.** The owner-signature verifier library lives here; the process that acts on a
   signature calls it, never DESK.
+- **G28 (Step 0f).** The egress scanner (`src/egress-scan.ts`) returns rule ids, never the
+  matched text; it normalises (NFKC, invisible and bidirectional controls removed), scans
+  keys and values, and returns a hit past its depth limit. Its rules are the table
+  generated from `.secret-patterns` (`src/generated/secret-patterns.ts`,
+  `npm run secret-patterns:generate`; `secret-patterns:check` fails a stale table) plus the
+  broker account-number shapes. The Python twin (`py/core`) passes the same vectors
+  (`evals/egress-scan/vectors.json`). The logger (`src/observability/log.ts`) redacts by key
+  and value, then scans every line and drops one that still hits (counted, never written).
+- **Observability (Step 0f).** Metrics and spans go through `MetricSink` and `Tracer`; this
+  package ships a no-op and an in-memory sink, and no exporter (Step 7f picks the store).
+  Metric names and label values are closed sets (`src/observability/metrics.ts`): no label
+  carries an account id, an alias or an order id. No `console` in application code
+  (`no-console`, `tests/guards/no-console.test.ts`). `src/shutdown.ts` runs a process's
+  stop in stages, each cut at its budget.
 
 ## Changing soak-frozen code
 

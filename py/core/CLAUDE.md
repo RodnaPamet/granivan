@@ -23,8 +23,13 @@ that binds it goes here.
 - **G3.** No code reads the wall clock; a clock is injected (`clock.py`, the one module
   TID251 allows to read it).
 - **G25.** The ledger client appends; it never edits or deletes a record.
-- **G28.** The egress scanner (Step 0f) reads `.secret-patterns` by rule id; keep the
-  patterns in the subset JavaScript and Python `re` both accept.
+- **G28.** The egress scanner (`egress_scan.py`, Step 0f) uses the rule table generated
+  from `.secret-patterns` (`generated/secret_patterns.py`, written by
+  `npm run secret-patterns:generate`, never by hand); keep the patterns in the subset
+  JavaScript and Python `re` both accept. It passes the TypeScript scanner's vectors
+  (`evals/egress-scan/vectors.json`). The logger (`log.py`) redacts, scans and drops a line
+  that still hits, with the field names of the shared `log-line` schema. No `print()` in
+  application code (ruff `T20`).
 - **G33.** Every dependency is pinned exactly.
 
 ## Layout

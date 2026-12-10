@@ -75,8 +75,7 @@ export default defineConfig(
           'pg-boss': [
             'apps/worker/src/queue/pgboss-adapter.ts',
             'apps/worker/src/queue/test-clock.ts',
-            'scripts/queue/write-pgboss-migration.ts',
-            'scripts/queue/lib/pgboss-migration.test.ts',
+            'scripts/queue/lib/pgboss-plans.ts',
           ],
         },
       ],

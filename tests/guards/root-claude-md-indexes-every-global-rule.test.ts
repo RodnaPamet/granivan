@@ -162,6 +162,7 @@ describe('the index', () => {
       'G1: lint `local/single-import-seam` is not a rule of eslint-rules/index.js',
       'G3: lint `local/no-wall-clock` is not a rule of eslint-rules/index.js',
       'G7: lint `local/no-retrying-http` is not a rule of eslint-rules/index.js',
+      'G48: lint `local/single-import-seam` is not a rule of eslint-rules/index.js',
     ]);
   });
 

@@ -10,7 +10,9 @@ rules that bind this directory. A new rule that binds it goes here.
 - **G42.** Soak-frozen: a merge that changes this directory starts a new soak segment.
   The change-class path rule classes every change here Significant.
 - **G48.** Takes no work from a queue: it polls its own tables and verifies every
-  object. It imports no queue client.
+  object. It imports no queue client: nothing reachable from `src/` loads `pg-boss` or
+  `apps/worker` (`tests/guards/order-path-takes-no-queue.test.ts`), and its role holds no
+  privilege on the queue (`tests/db/queue-privileges.test.ts`).
 - **G51.** Money path: a flaky test here is never quarantined; it is fixed first.
 - **G6.** Journal before send: the client order id and SEND_ATTEMPTED commit before the
   broker sees the order. **G25:** if the journal cannot be written, nothing is sent.

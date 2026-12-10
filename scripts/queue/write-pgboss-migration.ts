@@ -3,15 +3,13 @@
 //   --bump     a new file from getMigrationPlans(<stored version>), when pg-boss's schema moved
 // It never edits an existing file: 0c's runner refuses an applied file whose hash changed.
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { getConstructionPlans, getMigrationPlans } from 'pg-boss';
-import { bumpMigration, installMigration, PGBOSS_SCHEMA, storedSchemaVersion } from './lib/pgboss-migration.ts';
+import { bumpMigration, installMigration, storedSchemaVersion } from './lib/pgboss-migration.ts';
+import { constructionPlan, migrationPlan, PGBOSS_PACKAGE_VERSION, PGBOSS_SCHEMA_VERSION } from './lib/pgboss-plans.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const MIGRATIONS = path.join(ROOT, 'prisma/migrations');
-const pkg = createRequire(import.meta.url)('pg-boss/package.json') as { version: string; pgboss: { schema: number } };
 
 function queueMigrations(): string[] {
   return readdirSync(MIGRATIONS).filter((d) => /^\d{14}_queue_pgboss_/.test(d)).sort();
@@ -34,14 +32,14 @@ const mode = process.argv[2];
 const existing = queueMigrations();
 if (mode === '--install') {
   if (existing.length > 0) throw new Error(`queue migrations exist (${existing.join(', ')}); use --bump`);
-  write(`${stamp()}_queue_pgboss_schema`, installMigration(getConstructionPlans(PGBOSS_SCHEMA, { createSchema: false }), pkg.version, pkg.pgboss.schema).sql);
+  write(`${stamp()}_queue_pgboss_schema`, installMigration(constructionPlan(), PGBOSS_PACKAGE_VERSION, PGBOSS_SCHEMA_VERSION).sql);
 } else if (mode === '--bump') {
   const versions = existing.map((d) => storedSchemaVersion(readFileSync(path.join(MIGRATIONS, d, 'migration.sql'), 'utf8')));
   const stored = Math.max(...versions.map((v) => v ?? 0));
-  if (stored === pkg.pgboss.schema) {
+  if (stored === PGBOSS_SCHEMA_VERSION) {
     process.stdout.write(`the stored pgboss schema version is ${String(stored)}, as installed; nothing to write\n`);
   } else {
-    write(`${stamp()}_queue_pgboss_v${String(pkg.pgboss.schema)}`, bumpMigration(getMigrationPlans(PGBOSS_SCHEMA, stored), pkg.version, stored, pkg.pgboss.schema).sql);
+    write(`${stamp()}_queue_pgboss_v${String(PGBOSS_SCHEMA_VERSION)}`, bumpMigration(migrationPlan(stored), PGBOSS_PACKAGE_VERSION, stored, PGBOSS_SCHEMA_VERSION).sql);
   }
 } else {
   process.stderr.write('usage: node scripts/queue/write-pgboss-migration.ts --install | --bump\n');

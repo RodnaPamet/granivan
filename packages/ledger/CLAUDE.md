@@ -62,6 +62,13 @@ A new rule that binds it goes here.
   (`tests/tamper/owner-can-write.test.ts` asserts that it can). The controls are that
   its secret file is mounted into no service (OD-91) and the outside anchor (6a, 13d).
 
+## Secrets in a payload (Step 0f)
+
+`prepareRecord` runs the egress scanner over the payload; a hit refuses the record with
+`LEDGER_PAYLOAD_SECRET`, naming rule ids only. The Python sealing API gets the same check
+in whichever of Steps 0d2 and 0f merges second (if 0f merges first, 0d2 wires it). A job's
+trace carrier never enters a payload.
+
 ## Adding a record type
 
 Add a strict Zod object to `packages/core/schemas/` and to `SCHEMAS` (so Python gets it),
