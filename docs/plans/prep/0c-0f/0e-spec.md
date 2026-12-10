@@ -16,38 +16,45 @@ Written 2026-12-09 by a read-only prep run. Not merged code; a design for the im
 - inflect-compliance is read at `55115a3` (`git log -1` run today), read only.
 - Confidence labels: **high** means read today from the named file or registry. **medium** means
   taken from a prep spec written today but not yet merged. **low** means inferred.
+- **Revision 1 (2026-12-09, after the checker).** Every checker finding was verified against the
+  sources. Accepted fixes are marked **(rev1)** where they change the design. Rejected parts are in
+  section 9. The 0c and 0d specs were revised after the first draft, so every citation into them
+  was re-read today against the current files (`prep2/0c-spec.md`, `prep2/0d-spec.md`). The
+  pre-revision text is kept at `prep2/history-0e/0e-spec.before-rev1.md`.
 
 ---
 
 ## 1. Read-as-built checks
 
 The prompt's "check that these exist" list is at `phase-00:1534-1537`. The plan adds its own
-stop and adapt rows (plan §5.7, `plan:456-472`). Each check is below.
+stop and adapt rows (plan §5.7, `plan:458-474`). Each check is below.
 
 | # | Check | Answer at 306a098 | Evidence | Reading |
 |---|---|---|---|---|
-| C1 | Databases `granivan_paper` and `granivan_live` exist with the roles of arch §3.4 (Step 0c) | **No.** No `packages/db`, no Prisma schema, no migrations, no bootstrap script. Workspaces are `apps/*`, `services/*` and `packages/*`, and only placeholders exist. | `ls packages` lists `core`, `ledger` only (`ls` today); `package.json` workspaces | **Depends on 0c as merged.** Designed in `0c-spec.md`: `createDbClient(DbClientOptions)` (`0c-spec.md:210-242`); role names `<base>_<binding>`; file names `db-<base>-<binding>` (`0c-spec.md:446-470`); `database_binding` SELECT granted to all 13 group roles (`0c-spec.md:539-540`, T12). |
-| C2 | The Clock (Step 0b2) | **No.** `packages/core/src` has no `clock.ts`. | `ls packages/core/src` today | **Depends on 0b2 as merged.** 0e needs the Clock only to hand to the sealer if the sealer runs in-process. The sealer runs as a child (see 2.7.5), and the child builds its own. livez carries no timestamp (plan note, `plan:472`). The `local/no-wall-clock` lint of 0b2 (`phase-00:862-866`) then bans `Date.now` in every 0e file, which this design respects. |
-| C3 | The ledger's `readLedgerWritable` (Step 0d) | **No.** `packages/ledger/src/index.ts` is a one-line placeholder. | `cat packages/ledger/src/index.ts` today | **Depends on 0d as merged.** Designed as `createLedgerWritableReader({ db, processName, sealerSeenLimitMs, oldestUnsealedLimitMs })` returning `{ read(chainId), readLedgerWritable(chainId) }` (`0d-spec.md:955-968`). The child sealer is `startSealerChild(SealerChildOptions, events)` (`0d-spec.md:780-815`). |
-| C4 | `packages/core/errors` | **Missing.** There is no `errors.ts`. Each module defines its own constants and class, for example `CANONICAL_VALUE_REFUSED` (`packages/core/src/canonical-json.ts:24-40`), `CONTENT_ID_DOMAIN_INVALID` (`content-id.ts:17-30`), `DECIMAL_STRING_INVALID` (`decimal-string.ts:16-30`). `DevModelBudgetError` has no code (`dev-model-budget.ts:11`). | `grep -n` today | Create `packages/core/src/errors.ts` (plan §5.7 adapt row, `plan:459`). Re-type the existing constants against the union, with values unchanged. |
+| C1 | Databases `granivan_paper` and `granivan_live` exist with the roles of arch §3.4 (Step 0c) | **No.** No `packages/db`, no Prisma schema, no migrations, no bootstrap script. Workspaces are `apps/*`, `services/*` and `packages/*`, and only placeholders exist. | (rev1) `ls packages` lists `core`, `ledger` and `ui` (`ui` holds a README only); `ls services` lists `executor`, `notifier`, `validator`, `validator-review`; `ls apps` lists `desk`, `worker` (all today, high); `package.json` workspaces | **Depends on 0c as merged.** Designed in `0c-spec.md`: `createDbClient(DbClientOptions)` (`0c-spec.md:238-263`); role names `<base>_<binding>`; file names `db-<base>-<binding>` and who reads each (`0c-spec.md:491-520`). (rev1) **0c grants no role SELECT on `database_binding`** (`0c-spec.md:589-592`, T12 at `:1849-1851`, the grants table at `:1304`); 0e grants it (2.7.4). The first draft said 0c granted it to all 13 groups; that was an earlier 0c draft. Bootstrap `--binding both` creates both real databases and CI migrates both (`0c-spec.md:423-460`, `:1683-1685`). |
+| C2 | The Clock (Step 0b2) | **No.** `packages/core/src` has no `clock.ts`. | `ls packages/core/src` today | **Depends on 0b2 as merged.** 0e needs the Clock only to hand to the sealer if the sealer runs in-process. The sealer runs as a child (see 2.7.5), and the child builds its own. livez carries no timestamp (plan note, `plan:474`). The `local/no-wall-clock` lint of 0b2 (`phase-00:862-866`) then bans `Date.now` in every 0e file, which this design respects. |
+| C3 | The ledger's `readLedgerWritable` (Step 0d) | **No.** `packages/ledger/src/index.ts` is a one-line placeholder. | `cat packages/ledger/src/index.ts` today | **Depends on 0d as merged.** Designed as `createLedgerWritableReader({ db, processName, sealerSeenLimitMs, oldestUnsealedLimitMs })` returning `{ read(chainId), readLedgerWritable(chainId) }` (`0d-spec.md:1136-1159`; reasons now include `NOT_OWNER`, `0d-spec.md:1140-1141`). The child sealer is `startSealerChild(SealerChildOptions, events)` (`0d-spec.md:952-990`). (rev1) The child refuses `LEDGER_SPOOL_NOT_OWNED` unless its parent holds the spool owner lock that `openSpool` takes (`0d-spec.md:813-818`), and `SealerChildOptions` requires an absolute `childEntry` (`0d-spec.md:954-957`, `:970-976`). |
+| C4 | `packages/core/errors` | **Missing.** There is no `errors.ts`. Each module defines its own constants and class, for example `CANONICAL_VALUE_REFUSED` (`packages/core/src/canonical-json.ts:24-40`), `CONTENT_ID_DOMAIN_INVALID` (`content-id.ts:17-30`), `DECIMAL_STRING_INVALID` (`decimal-string.ts:16-30`). `DevModelBudgetError` has no code (`dev-model-budget.ts:11`). | `grep -n` today | Create `packages/core/src/errors.ts` (plan §5.7 adapt row, `plan:460`). Re-type the existing constants against the union, with values unchanged. (rev1) The union also takes 0b2's library codes (`prep/0b2-spec.md:1547-1558`). |
 | C5 | Packages run as ES modules | `packages/core/package.json` has `"type": "module"`. `packages/ledger`, `apps/desk`, `apps/worker`, `services/validator`, `services/validator-review` and `services/executor` do not. | `grep -L '"type"' */*/package.json` today | Add `"type": "module"` to each. A probe today (`prep2/scripts-0e/r2/ws`, Node 26.14.0) shows a `MODULE_TYPELESS_PACKAGE_JSON` warning on stderr for each `.ts` file of a package without it, and none with it (high). |
-| C6 | `import.meta` in test-loaded modules | Jest uses the SWC CommonJS transform (`jest.config.mjs`). `scripts/schema-pipeline.ts` gets the repo root from `git rev-parse` to avoid `import.meta`. | `jest.config.mjs`; `scripts/schema-pipeline.ts` | Keep `import.meta` out of every module a test loads. Mains get their paths from argv. |
-| C7 | Network guard for child processes | `tests/setup/network-guard.setup.ts` and `network-guard.ts` exist and refuse non-loopback TCP. Extra hosts come from `GRANIVAN_TEST_DB_HOST`. | `ls tests/setup`; `jest.config.mjs:14` | Spawned mains get `--import <abs>/tests/setup/network-guard.setup.ts` through `execArgv`, the way 0d's child tests do (`0d-spec.md:800-805`). |
-| C8 | Quarantine money paths | `tests/guards/lib/quarantine.ts:4` lists `services/executor`, `services/validator`, `packages/ledger`, `py/broker_*` | `grep -n` today | Spawned tests of the validator and executor live under `services/*/tests/` (plan §5.7, `plan:469`). A flaky one can then not be quarantined (G51), so they must be deterministic (section 3, D-TEST). |
-| C9 | CI shape | Jobs `lint`, `typecheck`, `test-ts`, `test-py`, `roadmap`, `audit`, `schema-drift`, each `timeout-minutes: 10`; aggregate `required-checks` has 5. `test-ts` runs `npx jest --ci --json` and then `scripts/ci/check-test-population.ts`. | `.github/workflows/ci.yml:60-75`; `tests/guards/required-checks.test.ts` (`REQUIRED_CHECKS`) | No new check name. `test-ts` gains steps (section 6). **Depends on 0c as merged** for the Postgres service and the bootstrap steps (`0c-spec.md:1395-1434`). |
+| C6 | `import.meta` in test-loaded modules | Jest uses the SWC CommonJS transform (`jest.config.mjs`). `packages/core/scripts/schema-pipeline.ts` gets the repo root from `git rev-parse` to avoid `import.meta`. | `jest.config.mjs`; (rev1) `packages/core/scripts/schema-pipeline.ts:18-19` | Keep `import.meta` out of every module a test loads. Mains take paths from argv and their configuration (the sealer child entry is a config key, 2.4.1). |
+| C7 | Network guard for child processes | `tests/setup/network-guard.setup.ts` and `network-guard.ts` exist and refuse non-loopback TCP. Extra hosts come from `GRANIVAN_TEST_DB_HOST`. | `ls tests/setup`; `jest.config.mjs:14` | Spawned mains get `--import <abs>/tests/setup/network-guard.setup.ts` through `execArgv`, the way 0d's child tests do (`0d-spec.md:979-983`). |
+| C8 | Quarantine money paths | `tests/guards/lib/quarantine.ts:4` lists `services/executor`, `services/validator`, `packages/ledger`, `py/broker_*` | `grep -n` today | Spawned tests of the validator and executor live under `services/*/tests/` (plan §5.7, `plan:471`). A flaky one can then not be quarantined (G51), so they must be deterministic (section 3, D-TEST). |
+| C9 | CI shape | Jobs `lint`, `typecheck`, `test-ts`, `test-py`, `roadmap`, `audit`, `schema-drift`, each `timeout-minutes: 10`; aggregate `required-checks` has 5. `test-ts` runs `npx jest --ci --json` and then `scripts/ci/check-test-population.ts`. | `.github/workflows/ci.yml:60-75`; `tests/guards/required-checks.test.ts` (`REQUIRED_CHECKS`) | No new check name. `test-ts` gains steps (section 6). **Depends on 0c as merged** for the Postgres service and the bootstrap and migrate steps (`0c-spec.md:1652-1700`). |
 | C10 | Guard helpers | `repoFiles()` is at `tests/guards/lib/repo-files.ts`. The deferral marker is `(deferral marker)` (`tests/guards/lib/deferrals.ts`). | `ls tests/guards/lib` today | **Depends on 0a2 as merged**: 0a2 moves helpers to `tests/helpers/` (`phase-00:623-627`). Use whichever path is on `main`. |
 | C11 | Local ESLint plugin | `eslint.config.mjs` is flat config with `tseslint.configs.strict` and no local plugin. | read today | **Depends on 0a2 as merged**: `eslint-rules/` registered as `local`, CommonJS `.js` (`phase-00:628-632`). The `no-bare-error` rule is added there. |
-| C12 | `.secret-patterns` | Not present at 306a098 (`ls -a` today). | — | **Depends on 0a2 as merged** (`phase-00:574`). Planted secrets in 0e tests must not match its patterns (plan note, `plan:472`). |
+| C12 | `.secret-patterns` | Not present at 306a098 (`ls -a` today). | — | **Depends on 0a2 as merged** (`phase-00:574`). Planted secrets in 0e tests must not match its patterns (plan note, `plan:474`). |
 | C13 | Root `CLAUDE.md` | Not present at 306a098. | `ls -a` today | **Depends on 0a2 as merged**. 0e adds nested `CLAUDE.md` rules (arch §13.5, `arch:1515`). |
-| C14 | `LIVE_BINDING_ENABLED` retirement | OD-90 is settled. Step 7d's prompt removes the constant, its assignment guard and its `LIVE_NOT_ENABLED` tests (`docs/roadmap/phases/phase-07-operations.md:897,940-943,987`). | `grep -n` today | Build the constant exactly as specified (OD-90). The plan's Q18 adapt row (`plan:458`) is closed by H2. |
+| C14 | `LIVE_BINDING_ENABLED` retirement | OD-90 is settled. Step 7d's prompt removes the constant, its assignment guard and its `LIVE_NOT_ENABLED` tests (`docs/roadmap/phases/phase-07-operations.md:897,940-943,987`). | `grep -n` today | Build the constant exactly as specified (OD-90). The plan's Q18 adapt row (`plan:459`) is closed by H2. |
 | C15 | §6.3.1 refusal codes | The table (`arch:828-897`) has no start-up code: none of `LIVE_NOT_ENABLED`, `BINDING_MISMATCH`, `CONFIG_REFUSED`, `SECRET_NOT_IN_ZONE`, `SECRET_BINDING_MISMATCH`, `DATABASE_BINDING_MISMATCH`, `SIGNING_KEY_ABSENT` or `LEDGER_UNWRITABLE`. | `grep -n` on arch today returns no row | 0e adds the rows (2.6.1). |
-| C16 | Redis in the port text | `docs/roadmap/03-port-inflect.md:144` names a Redis check, but there is no Redis (arch §3.2 "There is no Redis") | plan §6 note (`plan:471`) | Drop the Redis half. Fix the text in the 0e PR if H2 did not. |
-| C17 | `/run/secrets` and the secrets mount | MH-25 (`docs/facts/08-mac-host.md:29`): Compose secrets are single files bind-mounted at `/run/secrets/<name>`, granted per service, Linux containers only. | read today; MH-25 cites docs.docker.com, high | The fixed root is `/run/secrets`. Spawned tests prepare it with sudo in CI (Q15, `plan:89`). |
+| C16 | Redis in the port text | (rev1) The plan's note (`plan:473`) says `docs/roadmap/03-port-inflect.md:144` lists a Redis check. It does not: line 144 is "Every image pinned by digest", and the probes row (line 145) points to `port-inflect/part-a-order-path-records-security-ops.md:217`, which already says "Drop … the Redis policy check: granivan has no Redis (D45)". | `sed -n 140,148p docs/roadmap/03-port-inflect.md` and `grep -n Redis docs/roadmap/port-inflect/part-a-*.md` today, high | Nothing to drop and no port text to fix. The 0e note records that the plan's citation is stale. |
+| C17 | `/run/secrets` and the secrets mount | MH-25 (`docs/facts/08-mac-host.md:29`): Compose secrets are single files bind-mounted at `/run/secrets/<name>`, granted per service, Linux containers only. | read today; MH-25 cites docs.docker.com, high | The fixed root is `/run/secrets`. Spawned tests prepare it with sudo in CI (Q15, `plan:89`). (rev1) The test harness never deletes a file it did not write there (D-TEST). |
 | C18 | Live account id file | OD-93: mounted into `executor-live`, `validator-live`, `ibkr-orders-live`, `ibkr-read-live` (arch §3.3). Its file name is not fixed. OD-89 (where else the number is stored) is open until 5f. | `arch:156-176`; `docs/decisions/OD-93.md` | Not declared in 0e. Step 5f adds it (T10). |
-| C19 | YAML and Zod versions in core | `packages/core/package.json` depends on `yaml@2.9.1` and `zod@4.6.7`. `dev-model-budget.ts` already loads YAML with `parse` (default core schema). | read today | No new npm dependency. |
+| C19 | YAML and Zod versions in core | `packages/core/package.json` depends on `yaml@2.9.1` and `zod@4.6.7`, has `"main": "src/index.ts"` and no `"exports"`. `dev-model-budget.ts` already loads YAML with `parse` (default core schema). No file at 306a098 imports a `@granivan/core/…` subpath (`grep -rn "@granivan/core/"` today, high); the 0c, 0d and 0b2 specs name none either (grep of the three specs today, medium). | read today | No new npm dependency. (rev1) `packages/runtime` depends on `yaml@2.9.1` and `zod@4.6.7` (the same exact pins). Core gains no `"exports"` field (2.0). |
 | C20 | Python core | `py/core/pyproject.toml`: `requires-python ==3.12.*`, dependency `pydantic==2.14.4`. `uv.lock` holds `pyyaml 6.0.4` only as a transitive of `datamodel-code-generator` (dev group). | read today | Add `pydantic-settings==2.16.4` and `pyyaml==6.0.4` to py/core, and `types-pyyaml` to the dev group (section 5). |
+| C21 | (rev1) `pg` reads `PG*` environment variables | `pg@8.23.1` (0c's pin, `0c-spec.md:45`) `lib/connection-parameters.js:9-22`: `val(key, config)` returns `config[key]` when set and otherwise `process.env['PG' + KEY]`; `PGSSLMODE` (`:26`), `PGCONNECT_TIMEOUT` (`:127`) and `PGAPPNAME`, `PGSSLNEGOTIATION` are read the same way; `lib/index.js:41` reads `NODE_PG_FORCE_NATIVE`. 0c's factory sets host, port, database, user, password, options and application name, so the fields left to the environment include `binary`, `client_encoding`, `replication`, `ssl` and `connect_timeout`. | npm tarball `pg-8.23.1.tgz` unpacked under `prep2/dl/0e-rev-pg/x/`, `grep -n process.env lib/*.js` today, high | "No environment variable is read" holds only for granivan's own code. 0e adds a start check (step 1b): a set variable whose name starts with `PG` or equals `NODE_PG_FORCE_NATIVE` refuses `CONFIG_REFUSED`, naming the variable and never its value. Spawned tests run with an environment of `PATH` only. |
+| C22 | (rev1) Spool ownership for the child sealer | 0d: `openSpool` takes the owner lock `lock.owner.<pid>.<startToken>.<pidNsInode>` and returns a writer whose `owner` is `{ pid, startToken }` (`0d-spec.md:713-737`, `:813-818`); the child takes `owner = { pid: process.ppid, startToken }` from its first IPC message (`0d-spec.md:984-985`); without a live owner lock the sealer refuses `LEDGER_SPOOL_NOT_OWNED`. `openSpool` refuses `LEDGER_SPOOL_DIR_UNSAFE` only for a `<binding>` or `<processName>` directory that is a symlink, foreign-owned or group/other-accessible (`0d-spec.md:650-652`). | read today, medium (0d not merged) | The worker and executor mains open the spool before they fork the sealer (start steps 11 and 13). `SealerChildOptions` omits `owner` (`0d-spec.md:954`), so how the parent's start token reaches the child's message is 0d's: **depends on 0d as merged**. If the merged `startSealerChild` takes no owner and does not send the parent's own token, stop and report. |
 
-**Stop rule.** 0c, 0d and 0b2 must be merged before 0e starts (plan §5.7 stop row, `plan:457`).
+**Stop rule.** 0c, 0d and 0b2 must be merged before 0e starts (plan §5.7 stop row, `plan:458`).
 0a2 must be merged for C10 to C13. If any merged API differs from what this spec assumes, the
 implementer stops and reports (arch §13.3).
 
@@ -64,27 +71,29 @@ packages/core/src/
   actor-context.ts           ActorContext, makeActorContext()
   process-registry.ts        PROCESSES, ProcessName, Zone, Binding, SecretDecl, lookupProcess()
   binding-token.ts           tokensOf(), bindingTokensIn(), endsInBinding()
-  config/                    subpath export "@granivan/core/config" (not in the barrel)
-    strict-yaml.ts           parseStrictYaml(): the YAML subset (2.4.2)
-    loader.ts                loadProcessConfig(): every start-time config and secret rule
-    secrets.ts               readDeclaredSecrets(), listSecretsDir()
-    refusal.ts               ConfigRefusal, formatRefusal() (never prints a value)
-    schemas/<process>.ts     one Zod schema module per process kind (five)
 packages/core/schemas/
   error-code.ts              z.enum(ERROR_CODES).meta({ title: 'ErrorCode' }) for the pipeline
-packages/runtime/            NEW package @granivan/runtime (see 2.7 and owner decision OD-A)
+packages/runtime/            NEW package @granivan/runtime (see 2.7; technical default T16, the Q10 precedent)
+  src/config/
+    strict-yaml.ts           parseStrictYaml(): the YAML subset (2.4.2); pure, string in
+    check.ts                 checkProcessConfig(): every config and secret rule over values already read; pure
+    read.ts                  readConfigInputs(): the file, the directory listing, lstat, the secret files (the only I/O)
+    refusal.ts               ConfigRefusal, formatRefusal() (never prints a value)
+    schemas/<process>.ts     one Zod schema module per process kind (five)
   src/probe-server.ts        node:http server for GET /livez and GET /readyz only
-  src/readiness.ts           ReadyCheck, runReadiness()
-  src/start.ts               startProcess(): the fixed start order
+  src/readiness.ts           ReadyCheck, runReadiness() (single-flight, 2.1.1)
+  src/start.ts               startProcess() and runStart(): the fixed start order
   src/shutdown.ts            SIGTERM and SIGINT handling
   src/database-binding.ts    checkDatabaseBinding()
-  src/ledger-ready.ts        ledgerReadyCheck(), startLedgerSealer()
+  src/ledger-ready.ts        ledgerReadyCheck(), startLedgerSealer() (opens the spool, then forks the sealer)
 apps/desk/src/main.ts        plain Node HTTP entry (no Next.js)
+apps/desk/src/connections.ts openDeskConnections(), readFrom()
 apps/worker/src/main.ts
 services/validator/src/main.ts
 services/validator-review/src/main.ts
 services/executor/src/main.ts
-deploy/config/<process>.yaml one file per process name (nine files, section 2.4.6)
+deploy/config/<process>.yaml one file per process name (nine files, 2.4.1)
+prisma/migrations/<ts>_database_binding_select/  GRANT SELECT on database_binding to five groups (2.7.4)
 evals/config/vectors.json    shared TS/Python vectors: YAML subset, token matcher, loader rules
 py/core/src/granivan_core/
   settings.py                load_settings(): the pydantic-settings helper
@@ -95,11 +104,15 @@ py/core/src/granivan_core/
 ```
 
 `packages/core/src/index.ts` (the barrel) exports `errors`, `live-binding`, `actor-context`,
-`process-registry` and `binding-token`. It does not export `config/`, because that pulls in `yaml`
-and `node:fs`. `packages/core/package.json` gains `"exports"` with `"."` and `"./config"`
-(subpath). The existing `"main"` stays.
+`process-registry` and `binding-token`. All five are pure: no `node:fs`, no `node:http`, no
+socket. (rev1) The configuration loader is not in core. The first draft put it under
+`packages/core/src/config/` behind a new `"exports"` subpath. That gave core file I/O, against
+the reason for keeping the runtime out of core, and an `"exports"` field would close every deep
+import a merged 0b2 or 0d might use. The loader now lives in `packages/runtime/src/config/`, split
+into a pure checker (`check.ts`, over the file text, the directory listing and the secret bytes)
+and one module that reads them (`read.ts`). Core's `package.json` gains no `"exports"` field.
 
-Workspace dependencies are exact `"0.0.0"` (plan §5.7, `plan:468`; `.npmrc` `save-exact=true`).
+Workspace dependencies are exact `"0.0.0"` (plan §5.7, `plan:469`; `.npmrc` `save-exact=true`).
 
 ### 2.1 Item 1: skeletons with livez and readyz
 
@@ -116,17 +129,41 @@ await startProcess({ kind: 'executor', argv: process.argv.slice(2), checks: exec
 `startProcess` never returns on a refusal. It writes one line to stderr and exits with the code's
 exit status (table below).
 
-**Command line.** `node <main>.ts --process <name> --config <absolute path>`. Exactly these two
-flags, each exactly once. Anything else (an unknown flag, a repeat, a positional argument, a
-`--secrets-root`) refuses with `CONFIG_REFUSED` naming the flag. No environment variable is read
-(G12; the plan's "never read `DATABASE_URL` from the environment", `plan:470`). The secrets root is
-the constant `RUN_SECRETS_ROOT = '/run/secrets'` in `packages/runtime/src/start.ts`. The loader in
-core takes the root as a parameter, so loader tests inject a temporary root (Q15). No main can
-pass another root: the argv parser has no flag for it, and a test proves it (T-ARGV-2).
+(rev1) `startProcess(opts)` is a thin wrapper over `runStart`:
 
-**Start order** (fixed; each step before the next, and nothing is opened before step 9):
+```ts
+export type StartOutcome =
+  | { readonly kind: 'refused'; readonly code: ErrorCode; readonly status: ExitStatus; readonly line: string }
+  | { readonly kind: 'running'; readonly handle: RunningProcess };   // probe address, stop()
+export function runStart(o: StartOptions & {
+  readonly secretsRoot: string;              // tests: a temporary directory; startProcess: RUN_SECRETS_ROOT
+  readonly env: Readonly<Record<string, string | undefined>>;   // only for the PG* check of step 1b
+  readonly stdout: (line: string) => void; readonly stderr: (line: string) => void;
+}): Promise<StartOutcome>;
+export function startProcess(o: StartOptions): Promise<void>;   // runStart with the constants, then process.exit on a refusal
+export function statusOf(code: ErrorCode): ExitStatus;           // total over the union
+```
+
+`runStart` is exported for in-process tests only (Q15: refusals are proved below the process
+boundary). It is not a second configuration path: a main cannot reach it with another root,
+because a main calls `startProcess`, which passes the constants, and T-G3 proves each main does.
+
+**Command line.** `node <main>.ts --process <name> --config <absolute path> [--dev]`. `--process`
+and `--config` are required, each exactly once. (rev1) `--dev` is optional, at most once, and takes
+no value; it is the second, separate act that a dev profile needs (step 5). Anything else (an
+unknown flag, a repeat, a positional argument, a value after `--dev`, a `--secrets-root`) refuses
+with `CONFIG_REFUSED` naming the flag. No environment variable is used as configuration (G12; the
+plan's "never read `DATABASE_URL` from the environment", `plan:472`); step 1b only checks that no
+`PG*` variable is set (C21). The secrets root is the constant `RUN_SECRETS_ROOT = '/run/secrets'`
+in `packages/runtime/src/start.ts`. The checker takes the root as a parameter, so loader and
+`runStart` tests inject a temporary root (Q15). No main can pass another root: the argv parser has
+no flag for it, and a test proves it (T-ARGV-2).
+
+**Start order** (fixed; each step before the next; no socket before step 12):
 
 1. Parse argv. Error: `CONFIG_REFUSED`.
+   1b. (rev1) Environment check: a set variable named `PG…` or `NODE_PG_FORCE_NATIVE` refuses
+   `CONFIG_REFUSED`, naming the variable (C21). Nothing else in the environment is read.
 2. Look up `--process` in `PROCESSES`. The name must exist and its kind must equal the main's
    kind. Error: `BINDING_MISMATCH` when the kind disagrees (an executor main given
    `--process worker-paper`); `CONFIG_REFUSED` (naming `--process`) for an unknown name.
@@ -135,50 +172,75 @@ pass another root: the argv parser has no flag for it, and a test proves it (T-A
    config file and no secrets (G31). Desk is binding-neutral and does not stop here (2.3).
 4. Read the config file and parse it with the strict YAML subset (2.4.2). Error: `CONFIG_REFUSED`
    with file and line, never the line's text.
-5. Profile: the file's `profile` key selects `dev`, `paper` or `live`. A paper process accepts
-   `dev` or `paper`; a live process accepts only `live`; a live profile in a paper process, or a
-   paper or dev profile in a live process, refuses `BINDING_MISMATCH`.
-6. Binding: the file's `binding` key must equal the registry's binding. Error: `BINDING_MISMATCH`.
+5. Profile: the file's `profile` key selects `dev`, `paper` or `live`.
+   - Order-path process: a paper process accepts `dev` or `paper`; a live process accepts only
+     `live`. A live profile in a paper process, or a paper or dev profile in a live process,
+     refuses `BINDING_MISMATCH`.
+   - Desk: accepts `dev`, `paper` and `live`; desk's paper and live schemas are one schema (2.3).
+   - (rev1) `dev` needs `--dev`, and `--dev` needs `dev`. Either without the other refuses
+     `CONFIG_REFUSED` naming `profile` or `--dev`. So a production file that says `dev` does not
+     start unless its command line also says so; 7b's Compose guard can then refuse `--dev`
+     (handed to 7b, section 8.4).
+6. Binding: an order-path file's `binding` key must equal the registry's binding. Error:
+   `BINDING_MISMATCH`. Desk's file has no `binding` key (an unknown key there, `CONFIG_REFUSED`);
+   desk's bindings are its two connection sections (2.3).
 7. Schema: the profile's strict Zod schema (2.4.3). Errors, each naming the key path:
    `CONFIG_REFUSED` for missing, empty string, unknown key, wrong type, out of range. Before the
-   schema runs, every string value is scanned for a URL that carries a password (2.4.4).
-8. Foreign-binding scan of every string value (2.5.3). Errors: `SECRET_BINDING_MISMATCH` (secret
-   names and secret paths), `DATABASE_BINDING_MISMATCH` (the database name), `BINDING_MISMATCH`
-   (any other value). The database name must also equal `granivan_<binding>` exactly
-   (`DATABASE_BINDING_MISMATCH`).
-9. Secrets (2.5): list the secrets directory; read every start-required secret; check modes;
-   check repeated values. Errors: `SECRET_NOT_IN_ZONE`, `SECRET_BINDING_MISMATCH`,
-   `SECRET_FILE_MODE`, `SECRET_FILE_INVALID`, `CONFIG_REFUSED`.
-10. Build the `ActorContext` for the process (2.6.2).
-11. Connect: `createDbClient` with the role from the registry (`<base>_<binding>`), then one
+   schema runs, every string value is scanned for a connection string (2.4.4) and for a path into
+   the secrets directory (2.5.2).
+8. Foreign-binding scan of every string value (2.5.3). Errors: `SECRET_BINDING_MISMATCH` (a value
+   that names a secret), `DATABASE_BINDING_MISMATCH` (the database name), `BINDING_MISMATCH` (any
+   other value). The database name must also equal `granivan_<binding>` exactly
+   (`DATABASE_BINDING_MISMATCH`). For desk the scan runs per section: values under
+   `connections.paper` against binding paper, under `connections.live` against binding live, and a
+   value outside `connections` that carries any binding token refuses `BINDING_MISMATCH` (desk's
+   other values are binding-neutral).
+9. Secrets (2.5): list the secrets directory; check each entry in the order of 2.5.2; read every
+   start-required secret; check modes; check repeated values. Errors, in that order:
+   `SECRET_BINDING_MISMATCH`, `SECRET_NOT_IN_ZONE`, `SECRET_FILE_INVALID`, `SECRET_FILE_MODE`,
+   `CONFIG_REFUSED`.
+10. Build the `ActorContext` for the process (2.6.4).
+11. (rev1) Worker and executor: open the spool with 0d's `openSpool` (the process becomes the
+    spool owner and holds `lock.owner.<pid>.<startToken>.<pidNsInode>`, `0d-spec.md:640-652`,
+    `:713-737`). Errors are 0d's, raised before any socket: `LEDGER_SPOOL_DIR_UNSAFE`,
+    `LEDGER_SPOOL_LOCKED`. The writer stays open for the life of the process.
+12. Connect: `createDbClient` with the role from the registry (`<base>_<binding>`), then one
     transaction reads `current_database()` and the `database_binding` row (2.2.3). Errors:
-    `DATABASE_UNREACHABLE`, `DATABASE_BINDING_MISMATCH`.
-12. Worker and executor: start the sealer child (2.7.5).
-13. Start the probe server on the configured host and port. Install SIGTERM and SIGINT handlers.
-    Write one line `started <process> <binding>` to stdout. No value is printed.
+    `DATABASE_UNREACHABLE`, `DATABASE_BINDING_MISMATCH`. Desk connects its paper connection only
+    while the brake holds (2.3).
+13. Worker and executor: fork the sealer child with `startSealerChild`, after step 11, so the
+    child finds its parent's live owner lock (2.7.5). Wire the writer's `onAccepted` to
+    `handle.wake()` and `onSpoolHealth` to `handle.reportSpoolHealth` (`0d-spec.md:721-722`,
+    `:962-963`).
+14. Start the probe server on the configured host and port. Install SIGTERM and SIGINT handlers.
+    Write one line `started <process> <binding> probe <host>:<port>` to stdout, where `<port>` is
+    the port actually bound (so a test may configure port 0, 2.4.3). Desk writes `started desk`.
+    No value is printed.
 
-Steps 1 to 9 make no socket. A test proves it (T-ORDER-1): with an unreachable database host and a
+Steps 1 to 11 make no socket. A test proves it (T-ORDER-1): with an unreachable database host and a
 bad step-7 value, the refusal is `CONFIG_REFUSED`, not `DATABASE_UNREACHABLE`.
 
-**Exit status.** One table in `packages/runtime/src/start.ts`:
+**Exit status.** One table in `packages/runtime/src/start.ts`; `statusOf(code)` is total over the
+union:
 
 | Exit status | Meaning |
 |---|---|
 | 0 | stopped on SIGTERM or SIGINT |
 | 64 | `LIVE_NOT_ENABLED` |
-| 65 | any configuration refusal (`CONFIG_REFUSED`, `BINDING_MISMATCH`, `SECRET_*`) |
+| 65 | any configuration refusal: `CONFIG_REFUSED`, `BINDING_MISMATCH`, `SECRET_NOT_IN_ZONE`, `SECRET_BINDING_MISMATCH`, `SECRET_FILE_MODE`, `SECRET_FILE_INVALID` |
 | 66 | `DATABASE_BINDING_MISMATCH` |
 | 69 | `DATABASE_UNREACHABLE` |
-| 70 | any other refusal or an internal error after start |
+| 70 | any other code (for example 0d's `LEDGER_SPOOL_DIR_UNSAFE` at step 11) or an internal error after start |
 
 The stderr line is `refused <CODE>: <reason>`, where the reason names a key, a flag, a file
-name or a line number, and never a value (2.5.6). Tests assert the code and a non-zero status
-(`phase-00:1624-1626`). The exact numbers are a technical default (T1).
+name or a line number, and never a value (2.5.6). Tests assert the code and the status of every
+row (`phase-00:1624-1626`; T-EXIT-*, section 3.1). The exact numbers are a technical default (T1).
 
 **Probe server** (`packages/runtime/src/probe-server.ts`). `node:http` `createServer`. Only
 `GET /livez` and `GET /readyz` are served; any other method or path is 404 with an empty body.
 Bind host and port are required config keys (`probe.host`, `probe.port`); there is no default
-port.
+port. (rev1) `probe.port` admits 0 (the system picks a port, reported on the started line) so
+spawned tests need no free-port race. T-CFG-5 refuses 0 in every committed `deploy/config` file.
 
 - `GET /livez` answers `200` with `{"status":"alive"}` while the event loop runs. No timestamp, no
   uptime (plan note; the 0b2 no-wall-clock lint). This differs from inflect's livez, which returns
@@ -200,7 +262,7 @@ enum (the ledger reader's reasons); it is never error text.
 ### 2.1.1 Readiness checks (closed list per process kind)
 
 ```ts
-export type CheckName = 'database' | 'database_binding' | 'ledger' | 'signing_key' | 'ticket_public_key' | 'desk_live_connection';
+export type CheckName = 'database' | 'database_binding' | 'ledger' | 'signing_key' | 'desk_live_connection';
 export type CheckResult =
   | { readonly status: 'ok' }
   | { readonly status: 'error'; readonly code: ErrorCode; readonly detail?: ReadyDetail };
@@ -210,24 +272,36 @@ export function runReadiness(checks: readonly ReadyCheck[], timeoutMs: number): 
 
 | Process kind | Checks, in order |
 |---|---|
-| desk | `database` (paper connection), `database_binding` (paper). In the live profile, also `desk_live_connection`, which reports ok and a body field `"live":"closed"` while the brake is false (2.3). |
+| desk | `database` (paper connection), `database_binding` (paper), `desk_live_connection`, which reports ok and a body field `"live":"closed"` while the brake is false (2.3). (rev1) In every desk profile. |
 | worker | `database`, `database_binding`, `ledger` |
 | validator | `database`, `database_binding`, `signing_key` |
 | validator-review | `database`, `database_binding` |
-| executor | `database`, `database_binding`, `ledger`, `ticket_public_key` |
+| executor | `database`, `database_binding`, `ledger` (rev1: no key check, see below) |
 
 - `database`: `SELECT 1` in a transaction. Error `DATABASE_UNREACHABLE`.
+- (rev1) Every database query of a readiness check runs in its own transaction whose first
+  statement is `SET LOCAL statement_timeout = <probe.check_timeout_ms>`, so the server cancels a
+  query the check has given up on, and the pooled connection comes back. The transaction is also
+  bounded by 0c's `transactionTimeoutMs` (`0c-spec.md:248`). `runReadiness` is single-flight: a
+  `/readyz` request that arrives while a run is in flight waits for that run and gets its report,
+  so probes cannot multiply queries on the pool (`pool_size` is small). An abandoned check is
+  never retried inside the run.
 - `database_binding`: re-reads `current_database()` and the `database_binding` row each time, so
   a row changed after start is caught. Error `DATABASE_BINDING_MISMATCH` (or
   `DATABASE_UNREACHABLE` when the read fails).
-- `ledger`: 2.7. Error `LEDGER_UNWRITABLE`.
-- `signing_key`: the declared signing-key file exists, is a regular file of mode 0400, and is not
-  empty. Until Step 1d no file exists, so it reports `SIGNING_KEY_ABSENT`. The key is not parsed or
-  loaded in 0e: format checking is Step 1d's.
-- `ticket_public_key`: the same for the executor's public-key file. Error
-  `TICKET_PUBLIC_KEY_ABSENT` **(new code)**. The prompt names only `SIGNING_KEY_ABSENT`
-  (`phase-00:1589-1591`); the executor's twin needs its own code, because "signing key absent" is
-  wrong for an executor. See technical default T5.
+- `ledger`: 2.7.3. Error `LEDGER_UNWRITABLE`.
+- `signing_key` (validator only): (rev1) absent → `SIGNING_KEY_ABSENT`; present but not a regular
+  file (`lstat`), empty or longer than 4096 bytes → `SECRET_FILE_INVALID`; present with a mode other
+  than exactly 0400 → `SECRET_FILE_MODE`. Until Step 1d no file exists, so it reports
+  `SIGNING_KEY_ABSENT` (`phase-00:1589-1591`). The key is not parsed or loaded in 0e: format
+  checking is Step 1d's. A key file may contain LF (PEM), so the password rule "no CR or LF" does
+  not apply to it.
+- (rev1) The executor has no key check in 0e. The first draft added `ticket_public_key` with a new
+  code `TICKET_PUBLIC_KEY_ABSENT`; that kept `executor-paper` not ready until Step 1d, which the
+  prompt does not ask (it names only the validator's `SIGNING_KEY_ABSENT`) and which the exit text
+  ("report readiness", `phase-00:1660-1661`) does not need. The executor's public-key path is still
+  declared and mode-bound at start, by the `checked-if-present` policy (2.5.1). Step 1d, which
+  writes the file and the reader, adds the readiness check with its code.
 - Each check runs under `AbortSignal.timeout(probe.check_timeout_ms)`. A check that does not
   finish reports `READY_CHECK_TIMEOUT` **(new, from the plan)**. `probe.check_timeout_ms` is a
   required key (1..10000). inflect uses a fixed 2000 ms (`src/app/api/readyz/route.ts:64`); here
@@ -236,22 +310,26 @@ export function runReadiness(checks: readonly ReadyCheck[], timeoutMs: number): 
   message is not logged (it could hold driver text) and only its class name and SQLSTATE are
   logged.
 
-The validator has no `ledger` check in 0e. The prompt adds the ledger check only for the
-executor and the worker (`phase-00:1600-1604`). arch §3.4 gives the validator ledger rights; Step
-1d decides whether its readyz adds the check when the validator first writes (technical default
-T6).
+The validator has no `ledger` check in 0e (technical default T6). (rev1) OD-86 says "each
+process's readyz reads its own row on the `system` chain" (`docs/decisions/OD-86.md`). Its own
+row is the row its own sealer keeps. In 0e only the worker and the executor seal (prompt item 7,
+`phase-00:1600-1604`, written under OD-86 in H2); a validator check now would read `NO_ROW` for
+ever, since nothing writes that row before the validator has a spool. Step 1d, which gives the
+validator its first ledger write and so its spool and sealer, adds the check.
 
 ### 2.1.2 Shutdown
 
 `installShutdown({ server, closers })`: on the first SIGTERM or SIGINT, stop accepting
 connections (`server.close()`), stop the sealer child (`handle.stop()`, which sends SIGTERM and
-waits for its exit), close each database client, then `process.exit(0)`. A second signal exits
+waits for its exit), (rev1) close the spool writer (`writer.close()`, which releases the owner
+lock; it comes after the child has stopped, because the child's sealer checks that lock),
+close each database client, then `process.exit(0)`. A second signal exits
 at once with status 70. The stop has a deadline `shutdown.deadline_ms` (required key,
 1000..60000): if not finished by then, exit 70. 0f builds the general shutdown interface; 0e's
 helper is the minimum the prompt asks ("exits on SIGTERM", `phase-00:1543`), and 0f may replace it.
 
 PID 1 behaviour in a container is not provable in 0e (no Compose until 7b; plan "hardest to
-prove", `plan:507`). The main installs its own handler, so it does not rely on Node's default.
+prove", `plan:506`). The main installs its own handler, so it does not rely on Node's default.
 
 ### 2.2 Item 2: bindings
 
@@ -263,7 +341,8 @@ export type Zone = 'DESK' | 'BRAIN' | 'GATE' | 'VAULT';
 export type ProcessKind = 'desk' | 'worker' | 'validator' | 'validator-review' | 'executor';
 export type RoleBase = 'desk' | 'worker' | 'validator' | 'validator_review' | 'executor';
 export type SecretKind = 'db-password' | 'signing-key' | 'ticket-public-key';
-export type SecretPolicy = 'start-required' | 'readiness-checked';
+// (rev1) four policies; 2.5.1 says what each one checks and when
+export type SecretPolicy = 'start-required' | 'readiness-checked' | 'checked-if-present' | 'live-connection';
 
 export interface SecretDecl {
   readonly name: string;              // file name under the secrets root, e.g. 'db-worker-paper'
@@ -296,31 +375,37 @@ export const PROCESSES: Readonly<Record<ProcessName, ProcessEntry>>;   // nine e
 export function lookupProcess(name: string): ProcessEntry | null;
 export function roleOf(entry: OrderPathProcess): `${RoleBase}_${Binding}`;
 export function roleOfDesk(binding: Binding): `desk_${Binding}`;
+export function databasePasswordDecl(entry: OrderPathProcess): SecretDecl;  // (rev1) the one db-password decl
 ```
 
 The nine entries (arch §3.1 and §3.2, `arch:99-108`, `arch:118-128`):
 
 | Name | Kind | Zone | Binding | Role | Secrets (name, kind, policy) |
 |---|---|---|---|---|---|
-| `desk` | desk | DESK | both (connections) | `desk_paper`, `desk_live` | `db-desk-paper` (db-password, start-required); `db-desk-live` (db-password, start-required only in the live profile, and read only once the brake is gone; 2.3) |
-| `worker-paper` | worker | BRAIN | paper | `worker_paper` | `db-worker-paper` |
-| `worker-live` | worker | BRAIN | live | `worker_live` | `db-worker-live` |
+| `desk` | desk | DESK | both (connections) | `desk_paper`, `desk_live` | `db-desk-paper` (db-password, start-required); (rev1) `db-desk-live` (db-password, live-connection) in every profile (2.3) |
+| `worker-paper` | worker | BRAIN | paper | `worker_paper` | `db-worker-paper` (db-password, start-required) |
+| `worker-live` | worker | BRAIN | live | `worker_live` | `db-worker-live` (db-password, start-required) |
 | `validator-paper` | validator | GATE | paper | `validator_paper` | `db-validator-paper`; `ticket-signing-key-paper` (signing-key, readiness-checked) |
 | `validator-live` | validator | GATE | live | `validator_live` | `db-validator-live`; `ticket-signing-key-live` (signing-key, readiness-checked) |
 | `validator-review-paper` | validator-review | GATE | paper | `validator_review_paper` | `db-validator_review-paper` |
 | `validator-review-live` | validator-review | GATE | live | `validator_review_live` | `db-validator_review-live` |
-| `executor-paper` | executor | VAULT | paper | `executor_paper` | `db-executor-paper`; `ticket-public-key-paper` (ticket-public-key, readiness-checked) |
-| `executor-live` | executor | VAULT | live | `executor_live` | `db-executor-live`; `ticket-public-key-live` (ticket-public-key, readiness-checked) |
+| `executor-paper` | executor | VAULT | paper | `executor_paper` | `db-executor-paper`; (rev1) `ticket-public-key-paper` (ticket-public-key, checked-if-present) |
+| `executor-live` | executor | VAULT | live | `executor_live` | `db-executor-live`; (rev1) `ticket-public-key-live` (ticket-public-key, checked-if-present) |
 
 - The database file names follow 0c exactly (`db-<base>-<binding>`, underscores kept,
-  `0c-spec.md:446-450`). **Depends on 0c as merged.**
+  `0c-spec.md:491-495`). **Depends on 0c as merged.**
+- (rev1) The database password path is derived, never configured: `<secrets root>/<name>` of the
+  entry's one db-password declaration (`databasePasswordDecl`; for desk, the connection's). There is
+  no `password_file` key. The path is handed to 0c's `createDbClient` as `passwordFile`
+  (`0c-spec.md:238-263`), which reads the file (OD-91: the process reads the password from a file
+  path, never from a URL).
 - The key file names `ticket-signing-key-<b>` and `ticket-public-key-<b>` are new. They follow the
   whole-token rule and say what they hold. Step 1d creates the paper files under these names; if
   1d chooses others, it changes this table (technical default T7).
 - The registrar credential (`db-registrar-<b>`, read by the executor after verifying a signature,
-  `0c-spec.md:464`) is not declared in 0e. No executor code in 0e uses it, and a declared
+  `0c-spec.md:513`) is not declared in 0e. No executor code in 0e uses it, and a declared
   start-required secret with no reader would be a credential mounted for nothing (G28). Step 4c or
-  4h declares it with its first reader (plan note, `plan:472`).
+  4h declares it with its first reader (plan note, `plan:474`).
 - Every `name` of an order-path entry is `<kind>-<binding>`, so "the binding comes from the
   process name" (`phase-00:1547-1550`) holds by construction. A unit test derives the binding from
   the name's last token and compares (T-REG-1).
@@ -332,29 +417,46 @@ Raised when any of these disagree, each with a reason naming what disagreed:
 1. The main's kind and the registry kind of `--process` (start step 2).
 2. The profile and the registry binding (step 5): `live` profile in a paper process, `dev` or
    `paper` profile in a live process.
-3. The file's `binding` key and the registry binding (step 6).
-4. A string value other than a secret name, a secret path or the database name that carries the
-   foreign binding token (step 8). Example: `spool_root: /var/granivan/live` in a paper process.
+3. The file's `binding` key and the registry binding (step 6). Desk has no `binding` key.
+4. A string value that carries the foreign binding token (step 8). Example: `spool_root:
+   /var/granivan/live` in a paper process. (rev1) The database name is checked by 2.2.3, not here.
+   In desk, each `connections.<b>` section is checked against its own `<b>`; a binding token in any
+   desk value outside `connections` refuses.
 
 ### 2.2.3 `DATABASE_BINDING_MISMATCH`
 
 Raised by:
 
-1. Config (step 8): the database name is not exactly `granivan_<binding>`, or it carries the foreign
+1. Config (step 7): the database name is not exactly `granivan_<binding>`, or it carries the foreign
    token. No socket is made. Example: `worker-paper` with `database.name: granivan_live`
    refuses here, which covers "a paper process given a live database URL refuses"
    (`phase-00:1625-1626`) in the form OD-91 allows (host, port, name, role, password file; no URL).
-2. Connect (step 11) and the `database_binding` readiness check: in one READ COMMITTED transaction,
+2. Connect (step 12) and the `database_binding` readiness check: in one READ COMMITTED transaction,
 
 ```sql
 SELECT current_database() AS db, (SELECT binding FROM public.database_binding) AS binding;
 ```
 
    `db` must equal the configured name, and `binding` must equal the process binding in upper case
-   (`PAPER` or `LIVE`; 0c's column, `0c-spec.md:536-540`). A missing row, a NULL or any other
-   value refuses. **Depends on 0c as merged** for the table name, column name and values, and for
-   the SELECT grant to all 13 group roles (`0c-spec.md:539-540`). If the grant is missing when 0e
-   starts, 0e adds a forward migration granting SELECT only (plan §5.7, `plan:465`).
+   (`PAPER` or `LIVE`; 0c's column and CHECK, `0c-spec.md:560-562`). A missing row, a NULL or any
+   other value refuses. **Depends on 0c as merged** for the table name, column name and values.
+
+(rev1) 0c grants no role SELECT on `database_binding` (`0c-spec.md:589-592`, grants table
+`:1304`, `:1338`), so the grant is 0e's own forward migration
+`prisma/migrations/<ts>_database_binding_select/migration.sql`:
+
+```sql
+GRANT SELECT ON public.database_binding TO desk, worker, validator, validator_review, executor;
+```
+
+It grants to the five group roles 0e connects with and to no other (plan §5.7, `plan:465`: "a
+forward migration granting SELECT only"). The 0c migration that "is checked against how 0d's
+single-writer guard treats GRANT" (`plan:465`) is re-read at implementation: if that guard counts
+a GRANT on another table as a write, stop and report. The same PR updates the 0c tests that assert
+the refusal for every role: `tests/db/database-binding.test.ts` (`0c-spec.md:1495`) keeps the
+refusal for the other eight bases and asserts SELECT succeeds for the five, and 0c's statement at
+`0c-spec.md:1363` is updated in `packages/db/CLAUDE.md` if it was copied there. **Depends on 0c as
+merged** for the group role names.
 
 The row check is what makes the hardening item "whatever the database name" true
 (`phase-00:1657`): the name check alone could pass on a renamed live database.
@@ -364,21 +466,27 @@ The row check is what makes the hardening item "whatever the database name" true
 Desk is one process (arch §3.2, `arch:120`; `phase-00:1553-1559`). It is not on the order path,
 takes no binding from its name, and is started as `--process desk`.
 
-Desk config has a `connections` section with one sub-section per binding. Profiles:
+(rev1) Desk config has a `connections` section with both sub-sections in **every** profile: "Desk
+has both connection sections and never opens live while the brake is false" (`plan:467`). After 7d
+only the desk role's grants gate the live connection (OD-92), so the live section must already be
+declared and validated; a profile that dropped it would have to be changed by the step that removes
+the brake. The two sub-sections use one schema; they differ only in which binding token they must
+carry.
 
 | Profile | `connections.paper` | `connections.live` |
 |---|---|---|
-| dev | required | not declared: an unknown key |
-| paper | required | not declared: an unknown key |
-| live | required | required, fully validated |
+| dev | required, validated | required, validated, never opened while the brake holds |
+| paper | required, validated | required, validated, never opened while the brake holds |
+| live | required, validated | required, validated, never opened while the brake holds |
 
-In the live profile, while `LIVE_BINDING_ENABLED` is false:
+While `LIVE_BINDING_ENABLED` is false, in every profile:
 
-- `connections.live` is validated like any other section (no URL with a password, database name
+- `connections.live` is validated like any other section (no connection string, database name
   `granivan_live`, port range, every key present).
-- The secret `db-desk-live` is declared but **not read**: the file is not opened, its mode is not
-  checked and its value is not compared with others. Reading the live password while the brake
-  holds would put a live credential in a process memory for nothing.
+- The secret `db-desk-live` has the `live-connection` policy: it is declared, so its presence in
+  the secrets root is not `SECRET_NOT_IN_ZONE`, but it is **not read**: the file is not opened, its
+  mode is not checked and its value is not compared with others. Reading the live password while
+  the brake holds would put a live credential in a process memory for nothing.
 - No `DbClient` is created for live. The `DeskConnections` type makes the closed state explicit:
 
 ```ts
@@ -387,7 +495,7 @@ export type DeskConnection<B extends Binding> =
   | { readonly binding: B; readonly state: 'closed'; readonly reason: 'LIVE_NOT_ENABLED' };
 export interface DeskConnections {
   readonly paper: DeskConnection<'paper'> & { readonly state: 'open' };
-  readonly live: DeskConnection<'live'> | null;   // null in dev and paper profiles
+  readonly live: DeskConnection<'live'>;          // (rev1) never null: declared in every profile
 }
 export interface BindingLabelled<T> { readonly binding: Binding; readonly value: T; }
 export function readFrom<T>(c: DeskConnection<Binding> & { state: 'open' }, fn: (tx: Tx) => Promise<T>): Promise<BindingLabelled<T>>;
@@ -396,21 +504,57 @@ export function readFrom<T>(c: DeskConnection<Binding> & { state: 'open' }, fn: 
 `readFrom` is the only way desk code reads; it returns every result labelled with the binding it
 came from (`phase-00:1558`). In 0e desk's only reads are its readiness checks.
 
-- `openDeskConnections(config, brake)` is the one function that can open the live connection. It
-  takes the brake as a parameter so a unit test can show that with `brake = false` it returns
-  `state: 'closed'` and calls neither `createDbClient` nor the secret reader for live (spies),
-  and with `brake = true` (a test-only argument, never the constant) it opens both.
+- `openDeskConnections(config, brake)` in `apps/desk/src/connections.ts` is the one function that
+  can open the live connection. It takes the brake as a parameter so a unit test can show that
+  with `brake = false` it returns `state: 'closed'` and calls neither `createDbClient` nor the
+  secret reader for live (spies), and with `brake = true` (a test-only argument, never the
+  constant) it opens both (T-DESK-1).
 - Once Step 7d removes the constant, only the desk role's grants gate the live connection (OD-92).
   7d deletes the `brake` parameter.
 - Desk declares no signing key, no public key and no broker credential. The registry guard (T-G4)
-  holds it.
+  holds it. Any other file in the secrets root is `SECRET_NOT_IN_ZONE` for desk (2.5.2).
+
+Committed `deploy/config/desk.yaml` (values are placeholders, as in 2.4.1):
+
+```yaml
+profile: "paper"
+probe:
+  host: "0.0.0.0"
+  port: 8080
+  check_timeout_ms: 2000
+shutdown:
+  deadline_ms: 10000
+connections:
+  paper:
+    host: "postgres"
+    port: 5432
+    name: "granivan_paper"
+    pool_size: 2
+    connect_timeout_ms: 5000
+    lock_wait_timeout_ms: 2000
+    transaction_timeout_ms: 30000
+    application_name: "desk"
+  live:
+    host: "postgres"
+    port: 5432
+    name: "granivan_live"
+    pool_size: 2
+    connect_timeout_ms: 5000
+    lock_wait_timeout_ms: 2000
+    transaction_timeout_ms: 30000
+    application_name: "desk"
+```
+
+The desk profile is `paper` in the committed file: one desk serves both bindings, and the profile
+says which schemas apply (2.4.3), not which binding desk runs. Desk accepts `dev`, `paper` and
+`live`; the paper and live desk schemas are the same in 0e.
 
 ### 2.4 Item 4: typed configuration per zone
 
 ### 2.4.1 Files
 
-`deploy/config/<process>.yaml`, one per process name (nine). Each file names its profile and its
-binding inside the file (plan §5.7, `plan:467`):
+`deploy/config/<process>.yaml`, one per process name (nine). Each order-path file names its
+profile and its binding inside the file (plan §5.7, `plan:467`):
 
 ```yaml
 # deploy/config/worker-paper.yaml
@@ -426,14 +570,14 @@ database:
   host: "postgres"
   port: 5432
   name: "granivan_paper"
-  password_file: "/run/secrets/db-worker-paper"
   pool_size: 4
   connect_timeout_ms: 5000
   lock_wait_timeout_ms: 2000
-  transaction_timeout_ms: 30000
+  transaction_timeout_ms: 7000        # <= ledger.lock_timeout_ms + 5000 (cross-key rule below)
   application_name: "worker-paper"
 ledger:
   spool_root: "/var/lib/granivan/spool"
+  sealer_child_entry: "/app/packages/ledger/dist/sealer-child.js"
   lock_timeout_ms: 2000
   pass_interval_ms: 500
   sealer_seen_limit_ms: 5000
@@ -441,15 +585,26 @@ ledger:
 ```
 
 - The live files exist with `profile: "live"`. They cannot start while the brake holds; a test
-  loads each through the loader (not a main) with the brake check skipped, to prove the files
-  themselves are valid (T-CFG-5).
+  loads each through the pure checker (not a main) with the brake check skipped, to prove the
+  files themselves are valid (T-CFG-5).
 - Dev files are not committed in 0e. The dev stack is Step 1a2's (`phase-00:1573-1574`). The
   dev profile schemas exist, and loader tests use dev fixtures under `tests/fixtures/config/`.
-- The role is not a config key. It is derived from the registry (`plan:470`). A `role` key is an
+- The role is not a config key. It is derived from the registry (`plan:472`). A `role` key is an
   unknown key.
-- The database password is only ever a file path (`database.password_file`), declared in the
-  registry. The path must be `<secrets root>/<declared name>`; any other path refuses
-  `SECRET_NOT_IN_ZONE` (OD-91, `phase-00:1567-1568`).
+- (rev1) There is no password key. The database password path is derived from the registry
+  (2.2.1). A string value anywhere in the file that names a path inside the secrets root refuses
+  (2.5.2), so a file cannot point a process at another process's secret.
+- (rev1) `ledger.sealer_child_entry` is the absolute path of 0d's built child entry, which 0d makes
+  required with no default (`0d-spec.md:954-957`, `:970-976`). It is config, not a constant,
+  because the path differs between the image and a test checkout. A relative path refuses
+  `CONFIG_REFUSED`. **Depends on 0d as merged** for the entry's file name.
+- (rev1) Cross-key rules, checked after the schema (step 7) with `CONFIG_REFUSED` naming both keys:
+  `database.transaction_timeout_ms <= ledger.lock_timeout_ms + 5000` (0d's `startSealerChild`
+  refuses otherwise with `LEDGER_CONFIG_INVALID`, `0d-spec.md:590-591`; refusing it at config
+  time names the keys an operator edits), and `ledger.sealer_seen_limit_ms >
+  2 × ledger.pass_interval_ms` (0d's rule, `0d-spec.md:1507`).
+- (rev1) `probe.port` admits `0..65535` so in-process tests can ask for an ephemeral port; a
+  committed file with port 0 refuses (T-CFG-5).
 - Values shown above are placeholders for the spec. The implementer chooses the committed values
   and records them in the note. They are data, not code defaults (G12).
 
@@ -468,10 +623,20 @@ Probes today showed both libraries are unsafe as used by default:
 So neither side calls `toJS()` or `safe_load`. Each walks the library's node tree or event stream
 and accepts only this subset:
 
-- Exactly one document. No `%YAML` or `%TAG` directive. No explicit `---` or `...`.
+- (rev1) Bytes first, before any library sees the file: only printable ASCII (`0x20..0x7E`) and LF.
+  A BOM, CR, TAB or any other byte refuses with its line. yaml 2.9.1 accepts a BOM, CRLF and a TAB
+  in a value silently (checker probe, re-read today, high), so this cannot be left to the parser.
+- Exactly one document. No `%YAML` or `%TAG` directive, implicit or explicit. No `---` or `...`.
+  (rev1) yaml 2.9.1 accepts an explicit `%YAML 1.2` without an error, so the walker reads
+  `doc.directives.yaml.explicit`, `doc.directives.docStart` and `doc.directives.docEnd`; Python
+  reads `DocumentStartEvent.version`, `.tags`, `.explicit` and `DocumentEndEvent.explicit`.
 - No tag, no anchor, no alias, no flow collection (`{}` or `[]`), no sequence.
 - Block mappings only, at most 3 levels deep. Comments are allowed.
-- Keys: plain scalars matching `^[a-z][a-z0-9_]*$`. No duplicate key at any level.
+- Keys: plain scalars matching `^[a-z][a-z0-9_]*$` (this also refuses the merge key `<<`). No
+  duplicate key at any level. (rev1) A key must start at the first non-space column of its line:
+  that refuses the explicit key form `? a`, which yaml 2.9.1 parses to an ordinary plain key whose
+  type does not show it (its range starts after `? `, checker probe, high). TS compares the key
+  node's `range[0]` with the line's first non-space offset; Python compares `start_mark.column`.
 - Values: a double-quoted string with no backslash and no character below U+0020 or U+007F; a plain
   decimal integer `^(0|[1-9][0-9]{0,14})$`; plain `true` or `false`. Every other plain scalar
   (`yes`, `null`, `~`, `1.5`, `0x1F`, `1_000`, `2026-12-09`, a bare word) refuses. A single-quoted,
@@ -480,18 +645,33 @@ and accepts only this subset:
   The library's message is discarded (it may contain a value).
 
 TS: `parseDocument(src, { schema: 'failsafe', uniqueKeys: true, merge: false, strict: true,
-prettyErrors: false })` gives string scalars with their `type` (`QUOTE_DOUBLE` or `PLAIN`), tags,
-anchors, `isAlias` and `flow` (probe today, high). Python: `yaml.parse(stream, Loader=yaml.CSafeLoader
-if available else yaml.SafeLoader)` gives events; `ScalarEvent.style` is `'"'` or `None`; `tag`,
-`anchor`, `AliasEvent`, `flow_style` and `DocumentStartEvent.version` are visible (probe today,
-high). Error line comes from `problem_mark.line` (0-based; add 1).
+prettyErrors: false, lineCounter })` with a fresh `new LineCounter()` gives string scalars with
+their `type` (`QUOTE_DOUBLE` or `PLAIN`), tags, anchors, `isAlias` and `flow`, and error lines
+through `lineCounter.linePos(err.pos[0])`. (rev1) Without a `LineCounter`, `linePos` is undefined
+on every error (probe today, `prep2/scripts-0e-rev/lines.mjs`, high), so the first draft's line
+numbers would have been missing in TS.
+
+Python: (rev1) `yaml.parse(stream, Loader=yaml.SafeLoader)`, pinned, not `CSafeLoader`: on the
+same file `CSafeLoader` reports a plain scalar's `style` as `''` and `SafeLoader` as `None`
+(`prep2/scripts-0e-rev/style.py`, PyYAML 6.0.4 with libyaml, run today, high). The walker treats
+both `None` and `''` as plain, so the choice of loader cannot change a decision, and the shared
+vectors are also run through `CSafeLoader` when it is available (P-YAML). `tag`, `anchor`,
+`AliasEvent` and `flow_style` are visible. A duplicate key is not a PyYAML error; the walker finds
+it and reports the second key's `start_mark.line + 1`. Error lines come from `problem_mark.line + 1`.
+
+(rev1) Lines agree on the cases probed today: TAB in a value at line 2, an unterminated quote at
+line 3, a bad indent at line 3, a missing space after a colon at line 1, a duplicate key at line 2,
+in yaml 2.9.1 with `LineCounter`, PyYAML `SafeLoader` and `CSafeLoader`
+(`prep2/scripts-0e-rev/lines.mjs`, `style.py`, high). Where they may not agree on other errors,
+the vectors pin the code always and the line only where the vector names one.
 
 `evals/config/vectors.json` holds the subset vectors (accept and refuse cases, each with the
-expected error code and line). Both languages run every vector. `evals/README.md` gains a line.
+expected error code and, where pinned, the line). Both languages run every vector. `evals/README.md`
+gains a line.
 
 ### 2.4.3 Zod schemas per process
 
-`packages/core/src/config/schemas/<kind>.ts` exports one schema per profile:
+(rev1) `packages/runtime/src/config/schemas/<kind>.ts` exports one schema per profile:
 
 ```ts
 export const workerSchemas: ProfileSchemas<WorkerConfig> = {
@@ -501,45 +681,65 @@ export const workerSchemas: ProfileSchemas<WorkerConfig> = {
 };
 ```
 
-- Every object is `z.strictObject` (unknown key refuses). No `.default()`, `.catch()` or
-  `.optional()` anywhere in a config schema. A unit test walks each schema's JSON Schema
-  (`z.toJSONSchema`) and fails on a `default` or on a property that is not `required` (T-CFG-6).
-- Empty string is unset: before Zod runs, the loader turns `""` into a missing key, so the message
+- Every object is `z.strictObject` (unknown key refuses). No key may get a value the file did not
+  write. (rev1) The first draft's check (walk `z.toJSONSchema`, fail on a `default` or a
+  non-required property) misses `.prefault()` and `z.preprocess()`: both supply a value and both
+  pass that walk (checker probe with zod 4.6.7, re-run today, high). So T-CFG-6 is two checks:
+  (a) a lint (`no-restricted-syntax`, T-G9's block) over `packages/runtime/src/config/schemas/**`
+  refusing calls named `default`, `prefault`, `catch`, `optional`, `nullish` and `preprocess`;
+  (b) a behavioural test: for each process kind and profile, take a valid fixture, and for every
+  leaf key path read from the schema's JSON Schema, remove that key and assert the result fails
+  with a `missing` issue at exactly that path. (b) catches any mechanism (a)'s names miss.
+- Empty string is unset: before Zod runs, the checker turns `""` into a missing key, so the message
   is "missing required key `database.host`", the same as an absent key (`phase-00:1568-1571`).
 - Zod issues are mapped to `CONFIG_REFUSED` with the key path and the issue kind only. The issue's
   `input` is never read. `reportInput` is never set (probe today: zod 4.6.7 issues carry no input
-  unless `reportInput: true`, high). A lint (T-G9) bans `reportInput` in `packages/core/src/config`.
-- Ranges: `probe.port` and `database.port` 1..65535; `check_timeout_ms` 1..10000; the database
-  limits as 0c's (`0c-spec.md:217-229`); the ledger keys as 0d's (`0d-spec.md:1257-1268`), with
-  the cross-key rule `sealer_seen_limit_ms > 2 × pass_interval_ms` (`0d-spec.md:1264,1591`; the table says "must exceed", T19 at line 1591 says "> 2 ×"; this spec takes the stricter
-  one). A failure names both keys. **Depends on 0c/0d as merged** for the
-  ranges.
-- Config keys use `snake_case` in YAML. The loader maps them to the camelCase options of 0c and 0d
+  unless `reportInput: true`, high). The same lint block (T-G9) bans `reportInput` in
+  `packages/runtime/src/config`.
+- Ranges: (rev1) `probe.port` 0..65535 (0 only in tests; a committed file refuses it, T-CFG-5),
+  `database.port` 1..65535; `check_timeout_ms` 1..10000; the database limits as 0c's
+  `DbClientOptions` (`0c-spec.md:238-263`); the ledger keys as 0d's (`0d-spec.md:1501-1514`). The
+  cross-key rules are in 2.4.1. **Depends on 0c/0d as merged** for the ranges.
+- Config keys use `snake_case` in YAML. The checker maps them to the camelCase options of 0c and 0d
   (`DbClientOptions`, `SealerChildOptions`, the reader options) in one function per process.
   0c's `parseDbClientOptions` and 0d's `LEDGER_CONFIG_INVALID` path are not used by mains: the
-  0e loader is the one place a process's config is checked, and it passes already-typed options.
+  0e checker is the one place a process's config is checked, and it passes already-typed options.
   0c and 0d keep their own constructor checks as a second line.
+- Desk's schema is `{ profile, probe, shutdown, connections: { paper: conn, live: conn } }` with one
+  `conn` schema (2.3).
 - The planted dev-only key (`phase-00:1574-1577`): the worker's dev schema declares
   `dev_fake_broker: z.boolean()` (`devOnly`). Step 1a2 decides whether it stays. It exists so the
   guard test has a real dev-only key, not one made up in a test (T-CFG-4).
 
-### 2.4.4 URL with a password
+### 2.4.4 Connection strings
 
-Every string value is checked before the schema: a value that parses with `URL.canParse` and has a
-non-empty `password` (or a userinfo with a `:`), or that matches
-`^[a-z][a-z0-9+.-]*://[^/@\s]*:[^/@\s]*@`, refuses `CONFIG_REFUSED: <key path>: a URL carrying
-a password`. The check runs before the unknown-key check, so `database_url:
-postgres://u:p@h/granivan_paper` refuses as a password URL, not merely as an unknown key
-(`phase-00:1629-1630`, OD-91). The value is not printed.
+(rev1) Every string value is checked before the schema. A value refuses `CONFIG_REFUSED: <key
+path>: a connection string` when any of these hold:
+
+1. it contains `://`;
+2. it matches `/[^\s\/@:]+:[^\s\/@]*@/` (a `user:password@` part, with or without a scheme);
+3. it matches `/password=/i` (a keyword or query parameter).
+
+No 0e key takes a URL, so rule 1 costs nothing. The first draft's rule (`URL.canParse` with a
+non-empty `password`, or a lower-case scheme regex) missed `postgresql://h/db?password=x`,
+`u:p@h` (which `URL` parses as scheme `u:`) and `POSTGRES://u:p@h` (checker probe, re-run today,
+high). The new rule was run on nine refusing values (`postgres://u:planted@h/granivan_paper`,
+`POSTGRES://u:planted@h/granivan_paper`, `postgresql://h/db?password=planted`, `u:planted@h`,
+`//u:planted@h/db`, `host=h password=planted`, `postgres:///db?host=/tmp&PASSWORD=planted`, and two
+more) and nine accepted values (host names, file paths, `granivan_paper`, `0.0.0.0`): no mismatch
+(`prep2/scripts-0e-rev/url.mjs`, Node 26, run today, high). The check runs before the unknown-key
+check, so `database_url: postgres://u:p@h/granivan_paper` refuses as a connection string, not
+merely as an unknown key (`phase-00:1630-1631`, OD-91). The value is not printed.
 
 ### 2.4.5 Repeated secret values
 
-After every start-required secret is read (2.5), the loader compares values pairwise (by
+After every start-required secret is read (2.5), the checker compares values pairwise (by
 SHA-256 digest, so no two raw values are held in one comparison structure longer than needed).
 Equal values under two names refuse `CONFIG_REFUSED: secrets <name1> and <name2> hold the same
 value`. A config string value equal to any secret value also refuses, naming the key and the
-secret name (a password pasted into a non-secret key). Readiness-checked key files are not read at
-start, so they are not compared; 1d adds the comparison when it reads the key.
+secret name (a password pasted into a non-secret key). Files with the `readiness-checked`,
+`checked-if-present` and `live-connection` policies are not read for their value at start, so they
+are not compared; the step that first reads each one adds the comparison.
 
 ### 2.4.6 Python helper (`py/core/src/granivan_core/settings.py`)
 
@@ -559,9 +759,10 @@ def load_settings(model: type[T], *, config_path: Path, secrets_root: Path,
                   declared: Sequence[SecretDecl], binding: Binding) -> T: ...
 ```
 
-- Reads the YAML file with `parse_strict_yaml` (2.4.2), applies the empty-string-is-unset rule,
-  the URL-with-password scan, the foreign-token scan and the secrets rules (2.5), then calls
-  `model(**data)` and catches `ValidationError`.
+- Reads the YAML file with `parse_strict_yaml` (2.4.2, `yaml.SafeLoader`), applies the
+  empty-string-is-unset rule, the connection-string rule of 2.4.4 (the same three patterns, the
+  third with `re.IGNORECASE`), the foreign-token scan and the secrets rules in 2.5.2's order, then
+  calls `model(**data)` and catches `ValidationError`.
 - Errors are reported from `e.errors(include_input=False, include_url=False,
   include_context=False)` (location and type only). `str(e)` is never used: a probe today shows the
   default string contains the input value (P1), and `hide_input_in_errors=True` stops it (P2)
@@ -572,46 +773,63 @@ def load_settings(model: type[T], *, config_path: Path, secrets_root: Path,
 - pydantic-settings' own `secrets_dir` source is not used: it reads every file under the
   directory, strips values and only warns on a missing directory (facts file, today), which breaks
   the declared-names and exact-mode rules.
-- Raises `GranivanError(code, reason)` where `code` is the generated `ErrorCode`. Same codes as TS:
+- Raises `GranivanError(code, reason)` where `code` is an `ErrorCode` (2.6.2). Same codes as TS:
   `CONFIG_REFUSED`, `SECRET_NOT_IN_ZONE`, `SECRET_BINDING_MISMATCH`, `SECRET_FILE_MODE`,
   `SECRET_FILE_INVALID`, `BINDING_MISMATCH`, `DATABASE_BINDING_MISMATCH`.
 - First user: Step 1b (`phase-00:1572-1573`). Python services have no live brake yet (plan note,
-  `plan:472`; flag for 1b and 5a).
+  `plan:474`; flag for 1b and 5a).
 
 ### 2.5 Item 5: secrets per zone
 
 ### 2.5.1 Root and files
 
-- Root: `/run/secrets` (MH-25). One file per secret, named exactly as declared.
-- A declared start-required secret must exist, be a regular file (`lstat`, not a symlink), have
-  mode exactly `0400` (`st.mode & 0o777`), be 1..4096 bytes, and contain no NUL, CR or LF. Errors:
-  missing → `CONFIG_REFUSED: secret <name> missing`; mode → `SECRET_FILE_MODE` **(new, from the
-  plan)**; other → `SECRET_FILE_INVALID` **(new)**.
-- Database password files are read again by 0c's `readPasswordFile` at each connect, with its own
-  rules (`DB_PASSWORD_FILE_INVALID`: mode `& 0o077`, ≤ 256 bytes, no newline; `0c-spec.md:262-270`).
-  0e's start check is stricter on mode (exactly 0400) and runs first, so 0c's check is the second
-  line. **Depends on 0c as merged.**
-- Readiness-checked files (signing key, public key) are not read at start. Their checks are the
-  readiness checks of 2.1.1.
-- Uid ownership is not checked: under Docker Desktop the uid seen inside a container is not known
-  today (plan "hardest to prove", `plan:506`; Step 7b or 1i measures it).
+- Root: `/run/secrets` (MH-25). One file per secret, named exactly as declared. Mains take no root
+  argument; only `runStart`'s in-process callers (tests) pass another root (2.1, T-ARGV-2).
+- (rev1) The four policies, each checked at a fixed point:
 
-### 2.5.2 `SECRET_NOT_IN_ZONE`
+| Policy | Used by | At start (step 9) | At readiness |
+|---|---|---|---|
+| `start-required` | every db password but `db-desk-live` | must exist; regular file (`lstat`, not a symlink); mode exactly `0400` (`st.mode & 0o777`); 1..4096 bytes; no NUL, CR or LF; value read | 0c reads it again at each connect |
+| `readiness-checked` | validator signing key | not opened | `signing_key` check (2.1.1): absent `SIGNING_KEY_ABSENT`; not a regular file, empty or over 4096 bytes `SECRET_FILE_INVALID`; mode not `0400` `SECRET_FILE_MODE`; LF allowed (PEM) |
+| `checked-if-present` | executor public key | absent is fine; if present, the same file rules as the signing key (LF allowed, ≤ 4096 bytes, mode `0400`), value not read | none in 0e; Step 1d adds the check and its code |
+| `live-connection` | `db-desk-live` | not opened, not stat-ed, not compared, while the brake holds (2.3) | `desk_live_connection` reports `closed` |
+
+- Errors for a start-required file: missing → `CONFIG_REFUSED: secret <name> missing`; mode →
+  `SECRET_FILE_MODE` **(new, from the plan)**; any other rule → `SECRET_FILE_INVALID` **(new)**.
+- Database password files are read again by 0c's `readPasswordFile` at each connect, with its own
+  rules (`DB_PASSWORD_FILE_INVALID`; `0c-spec.md:276-280`). 0e's start check is stricter on mode
+  (exactly 0400) and runs first, so 0c's check is the second line. **Depends on 0c as merged.**
+- Uid ownership is not checked: under Docker Desktop the uid seen inside a container is not known
+  today (plan "hardest to prove", `plan:505`; Step 7b or 1i measures it).
+
+### 2.5.2 `SECRET_NOT_IN_ZONE` and the check order
 
 ```ts
-export interface SecretReader { read(name: string): string; }   // only declared names
+export interface SecretReader { read(name: string): string; }   // only declared start-required names
 export function readDeclaredSecrets(root: string, entry: ProcessEntry, profile: Profile): DeclaredSecrets;
 export function listSecretsDir(root: string): readonly string[];
 ```
 
-- `read(name)` refuses any name not in the process's declared list.
-- A config path value that points under the secrets root at an undeclared name refuses.
-- At start, the loader lists the secrets directory. A file that is not declared by this process
-  refuses `SECRET_NOT_IN_ZONE: <file name> is not declared by <process>` (plan §5.7, `plan:467`).
-  This matches production, where Compose grants a service only its own files (MH-25). Spawned
-  tests prepare the directory per process (section 3, D-TEST).
-- Directory entries that are not regular files (a `..data` symlink, a subdirectory) refuse
-  `SECRET_FILE_INVALID`.
+- `read(name)` refuses any name not declared start-required by the process.
+- (rev1) Config never names a secret path (2.4.1). A config string value that names a path inside
+  the secrets root (the real `/run/secrets`, or the root `runStart` was given; compared after
+  `path.resolve`, and also by the literal prefix `/run/secrets/`) refuses: with
+  `SECRET_BINDING_MISMATCH` when it carries the foreign binding token, otherwise with
+  `SECRET_NOT_IN_ZONE` (step 7's pre-scan).
+- At start, the checker lists the secrets directory. (rev1) The order of refusals is fixed, so a
+  directory with several faults always reports the same one first (T-SEC-2):
+  1. a file whose name carries the foreign binding token → `SECRET_BINDING_MISMATCH` naming it;
+  2. a file not declared by this process → `SECRET_NOT_IN_ZONE: <file name> is not declared by
+     <process>` (plan §5.7, `plan:468`). This matches production, where Compose grants a service
+     only its own files (MH-25);
+  3. a declared entry that is not a regular file (a `..data` symlink, a subdirectory) →
+     `SECRET_FILE_INVALID`;
+  4. a start-required file with the wrong mode → `SECRET_FILE_MODE`;
+  5. a start-required file missing → `CONFIG_REFUSED`.
+  Within one rule, names are taken in byte order.
+- For desk, rule 1 does not apply (desk declares both bindings); `db-desk-paper` and `db-desk-live`
+  are its declared names, and any other file is rule 2. Spawned tests prepare the directory per
+  process (section 3, D-TEST).
 
 ### 2.5.3 Whole-token binding matching
 
@@ -628,12 +846,13 @@ export function endsInBinding(name: string, binding: Binding): boolean;   // las
   separator, so `validator_review` does not hide a token.
 - Rule for an order-path process: every declared secret name must end in its own binding token
   (`endsInBinding`), and no token anywhere in it may be the foreign binding. A name with no binding
-  token refuses (`phase-00:1584-1585`). Error `SECRET_BINDING_MISMATCH`.
-- The same token scan runs over every config string value (start step 8). A secret path or name
-  with the foreign token gives `SECRET_BINDING_MISMATCH`; the database name gives
+  token refuses (`phase-00:1584-1585`). Error `SECRET_BINDING_MISMATCH`. The registry test (T-REG-1)
+  runs this rule over `PROCESSES`.
+- The same token scan runs over every config string value (start step 8). A value naming a path in
+  the secrets root gives `SECRET_BINDING_MISMATCH` (above); the database name gives
   `DATABASE_BINDING_MISMATCH`; any other value gives `BINDING_MISMATCH`. The spool root is
   binding-neutral (0d adds the binding below it), so only a foreign token refuses there
-  (plan note, `plan:472`).
+  (plan note, `plan:474`).
 - Python twin in `binding_token.py`. Both run `evals/config/vectors.json` `tokens` cases, which
   include `delivery`, `deliver-live`, `live`, `LIVE`, `paper_live`, `livestock`, `alive`, `db-desk-live`,
   `ticket-signing-key-live`, `paperless`, and an empty string.
@@ -641,17 +860,21 @@ export function endsInBinding(name: string, binding: Binding): boolean;   // las
 ### 2.5.4 Signing key paths (G28)
 
 Only `validator-paper` and `validator-live` declare a secret of kind `signing-key`. The registry is
-the only place a process declares secrets, and the schemas take secret paths only from the
-registry, so the guard (T-G4) runs over `PROCESSES`. The validator's readyz reports
-`SIGNING_KEY_ABSENT` until Step 1d.
+the only place a process declares secrets, and (rev1) config holds no secret path at all, so the
+guard (T-G4) runs over `PROCESSES`. The validator's readyz reports `SIGNING_KEY_ABSENT` until
+Step 1d.
 
 ### 2.5.5 Migrator secret
 
 No registry entry and no `deploy/config` file may name `db-migrator-*`, `migrator_paper` or
 `migrator_live` (OD-91). The guard T-G5 checks the registry behaviourally and the config files by
-loading them. This closes 0c's dated deferral (`0c-spec.md:1334`): 0e ticks the item and removes
-the `(deferral marker) 2027-01-31` marker (plan §5.7 task 13). 0c's text guard
-`migrator-secret-named-only-by-db-tools.test.ts` stays (`0c-spec.md:1049`).
+running the pure checker on them. (rev1) With no password key in config, a config file can name
+the migrator file only as a string value, which the secrets-root rule of 2.5.2 refuses; T-G5 plants
+such a value. This closes the part of 0c's dated deferral that 0e can prove ("no process or
+configuration names the migrator credential"; `0c-spec.md:1592`). The Compose half ("mounted in no
+service") stays deferred to 7b, so the `(deferral marker) 2027-01-31` marker is kept and its text is
+narrowed to Compose (plan §5.7 task 13). 0c's text guard `migrator-secret-named-only-by-db-tools.test.ts`
+stays (`0c-spec.md:1236`).
 
 ### 2.5.6 No value in any output
 
