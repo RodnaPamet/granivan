@@ -1,0 +1,11 @@
+/// @scope account-root
+model Account {
+  accountId           String         @id @map("account_id")
+  alias               String         @unique
+  brokerAccountNumber String?        @unique @map("broker_account_number")
+  binding             String
+  createdAt           DateTime       @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  ownerCommands       OwnerCommand[]
+
+  @@map("account")
+}

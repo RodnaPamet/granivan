@@ -19,6 +19,10 @@
     "test": "jest",
     "test:roadmap": "node --test 'scripts/roadmap/test/*.test.mjs'",
     "roadmap:check": "node scripts/roadmap/build-facts.mjs --check && node scripts/roadmap/build-step-index.mjs --check && node scripts/roadmap/check-ids.mjs",
+    "db:generate": "CHECKPOINT_DISABLE=1 PRISMA_HIDE_UPDATE_MESSAGE=1 prisma generate --no-hints",
+    "db:bootstrap": "node scripts/db/bootstrap-roles.ts",
+    "db:migrate": "node scripts/db/migrate.ts",
+    "db:test:reap": "node scripts/db/reap-test-databases.ts",
     "schemas:generate": "node packages/core/scripts/generate-schemas.ts",
     "schemas:check": "node packages/core/scripts/generate-schemas.ts --check",
     "prepare": "node scripts/ci/install-git-hooks.ts",
@@ -31,10 +35,12 @@
     "@swc/jest": "0.2.39",
     "@types/jest": "30.0.0",
     "@types/node": "26.6.11",
+    "@types/pg": "8.23.1",
     "eslint": "10.16.0",
     "fast-check": "4.11.0",
     "globals": "17.15.0",
     "jest": "30.5.2",
+    "prisma": "7.10.1",
     "pyright": "1.1.414",
     "smol-toml": "1.9.1",
     "typescript": "6.0.3",
@@ -42,6 +48,7 @@
     "yaml": "2.9.1"
   },
   "overrides": {
+    "effect": "3.22.6",
     "glob": "15.0.3",
     "minimatch": "11.0.12"
   }

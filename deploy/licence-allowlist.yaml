@@ -75,6 +75,35 @@ exceptions:
         Development only: browser-support data that browserslist reads, reached
         through the jest toolchain. A data package under an attribution licence;
         installed, never copied, never shipped.
+    # Step 0c: the Prisma CLI (a development dependency, used only to generate the
+    # client and to draft migration SQL, OD-94) brings these four. None is copied, and
+    # none is reached by the application at run time.
+    - package: postgres
+      version: "3.4.7"
+      licence: Unlicense
+      reason: >-
+        Development only: pinned exactly by prisma 7.10.1 (its own Postgres driver for
+        the CLI). A public-domain dedication; installed, never copied.
+    - package: elkjs
+      version: "0.11.1"
+      licence: EPL-2.0
+      reason: >-
+        Development only: a graph-layout library of @prisma/studio-core, the Prisma
+        Studio UI the CLI bundles; granivan never runs Studio. Weak copyleft per file;
+        installed, never copied, never modified, never shipped.
+    - package: robust-predicates
+      version: "3.0.3"
+      licence: Unlicense
+      reason: >-
+        Development only: reached through d3 under @prisma/studio-core. A
+        public-domain dedication; installed, never copied.
+    - package: "@visx/vendor"
+      version: "4.0.0-alpha.0"
+      licence: MIT AND ISC
+      reason: >-
+        Development only: reached through @visx/* under @prisma/studio-core. Its
+        package.json states "MIT and ISC", which is not an SPDX expression; both are on
+        the list. Installed, never copied.
   python:
     # Each of these carries a licence on the list, but its metadata does not say which
     # one: it names only a family ("BSD License" may also be BSD-4-Clause), or nothing

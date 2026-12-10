@@ -1,0 +1,2 @@
+import { withSuperuserForTamperTest } from '../helpers/db/tamper.ts';
+test('x', () => withSuperuserForTamperTest(async () => undefined));

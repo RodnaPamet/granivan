@@ -1,0 +1,151 @@
+# packages/db
+
+The database client factory, the account seam, the repositories, the grant manifest and
+the migration runner (Step 0c; `docs/roadmap/02-architecture.md` §3.4, §10). The root
+[CLAUDE.md](../../CLAUDE.md) holds the index of every G rule, what enforces each one, the
+working agreements and the commands; §11 holds the full text. This file names the rules
+that bind this directory and the database tools beside it (`prisma/`, `scripts/db/`,
+`tests/db/`, `tests/tamper/`, the harness in `tests/helpers/db/` and `tests/setup/db-*`).
+
+## Rules that bind this directory
+
+- **G1.** Money, price and quantity columns are `bigint` minor units; `numeric` only for
+  rates and IV; no float type anywhere (`tests/guards/money-columns-are-integer-minor-units.test.ts`,
+  and the catalog check in `tests/db/schema-hygiene.test.ts`).
+- **G12.** Every client limit (pool size, connect, lock-wait and transaction timeouts) is
+  a required option of `createDbClient`; a missing one refuses (`DB_CLIENT_CONFIG_INVALID`).
+- **G37.** `account_id` is on every account table, opaque and drawn by the database. Only
+  `validator` and `executor` hold SELECT on `broker_account_number`; no role holds
+  table-level SELECT on `account`; no view and no SECURITY DEFINER function returns the
+  number. Every Prisma model carries one `/// @scope` tag
+  (`tests/guards/account-scoped-tables-carry-account-id.test.ts`).
+- **G41.** Paper and live never mix: one role per base and binding, CONNECT only on its own
+  binding's database, a `database_binding` row the `account` trigger checks, and a live
+  migration that needs `--i-am-applying-a-promoted-manifest` until Step 7d.
+- **G42.** "The schema version" of G42 is `schemaVersionOf` in `src/migrate/schema-version.ts`:
+  the SHA-256 of the applied migrations' names and file hashes, in order. Whether
+  `packages/db` joins G42's soak-frozen list and G51's money path is on the 0H review's list.
+- **G35, G36.** Every structural rule here is a guard with a planted failure.
+- **OD-94.** Migrations are forward-only (a fix is a new file) and reach a granivan
+  database only through `scripts/db/migrate.ts`, one transaction per file, recorded in
+  `granivan_migration`. Prisma's CLI only generates the client and drafts SQL; never
+  `prisma migrate deploy|dev|reset|resolve` or `prisma db push|execute`
+  (`tests/guards/migrations-run-only-through-the-runner.test.ts`). No process migrates on start.
+- **OD-91.** A password is read from its secret file, never from a URL, an argv or a log.
+
+## Layering
+
+Prisma is called only from `src/repositories/`, built only by `src/client.ts`; `pg` is
+loaded only by `scripts/db/` and `tests/helpers/db/`
+(`tests/guards/database-drivers-load-only-in-their-seams.test.ts`). A repository write takes
+a `Tx`, which only `DbClient.transaction` makes, so a side write is on the caller's
+transaction. A repository has no delete path, and every query on an account-scoped model
+filters by `account_id` (`tests/guards/repositories-filter-by-account-and-never-delete.test.ts`).
+A read names its columns: Prisma's default select names every column and the alias-only
+roles hold three.
+
+## Roles and secret files
+
+Group roles are NOLOGIN, named by the bare base (`desk`, `worker`, …); migrations grant
+to them. LOGIN roles are `<base>_<binding>`, members of their group, with CONNECT on
+their binding's database only. `migrator_<binding>` owns its database. `src/roles.ts` is
+the list; `src/grants.ts` is what each may do, compared with the database both ways by
+`tests/db/role-grants.test.ts`. A step that adds a table adds its grants in its
+migration and its entry in `GRANTS` in the same pull request.
+
+One secret file per LOGIN role, `db-<base>-<binding>` (the binding is the last token),
+written by `scripts/db/bootstrap-roles.ts`. Who reads which in production (0e and 7c must
+match this):
+
+| File | Read by |
+| --- | --- |
+| `db-desk-paper`, `db-desk-live` | `desk`, one process, both bindings; live stays closed until it is enabled (0e) |
+| `db-worker-<b>`, `db-validator-<b>`, `db-validator_review-<b>`, `db-executor-<b>` | that process of binding `<b>` |
+| `db-model_read-<b>` | `model-read-<b>` (Step 10a0) |
+| `db-registrar-<b>` | `executor-<b>` after verifying a signature (G39), and the host console |
+| `db-notifier-<b>`, `db-heartbeat-<b>` | the one `notifier` and `heartbeat` process |
+| `db-collector-<b>`, `db-backtest-<b>` | the collector; the backtest runner (Step 3d) |
+| `db-updater-<b>` | the `updater` launchd job (host secrets, no mount) |
+| `db-licence_purge-<b>` | the host console, by hand (Step 6h) |
+| `db-migrator-paper`, `db-migrator-live` | the migrate command only; mounted into no service |
+
+`tests/guards/migrator-secret-named-only-by-db-tools.test.ts` refuses the migrator's name
+or file outside the database tools. That is the part of "the migrator credential is
+mounted in no service" (Step 0c hardening) that can be checked before any process or
+Compose file exists; the rest is deferred:
+DEFERRED-UNTIL: 2027-01-31 Step 0e adds the guard that no process schema or
+deploy/config file declares a db-migrator-* secret, and removes this line; 7b and 7c
+extend it to the Compose files. Step 7c changes it for `deploy/secrets.yaml`: a
+`db-migrator-<b>` row with an empty service list passes, one naming a service fails.
+
+## Writing a migration
+
+1. Draft the DDL against a throwaway local database with `prisma migrate diff`; never
+   against a granivan database and never with a production credential.
+2. Write `prisma/migrations/<YYYYMMDDHHMMSS>_<name>/migration.sql` by hand: grants to the
+   group roles, `SET search_path = pg_catalog, public` on every function, and
+   `SELECT granivan_make_append_only('<table>');` (`appendOnlySql`) for an append-only table.
+3. Mirror it in `prisma/schema/<model>.prisma`: one model per file, its `/// @scope` tag,
+   `/// @append-only` where it applies, and every database default as
+   `@default(dbgenerated("…"))` (`tests/tamper/prisma-schema-matches-migrations.test.ts`).
+4. A later step that builds one of the authority tables (`device_registry`, `mandate`,
+   `ladder_state`, `slot_authority`, `trading_state`, `trading_trigger`, `promotion`)
+   removes its line from `tests/fixtures/db/authority-fixtures.sql` in the same pull
+   request. The step that adds `granivan_authority` to `TRADING_DATABASES`'s list (4c or
+   4h) extends the authority-grant guard to that database.
+5. `pg_restore` of `account` needs `--disable-triggers`: its trigger refuses a supplied id.
+
+## The test harness
+
+Every Jest and pytest run needs Postgres: the global setup fails closed
+(`HARNESS_NOT_CONFIGURED`). Set `GRANIVAN_TEST_PG_HOST`, `_PORT`, `_SUPERUSER`,
+`_SUPERUSER_FILE` and `_SECRETS_DIR` (a bootstrapped cluster). A developer who runs only
+unit files may set `GRANIVAN_DB_HARNESS=off` in their own shell; no workflow or script
+does (`tests/guards/db-harness-never-switched-off-in-ci.test.ts`).
+
+Locally: run the pinned image of `deploy/postgres/Dockerfile` with
+`POSTGRES_INITDB_ARGS="--auth-local=scram-sha-256 --auth-host=scram-sha-256"` on
+127.0.0.1, write the superuser password to a 0400 file, then
+`node scripts/db/bootstrap-roles.ts --binding both …` and `node scripts/db/migrate.ts`
+for each binding, as `.github/workflows/ci.yml` does. Fetch the schema engine with its
+hash (`.github/toolchain/prisma-schema-engine.sha256`; `darwin-arm64` for a Mac) and set
+`PRISMA_SCHEMA_ENGINE_BINARY` before `npm ci`.
+
+Tests connect as the role under test (`connectAs`, `dbClientAs`). A superuser or
+migrator connection is made only through `withSuperuserForTamperTest`, from a tamper
+directory (`tests/guards/privileged-db-connections-confined.test.ts`,
+`tests/py/test_privileged_db_confined.py`):
+
+| Language | Tamper directory | Helper |
+| --- | --- | --- |
+| TypeScript | `^(tests|packages/[^/]+/tests)/tamper/` | `withSuperuserForTamperTest` (`tests/helpers/db/tamper.ts`) |
+| Python | `tests/py/tamper/` | `superuser_for_tamper_test` (`tests/py/db_tamper.py`) |
+
+This is confinement by guard and by keeping the values out of the worker environment,
+not by the operating system: the workers run as the same user as the setup.
+
+A worker holds at most six connections; the setup refuses a run whose worst case,
+`(maxWorkers + 2) × 6 + 4`, exceeds the server's non-reserved connections
+(`HARNESS_CONNECTION_BUDGET_EXCEEDED`): lower `--maxWorkers` or raise `max_connections`.
+
+A Dependabot bump of `deploy/postgres/Dockerfile` fails
+`tests/guards/postgres-image-pinned-once.test.ts` until the two `image:` lines of
+`.github/workflows/ci.yml` name the same reference; edit them in that pull request.
+
+## Codes of the tools off the order path
+
+The codes the database raises to a writer, and `LIVE_MIGRATION_NOT_ALLOWED`, are rows of
+§6.3.1. These belong to the tools:
+
+| Code | Raised by | Meaning |
+| --- | --- | --- |
+| `DB_CLIENT_CONFIG_INVALID` | `createDbClient` | A missing, unknown or out-of-range option |
+| `DB_PASSWORD_FILE_INVALID` | `readPasswordFile` | Not absolute, missing, not a file, group/world-readable, empty, over 256 bytes, or holds a newline or NUL |
+| `ACCOUNT_ID_INVALID` | `parseAccountId` | Not a lowercase version 4 UUID |
+| `OWNER_COMMAND_TEXT_NOT_CANONICAL` | `OwnerCommandRepository.append` | The assertion text is not canonical JSON |
+| `OWNER_COMMAND_NOT_WRITTEN` | `OwnerCommandRepository.append` | The insert wrote no row |
+| `MIGRATION_NAME_INVALID`, `MIGRATION_MISSING`, `MIGRATION_EDITED`, `MIGRATION_OUT_OF_ORDER`, `MIGRATION_FAILED` | the runner | A bad name; an applied file gone or changed; an unapplied file older than the newest applied; a file that failed and rolled back |
+| `MIGRATE_ARGS_INVALID`, `MIGRATE_DATABASE_NAME_REFUSED` | the migrate command | An unknown flag, a password or URL argument; a database outside its binding |
+| `BOOTSTRAP_REQUIRES_SUPERUSER`, `BOOTSTRAP_SECRETS_DIR_UNSAFE`, `BOOTSTRAP_ROLE_UNEXPECTED`, `BOOTSTRAP_SECRET_FILE_MISSING`, `BOOTSTRAP_PASSWORD_MISMATCH`, `BOOTSTRAP_DATABASE_UNEXPECTED` | the bootstrap | Nothing is changed when any is raised |
+| `REAPER_NAME_REFUSED` | the reaper | `granivan_paper` and `granivan_live` are never dropped |
+| `HARNESS_NOT_CONFIGURED`, `HARNESS_NOT_INITIALISED`, `HARNESS_PRIVILEGED_ROLE_REFUSED`, `HARNESS_TAMPER_OUTSIDE_TAMPER_DIR`, `HARNESS_CONNECTION_BUDGET_EXCEEDED`, `HARNESS_SETUP_FAILED` | the test harness | See above |

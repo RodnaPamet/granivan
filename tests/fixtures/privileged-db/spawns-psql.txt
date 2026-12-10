@@ -1,0 +1,2 @@
+import { spawnSync } from 'node:child_process';
+test('x', () => expect(spawnSync('psql', ['-c', 'select 1']).status).toBe(0));

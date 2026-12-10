@@ -1,0 +1,9 @@
+/// @scope binding
+/// @append-only
+model DatabaseBinding {
+  singleton Boolean  @id @default(true)
+  binding   String
+  setAt     DateTime @default(dbgenerated("clock_timestamp()")) @map("set_at") @db.Timestamptz(6)
+
+  @@map("database_binding")
+}

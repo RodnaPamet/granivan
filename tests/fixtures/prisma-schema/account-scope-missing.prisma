@@ -1,0 +1,5 @@
+/// @scope account
+model Order {
+  orderId String @id @map("order_id")
+  @@map("order")
+}

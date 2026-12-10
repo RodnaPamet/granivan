@@ -6,6 +6,7 @@ members = ["py/*"]
 
 [dependency-groups]
 dev = [
+  "asyncpg-stubs==0.32.0",
   "datamodel-code-generator==0.110.0",
   "hypothesis==6.170.35",
   "pip-audit==2.10.1",

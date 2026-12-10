@@ -10,8 +10,15 @@ export default {
       { jsc: { parser: { syntax: 'typescript' }, target: 'es2024' }, module: { type: 'commonjs' } },
     ],
   },
+  // Step 0c: the generated Prisma client (ESM) loads its query compiler as .mjs, which
+  // Jest's CommonJS runtime cannot require. Prisma ships a CommonJS twin of each file;
+  // Jest alone loads that. A process started with node loads the .mjs.
+  moduleNameMapper: { '^@prisma/client/runtime/(query_compiler_.*)\\.mjs$': '@prisma/client/runtime/$1.js' },
   // G49: refuse every outbound socket before any test code runs.
   setupFiles: ['<rootDir>/tests/setup/network-guard.setup.ts'],
+  // Step 0c: one template database per binding, one clone per worker (tests/setup/db-*).
+  globalSetup: '<rootDir>/tests/setup/db-global-setup.ts',
+  globalTeardown: '<rootDir>/tests/setup/db-global-teardown.ts',
   // G51: skip only the tests named in tests/quarantine.json.
   setupFilesAfterEnv: ['<rootDir>/tests/setup/quarantine.setup.ts'],
 };

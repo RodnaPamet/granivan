@@ -1,0 +1,6 @@
+/// @scope binding
+/// @scope infrastructure
+model Order {
+  orderId String @id @map("order_id")
+  @@map("order")
+}

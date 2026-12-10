@@ -1,0 +1,15 @@
+// The generator and the datasource only (Step 0c). One model per file beside this one.
+// The migrations, not these files, define the CHECKs, triggers, functions and grants;
+// a column default the migrations set is repeated here as @default(dbgenerated(...)).
+
+generator client {
+  provider               = "prisma-client"
+  output                 = "../../packages/db/src/generated/prisma"
+  moduleFormat           = "esm"
+  importFileExtension    = "ts"
+  generatedFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}

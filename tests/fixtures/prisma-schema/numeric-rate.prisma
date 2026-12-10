@@ -1,0 +1,6 @@
+/// @scope binding
+model Quote {
+  id       BigInt  @id
+  ivRate   Decimal @map("iv_rate") @db.Decimal(12, 8)
+  bidMinor BigInt  @map("bid_minor")
+}

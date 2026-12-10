@@ -1,0 +1,3 @@
+# Read by the Prisma CLI when it drafts SQL. Migrations are applied by
+# scripts/db/migrate.ts (OD-94), never by prisma migrate.
+provider = "postgresql"

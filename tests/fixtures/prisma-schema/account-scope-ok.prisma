@@ -1,0 +1,14 @@
+/// @scope account-root
+model Account {
+  accountId String  @id @map("account_id")
+  orders    Order[]
+  @@map("account")
+}
+
+/// @scope account
+model Order {
+  orderId   String  @id @map("order_id")
+  accountId String  @map("account_id")
+  account   Account @relation(fields: [accountId], references: [accountId])
+  @@map("order")
+}

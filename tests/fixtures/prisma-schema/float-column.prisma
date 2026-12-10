@@ -1,0 +1,5 @@
+/// @scope binding
+model Quote {
+  id  BigInt @id
+  bid Float
+}

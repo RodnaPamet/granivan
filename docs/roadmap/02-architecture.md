@@ -895,6 +895,12 @@ live in that tool's own document, not here.
 | `WRONG_ACCOUNT` | executor | The broker session reports an account other than the binding's (Step 5f). Refuses every send, exits included, and pages |
 | `LEG_CONTRACT_MISMATCH` | executor | A leg's contract details at the broker differ from the ticket's (Step 5c) |
 | `LEDGER_PAYLOAD_SECRET` | every ledger writer | A ledger payload matched the egress scanner; the record is refused, never written redacted |
+| `APPEND_ONLY_VIOLATION` | the database, to every writer | UPDATE, DELETE or TRUNCATE on an append-only table, for every role, its owner included (Step 0c; SQLSTATE 23001) |
+| `ACCOUNT_BINDING_MISMATCH` | the database, to every writer | An account row whose binding differs from the database's `database_binding` (Step 0c; 23514) |
+| `ACCOUNT_ID_NOT_GENERATED` | the database, to every writer | An account insert that supplies `account_id`; the database draws it (Step 0c; 23514) |
+| `ACCOUNT_ID_IMMUTABLE` | the database, to every writer | An update that changes `account_id` (Step 0c; 23514) |
+| `DATABASE_BINDING_UNKNOWN` | a migration | The migrating role is not a migrator, or the database name does not match its binding (Step 0c; P0001) |
+| `LIVE_MIGRATION_NOT_ALLOWED` | the migrate command (run by the updater on the live path) | `--binding live` without the explicit flag; Step 7d replaces the flag with the promoted-manifest check (Step 0c) |
 
 Codes reserved for later phases; each is added with its step: `MODEL_PICK_NOT_IN_CANDIDATESET`
 (15c); `EXIT_SHAPE_NOT_PROVEN`, `ASSIGNMENT_MARGIN_SHORTFALL`, `WHEEL_SCOPE_UNDECIDED`
@@ -1210,6 +1216,9 @@ services/notifier          APNs sender
 packages/core              schemas, canonical JSON, hashing, Money and decimal types, ticket, ladders,
                            session-table reader, the owner-signature verifier library
 packages/ledger            append-only ledger, chain verification, Merkle roots, vendor_blob interface
+packages/db                database client factory, repositories, grant manifest, migration runner
+                           (Step 0c)
+prisma/                    multi-file Prisma schema and forward-only migrations (Step 0c)
 packages/ui                design system forked from inflect-compliance as @granivan/ui (OA-18)
 packages/model-client      the one client seam for model vendors (Steps 10a, 11a)
 services/model-read        the model read layer (Step 10a0)

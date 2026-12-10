@@ -1,0 +1,2 @@
+import { readPrivileged } from '../../helpers/db/privileged.ts';
+test('x', () => expect(readPrivileged()).toBeDefined());

@@ -1,0 +1,5 @@
+/// @scope binding
+model Fill {
+  id  BigInt @id
+  qty Int    @map("filled_qty")
+}
