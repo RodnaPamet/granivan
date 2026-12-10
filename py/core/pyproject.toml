@@ -1,11 +1,18 @@
 [project]
 name = "granivan-core"
 version = "0.0.0"
-description = "granivan: shared Python: canonical JSON, money types, ledger client, egress scanner (Steps 0b, 0d2)"
+description = "granivan: shared Python: canonical JSON, money types, ledger client, egress scanner, settings (Steps 0b, 0d2, 0e)"
 requires-python = "==3.12.*"
 dependencies = [
     "asyncpg==0.32.0",
     "pydantic==2.14.4",
+    "pydantic-settings==2.16.4",
+    "pyyaml==6.0.4",
+]
+
+[dependency-groups]
+dev = [
+    "types-pyyaml==6.0.12.20261206",
 ]
 
 [build-system]

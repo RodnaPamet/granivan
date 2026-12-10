@@ -35,6 +35,22 @@ export function listSecretsDir(root: string, fs: SecretsFs = nodeSecretsFs): str
   }
 }
 
+/**
+ * The one reader of a secret's bytes: only a name this process declares start-required.
+ * Any other name, another process's included, is SECRET_NOT_IN_ZONE before any file is opened.
+ */
+export function readDeclaredSecret(root: string, entry: ProcessEntry, name: string, fs: SecretsFs = nodeSecretsFs): Uint8Array {
+  const d = declaredSecrets(entry).find((s) => s.name === name);
+  if (d === undefined || d.policy !== 'start-required') {
+    throw new ConfigRefusal('SECRET_NOT_IN_ZONE', `${entry.name} may not read secret ${name}`, { secretName: name });
+  }
+  try {
+    return fs.read(path.join(root, name));
+  } catch {
+    throw new ConfigRefusal('SECRET_FILE_INVALID', `secret ${name} cannot be read`, { secretName: name });
+  }
+}
+
 export function readSecretsSnapshot(root: string, entry: ProcessEntry, fs: SecretsFs = nodeSecretsFs): SecretsSnapshot {
   const names = listSecretsDir(root, fs);
   const stats = new Map<string, SecretStat>();
@@ -52,11 +68,7 @@ export function readSecretsSnapshot(root: string, entry: ProcessEntry, fs: Secre
     stats.set(d.name, st);
     if (d.policy !== 'start-required' || !st.isFile || st.isSymbolicLink || (st.mode & 0o777) !== 0o400) continue;
     if (st.size < 1 || st.size > SECRET_MAX_BYTES) continue;
-    try {
-      contents.set(d.name, fs.read(file));
-    } catch {
-      throw new ConfigRefusal('SECRET_FILE_INVALID', `secret ${d.name} cannot be read`, { secretName: d.name });
-    }
+    contents.set(d.name, readDeclaredSecret(root, entry, d.name, fs));
   }
   return { names, stats, contents };
 }

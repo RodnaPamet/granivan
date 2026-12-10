@@ -148,7 +148,7 @@ function issueRefusal(issue: z.core.$ZodIssue, data: YamlMap): never {
     const key = [...issue.keys].sort()[0] ?? '';
     return refuse('CONFIG_REFUSED', `unknown key ${p === '' ? key : `${p}.${key}`}`, { keyPath: p === '' ? key : `${p}.${key}` });
   }
-  if (issue.code === 'invalid_type' && !hasPath(data, issue.path)) return refuse('CONFIG_REFUSED', `missing required key ${p}`, { keyPath: p });
+  if (!hasPath(data, issue.path)) return refuse('CONFIG_REFUSED', `missing required key ${p}`, { keyPath: p });
   const what =
     issue.code === 'invalid_type' ? 'has the wrong type' : issue.code === 'too_small' || issue.code === 'too_big' ? 'is out of range' : issue.code === 'invalid_format' ? 'is malformed' : 'is not an allowed value';
   return refuse('CONFIG_REFUSED', `${p} ${what}`, { keyPath: p });
@@ -257,7 +257,7 @@ export function checkProcessConfig(i: ConfigInputs, opts: CheckOptions = {}): Pr
   if (prof === 'dev' && !i.dev) refuse('CONFIG_REFUSED', 'profile dev needs --dev on the command line', { keyPath: 'profile' });
   if (prof !== 'dev' && i.dev) refuse('CONFIG_REFUSED', '--dev needs profile dev', { keyPath: '--dev' });
   // 6. The binding key.
-  if (entry.orderPath && typeof doc['binding'] === 'string' && doc['binding'] !== entry.binding) {
+  if (entry.orderPath && typeof doc['binding'] === 'string' && doc['binding'] !== '' && doc['binding'] !== entry.binding) {
     refuse('BINDING_MISMATCH', `binding does not match the process name ${entry.name}`, { keyPath: 'binding' });
   }
   // 7. Connection strings and secret paths in any value, then empty strings as unset, then the schema.
