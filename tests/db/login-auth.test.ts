@@ -3,6 +3,7 @@
 // password from a secret file and refuses an unsafe one before any socket opens.
 import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import net from 'node:net';
 import { join } from 'node:path';
 import { createDbClient } from '../../packages/db/src/client.ts';
 import { sqlstateOf } from '../../packages/db/src/errors.ts';
@@ -65,9 +66,18 @@ test('a wrong password is refused by the server with 28P01', async () => {
 });
 
 test('an empty or group-readable file is refused by the client before any socket (DB_PASSWORD_FILE_INVALID)', async () => {
-  for (const file of [passwordFile(''), passwordFile('x', 0o644), passwordFile('x\n')]) {
-    const r = await refusalOf(firstTransaction(file));
-    expect(r.message).toMatch(/DB_PASSWORD_FILE_INVALID/);
+  // A socket opened first would leave a half-open backend ('starting', until
+  // authentication_timeout) that holds up every DROP DATABASE on the cluster
+  // (packages/db/src/client.ts). The spy proves no connection is attempted.
+  const connect = jest.spyOn(net.Socket.prototype, 'connect');
+  try {
+    for (const file of [passwordFile(''), passwordFile('x', 0o644), passwordFile('x\n')]) {
+      const r = await refusalOf(firstTransaction(file));
+      expect(r.message).toMatch(/DB_PASSWORD_FILE_INVALID/);
+    }
+    expect(connect).not.toHaveBeenCalled();
+  } finally {
+    connect.mockRestore();
   }
 });
 

@@ -9,9 +9,17 @@
 // URL fallback, the $extends stack and the slow-query log that printed parameters.
 //
 // The password is read from its secret file at each connection (OD-91); it never
-// enters a URL. Every repository write takes a Tx, which only DbClient.transaction
+// enters a URL. The file is also checked before each transaction, so an unusable file
+// refuses (DB_PASSWORD_FILE_INVALID) before any socket opens. pg calls the password
+// callback mid-handshake, after the socket is open; a throw there leaves the connection
+// half-open on the server ('starting', until authentication_timeout), and such a backend
+// never absorbs a ProcSignalBarrier, so every DROP DATABASE on the cluster waits behind
+// it. So the callback never throws: if the file turned bad between the check and the
+// handshake, it answers with an unusable password and the server refuses (28P01) and
+// closes the connection. Every repository write takes a Tx, which only DbClient.transaction
 // makes, so an automatic side write runs on the caller's transaction by type; the root
 // PrismaClient stays private to this module.
+import { randomBytes } from 'node:crypto';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from './generated/prisma/client.ts';
 import type { Prisma } from './generated/prisma/client.ts';
@@ -135,7 +143,14 @@ export function createDbClient(options: DbClientOptions): DbClient {
     port: o.port,
     database: o.database,
     user: o.role,
-    password: () => readPasswordFile(o.passwordFile),
+    password: () => {
+      try {
+        return readPasswordFile(o.passwordFile);
+      } catch {
+        // Never matches a role's password: the server refuses and closes the connection.
+        return randomBytes(32).toString('hex');
+      }
+    },
     max: o.poolSize,
     connectionTimeoutMillis: o.connectTimeoutMs,
     lock_timeout: o.lockWaitTimeoutMs,
@@ -153,7 +168,14 @@ export function createDbClient(options: DbClientOptions): DbClient {
   return {
     binding: o.binding,
     role: o.role,
-    transaction: (fn) => prisma.$transaction((tx) => fn(tx as Tx)),
+    transaction: (fn) => {
+      try {
+        readPasswordFile(o.passwordFile);
+      } catch (err) {
+        return Promise.reject(err);
+      }
+      return prisma.$transaction((tx) => fn(tx as Tx));
+    },
     close: () => prisma.$disconnect(),
   };
 }

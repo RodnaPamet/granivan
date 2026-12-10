@@ -32,6 +32,10 @@ that bind this directory and the database tools beside it (`prisma/`, `scripts/d
   `prisma migrate deploy|dev|reset|resolve` or `prisma db push|execute`
   (`tests/guards/migrations-run-only-through-the-runner.test.ts`). No process migrates on start.
 - **OD-91.** A password is read from its secret file, never from a URL, an argv or a log.
+  `createDbClient` checks the file before every transaction, so a bad file refuses before
+  any socket opens, and its password callback never throws: a throw mid-handshake leaves a
+  backend in `starting` until `authentication_timeout`, and every DROP DATABASE on the
+  cluster waits behind it (`tests/db/login-auth.test.ts`).
 
 ## Migration safety (Step 0c2)
 
