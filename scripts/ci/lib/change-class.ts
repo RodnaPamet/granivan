@@ -59,6 +59,9 @@ export const SIGNIFICANT_PATHS: readonly PathRule[] = [
   { kind: 'dir', path: 'py/quant', why: SOAK },
   { kind: 'dir', path: 'apps/worker', why: SOAK },
   { kind: 'dir', path: 'prisma', why: 'a schema migration' },
+  // Step 0c: the per-role grant boundary and the migration runner (scripts/ is a gate already).
+  { kind: 'dir', path: 'packages/db', why: 'the database client, grant manifest and migration runner, a security boundary' },
+  { kind: 'file', path: 'prisma.config.ts', why: 'a schema migration' },
   { kind: 'dir', path: 'deploy', why: 'deployment, egress and the licence allowlist' },
   // The CI gates: what decides whether a pull request is green.
   { kind: 'dir', path: '.github', why: `${GATE} (workflows, actions, toolchain, Dependabot, this template)` },

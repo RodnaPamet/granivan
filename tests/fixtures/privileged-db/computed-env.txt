@@ -1,0 +1,2 @@
+const key = ['GRANIVAN', 'TEST', 'PG', 'SUPERUSER', 'FILE'].join('_');
+test('x', () => expect(process.env[key]).toBeDefined());

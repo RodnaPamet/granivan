@@ -1,0 +1,2 @@
+import pg from 'pg';
+test('x', async () => { const c = new pg.Client({ user: 'postgres' }); await c.connect(); });

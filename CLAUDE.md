@@ -10,6 +10,7 @@ and the G-rule index), plus a short layout and the list of skills. A guard caps 
 A rule that binds one directory goes in the `CLAUDE.md` of that directory, not here.
 The directories with one today: [services/executor](services/executor/CLAUDE.md),
 [services/validator](services/validator/CLAUDE.md), [packages/core](packages/core/CLAUDE.md),
+[packages/db](packages/db/CLAUDE.md),
 [packages/ledger](packages/ledger/CLAUDE.md), [py/core](py/core/CLAUDE.md),
 [py/broker_ibkr](py/broker_ibkr/CLAUDE.md) and [py/broker_alpaca](py/broker_alpaca/CLAUDE.md).
 
@@ -137,9 +138,9 @@ id appears exactly once and that every name resolves.
 
 | Id | Rule | Enforced by |
 | --- | --- | --- |
-| G1 | Money is integer minor units with its currency in its type; no float touches a price, quantity or P&L; hashed objects carry decimal strings. | `packages/core/src/decimal-string.test.ts`, `packages/core/src/canonical-json.test.ts`, `py/core/tests/test_canonical_json.py`, `packages/core/src/money-vectors.test.ts`, `py/core/tests/test_money_vectors.py`, job `ci.yml:typecheck` (it compiles packages/core/src/money.type-test.ts), `py/core/tests/test_decimals_context.py`, lint `local/no-float-money`, `eslint-rules/rules/no-float-money.test.ts`, `eslint-rules/rules/no-float-money.config.test.ts`, lint `local/single-import-seam`, `eslint-rules/rules/single-import-seam.test.ts`, `eslint-rules/rules/single-import-seam.config.test.ts`, `tests/py/test_no_float_money.py`, `tests/py/test_wall_clock_and_decimal_bans.py` |
+| G1 | Money is integer minor units with its currency in its type; no float touches a price, quantity or P&L; hashed objects carry decimal strings. | `packages/core/src/decimal-string.test.ts`, `packages/core/src/canonical-json.test.ts`, `py/core/tests/test_canonical_json.py`, `packages/core/src/money-vectors.test.ts`, `py/core/tests/test_money_vectors.py`, job `ci.yml:typecheck` (it compiles packages/core/src/money.type-test.ts), `py/core/tests/test_decimals_context.py`, lint `local/no-float-money`, `eslint-rules/rules/no-float-money.test.ts`, `eslint-rules/rules/no-float-money.config.test.ts`, lint `local/single-import-seam`, `eslint-rules/rules/single-import-seam.test.ts`, `eslint-rules/rules/single-import-seam.config.test.ts`, `tests/py/test_no_float_money.py`, `tests/py/test_wall_clock_and_decimal_bans.py`, `tests/guards/money-columns-are-integer-minor-units.test.ts`, `tests/db/schema-hygiene.test.ts` |
 | G2 | The multiplier and the full leg identity are part of the type; a notional without the multiplier does not compile. | job `ci.yml:typecheck` (it compiles packages/core/src/money.type-test.ts), `packages/core/src/money.test.ts`, `packages/core/src/occ-symbol.test.ts`, `py/core/tests/test_money.py` |
-| G3 | Every time is a UTC instant from an injected clock; schedules use the one session table; expiries and leases read the database clock. | lint `local/no-wall-clock`, `eslint-rules/rules/no-wall-clock.test.ts`, `eslint-rules/rules/no-wall-clock.config.test.ts`, `packages/core/src/clock-runs-without-node-modules.test.ts`, `tests/py/test_wall_clock_and_decimal_bans.py`; the session table: not yet enforced, Step 1g0; expiries and leases on the database clock: not yet enforced, Step 0c |
+| G3 | Every time is a UTC instant from an injected clock; schedules use the one session table; expiries and leases read the database clock. | lint `local/no-wall-clock`, `eslint-rules/rules/no-wall-clock.test.ts`, `eslint-rules/rules/no-wall-clock.config.test.ts`, `packages/core/src/clock-runs-without-node-modules.test.ts`, `tests/py/test_wall_clock_and_decimal_bans.py`; the session table: not yet enforced, Step 1g0; a database stamp on the database clock: `tests/tamper/owner-command-stamp.test.ts`; expiries and leases on the database clock: not yet enforced, Step 1d |
 | G4 | No model, no retrieval and no model-vendor call on the send path. | not yet enforced, Step 11a |
 | G5 | Options are limit orders only; never a market order for a combination; never leg into or out of a spread. | not yet enforced, Step 1a |
 | G6 | Journal before send: the client order id and SEND_ATTEMPTED commit before the broker sees the order. | not yet enforced, Step 1e |
@@ -148,7 +149,7 @@ id appears exactly once and that every name resolves.
 | G9 | The broker's own preview decides margin and buying power. | not yet enforced, Step 4d |
 | G10 | A reconciliation break sets REDUCING and freezes; a broker position is adopted only by a signed ADOPT_POSITION. | not yet enforced, Step 1e2 |
 | G11 | Exits are never blocked by an entry gate, by REDUCING or by a model outage. | not yet enforced, Step 1e |
-| G12 | Every limit is closed by default; a missing key refuses entries. | not yet enforced, Step 0e |
+| G12 | Every limit is closed by default; a missing key refuses entries. | the database client's limits: `packages/db/src/client-options.test.ts`; policy keys: not yet enforced, Step 0e |
 | G13 | Every check runs and every failure is recorded with a stable reason code. | not yet enforced, Step 1d |
 | G14 | The Validator recomputes loss, quantity and price from the legs in its own TypeScript and never calls quant. | not yet enforced, Step 1d |
 | G15 | A risk number has a test with a known worst case and a sign check. | not yet enforced, Step 1c |
@@ -173,11 +174,11 @@ id appears exactly once and that every name resolves.
 | G34 | One step, one pull request, one fresh session; every prompt opens by reading the code as built. | held by review, no guard: the pull-request template's Step section and §13.3 |
 | G35 | Structural rules are lint rules or guards named for the invariant they protect. | `tests/guards/guards-are-named-for-invariants.test.ts`, `tests/guards/local-lint-rules-are-registered-and-tested.test.ts` |
 | G36 | A test that only matches source text is not evidence; ship a test that fails when the behaviour regresses. | not yet enforced, Step 0H-review |
-| G37 | account_id is on every account row; only the validator signer and the executor see the account number. | not yet enforced, Step 0c |
+| G37 | account_id is on every account row; only the validator signer and the executor see the account number. | `tests/guards/account-scoped-tables-carry-account-id.test.ts`, `tests/db/account-seam.test.ts`, `tests/db/role-grants.test.ts`, `tests/tamper/account-id-random.test.ts`, `tests/guards/repositories-filter-by-account-and-never-delete.test.ts` |
 | G38 | At most one working exit order per structure at any time. | not yet enforced, Step 1g2 |
 | G39 | An owner signature is verified by the process that acts on it, never by DESK. | not yet enforced, Step 1g |
 | G40 | Commands are classed by effect: narrowing needs a session, widening a fresh owner signature. | not yet enforced, Step 1g |
-| G41 | Paper and live are separate stacks: processes, keys, credentials and databases. | not yet enforced, Step 0c |
+| G41 | Paper and live are separate stacks: processes, keys, credentials and databases. | the databases and their roles: `tests/db/cross-binding.test.ts`, `tests/db/role-grants.test.ts`, `tests/tamper/account-binding.test.ts`, `tests/db/migrate-command.test.ts`; processes, keys and credentials: not yet enforced, Step 0e |
 | G42 | The soak is bound to the digests of the soak-frozen components; a merge that changes one starts a new segment. | `tests/guards/significant-change-carries-rollback-and-risk.test.ts`, job `change-class.yml:change-class`; the soak record: not yet enforced, Step 7d |
 | G43 | Vendor-licensed bytes live in vendor_blob by hash and can be purged without breaking the chain. | not yet enforced, Step 0d |
 | G44 | No apps/desk page, server component or layout imports the database client or a repository. | not yet enforced, Step 1h |

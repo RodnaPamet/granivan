@@ -66,11 +66,50 @@ jobs:
     name: test-ts
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    services:
+      # Step 0c: the pinned Postgres (deploy/postgres/Dockerfile holds the reference;
+      # tests/guards/postgres-image-pinned-once.test.ts holds this line to it). The
+      # superuser password is per run and never committed; SCRAM on every pg_hba line.
+      postgres: &postgres
+        image: postgres:18.7-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+        env:
+          POSTGRES_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+          POSTGRES_INITDB_ARGS: --auth-local=scram-sha-256 --auth-host=scram-sha-256
+        ports: ['127.0.0.1:5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -h 127.0.0.1" --health-interval 2s
+          --health-timeout 5s --health-retries 30
+    env: &pg-env
+      GRANIVAN_TEST_PG_HOST: 127.0.0.1
+      GRANIVAN_TEST_PG_PORT: '5432'
+      GRANIVAN_TEST_PG_SUPERUSER: postgres
     steps:
       - *checkout
       - uses: ./.github/actions/setup
         with:
           python: 'true'
+      - &pg-secrets
+        name: Write the throwaway superuser password file and the secrets directory
+        env:
+          PG_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          install -d -m 0700 "$RUNNER_TEMP/db-secrets"
+          (umask 077; printf '%s' "$PG_PASSWORD" > "$RUNNER_TEMP/pg-superuser")
+          echo "GRANIVAN_TEST_PG_SUPERUSER_FILE=$RUNNER_TEMP/pg-superuser" >> "$GITHUB_ENV"
+          echo "GRANIVAN_TEST_PG_SECRETS_DIR=$RUNNER_TEMP/db-secrets" >> "$GITHUB_ENV"
+      - &pg-bootstrap
+        name: Bootstrap the roles and the two databases (OD-54, OD-91)
+        run: node scripts/db/bootstrap-roles.ts --binding both --host 127.0.0.1 --port 5432 --superuser postgres --superuser-password-file "$GRANIVAN_TEST_PG_SUPERUSER_FILE" --secrets-dir "$GRANIVAN_TEST_PG_SECRETS_DIR"
+      - &pg-migrate-paper
+        name: Migrate granivan_paper (OD-94)
+        run: node scripts/db/migrate.ts --binding paper --host 127.0.0.1 --port 5432 --secrets-dir "$GRANIVAN_TEST_PG_SECRETS_DIR"
+      - &pg-migrate-live
+        name: Migrate granivan_live (a throwaway cluster; Step 7d replaces the flag)
+        run: node scripts/db/migrate.ts --binding live --i-am-applying-a-promoted-manifest --host 127.0.0.1 --port 5432 --secrets-dir "$GRANIVAN_TEST_PG_SECRETS_DIR"
+      - &pg-reap
+        name: Reap stale test databases
+        run: node scripts/db/reap-test-databases.ts --host 127.0.0.1 --port 5432 --superuser postgres --superuser-password-file "$GRANIVAN_TEST_PG_SUPERUSER_FILE"
       - run: npx jest --ci --json --outputFile="$RUNNER_TEMP/jest.json"
       - name: The job ran every TypeScript test file git lists, and not zero
         run: node scripts/ci/check-test-population.ts --runner jest --ran "$RUNNER_TEMP/jest.json"
@@ -79,12 +118,19 @@ jobs:
     name: test-py
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    services:
+      postgres: *postgres
+    env: *pg-env
     steps:
       - *checkout
       - uses: ./.github/actions/setup
         with:
-          npm-install: 'false'
           python: 'true'
+      - *pg-secrets
+      - *pg-bootstrap
+      - *pg-migrate-paper
+      - *pg-migrate-live
+      - *pg-reap
       - run: GRANIVAN_RAN_FILES="$RUNNER_TEMP/pytest.json" uv run pytest
       - name: The job ran every Python test file git lists, and not zero
         run: node scripts/ci/check-test-population.ts --runner pytest --ran "$RUNNER_TEMP/pytest.json"

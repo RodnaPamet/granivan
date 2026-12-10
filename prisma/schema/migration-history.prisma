@@ -1,0 +1,9 @@
+/// @scope infrastructure
+model GranivanMigration {
+  name      String   @id
+  sha256    String
+  appliedAt DateTime @default(dbgenerated("clock_timestamp()")) @map("applied_at") @db.Timestamptz(6)
+  appliedBy String   @default(dbgenerated("CURRENT_USER")) @map("applied_by")
+
+  @@map("granivan_migration")
+}

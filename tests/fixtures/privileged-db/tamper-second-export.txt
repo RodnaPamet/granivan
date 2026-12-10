@@ -1,0 +1,2 @@
+export async function withSuperuserForTamperTest(): Promise<void> {}
+export function withMigratorForTamperTest(): void {}

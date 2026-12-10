@@ -1,0 +1,7 @@
+# CI-6
+
+- Statement: The Postgres image `postgres:18.7-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328` (a multi-arch index) pulled by that digest on 2026-12-10 runs PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on linux/amd64. Started with `POSTGRES_INITDB_ARGS="--auth-local=scram-sha-256 --auth-host=scram-sha-256"`, every one of its seven `pg_hba_file_rules` rows uses `scram-sha-256`; its defaults are `max_connections` 100, `superuser_reserved_connections` 3, `reserved_connections` 0 and `password_encryption` `scram-sha-256`. On 18.7 a role without CONNECT on a database is refused with SQLSTATE 42501 and the message `permission denied for database "<name>"`, where 16 said `User does not have CONNECT privilege`. The Prisma schema engine of engines commit `d1b3f377ca835d73fd50954a5e22128b9ebdd6b8` (`@prisma/engines-version` 8.1.0-1 of Prisma 7.10.1) was downloaded from `binaries.prisma.sh/all_commits/<commit>/<target>/schema-engine.gz` for `debian-openssl-3.0.x`, `linux-arm64-openssl-3.0.x` and `darwin-arm64`; the sha256 of each `.gz` and of each unzipped binary was recomputed and equals the six values recorded in `.github/toolchain/prisma-schema-engine.sha256`.
+- Confidence: high
+- Source: `docker pull` by digest and `docker image inspect`; `SELECT version()`, `pg_settings` and `pg_hba_file_rules` on that container; `tests/db/cross-binding.test.ts`; `curl` and `sha256sum` of the six engine files; all run in the Step 0c session on 2026-12-10
+- Measured: 2026-12-10
+- Binds: 0c

@@ -1,0 +1,14 @@
+/// @scope account-or-binding
+/// @append-only
+model OwnerCommand {
+  commandId  String   @id @map("command_id") @db.Uuid
+  accountId  String?  @map("account_id")
+  account    Account? @relation(fields: [accountId], references: [accountId], onDelete: Restrict, onUpdate: Restrict)
+  receivedAt DateTime @map("received_at") @db.Timestamptz(6)
+  body       String
+  bodyHash   String   @map("body_hash")
+  assertion  String?
+
+  @@index([accountId, receivedAt], map: "owner_command_account_received")
+  @@map("owner_command")
+}

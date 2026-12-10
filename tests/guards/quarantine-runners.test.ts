@@ -19,7 +19,7 @@ test('Jest skips the listed test and runs the other', () => {
   const out = execFileSync(
     process.execPath,
     [resolve(REPO_ROOT, 'node_modules/jest/bin/jest.js'), '--ci', '--json', '--testMatch', '**/tests/fixtures/quarantine/*.fixture.ts'],
-    { cwd: REPO_ROOT, env: { ...process.env, GRANIVAN_QUARANTINE_FILE: file }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
+    { cwd: REPO_ROOT, env: { ...process.env, GRANIVAN_QUARANTINE_FILE: file, GRANIVAN_DB_HARNESS: 'off' }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
   );
   const report = JSON.parse(out) as { numPassedTests: number; numPendingTests: number; numFailedTests: number };
   expect([report.numPassedTests, report.numPendingTests, report.numFailedTests]).toEqual([1, 1, 0]);

@@ -1,0 +1,1 @@
+test('x', () => expect(process.env['GRANIVAN_TEST_PG_SUPERUSER_FILE']).toBeDefined());

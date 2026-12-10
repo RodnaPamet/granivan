@@ -1,0 +1,5 @@
+/// @scope binding
+model Quote {
+  id         BigInt  @id
+  limitPrice Decimal @map("limit_price") @db.Decimal(20, 6)
+}

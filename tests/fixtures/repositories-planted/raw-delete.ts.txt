@@ -1,0 +1,1 @@
+export const R = { async purge(tx: Tx) { await tx.$executeRaw`DELETE FROM owner_command WHERE received_at < now()`; } };

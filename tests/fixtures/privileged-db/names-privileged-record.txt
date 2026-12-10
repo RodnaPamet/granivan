@@ -1,0 +1,2 @@
+import { readFileSync } from 'node:fs';
+test('x', () => expect(readFileSync('/tmp/run/privileged.json', 'utf8')).toBeDefined());

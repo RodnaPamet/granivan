@@ -7,7 +7,8 @@ import tseslint from 'typescript-eslint';
 import localRules from './eslint-rules/index.js';
 
 export default defineConfig(
-  { ignores: ['**/node_modules/**', '**/.venv/**', '**/dist/**', 'coverage/**'] },
+  // packages/db/src/generated: the Prisma client, generated and gitignored (Step 0c).
+  { ignores: ['**/node_modules/**', '**/.venv/**', '**/dist/**', 'coverage/**', 'packages/db/src/generated/**'] },
   js.configs.recommended,
   tseslint.configs.strict,
   {

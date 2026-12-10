@@ -1,0 +1,1 @@
+export const R = { async mine(tx: Tx, accountId: string) { return tx.ownerCommand.findMany({ where: { accountId }, select: { commandId: true } }); } };
