@@ -30,4 +30,12 @@
 Every leaf of the `money/` and `display/` files is a string, `null`, a boolean (money
 only), an object or an array, never a JSON number: Swift would read a number as a float.
 
+- `config/vectors.json`: the process configuration vectors (Step 0e): `tokens` (the
+  whole-token binding matcher), `yaml` (the YAML subset: each case gives the parsed value
+  or `CONFIG_REFUSED`, with the line where both languages were checked to agree) and
+  `loader` (a `worker-paper` configuration, a secrets directory with modes and contents,
+  and the expected code and key path or secret name). `packages/runtime`, `packages/core`
+  and `py/core` all read it. Every value is a planted string that does not match
+  `.secret-patterns`.
+
 Golden snapshots, injection corpora and parser golden pages arrive in later steps.

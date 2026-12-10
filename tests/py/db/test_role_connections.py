@@ -44,17 +44,19 @@ def test_worker_select_star_on_account_is_refused(db_as: DbAs) -> None:
     assert [r["alias"] for r in rows][:2] == ["fixture-1", "fixture-2"]
 
 
-@pytest.mark.parametrize("base", ["desk", "model_read", "notifier", "validator_review"])
-def test_roles_outside_the_ledger_do_not_read_database_binding(db_as: DbAs, base: str) -> None:
+@pytest.mark.parametrize("base", ["model_read", "notifier"])
+def test_other_roles_do_not_read_database_binding(db_as: DbAs, base: str) -> None:
     for binding in BINDINGS:
         assert (
             refused(db_as(binding, base), "SELECT binding FROM public.database_binding") == "42501"
         )
 
 
-@pytest.mark.parametrize("base", ["worker", "validator", "executor", "registrar", "updater"])
-def test_ledger_roles_read_database_binding(db_as: DbAs, base: str) -> None:
-    """Step 0d (seam S1): the sealer's start check reads the binding."""
+@pytest.mark.parametrize(
+    "base", ["worker", "validator", "executor", "registrar", "updater", "desk", "validator_review"]
+)
+def test_binding_readers_read_database_binding(db_as: DbAs, base: str) -> None:
+    """Step 0d (seam S1) and Step 0e: the sealer's and every process's start check read it."""
     for binding in BINDINGS:
         conn = db_as(binding, base)
         assert conn.fetch("SELECT lower(binding) AS b FROM public.database_binding") == [

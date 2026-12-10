@@ -1,10 +1,10 @@
 // §3.4: every write the 0c tables refuse, for every LOGIN role of both bindings, with
 // SQLSTATE 42501. desk's INSERT into owner_command is the one permitted write
 // (role-grants.test.ts). No role reads owner_command (1g grants it); only the five
-// ledger roles read database_binding (Step 0d, seam S1; 0e adds desk and
-// validator_review). The four roles without schema USAGE (Q12) cannot
+// ledger roles (Step 0d, seam S1) and desk and validator_review (Step 0e) read
+// database_binding. The four roles without schema USAGE (Q12) cannot
 // even read the account alias columns.
-import { LEDGER_ROLES } from '../../packages/db/src/grants.ts';
+import { DATABASE_BINDING_READERS } from '../../packages/db/src/grants.ts';
 import { BINDINGS, PROMPT_ROLE_BASES, ROLE_BASES } from '../../packages/db/src/roles.ts';
 import { connectAs } from '../helpers/db/harness.ts';
 import { refusalOf } from '../helpers/db/refusal.ts';
@@ -20,7 +20,7 @@ const STATEMENTS = (base: string): string[] => [
   `UPDATE public.database_binding SET binding = binding`,
   `DELETE FROM public.database_binding`,
   `TRUNCATE public.database_binding`,
-  ...((LEDGER_ROLES as readonly string[]).includes(base) ? [] : [`SELECT binding FROM public.database_binding`]),
+  ...((DATABASE_BINDING_READERS as readonly string[]).includes(base) ? [] : [`SELECT binding FROM public.database_binding`]),
   ...(base === 'desk' ? [] : [`INSERT INTO public.owner_command (command_id, body) VALUES (gen_random_uuid(), '{}')`]),
   `UPDATE public.owner_command SET body = body`,
   `DELETE FROM public.owner_command`,
@@ -45,7 +45,7 @@ describe.each(BINDINGS)('%s', (binding) => {
 });
 
 describe.each(BINDINGS)('%s', (binding) => {
-  test.each(LEDGER_ROLES)('%s reads database_binding (the sealer\'s start check)', async (base) => {
+  test.each(DATABASE_BINDING_READERS)('%s reads database_binding (the sealer\'s and the process start check)', async (base) => {
     const c = await connectAs(base, binding);
     try {
       expect(await c.query(`SELECT lower(b.binding) AS binding FROM public.database_binding b`)).toEqual([{ binding }]);

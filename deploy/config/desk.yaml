@@ -1,0 +1,28 @@
+# desk (Step 0e): one process for both bindings. Both connection sections are declared and
+# checked; the live one is never opened while LIVE_BINDING_ENABLED is false (Step 7d).
+profile: "paper"
+probe:
+  host: "0.0.0.0"
+  port: 8080
+  check_timeout_ms: 2000
+shutdown:
+  deadline_ms: 10000
+connections:
+  paper:
+    host: "postgres"
+    port: 5432
+    name: "granivan_paper"
+    pool_size: 2
+    connect_timeout_ms: 5000
+    lock_wait_timeout_ms: 2000
+    transaction_timeout_ms: 10000
+    application_name: "desk"
+  live:
+    host: "postgres"
+    port: 5432
+    name: "granivan_live"
+    pool_size: 2
+    connect_timeout_ms: 5000
+    lock_wait_timeout_ms: 2000
+    transaction_timeout_ms: 10000
+    application_name: "desk"

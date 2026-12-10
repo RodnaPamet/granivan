@@ -1,0 +1,26 @@
+# executor-paper (Step 0e). The profile and the binding are named here; the database role and
+# the password file are derived from the process registry, never written in this file.
+profile: "paper"
+binding: "paper"
+probe:
+  host: "0.0.0.0"
+  port: 8084
+  check_timeout_ms: 2000
+shutdown:
+  deadline_ms: 10000
+database:
+  host: "postgres"
+  port: 5432
+  name: "granivan_paper"
+  pool_size: 4
+  connect_timeout_ms: 5000
+  lock_wait_timeout_ms: 2000
+  transaction_timeout_ms: 7000
+  application_name: "executor-paper"
+ledger:
+  spool_root: "/var/lib/granivan/spool"
+  sealer_child_entry: "/app/packages/ledger/src/sealer/child-main.ts"
+  lock_timeout_ms: 2000
+  pass_interval_ms: 500
+  sealer_seen_limit_ms: 5000
+  oldest_unsealed_limit_ms: 60000

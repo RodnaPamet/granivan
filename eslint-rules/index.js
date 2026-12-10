@@ -15,6 +15,7 @@ module.exports = {
     version: '0.0.0',
   },
   rules: {
+    'no-bare-error': require('./rules/no-bare-error.js'),
     'no-float-money': require('./rules/no-float-money.js'),
     'no-retrying-http': require('./rules/no-retrying-http.js'),
     'no-wall-clock': require('./rules/no-wall-clock.js'),

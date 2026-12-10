@@ -1,0 +1,1096 @@
+{
+ "format": "granivan.config-vectors/1",
+ "tokens": [
+  {
+   "text": "delivery",
+   "tokens": [
+    "delivery"
+   ],
+   "bindings": []
+  },
+  {
+   "text": "delivery-window-paper",
+   "tokens": [
+    "delivery",
+    "window",
+    "paper"
+   ],
+   "bindings": [
+    "paper"
+   ],
+   "ends_in": "paper"
+  },
+  {
+   "text": "deliver-live",
+   "tokens": [
+    "deliver",
+    "live"
+   ],
+   "bindings": [
+    "live"
+   ],
+   "ends_in": "live"
+  },
+  {
+   "text": "live",
+   "tokens": [
+    "live"
+   ],
+   "bindings": [
+    "live"
+   ],
+   "ends_in": "live"
+  },
+  {
+   "text": "LIVE",
+   "tokens": [
+    "live"
+   ],
+   "bindings": [
+    "live"
+   ],
+   "ends_in": "live"
+  },
+  {
+   "text": "paper_live",
+   "tokens": [
+    "paper",
+    "live"
+   ],
+   "bindings": [
+    "paper",
+    "live"
+   ],
+   "ends_in": "live"
+  },
+  {
+   "text": "livestock",
+   "tokens": [
+    "livestock"
+   ],
+   "bindings": []
+  },
+  {
+   "text": "alive",
+   "tokens": [
+    "alive"
+   ],
+   "bindings": []
+  },
+  {
+   "text": "paperless",
+   "tokens": [
+    "paperless"
+   ],
+   "bindings": []
+  },
+  {
+   "text": "db-desk-live",
+   "tokens": [
+    "db",
+    "desk",
+    "live"
+   ],
+   "bindings": [
+    "live"
+   ],
+   "ends_in": "live"
+  },
+  {
+   "text": "ticket-signing-key-live",
+   "tokens": [
+    "ticket",
+    "signing",
+    "key",
+    "live"
+   ],
+   "bindings": [
+    "live"
+   ],
+   "ends_in": "live"
+  },
+  {
+   "text": "db-validator_review-paper",
+   "tokens": [
+    "db",
+    "validator",
+    "review",
+    "paper"
+   ],
+   "bindings": [
+    "paper"
+   ],
+   "ends_in": "paper"
+  },
+  {
+   "text": "/var/lib/granivan/live/spool",
+   "tokens": [
+    "var",
+    "lib",
+    "granivan",
+    "live",
+    "spool"
+   ],
+   "bindings": [
+    "live"
+   ],
+   "ends_in": null
+  },
+  {
+   "text": "",
+   "tokens": [],
+   "bindings": []
+  }
+ ],
+ "yaml": [
+  {
+   "name": "flat map of the three value kinds",
+   "text": "a: \"x\"\nb: 17\nc: true\nd: false\n",
+   "expected": {
+    "a": "x",
+    "b": 17,
+    "c": true,
+    "d": false
+   }
+  },
+  {
+   "name": "three levels with comments",
+   "text": "# head\na:\n  b:\n    c: 0 # zero\n  d: \"/var/lib/x\"\n",
+   "expected": {
+    "a": {
+     "b": {
+      "c": 0
+     },
+     "d": "/var/lib/x"
+    }
+   }
+  },
+  {
+   "name": "an empty quoted string",
+   "text": "a: \"\"\n",
+   "expected": {
+    "a": ""
+   }
+  },
+  {
+   "name": "four levels",
+   "text": "a:\n  b:\n    c:\n      d: 1\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 4
+  },
+  {
+   "name": "a duplicate key",
+   "text": "a: 1\na: 2\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 2
+  },
+  {
+   "name": "a duplicate nested key",
+   "text": "a:\n  b: 1\n  b: 2\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 3
+  },
+  {
+   "name": "an anchor",
+   "text": "a: &x \"v\"\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 1
+  },
+  {
+   "name": "an alias",
+   "text": "a: &x \"v\"\nb: *x\n",
+   "refused": "CONFIG_REFUSED"
+  },
+  {
+   "name": "a tag",
+   "text": "a: !!str \"v\"\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 1
+  },
+  {
+   "name": "a flow map",
+   "text": "a: {b: 1}\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 1
+  },
+  {
+   "name": "a flow sequence",
+   "text": "a: [1, 2]\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 1
+  },
+  {
+   "name": "a block sequence",
+   "text": "a:\n  - 1\n",
+   "refused": "CONFIG_REFUSED"
+  },
+  {
+   "name": "a YAML 1.1 directive",
+   "text": "%YAML 1.1\n---\na: 1\n",
+   "refused": "CONFIG_REFUSED"
+  },
+  {
+   "name": "a YAML 1.2 directive",
+   "text": "%YAML 1.2\n---\na: 1\n",
+   "refused": "CONFIG_REFUSED"
+  },
+  {
+   "name": "a document start",
+   "text": "---\na: 1\n",
+   "refused": "CONFIG_REFUSED"
+  },
+  {
+   "name": "a document end",
+   "text": "a: 1\n...\n",
+   "refused": "CONFIG_REFUSED"
+  },
+  {
+   "name": "two documents",
+   "text": "a: 1\n---\nb: 2\n",
+   "refused": "CONFIG_REFUSED"
+  },
+  {
+   "name": "yes",
+   "text": "a: yes\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 1
+  },
+  {
+   "name": "null",
+   "text": "a: null\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 1
+  },
+  {
+   "name": "a tilde",
+   "text": "a: ~\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 1
+  },
+  {
+   "name": "an empty value",
+   "text": "a:\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 1
+  },
+  {
+   "name": "a leading zero",
+   "text": "a: 017\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 1
+  },
+  {
+   "name": "hexadecimal",
+   "text": "a: 0x1F\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 1
+  },
+  {
+   "name": "an exponent",
+   "text": "a: 1e3\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 1
+  },
+  {
+   "name": "a float",
+   "text": "a: 1.5\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 1
+  },
+  {
+   "name": "an underscore in a number",
+   "text": "a: 1_000\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 1
+  },
+  {
+   "name": "a negative number",
+   "text": "a: -1\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 1
+  },
+  {
+   "name": "sixteen digits",
+   "text": "a: 1234567890123456\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 1
+  },
+  {
+   "name": "a date",
+   "text": "a: 2026-12-09\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 1
+  },
+  {
+   "name": "a bare word",
+   "text": "a: word\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 1
+  },
+  {
+   "name": "True",
+   "text": "a: True\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 1
+  },
+  {
+   "name": "single-quoted",
+   "text": "a: 'x'\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 1
+  },
+  {
+   "name": "a literal block",
+   "text": "a: |\n  x\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 1
+  },
+  {
+   "name": "a folded block",
+   "text": "a: >\n  x\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 1
+  },
+  {
+   "name": "a backslash escape",
+   "text": "a: \"x\\ty\"\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 1
+  },
+  {
+   "name": "a NUL escape",
+   "text": "a: \"x\\0y\"\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 1
+  },
+  {
+   "name": "a key not at its line's first column",
+   "text": "a: 1\n? b\n: 2\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 2
+  },
+  {
+   "name": "an upper-case key",
+   "text": "A: 1\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 1
+  },
+  {
+   "name": "a merge key",
+   "text": "a:\n  b: 1\n<<: 2\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 3
+  },
+  {
+   "name": "a quoted key",
+   "text": "\"a\": 1\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 1
+  },
+  {
+   "name": "a TAB in a value",
+   "text": "a: 1\nb: \"x\ty\"\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 2
+  },
+  {
+   "name": "a carriage return",
+   "text": "a: 1\r\nb: 2\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 1
+  },
+  {
+   "name": "a byte-order mark",
+   "text": "\ufeffa: 1\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 1
+  },
+  {
+   "name": "a non-ASCII character",
+   "text": "a: \"\u00e9\"\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 1
+  },
+  {
+   "name": "an unterminated quote",
+   "text": "a: 1\nb: 2\nc: \"x",
+   "refused": "CONFIG_REFUSED",
+   "line": 3
+  },
+  {
+   "name": "a bad indent",
+   "text": "a:\n  b: 1\n c: 2\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 3
+  },
+  {
+   "name": "no space after a colon",
+   "text": "a:1\n",
+   "refused": "CONFIG_REFUSED",
+   "line": 1
+  },
+  {
+   "name": "a scalar document",
+   "text": "\"x\"\n",
+   "refused": "CONFIG_REFUSED"
+  },
+  {
+   "name": "an empty document",
+   "text": "",
+   "refused": "CONFIG_REFUSED"
+  }
+ ],
+ "loader": [
+  {
+   "name": "a valid worker-paper file",
+   "process": "worker-paper",
+   "dev": false,
+   "config": "profile: \"paper\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"127.0.0.1\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0400",
+     "content": "planted-0e-pw-a7f3c9e1d5b2"
+    }
+   ],
+   "expected": {
+    "code": null
+   }
+  },
+  {
+   "name": "a missing key",
+   "process": "worker-paper",
+   "dev": false,
+   "config": "profile: \"paper\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0400",
+     "content": "planted-0e-pw-a7f3c9e1d5b2"
+    }
+   ],
+   "expected": {
+    "code": "CONFIG_REFUSED",
+    "key_path": "database.host"
+   }
+  },
+  {
+   "name": "an empty string is missing",
+   "process": "worker-paper",
+   "dev": false,
+   "config": "profile: \"paper\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0400",
+     "content": "planted-0e-pw-a7f3c9e1d5b2"
+    }
+   ],
+   "expected": {
+    "code": "CONFIG_REFUSED",
+    "key_path": "database.host"
+   }
+  },
+  {
+   "name": "an unknown key",
+   "process": "worker-paper",
+   "dev": false,
+   "config": "profile: \"paper\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"127.0.0.1\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\n  role: \"worker_paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0400",
+     "content": "planted-0e-pw-a7f3c9e1d5b2"
+    }
+   ],
+   "expected": {
+    "code": "CONFIG_REFUSED",
+    "key_path": "database.role"
+   }
+  },
+  {
+   "name": "an unknown top-level key holding a connection string",
+   "process": "worker-paper",
+   "dev": false,
+   "config": "profile: \"paper\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"127.0.0.1\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\ndatabase_url: \"postgres://u:planted@h/granivan_paper\"\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0400",
+     "content": "planted-0e-pw-a7f3c9e1d5b2"
+    }
+   ],
+   "expected": {
+    "code": "CONFIG_REFUSED",
+    "key_path": "database_url"
+   }
+  },
+  {
+   "name": "a user and password in a host",
+   "process": "worker-paper",
+   "dev": false,
+   "config": "profile: \"paper\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"u:planted@h\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0400",
+     "content": "planted-0e-pw-a7f3c9e1d5b2"
+    }
+   ],
+   "expected": {
+    "code": "CONFIG_REFUSED",
+    "key_path": "database.host"
+   }
+  },
+  {
+   "name": "a password keyword",
+   "process": "worker-paper",
+   "dev": false,
+   "config": "profile: \"paper\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"host=h password=planted\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0400",
+     "content": "planted-0e-pw-a7f3c9e1d5b2"
+    }
+   ],
+   "expected": {
+    "code": "CONFIG_REFUSED",
+    "key_path": "database.host"
+   }
+  },
+  {
+   "name": "a wrong type",
+   "process": "worker-paper",
+   "dev": false,
+   "config": "profile: \"paper\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"127.0.0.1\"\n  port: \"5432\"\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0400",
+     "content": "planted-0e-pw-a7f3c9e1d5b2"
+    }
+   ],
+   "expected": {
+    "code": "CONFIG_REFUSED",
+    "key_path": "database.port"
+   }
+  },
+  {
+   "name": "out of range",
+   "process": "worker-paper",
+   "dev": false,
+   "config": "profile: \"paper\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"127.0.0.1\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 33\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0400",
+     "content": "planted-0e-pw-a7f3c9e1d5b2"
+    }
+   ],
+   "expected": {
+    "code": "CONFIG_REFUSED",
+    "key_path": "database.pool_size"
+   }
+  },
+  {
+   "name": "a binding key of the other binding",
+   "process": "worker-paper",
+   "dev": false,
+   "config": "profile: \"paper\"\nbinding: \"live\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"127.0.0.1\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0400",
+     "content": "planted-0e-pw-a7f3c9e1d5b2"
+    }
+   ],
+   "expected": {
+    "code": "BINDING_MISMATCH",
+    "key_path": "binding"
+   }
+  },
+  {
+   "name": "a live profile in a paper process",
+   "process": "worker-paper",
+   "dev": false,
+   "config": "profile: \"live\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"127.0.0.1\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0400",
+     "content": "planted-0e-pw-a7f3c9e1d5b2"
+    }
+   ],
+   "expected": {
+    "code": "BINDING_MISMATCH",
+    "key_path": "profile"
+   }
+  },
+  {
+   "name": "the live database name",
+   "process": "worker-paper",
+   "dev": false,
+   "config": "profile: \"paper\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"127.0.0.1\"\n  port: 5432\n  name: \"granivan_live\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0400",
+     "content": "planted-0e-pw-a7f3c9e1d5b2"
+    }
+   ],
+   "expected": {
+    "code": "DATABASE_BINDING_MISMATCH",
+    "key_path": "database.name"
+   }
+  },
+  {
+   "name": "a database name that is not granivan_paper",
+   "process": "worker-paper",
+   "dev": false,
+   "config": "profile: \"paper\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"127.0.0.1\"\n  port: 5432\n  name: \"granivan_paper2\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0400",
+     "content": "planted-0e-pw-a7f3c9e1d5b2"
+    }
+   ],
+   "expected": {
+    "code": "DATABASE_BINDING_MISMATCH",
+    "key_path": "database.name"
+   }
+  },
+  {
+   "name": "a harness database name",
+   "process": "worker-paper",
+   "dev": false,
+   "config": "profile: \"paper\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"127.0.0.1\"\n  port: 5432\n  name: \"granivan_test_t_0123456789ab_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0400",
+     "content": "planted-0e-pw-a7f3c9e1d5b2"
+    }
+   ],
+   "expected": {
+    "code": "DATABASE_BINDING_MISMATCH",
+    "key_path": "database.name"
+   }
+  },
+  {
+   "name": "a live token in another value",
+   "process": "worker-paper",
+   "dev": false,
+   "config": "profile: \"paper\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"127.0.0.1\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/live\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0400",
+     "content": "planted-0e-pw-a7f3c9e1d5b2"
+    }
+   ],
+   "expected": {
+    "code": "BINDING_MISMATCH",
+    "key_path": "ledger.spool_root"
+   }
+  },
+  {
+   "name": "delivery is not a binding token",
+   "process": "worker-paper",
+   "dev": false,
+   "config": "profile: \"paper\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"127.0.0.1\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/delivery\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0400",
+     "content": "planted-0e-pw-a7f3c9e1d5b2"
+    }
+   ],
+   "expected": {
+    "code": null
+   }
+  },
+  {
+   "name": "a live secret path in a value",
+   "process": "worker-paper",
+   "dev": false,
+   "config": "profile: \"paper\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"127.0.0.1\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/run/secrets/db-worker-live\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0400",
+     "content": "planted-0e-pw-a7f3c9e1d5b2"
+    }
+   ],
+   "expected": {
+    "code": "SECRET_BINDING_MISMATCH",
+    "key_path": "ledger.spool_root"
+   }
+  },
+  {
+   "name": "another process's secret path in a value",
+   "process": "worker-paper",
+   "dev": false,
+   "config": "profile: \"paper\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"127.0.0.1\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/run/secrets/db-executor-paper\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0400",
+     "content": "planted-0e-pw-a7f3c9e1d5b2"
+    }
+   ],
+   "expected": {
+    "code": "SECRET_NOT_IN_ZONE",
+    "key_path": "ledger.spool_root"
+   }
+  },
+  {
+   "name": "a live file in the secrets directory",
+   "process": "worker-paper",
+   "dev": false,
+   "config": "profile: \"paper\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"127.0.0.1\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0400",
+     "content": "planted-0e-pw-a7f3c9e1d5b2"
+    },
+    {
+     "name": "ticket-signing-key-live",
+     "mode": "0400",
+     "content": "planted-0e-key-1"
+    }
+   ],
+   "expected": {
+    "code": "SECRET_BINDING_MISMATCH",
+    "secret": "ticket-signing-key-live"
+   }
+  },
+  {
+   "name": "an undeclared file",
+   "process": "worker-paper",
+   "dev": false,
+   "config": "profile: \"paper\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"127.0.0.1\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0400",
+     "content": "planted-0e-pw-a7f3c9e1d5b2"
+    },
+    {
+     "name": "x-paper",
+     "mode": "0400",
+     "content": "planted-0e-x-1"
+    }
+   ],
+   "expected": {
+    "code": "SECRET_NOT_IN_ZONE",
+    "secret": "x-paper"
+   }
+  },
+  {
+   "name": "a foreign file is reported before an undeclared one",
+   "process": "worker-paper",
+   "dev": false,
+   "config": "profile: \"paper\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"127.0.0.1\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0400",
+     "content": "planted-0e-pw-a7f3c9e1d5b2"
+    },
+    {
+     "name": "x-paper",
+     "mode": "0400",
+     "content": "planted-0e-x-1"
+    },
+    {
+     "name": "y-live",
+     "mode": "0400",
+     "content": "planted-0e-y-1"
+    }
+   ],
+   "expected": {
+    "code": "SECRET_BINDING_MISMATCH",
+    "secret": "y-live"
+   }
+  },
+  {
+   "name": "undeclared files in byte order",
+   "process": "worker-paper",
+   "dev": false,
+   "config": "profile: \"paper\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"127.0.0.1\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0400",
+     "content": "planted-0e-pw-a7f3c9e1d5b2"
+    },
+    {
+     "name": "b-paper",
+     "mode": "0400",
+     "content": "planted-0e-b-1"
+    },
+    {
+     "name": "a-paper",
+     "mode": "0400",
+     "content": "planted-0e-a-1"
+    }
+   ],
+   "expected": {
+    "code": "SECRET_NOT_IN_ZONE",
+    "secret": "a-paper"
+   }
+  },
+  {
+   "name": "mode 0440",
+   "process": "worker-paper",
+   "dev": false,
+   "config": "profile: \"paper\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"127.0.0.1\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0440",
+     "content": "planted-0e-pw-a7f3c9e1d5b2"
+    }
+   ],
+   "expected": {
+    "code": "SECRET_FILE_MODE",
+    "secret": "db-worker-paper"
+   }
+  },
+  {
+   "name": "mode 0600",
+   "process": "worker-paper",
+   "dev": false,
+   "config": "profile: \"paper\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"127.0.0.1\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0600",
+     "content": "planted-0e-pw-a7f3c9e1d5b2"
+    }
+   ],
+   "expected": {
+    "code": "SECRET_FILE_MODE",
+    "secret": "db-worker-paper"
+   }
+  },
+  {
+   "name": "a missing password file",
+   "process": "worker-paper",
+   "dev": false,
+   "config": "profile: \"paper\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"127.0.0.1\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\n",
+   "secrets": [],
+   "expected": {
+    "code": "CONFIG_REFUSED",
+    "secret": "db-worker-paper"
+   }
+  },
+  {
+   "name": "an empty password file",
+   "process": "worker-paper",
+   "dev": false,
+   "config": "profile: \"paper\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"127.0.0.1\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0400",
+     "content": ""
+    }
+   ],
+   "expected": {
+    "code": "SECRET_FILE_INVALID",
+    "secret": "db-worker-paper"
+   }
+  },
+  {
+   "name": "a trailing newline",
+   "process": "worker-paper",
+   "dev": false,
+   "config": "profile: \"paper\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"127.0.0.1\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0400",
+     "content": "planted-0e-pw-a7f3c9e1d5b2\n"
+    }
+   ],
+   "expected": {
+    "code": "SECRET_FILE_INVALID",
+    "secret": "db-worker-paper"
+   }
+  },
+  {
+   "name": "a 4097-byte file",
+   "process": "worker-paper",
+   "dev": false,
+   "config": "profile: \"paper\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"127.0.0.1\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0400",
+     "content": "ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp"
+    }
+   ],
+   "expected": {
+    "code": "SECRET_FILE_INVALID",
+    "secret": "db-worker-paper"
+   }
+  },
+  {
+   "name": "a configuration value equal to a secret",
+   "process": "worker-paper",
+   "dev": false,
+   "config": "profile: \"paper\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"planted-0e-pw-a7f3c9e1d5b2\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0400",
+     "content": "planted-0e-pw-a7f3c9e1d5b2"
+    }
+   ],
+   "expected": {
+    "code": "CONFIG_REFUSED",
+    "key_path": "database.host",
+    "secret": "db-worker-paper"
+   }
+  },
+  {
+   "name": "a dev profile without --dev",
+   "process": "worker-paper",
+   "dev": false,
+   "config": "profile: \"dev\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"127.0.0.1\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0400",
+     "content": "planted-0e-pw-a7f3c9e1d5b2"
+    }
+   ],
+   "expected": {
+    "code": "CONFIG_REFUSED",
+    "key_path": "profile"
+   }
+  },
+  {
+   "name": "--dev with a paper profile",
+   "process": "worker-paper",
+   "dev": true,
+   "config": "profile: \"paper\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"127.0.0.1\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0400",
+     "content": "planted-0e-pw-a7f3c9e1d5b2"
+    }
+   ],
+   "expected": {
+    "code": "CONFIG_REFUSED",
+    "key_path": "--dev"
+   }
+  },
+  {
+   "name": "a dev profile with --dev and its dev-only key",
+   "process": "worker-paper",
+   "dev": true,
+   "config": "profile: \"dev\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"127.0.0.1\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\ndev_fake_broker: false\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0400",
+     "content": "planted-0e-pw-a7f3c9e1d5b2"
+    }
+   ],
+   "expected": {
+    "code": null
+   }
+  },
+  {
+   "name": "a dev-only key in a paper profile",
+   "process": "worker-paper",
+   "dev": false,
+   "config": "profile: \"paper\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"127.0.0.1\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\ndev_fake_broker: false\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0400",
+     "content": "planted-0e-pw-a7f3c9e1d5b2"
+    }
+   ],
+   "expected": {
+    "code": "CONFIG_REFUSED",
+    "key_path": "dev_fake_broker"
+   }
+  },
+  {
+   "name": "a transaction timeout above the lock timeout plus five seconds",
+   "process": "worker-paper",
+   "dev": false,
+   "config": "profile: \"paper\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"127.0.0.1\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7001\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0400",
+     "content": "planted-0e-pw-a7f3c9e1d5b2"
+    }
+   ],
+   "expected": {
+    "code": "CONFIG_REFUSED",
+    "key_path": "database.transaction_timeout_ms"
+   }
+  },
+  {
+   "name": "a sealer-seen limit not above twice the pass interval",
+   "process": "worker-paper",
+   "dev": false,
+   "config": "profile: \"paper\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"127.0.0.1\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 1000\n  oldest_unsealed_limit_ms: 60000\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0400",
+     "content": "planted-0e-pw-a7f3c9e1d5b2"
+    }
+   ],
+   "expected": {
+    "code": "CONFIG_REFUSED",
+    "key_path": "ledger.sealer_seen_limit_ms"
+   }
+  },
+  {
+   "name": "a lock wait not below the transaction timeout",
+   "process": "worker-paper",
+   "dev": false,
+   "config": "profile: \"paper\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"127.0.0.1\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 7000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0400",
+     "content": "planted-0e-pw-a7f3c9e1d5b2"
+    }
+   ],
+   "expected": {
+    "code": "CONFIG_REFUSED",
+    "key_path": "database.lock_wait_timeout_ms"
+   }
+  },
+  {
+   "name": "a relative sealer child entry",
+   "process": "worker-paper",
+   "dev": false,
+   "config": "profile: \"paper\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  deadline_ms: 10000\ndatabase:\n  host: \"127.0.0.1\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\n",
+   "secrets": [
+    {
+     "name": "db-worker-paper",
+     "mode": "0400",
+     "content": "planted-0e-pw-a7f3c9e1d5b2"
+    }
+   ],
+   "expected": {
+    "code": "CONFIG_REFUSED",
+    "key_path": "ledger.sealer_child_entry"
+   }
+  }
+ ]
+}

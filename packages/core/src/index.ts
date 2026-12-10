@@ -18,3 +18,8 @@ export * from './tick-table.ts';
 export * from './occ-symbol.ts';
 export * from './contract-id.ts';
 export * from './display.ts';
+export * from './errors.ts';
+export * from './live-binding.ts';
+export * from './binding-token.ts';
+export * from './process-registry.ts';
+export * from './actor-context.ts';

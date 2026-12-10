@@ -55,10 +55,16 @@ const ledgerRead: Partial<Record<RoleBase, readonly TablePrivilege[]>> = Object.
   LEDGER_ROLES.map((base) => [base, ['SELECT'] as const]),
 );
 
+/** The roles that read database_binding: 0d's five ledger roles, and desk and validator_review (Step 0e). */
+export const DATABASE_BINDING_READERS = [...LEDGER_ROLES, 'desk', 'validator_review'] as const satisfies readonly RoleBase[];
+const databaseBindingRead: Partial<Record<RoleBase, readonly TablePrivilege[]>> = Object.fromEntries(
+  DATABASE_BINDING_READERS.map((base) => [base, ['SELECT'] as const]),
+);
+
 export const GRANTS: readonly TableGrants[] = [
   // Step 0d grants SELECT to its five ledger roles (the sealer's start check, seam S1);
-  // Step 0e to the roles it connects with (plan §5.7).
-  { table: 'database_binding', testOnly: false, tablePrivileges: ledgerRead, columnPrivileges: {} },
+  // Step 0e to desk and validator_review, the other roles it connects with (plan §5.7).
+  { table: 'database_binding', testOnly: false, tablePrivileges: databaseBindingRead, columnPrivileges: {} },
   { table: 'account', testOnly: false, tablePrivileges: {}, columnPrivileges: accountColumns },
   // Step 1g grants executor SELECT for its poll.
   {

@@ -48,6 +48,8 @@ describe('the path rule classes every soak-frozen, schema, gate and dependency p
     // A schema migration and deployment.
     'prisma/migrations/0001_init/migration.sql',
     'prisma.config.ts',
+    // The start sequence of every process (Step 0e).
+    'packages/runtime/src/start.ts',
     'deploy/licence-allowlist.yaml',
     // The database client, grant manifest, runner and role bootstrap (Step 0c).
     'packages/db/src/grants.ts',

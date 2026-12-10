@@ -8,3 +8,4 @@ export * from './client.ts';
 export * from './grants.ts';
 export * from './repositories/account.ts';
 export * from './repositories/owner-command.ts';
+export * from './repositories/database-binding.ts';
