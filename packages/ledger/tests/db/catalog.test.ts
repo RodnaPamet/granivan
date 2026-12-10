@@ -6,14 +6,15 @@ import { withConn } from '../lib/ledger-db.ts';
 
 jest.setTimeout(30_000);
 
-test('every executable function in public is on exactly one list; invoker entries have prosecdef false', async () => {
+// Step 0f adds the pgboss schema, whose functions the worker may execute two of.
+test('every executable function in public and pgboss is on exactly one list; invoker entries have prosecdef false', async () => {
   await withConn('desk', 'paper', async (c) => {
-    const fns = await c.query<{ name: string; args: string; secdef: boolean; anyone: boolean }>(
-      `SELECT p.proname AS name, pg_get_function_identity_arguments(p.oid) AS args, p.prosecdef AS secdef,
+    const fns = await c.query<{ schema: string; name: string; args: string; secdef: boolean; anyone: boolean }>(
+      `SELECT n.nspname AS schema, p.proname AS name, pg_get_function_identity_arguments(p.oid) AS args, p.prosecdef AS secdef,
               EXISTS (SELECT 1 FROM aclexplode(p.proacl) a WHERE a.grantee <> p.proowner AND a.privilege_type = 'EXECUTE') AS anyone
-         FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' ORDER BY 1`,
+         FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname IN ('public', 'pgboss') ORDER BY 1, 2`,
     );
-    const key = (f: { name: string; args?: string; identityArgs?: string }) => `${f.name}(${f.args ?? f.identityArgs})`;
+    const key = (f: { schema: string; name: string; args?: string; identityArgs?: string }) => `${f.schema}.${f.name}(${f.args ?? f.identityArgs})`;
     const secdef = new Set(SECURITY_DEFINER_FUNCTIONS.map(key));
     const invoker = new Set(INVOKER_FUNCTION_GRANTS.map(key));
     for (const f of fns) {

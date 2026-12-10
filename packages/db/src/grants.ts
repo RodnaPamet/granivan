@@ -74,6 +74,10 @@ export const GRANTS: readonly TableGrants[] = [
     columnPrivileges: { desk: { INSERT: ['command_id', 'account_id', 'body', 'assertion'] } },
   },
   { table: 'granivan_migration', testOnly: false, tablePrivileges: {}, columnPrivileges: {} },
+  // Step 0f: the worker's queue tables (G48: nobody else). The heartbeat is written only
+  // through worker_heartbeat_record; there is no DELETE on the idempotency claims.
+  { table: 'job_idempotency', testOnly: false, tablePrivileges: { worker: ['SELECT', 'INSERT', 'UPDATE'] }, columnPrivileges: {} },
+  { table: 'worker_heartbeat', testOnly: false, tablePrivileges: { worker: ['SELECT'] }, columnPrivileges: {} },
   // Step 0d: the ledger. No role writes ledger_record or ledger_status; the two
   // SECURITY DEFINER functions below do. vendor_blob gets its grants from the first
   // step that writes or reads a non-IBKR class.
@@ -128,12 +132,29 @@ export const SECURITY_DEFINER_FUNCTIONS: readonly SecurityDefinerFunction[] = [
     executableBy: LEDGER_ROLES,
     writesAuthorityTables: [],
     readsBrokerAccountNumber: false,
+  },  {
+    schema: 'public',
+    name: 'worker_heartbeat_record',
+    identityArgs: 'p_job_class text, p_job_id uuid',
+    reason: 'the worker writes its heartbeat only through this function, with database time and its own session user (Step 0f)',
+    executableBy: ['worker'],
+    writesAuthorityTables: [],
+    readsBrokerAccountNumber: false,
+  },
+  {
+    schema: 'public',
+    name: 'worker_heartbeat_watch',
+    identityArgs: 'p_job_class text',
+    reason: 'the worker opens the heartbeat row of a watched job class for its own session user only (Step 0f)',
+    executableBy: ['worker'],
+    writesAuthorityTables: [],
+    readsBrokerAccountNumber: false,
   },
 ];
 
-/** A SECURITY INVOKER function an application role may execute (Step 0d). */
+/** A SECURITY INVOKER function an application role may execute (Step 0d; pgboss from Step 0f). */
 export interface InvokerFunctionGrants {
-  readonly schema: 'public';
+  readonly schema: 'public' | 'pgboss';
   readonly name: string;
   /** pg_get_function_identity_arguments. */
   readonly identityArgs: string;
@@ -161,5 +182,8 @@ export const INVOKER_FUNCTION_GRANTS: readonly InvokerFunctionGrants[] = [
     name: 'ledger_writable',
     identityArgs: 'p_chain_id text, p_process_name text, p_seen_limit_ms integer, p_unsealed_limit_ms integer',
     executableBy: LEDGER_ROLES,
-  },
+  },  // Step 0f: the two pg-boss functions its worker calls (create_queue for an unpartitioned
+  // queue only inserts a row; job_now reads the time). The other four are the owner's.
+  { schema: 'pgboss', name: 'create_queue', identityArgs: 'queue_name text, options jsonb', executableBy: ['worker'] },
+  { schema: 'pgboss', name: 'job_now', identityArgs: '', executableBy: ['worker'] },
 ];

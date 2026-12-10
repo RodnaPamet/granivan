@@ -66,6 +66,10 @@ const TOOL_CODES = [
   'MIGRATION_MISSING', 'MIGRATION_EDITED', 'MIGRATION_OUT_OF_ORDER', 'MIGRATION_FAILED',
   // packages/ledger (Step 0d): its tools.
   'LEDGER_CONFIG_INVALID', 'LEDGER_DATABASE_NOT_UTF8', 'LEDGER_VERIFY_ARGS_INVALID',
+  // apps/worker's queue and the shutdown runner (Step 0f). No order-path process runs a
+  // queue (G48), so none of these is a §6.3.1 row.
+  'JOB_CLASS_NOT_ENQUEUABLE', 'JOB_HANDLER_FAILED', 'JOB_IDEMPOTENCY_KEY_MISSING', 'JOB_OUTCOME_LOST', 'JOB_PAYLOAD_INVALID',
+  'QUEUE_SCHEMA_MISMATCH', 'QUEUE_START_FAILED', 'SHUTDOWN_STAGE_TIMEOUT', 'WORKER_STALE',
 ] as const;
 
 export type ErrorCode = (typeof ORDER_PATH_CODES)[number] | (typeof TOOL_CODES)[number];
