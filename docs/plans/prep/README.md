@@ -11,7 +11,7 @@
 ## The packs
 
 - `0b2-0c/`: the 0b2 design spec, the 0c registry facts (Postgres 18.7 digest, Prisma 7.10.1, asyncpg 0.32.0), draft facts MK-27 and MK-28, the OCC notes, and draft vector files for `evals/money/` and `evals/display/`. Its `README.md` lists every check made. The generators (`ref/`) and checkers stayed in the session scratchpad; the vector JSON is complete without them.
-- `0c-0f/`: design specs for 0c, 0c2, 0d, 0d2, 0e and 0f, and registry facts for 0c2 to 0f. The workflow that wrote them was still revising them when they were copied here, so treat them as drafts: the 0c, 0c2, 0d and 0d2 specs had passed their adversarial check and were being revised; 0e and 0f had not been checked; the cross-step seam check and the ledger chain vectors had not run.
+- `0c-0f/`: design specs for 0c, 0c2, 0d, 0d2, 0e and 0f, and registry facts for 0c2 to 0f. Final state of the run (it stopped on the weekly usage limit on 2026-12-09): the 0c (21 findings), 0c2 (22), 0d (23) and 0d2 (18) specs were each checked by an adversarial reviewer and revised, and each ends with the findings it rejected and why. The 0e and 0f specs were checked, but their revision was cut off, so they may be partly revised. Three stages never ran: the cross-step seam check, the ledger chain vectors and the final pack. 0c's spec raises one roadmap question for the owner: its own migration runner versus Prisma Migrate, which conflicts with 0c2 item 1 (spec §8.1, recommending option (b)).
 - In these copies the dated deferral marker is written as "(deferral marker)", so the repository's deferral guard does not read the specs as deferrals. Write the real marker when a step adopts a deferral.
 
 ## Owner answers recorded for the packs (2026-12-09)
@@ -23,4 +23,4 @@
 
 1. Start a fresh session on the branch, read this file and the plan.
 2. Begin Step 0b2 with its prompt and `0b2-0c/0b2-spec.md`; commit MK-27 and MK-28 to `docs/facts/` first.
-3. Before 0c to 0f, re-run the adversarial check on the 0e and 0f specs and the cross-step seam check (role, table and function names, `ledger_status`, `readLedgerWritable`, error codes, secret files) if the scratchpad versions were lost.
+3. Before 0c to 0f: finish the 0e and 0f revisions, run the cross-step seam check (role, table and function names, `ledger_status`, `readLedgerWritable`, error codes, secret files) and derive the ledger chain vectors for 0d and 0d2. Settle the 0c migration-runner question with the owner before 0c starts.
