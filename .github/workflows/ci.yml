@@ -111,6 +111,12 @@ jobs:
       - &pg-reap
         name: Reap stale test databases
         run: node scripts/db/reap-test-databases.ts --host 127.0.0.1 --port 5432 --superuser postgres --superuser-password-file "$GRANIVAN_TEST_PG_SUPERUSER_FILE"
+      - name: Prepare /run/secrets for the process tests
+        # Step 0e (spec section 6, Q15): a process main reads its secrets from /run/secrets
+        # and has no flag for another root, so its spawned tests need the real directory.
+        # Empty and owned by the runner; tests/helpers/process-harness.ts writes into it
+        # only the files it copies from the harness role-secrets directory, and removes them.
+        run: sudo install -d -o "$(id -u)" -g "$(id -g)" -m 0700 /run/secrets
       - run: npx jest --ci --json --outputFile="$RUNNER_TEMP/jest.json"
       - name: The job ran every TypeScript test file git lists, and not zero
         run: node scripts/ci/check-test-population.ts --runner jest --ran "$RUNNER_TEMP/jest.json"
