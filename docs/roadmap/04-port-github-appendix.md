@@ -665,3 +665,19 @@ Each deep read listed the anti-patterns it found. These are the ones that would 
 | PDF parsing and retrieval | togethercomputer/Tev1-4B-experimental | haiku.rag deep read proposes Tev1 as a local System One baseline. | Licence could not be read from the Hugging Face API; unknown. Do not plan on it until checked. | HF API returned no licence tag |
 | PDF parsing and retrieval | Claude API docs | Scout's Claude PDF/citation facts need a primary check. | Confirmed: 128 MB request, 600 pages (100 under 1M-token context), max 1,568 visual tokens per page, cannot cite images or scanned PDFs without text, citations + output_config.format returns 400. Files API limits (500 MB/file) not re-checked by me. No conflict with the brief's verified facts; note that sending purchased books to a cloud parser is a copyright question D28 does not answer. | platform.claude.com/docs/en/build-with-claude/pdf-support.md lines 62-63, 1039; citations.md lines 352, 408-412, 1079 |
 
+## Repositories of projects named without an owner
+
+The main file names eight copyleft projects without an owner. On 2026-12-10 each owner/name was
+taken from the project's own page, so the similarity scan (G33) can read it. Only the name
+was looked up; no code was read.
+
+| Project | Repository | Licence | Where the owner/name came from |
+| --- | --- | --- | --- |
+| optionlab | rgaveiga/optionlab | GPL | PyPI page of optionlab (author and GitHub account) |
+| mnemox-control | mnemox-ai/mnemox-control | AGPL-3.0-only | Source link on the PyPI page of mnemox-control |
+| langtrace | Scale3-Labs/langtrace | AGPL | Link on the PyPI page of langtrace-python-sdk |
+| easy-dataset | ConardLi/easy-dataset | AGPL | The project's repository page (dgonier/easy-dataset is a fork) |
+| pypbo | esvhd/pypbo | AGPL | The project's repository page |
+| deephedging | hansbuehler/deephedging | GPL | The reference implementation by the Deep Hedging paper's first author |
+| PyMuPDF | pymupdf/PyMuPDF | AGPL-3.0 (or commercial) | Source and Tracker links on the PyPI page of PyMuPDF |
+| pymupdf4llm | pymupdf/pymupdf4llm | AGPL | The project's repository page in the pymupdf organisation |

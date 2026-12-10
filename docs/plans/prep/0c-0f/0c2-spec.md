@@ -21,6 +21,7 @@ them) and a confidence. Facts are numbered F1 to F41 in the appendix.
   prep spec (`prep2/0c-spec.md`, 21:04) chose its own runner over `pg` and a history table
   `granivan_migration` (0c spec §2.1 and §8.2 T1). Every check here is written against that
   runner. §8.3 TD16 maps the design back to `_prisma_migrations` in case 0c as merged differs.
+  OD-94 (2026-12-10) settled the runner, and Step 0c2's prompt now reads `granivan_migration`.
 - **Not merged.** Steps 0a2, 0b2 and 0c are not merged.
   - **[0c]** marks a point that depends on 0c as merged ("depends on 0c as merged").
   - **[0a2]** marks a point that depends on 0a2 as merged.

@@ -264,7 +264,7 @@ Severity key: **stop** needs your ruling; **adapt** is a mechanical reading reco
 
 ### 5.3 Step 0c: database, account seam and test harness
 
-**Goal.** `granivan_paper` and `granivan_live` in one cluster; `<base>_<binding>` roles; forward-only Prisma migrations with no migrate on start; the `account`, `database_binding` and `owner_command` tables; the append-only helper; the grant manifest; schema guards; real-Postgres harnesses in Jest and pytest with a reaper (`phase-00:912-1073`).
+**Goal.** `granivan_paper` and `granivan_live` in one cluster; `<base>_<binding>` roles; forward-only migrations applied by granivan's own runner (OD-94, 2026-12-10), with no migrate on start; the `account`, `database_binding` and `owner_command` tables; the append-only helper; the grant manifest; schema guards; real-Postgres harnesses in Jest and pytest with a reaper (`phase-00:912-1073`).
 
 | Sev | Prompt assumes | As built / issue | Reading |
 |---|---|---|---|
