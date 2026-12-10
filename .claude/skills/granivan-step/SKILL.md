@@ -1,6 +1,6 @@
 ---
 name: granivan-step
-description: How to run one roadmap step of granivan in one session, from reading its prompt to a merged pull request. Use when asked to implement, continue or review a step named by its id (0a2, 1e, 4H-review and so on).
+description: How to run one roadmap step of granivan, from reading its prompt to a merged pull request. Use when asked to implement, continue or review a step named by its id (0a2, 1e, 4H-review and so on).
 ---
 
 # Running one step
@@ -31,7 +31,7 @@ pull request that finds it. It was written in this repository, not vendored.
 
 ## 3. Build it as one pull request
 
-- One step, one branch, one pull request, one session (G34).
+- One step, one branch, one pull request (G34). Steps may run in turn in one session (OD-95).
 - The rules to follow are the root `CLAUDE.md` index and the `CLAUDE.md` of every
   directory you change. A rule the step adds goes in the `CLAUDE.md` of the directory it
   binds (§13.5).

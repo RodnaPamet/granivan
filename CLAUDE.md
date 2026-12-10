@@ -16,9 +16,10 @@ The directories with one today: [services/executor](services/executor/CLAUDE.md)
 
 ## Working agreements
 
-- **One step, one pull request, one fresh session (G34).** A step's prompt is in
-  `docs/roadmap/phases/`; `docs/roadmap/05-step-index.md` lists every step and what it
-  depends on. Do the step the prompt names and nothing beside it.
+- **One step, one pull request (G34).** A step's prompt is in `docs/roadmap/phases/`;
+  `docs/roadmap/05-step-index.md` lists every step and what it depends on. Do the step
+  the prompt names and nothing beside it. Steps may run in turn in one session, each on
+  its own branch (OD-95).
 - **Read as built, and stop on a difference (§13.3).** Every prompt was written before
   its phase was built. Before relying on a contract the prompt names, read the code. If
   it differs, stop and report it as: the prompt assumes / as built / what you propose.
@@ -63,7 +64,7 @@ The directories with one today: [services/executor](services/executor/CLAUDE.md)
   Significant (it changes a lockfile), so `change-class` fails until a person writes
   its rollback plan and risk assessment. Both are by design; neither is bypassed.
 - **No person's name, e-mail address or account number** anywhere in the repository.
-- **Owner rulings are in the register.** OD-86 to OD-94 (2026-12-09 and 2026-12-10) are rows of
+- **Owner rulings are in the register.** OD-86 to OD-95 (2026-12-09 and 2026-12-10) are rows of
   `docs/roadmap/00-decisions.md` with files in `docs/decisions/`;
   `scripts/roadmap/check-ids.mjs` refuses an undefined id under `docs/roadmap`,
   `docs/facts` and `docs/decisions`.
@@ -172,7 +173,7 @@ id appears exactly once and that every name resolves.
 | G31 | LIVE runs only a release manifest the owner promoted. | not yet enforced, Step 7d |
 | G32 | Third-party test suites never run on a host that holds live credentials. | `tests/guards/runners-are-github-hosted.test.ts` |
 | G33 | No file is copied from a copyleft or unlicensed repository; every dependency is pinned exactly. | `tests/guards/dependency-licences-are-allowed.test.ts`, `tests/guards/dependency-only-licences-are-never-copied.test.ts`, `tests/guards/dependency-pins.test.ts`, `tests/guards/docker-base-images.test.ts`, `tests/guards/workflows.test.ts`, `tests/guards/similarity-scan-finds-shared-token-runs.test.ts`, `tests/guards/similarity-scan-covers-every-copyleft-source.test.ts`, job `ci.yml:audit`, job `similarity-scan.yml:similarity-scan` |
-| G34 | One step, one pull request, one fresh session; every prompt opens by reading the code as built. | held by review, no guard: the pull-request template's Step section and §13.3 |
+| G34 | One step, one pull request; every prompt opens by reading the code as built. | held by review, no guard: the pull-request template's Step section and §13.3 |
 | G35 | Structural rules are lint rules or guards named for the invariant they protect. | `tests/guards/guards-are-named-for-invariants.test.ts`, `tests/guards/local-lint-rules-are-registered-and-tested.test.ts` |
 | G36 | A test that only matches source text is not evidence; ship a test that fails when the behaviour regresses. | not yet enforced, Step 0H-review |
 | G37 | account_id is on every account row; only the validator signer and the executor see the account number. | `tests/guards/account-scoped-tables-carry-account-id.test.ts`, `tests/db/account-seam.test.ts`, `tests/db/role-grants.test.ts`, `tests/tamper/account-id-random.test.ts`, `tests/guards/repositories-filter-by-account-and-never-delete.test.ts`, `tests/guards/account-tables-lead-with-account-id-index.test.ts`, `packages/ledger/tests/db/account-no-leak.test.ts` |

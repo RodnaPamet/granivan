@@ -278,7 +278,7 @@ If the id check finds unresolved ids in the real tree (other than the Binds cell
 item 4), do not loosen the check and do not rewrite phase-file content to make it pass:
 list each id with its file and line in the pull request, and stop and report.
 
-Global rules that bind this step: G34 (one step, one pull request, one session), G35
+Global rules that bind this step: G34 (one step, one pull request), G35
 (each check is named for what it protects), G36 (tests prove behaviour, not text).
 
 Tests (node --test, under scripts/roadmap/test/): the facts round trip is exact; the
@@ -601,7 +601,7 @@ packages/core/src/ed25519.test.ts. If one differs, stop and report.
    secret. Give it a workflow_dispatch trigger and run it once after merge.
 4. Root CLAUDE.md: the G-rule index (one line per G1 to G52 with the guard or lint rule
    that enforces it, or "not yet enforced, Step <id>"), the working agreements (one
-   step, one pull request, one session; read as built; merge every green pull request,
+   step, one pull request; read as built; merge every green pull request,
    a Significant change carries a rollback plan and a risk assessment), and the
    commands. A guard test fails when it passes 300 lines. Nested CLAUDE.md files in
    services/executor, services/validator, packages/ledger, packages/core,

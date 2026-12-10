@@ -1406,8 +1406,8 @@ names a test, that test is the rule's guard.
 
 **Engineering**
 
-- G34. One step, one pull request, one fresh session. Each prompt is self-contained and
-  opens by reading the code as built (§13.3).
+- G34. One step, one pull request. Each prompt is self-contained and opens by reading
+  the code as built (§13.3). Steps may run in turn in one session (OD-95).
 - G35. Structural rules are lint rules or guard tests named for the invariant they
   protect, not for the step that added them.
 - G36. A test that only matches source text is not evidence. Ship a test that fails
