@@ -14,6 +14,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSyn
 import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { systemClock } from '../../packages/core/src/clock.ts';
 import { declaredSecrets, lookupProcess, type ProcessEntry, type ProcessKind } from '../../packages/core/src/process-registry.ts';
 import { runRecord } from './db/harness.ts';
 import { REPO_ROOT } from './repo-files.ts';
@@ -40,7 +41,7 @@ function alive(pid: number): boolean {
 }
 
 async function takeLock(): Promise<void> {
-  const waitedFrom = process.hrtime.bigint();
+  const waitedFrom = systemClock.monotonicNs();
   for (;;) {
     try {
       writeFileSync(LOCK, JSON.stringify({ pid: process.pid }), { flag: 'wx' });
@@ -58,7 +59,7 @@ async function takeLock(): Promise<void> {
       unlinkSync(LOCK);
       continue;
     }
-    if (Number((process.hrtime.bigint() - waitedFrom) / 1_000_000n) > LOCK_WAIT_MS) {
+    if (Number((systemClock.monotonicNs() - waitedFrom) / 1_000_000n) > LOCK_WAIT_MS) {
       throw new Error(`the /run/secrets harness lock ${LOCK} is held by pid ${holder} for over ${LOCK_WAIT_MS} ms`);
     }
     await sleep(100);
@@ -110,7 +111,7 @@ export async function withRunSecrets<T>(processName: string, fn: () => Promise<T
       try {
         writeFileSync(file, bytes, { mode: 0o600, flag: 'wx' });
       } catch (e) {
-        throw new Error(`cannot write ${file} (${(e as NodeJS.ErrnoException).code ?? 'error'}); ${RUN_SECRETS} is prepared by ${PREPARE}`);
+        throw new Error(`cannot write ${file} (${(e as NodeJS.ErrnoException).code ?? 'error'}); ${RUN_SECRETS} is prepared by ${PREPARE}`, { cause: e });
       }
       chmodSync(file, 0o400);
       manifest[name] = sha256(bytes);
@@ -185,10 +186,10 @@ export function get(port: number, p: string): Promise<{ status: number; body: st
 
 /** Polls GET /readyz until `want` holds or the bound passes; returns the last answer. */
 export async function readyz(port: number, want: (r: { status: number; body: string }) => boolean, boundMs = 20_000): Promise<{ status: number; body: string }> {
-  const from = process.hrtime.bigint();
+  const from = systemClock.monotonicNs();
   for (;;) {
     const r = await get(port, '/readyz');
-    if (want(r) || Number((process.hrtime.bigint() - from) / 1_000_000n) > boundMs) return r;
+    if (want(r) || Number((systemClock.monotonicNs() - from) / 1_000_000n) > boundMs) return r;
     await sleep(200);
   }
 }

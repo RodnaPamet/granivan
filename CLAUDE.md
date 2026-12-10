@@ -11,7 +11,7 @@ A rule that binds one directory goes in the `CLAUDE.md` of that directory, not h
 The directories with one today: [services/executor](services/executor/CLAUDE.md),
 [services/validator](services/validator/CLAUDE.md), [packages/core](packages/core/CLAUDE.md),
 [packages/db](packages/db/CLAUDE.md),
-[packages/ledger](packages/ledger/CLAUDE.md), [py/core](py/core/CLAUDE.md),
+[packages/ledger](packages/ledger/CLAUDE.md), [packages/runtime](packages/runtime/CLAUDE.md), [py/core](py/core/CLAUDE.md),
 [py/broker_ibkr](py/broker_ibkr/CLAUDE.md) and [py/broker_alpaca](py/broker_alpaca/CLAUDE.md).
 
 ## Working agreements
@@ -111,7 +111,7 @@ node scripts/ci/similarity-scan.ts --work <directory outside the repository>
 ## Layout
 
 - `apps/` desk and worker; `services/` executor, validator, validator-review, notifier;
-  `packages/` core, ledger, ui; `py/` core, quant, collector, library and the brokers.
+  `packages/` core, db, ledger, runtime, ui; `py/` core, quant, collector, library and the brokers.
 - `docs/roadmap/` the plan (architecture, phases, step index, decisions, facts);
   `docs/plans/` per-phase plans; `docs/implementation-notes/` one note per step.
 - `deploy/` the data files CI and the stack read; `evals/` shared vectors.
@@ -151,7 +151,7 @@ id appears exactly once and that every name resolves.
 | G9 | The broker's own preview decides margin and buying power. | not yet enforced, Step 4d |
 | G10 | A reconciliation break sets REDUCING and freezes; a broker position is adopted only by a signed ADOPT_POSITION. | not yet enforced, Step 1e2 |
 | G11 | Exits are never blocked by an entry gate, by REDUCING or by a model outage. | not yet enforced, Step 1e |
-| G12 | Every limit is closed by default; a missing key refuses entries. | the database client's limits: `packages/db/src/client-options.test.ts`; policy keys: not yet enforced, Step 0e |
+| G12 | Every limit is closed by default; a missing key refuses entries. | the database client's limits: `packages/db/src/client-options.test.ts`; process configuration keys: `packages/runtime/src/config/check.test.ts`, `tests/guards/config-schemas-have-no-defaults.test.ts`, `tests/guards/dev-only-key-refused-outside-dev.test.ts`, `tests/guards/runtime-reads-no-environment-and-no-issue-input.test.ts`, `py/core/tests/test_settings.py`; Mandate policy keys: not yet enforced, Step 1d |
 | G13 | Every check runs and every failure is recorded with a stable reason code. | not yet enforced, Step 1d |
 | G14 | The Validator recomputes loss, quantity and price from the legs in its own TypeScript and never calls quant. | not yet enforced, Step 1d |
 | G15 | A risk number has a test with a known worst case and a sign check. | not yet enforced, Step 1c |
@@ -167,10 +167,10 @@ id appears exactly once and that every name resolves.
 | G25 | The ledger is append-only and hash-chained; if the journal cannot be written, nothing is sent. | `packages/ledger/tests/tamper/tamper-detect.test.ts`, `packages/ledger/tests/tamper/append-only-every-role.test.ts`, `packages/ledger/tests/db/grants.test.ts`, `packages/ledger/tests/db/concurrency.test.ts`, `packages/ledger/src/spool/writer.test.ts`, `packages/ledger/tests/crash/kill-before-fsync.test.ts`, `packages/ledger/tests/crash/spool-unwritable.test.ts`, `packages/ledger/tests/db/status.test.ts`, `tests/guards/ledger-writes-only-through-the-ledger-package.test.ts`; nothing sent without the journal: not yet enforced, Step 1e |
 | G26 | Refusals and no-trade cycles are recorded as fully as trades. | not yet enforced, Step 1f |
 | G27 | Every evaluation is registered before it runs; a result without its trial count is not reported. | not yet enforced, Step 3e |
-| G28 | A secret lives in one zone; the ticket signing key only in its validator signer. | `tests/guards/no-secret-in-repository.test.ts`, `tests/guards/pre-commit-refuses-staged-secrets.test.ts`, `tests/guards/secret-pattern-vectors.test.ts`, `tests/guards/secret-patterns-compile-in-both-engines.test.ts`, `tests/py/test_secret_patterns.py`; zones and the signing key: not yet enforced, Step 0e |
+| G28 | A secret lives in one zone; the ticket signing key only in its validator signer. | `tests/guards/no-secret-in-repository.test.ts`, `tests/guards/pre-commit-refuses-staged-secrets.test.ts`, `tests/guards/secret-pattern-vectors.test.ts`, `tests/guards/secret-patterns-compile-in-both-engines.test.ts`, `tests/py/test_secret_patterns.py`; the secrets of each process and the signing key: `tests/guards/signing-key-declared-only-by-signers.test.ts`, `packages/runtime/src/config/secrets.test.ts`, `packages/runtime/src/no-secret-in-output.test.ts`, `py/core/tests/test_settings.py`; the zones' networks: not yet enforced, Step 7b |
 | G29 | Every outbound connection goes through the egress proxy's per-zone allowlist. | not yet enforced, Step 7b |
 | G30 | Nothing is reachable from outside the VPN. | not yet enforced, Step 7b |
-| G31 | LIVE runs only a release manifest the owner promoted. | not yet enforced, Step 7d |
+| G31 | LIVE runs only a release manifest the owner promoted. | until then no live process starts: `tests/guards/live-binding-enabled-single-definition.test.ts`, `tests/guards/every-live-process-refuses.test.ts`, `tests/guards/every-main-runs-the-start-sequence.test.ts`; the promoted manifest: not yet enforced, Step 7d |
 | G32 | Third-party test suites never run on a host that holds live credentials. | `tests/guards/runners-are-github-hosted.test.ts` |
 | G33 | No file is copied from a copyleft or unlicensed repository; every dependency is pinned exactly. | `tests/guards/dependency-licences-are-allowed.test.ts`, `tests/guards/dependency-only-licences-are-never-copied.test.ts`, `tests/guards/dependency-pins.test.ts`, `tests/guards/docker-base-images.test.ts`, `tests/guards/workflows.test.ts`, `tests/guards/similarity-scan-finds-shared-token-runs.test.ts`, `tests/guards/similarity-scan-covers-every-copyleft-source.test.ts`, job `ci.yml:audit`, job `similarity-scan.yml:similarity-scan` |
 | G34 | One step, one pull request; every prompt opens by reading the code as built. | held by review, no guard: the pull-request template's Step section and §13.3 |
@@ -180,7 +180,7 @@ id appears exactly once and that every name resolves.
 | G38 | At most one working exit order per structure at any time. | not yet enforced, Step 1g2 |
 | G39 | An owner signature is verified by the process that acts on it, never by DESK. | not yet enforced, Step 1g |
 | G40 | Commands are classed by effect: narrowing needs a session, widening a fresh owner signature. | not yet enforced, Step 1g |
-| G41 | Paper and live are separate stacks: processes, keys, credentials and databases. | the databases and their roles: `tests/db/cross-binding.test.ts`, `tests/db/role-grants.test.ts`, `tests/tamper/account-binding.test.ts`, `tests/db/migrate-command.test.ts`; processes, keys and credentials: not yet enforced, Step 0e |
+| G41 | Paper and live are separate stacks: processes, keys, credentials and databases. | the databases and their roles: `tests/db/cross-binding.test.ts`, `tests/db/role-grants.test.ts`, `tests/tamper/account-binding.test.ts`, `tests/db/migrate-command.test.ts`; processes, configuration and credentials: `packages/runtime/src/config/check.test.ts`, `tests/tamper/database-binding-row.test.ts`, `apps/desk/src/connections.test.ts`, `apps/desk/tests/start.process.test.ts`; keys: not yet enforced, Step 1d |
 | G42 | The soak is bound to the digests of the soak-frozen components; a merge that changes one starts a new segment. | `tests/guards/significant-change-carries-rollback-and-risk.test.ts`, job `change-class.yml:change-class`; the soak record: not yet enforced, Step 7d |
 | G43 | Vendor-licensed bytes live in vendor_blob by hash and can be purged without breaking the chain. | `packages/ledger/tests/tamper/blobs-absent.test.ts`, `packages/ledger/tests/tamper/vendor-blob-checks.test.ts`, `packages/ledger/tests/db/vendor-blob.test.ts`, `packages/ledger/src/verify/verify.test.ts` |
 | G44 | No apps/desk page, server component or layout imports the database client or a repository. | not yet enforced, Step 1h |

@@ -1254,6 +1254,8 @@ packages/core              schemas, canonical JSON, hashing, Money and decimal t
 packages/ledger            append-only ledger, chain verification, Merkle roots, vendor_blob interface
 packages/db                database client factory, repositories, grant manifest, migration runner
                            (Step 0c)
+packages/runtime           the start sequence every process main runs: configuration and secret checks,
+                           the live brake, database and ledger checks, livez and readyz, SIGTERM (Step 0e)
 prisma/                    multi-file Prisma schema and forward-only migrations (Step 0c)
 packages/ui                design system forked from inflect-compliance as @granivan/ui (OA-18)
 packages/model-client      the one client seam for model vendors (Steps 10a, 11a)
