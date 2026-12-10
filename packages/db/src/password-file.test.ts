@@ -26,6 +26,8 @@ test.each([
   ['a trailing newline', () => file('n', 'x\n'), /newline or NUL/],
   ['a NUL', () => file('z', Buffer.from([0x61, 0x00])), /newline or NUL/],
 ])('%s is refused with DB_PASSWORD_FILE_INVALID', (_label, make, message) => {
-  expect(() => readPasswordFile(make())).toThrow(/^DB_PASSWORD_FILE_INVALID/);
-  expect(() => readPasswordFile(make())).toThrow(message);
+  // Built once: a second write to a 0400 file fails for any user but root.
+  const path = make();
+  expect(() => readPasswordFile(path)).toThrow(/^DB_PASSWORD_FILE_INVALID/);
+  expect(() => readPasswordFile(path)).toThrow(message);
 });
