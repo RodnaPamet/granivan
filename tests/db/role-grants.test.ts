@@ -10,6 +10,7 @@ import { randomUUID } from 'node:crypto';
 import {
   COLUMN_PRIVILEGES,
   GRANTS,
+  INVOKER_FUNCTION_GRANTS,
   SCHEMA_USAGE,
   SECURITY_DEFINER_FUNCTIONS,
   TABLE_PRIVILEGES,
@@ -18,6 +19,7 @@ import {
 import { BINDINGS, ROLE_BASES, loginRole, migratorRole, secretFileName, type Binding, type RoleBase } from '../../packages/db/src/roles.ts';
 import { OwnerCommandRepository } from '../../packages/db/src/repositories/owner-command.ts';
 import { connectAs, dbClientAs, realDatabase, runRecord, testDatabase, type RoleConnection, type TestDatabase } from '../helpers/db/harness.ts';
+import { functionGrantProblems, type FunctionPrivilegeRow } from '../helpers/function-grants.ts';
 
 jest.setTimeout(60_000);
 
@@ -94,14 +96,19 @@ async function compareWithManifest(c: RoleConnection, includeTestOnly: boolean):
       if (s.usage !== want) problems.push(`schema public: ${s.role} USAGE is ${s.usage}`);
     }
   }
-  // EXECUTE on no function outside the system schemas, except declared SECURITY DEFINER grants.
-  const fns = await c.query<{ role: string; fn: string; ok: boolean }>(
-    `SELECT r.role, p.oid::regprocedure::text AS fn, has_function_privilege(r.role, p.oid, 'EXECUTE') AS ok
+  // EXECUTE on a function outside the system schemas exactly as SECURITY_DEFINER_FUNCTIONS
+  // and INVOKER_FUNCTION_GRANTS say (Step 0d), and on nothing else.
+  const fns = await c.query<{ role: string; schema: string; name: string; args: string; secdef: boolean; ok: boolean }>(
+    `SELECT r.role, n.nspname AS schema, p.proname AS name, pg_get_function_identity_arguments(p.oid) AS args,
+            p.prosecdef AS secdef, has_function_privilege(r.role, p.oid, 'EXECUTE') AS ok
        FROM unnest($1::text[]) AS r(role), pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
       WHERE n.nspname NOT IN ('pg_catalog', 'information_schema')`,
     [SUBJECTS],
   );
-  for (const f of fns) if (f.ok && SECURITY_DEFINER_FUNCTIONS.length === 0) problems.push(`function ${f.fn}: ${f.role} holds EXECUTE`);
+  const rows: FunctionPrivilegeRow[] = fns.map((f) => ({
+    role: f.role, schema: f.schema, name: f.name, identityArgs: f.args, securityDefiner: f.secdef, ok: f.ok,
+  }));
+  problems.push(...functionGrantProblems(rows, baseOf, SECURITY_DEFINER_FUNCTIONS, INVOKER_FUNCTION_GRANTS));
   return problems;
 }
 
@@ -109,6 +116,24 @@ const DATABASES: { label: string; db: (b: Binding) => TestDatabase; testOnly: bo
   { label: 'this worker\'s clone', db: testDatabase, testOnly: true },
   { label: 'the real database', db: realDatabase, testOnly: false },
 ];
+
+test('a manifest copy that drops updater from the ledger append function is reported (planted, no database)', () => {
+  const append = SECURITY_DEFINER_FUNCTIONS.find((f) => f.name === 'ledger_append');
+  if (append === undefined) throw new Error('the append function is not on SECURITY_DEFINER_FUNCTIONS');
+  const rows: FunctionPrivilegeRow[] = [...ROLE_BASES, 'public'].map((role) => ({
+    role, schema: 'public', name: append.name, identityArgs: append.identityArgs, securityDefiner: true,
+    ok: (append.executableBy as readonly string[]).includes(role),
+  }));
+  const invoker = INVOKER_FUNCTION_GRANTS.filter(() => false);
+  expect(functionGrantProblems(rows, baseOf, SECURITY_DEFINER_FUNCTIONS, invoker)).toEqual([]);
+  const planted = SECURITY_DEFINER_FUNCTIONS.map((f) =>
+    f === append ? { ...f, executableBy: f.executableBy.filter((b) => b !== 'updater') } : f,
+  );
+  const key = `public.${append.name}(${append.identityArgs})`;
+  expect(functionGrantProblems(rows, baseOf, planted, invoker)).toEqual([`function ${key}: updater EXECUTE is true`]);
+  const both = functionGrantProblems(rows, baseOf, SECURITY_DEFINER_FUNCTIONS, [{ ...append, schema: 'public' }]);
+  expect(both).toContain(`function ${key} is on both lists`);
+});
 
 describe.each(BINDINGS)('%s', (binding) => {
   test.each(DATABASES)('effective privileges in $label equal the grant manifest, both ways', async ({ db, testOnly }) => {

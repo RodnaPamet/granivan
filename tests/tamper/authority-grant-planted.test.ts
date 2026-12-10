@@ -6,6 +6,7 @@
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { SECURITY_DEFINER_FUNCTIONS } from '../../packages/db/src/grants.ts';
 import { listMigrations } from '../../packages/db/src/migrate/files.ts';
 import { applyMigrations } from '../../packages/db/src/migrate/runner.ts';
 import { REPO_ROOT } from '../helpers/repo-files.ts';
@@ -85,13 +86,14 @@ test('a SECURITY DEFINER function writing mandate, executable by worker, is caug
       await applyMigrations(asQueryable(m), [...REAL, planted('security_definer_mandate')]);
       const roles = defaultGuardedRoles('paper');
       const fn = 'public.planted_write_mandate()';
-      expect(await authorityGrantViolations(m, roles, [])).toEqual(
+      // The declared functions (Step 0d's ledger writers) stay on the list; the planted one is judged.
+      expect(await authorityGrantViolations(m, roles, SECURITY_DEFINER_FUNCTIONS)).toEqual(
         ['worker', 'worker_paper'].map((role) => ({ role, table: '*', privilege: 'EXECUTE', fn })),
       );
-      expect(await authorityGrantViolations(m, roles, [entry([])])).toEqual(
+      expect(await authorityGrantViolations(m, roles, [...SECURITY_DEFINER_FUNCTIONS, entry([])])).toEqual(
         ['worker', 'worker_paper'].map((role) => ({ role, table: 'mandate', privilege: 'EXECUTE', fn })),
       );
-      expect(await authorityGrantViolations(m, roles, [entry(['mandate'])])).toEqual([]);
+      expect(await authorityGrantViolations(m, roles, [...SECURITY_DEFINER_FUNCTIONS, entry(['mandate'])])).toEqual([]);
     });
   });
 });

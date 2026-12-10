@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "string",
+  "enum": [
+    "OWN",
+    "IBKR",
+    "ALPACA_BROKERAGE",
+    "ALPACA_MSA",
+    "THETADATA",
+    "PUBLIC"
+  ],
+  "title": "LicenceClass"
+}

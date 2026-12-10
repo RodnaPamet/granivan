@@ -901,6 +901,29 @@ live in that tool's own document, not here.
 | `ACCOUNT_ID_IMMUTABLE` | the database, to every writer | An update that changes `account_id` (Step 0c; 23514) |
 | `DATABASE_BINDING_UNKNOWN` | a migration | The migrating role is not a migrator, or the database name does not match its binding (Step 0c; P0001) |
 | `LIVE_MIGRATION_NOT_ALLOWED` | the migrate command (run by the updater on the live path) | `--binding live` without the explicit flag; Step 7d replaces the flag with the promoted-manifest check (Step 0c) |
+| `LEDGER_LOCK_TIMEOUT` | `ledger_append` callers (55P03) | The chain lock was not acquired within the configured lock timeout; a sealer records it as a failed seal attempt and retries (Step 0d) |
+| `LEDGER_LICENCE_UNKNOWN` | `ledger_append`, the sealing APIs, the `vendor_blob` store | A licence class outside the closed enum of §16 (Step 0d) |
+| `LEDGER_PAYLOAD_NOT_CANONICAL` | the sealing APIs, the spool reader, the verifier | Payload or refs text is not canonical JSON, or a record type's schema changed it (Step 0d) |
+| `LEDGER_PAYLOAD_INVALID` | `ledger_append` (22023) | The payload is not a JSON object (Step 0d) |
+| `LEDGER_PAYLOAD_REFS_INVALID` | `ledger_append` (22023) | `payload_refs` is not an array of `{licence, sha256}` (Step 0d) |
+| `LEDGER_PAYLOAD_SCHEMA_INVALID` | the sealing APIs | The record type's schema refused the payload; the message names issue paths, never values (Step 0d) |
+| `LEDGER_TYPE_UNKNOWN` | the sealing APIs, the spool reader | `(type, schema_version)` is not registered (Step 0d) |
+| `LEDGER_CHAIN_UNKNOWN` | `ledger_append` (22023) | `chain_id` is neither `system` nor an account of this database (Step 0d) |
+| `LEDGER_CLOCK_REGRESSION` | `ledger_append` (22008) | The database clock is behind the chain's last `written_at`; a sealer retries, never halts (Step 0d) |
+| `LEDGER_ISOLATION_INVALID` | `ledger_append` (25001) | Called outside READ COMMITTED (Step 0d) |
+| `LEDGER_ARGUMENT_INVALID` | `ledger_append`, `ledger_status_write` (22023), the ledger package | A null, out-of-range or malformed argument (Step 0d) |
+| `LEDGER_RECORD_TOO_LARGE` | the sealing APIs | The encoded spool line would exceed 1 MiB (Step 0d) |
+| `LEDGER_SPOOL_UNWRITABLE` | the spool writer | The line could not be written or fsynced; it is not acknowledged, and the process's `ledger_status` rows read UNWRITABLE (Step 0d) |
+| `LEDGER_SPOOL_CORRUPT` | the spool reader; `ledger_append` (a repeated `spool_id` with other content, 23505) | A damaged spool line; the sealer stops at it and never skips it (Step 0d) |
+| `LEDGER_SPOOL_BINDING_MISMATCH` | the spool reader, the sealer's start | A spool line or a database of the other binding; the sealer stops (Step 0d) |
+| `LEDGER_SPOOL_NOT_OWNED` | the sealer | A spool file, line or owner lock that is not this process's (Step 0d) |
+| `LEDGER_SPOOL_DIR_UNSAFE` | the spool writer, the sealer | The spool directory is a symlink, foreign-owned or group/other-accessible (Step 0d) |
+| `LEDGER_SPOOL_LOCKED` | the spool writer, the sealer | A live process holds the spool directory (Step 0d) |
+| `LEDGER_STATUS_NOT_OWNER` | `ledger_status_write` (42501) | A `ledger_status` row written by a role that did not create it; the sealer halts (Step 0d, OD-86) |
+| `LEDGER_SEQ_GAP` | the verifier | A chain break: the next row's `seq` is not the expected one (Step 0d) |
+| `LEDGER_PREV_HASH_MISMATCH` | the verifier | A chain break: `prev_hash` is not the previous row's `record_hash` (Step 0d) |
+| `LEDGER_HASH_MISMATCH` | the verifier | A chain break: the recomputed record hash differs from the stored one (Step 0d) |
+| `VENDOR_BLOB_IMMUTABLE` | the database, to every writer | UPDATE on a `vendor_blob` table; DELETE stays open for the purge of Step 6h (Step 0d; 23001) |
 
 Codes reserved for later phases; each is added with its step: `MODEL_PICK_NOT_IN_CANDIDATESET`
 (15c); `EXIT_SHAPE_NOT_PROVEN`, `ASSIGNMENT_MARGIN_SHORTFALL`, `WHEEL_SCOPE_UNDECIDED`
@@ -911,7 +934,8 @@ measurement-stage refusal is `LOSS_BUDGET_EXHAUSTED`; an earlier outline called 
 
 Non-refusal outcomes that use the same vocabulary: `NO_TRADE: OWNER_ABSENT` (an
 ApprovalRequest expired unsigned), `NO_TRADE: NO_CANDIDATE`, `unsettleable: licence`,
-`unreplayable: licence_purged`.
+`unreplayable: licence_purged`, `BLOB_ABSENT` (a `vendor_blob` read whose bytes are not
+stored, G43; Step 0d).
 
 ### 6.4 Executor
 
@@ -1701,7 +1725,7 @@ Rules:
 
 | Rule | Detail |
 | --- | --- |
-| Stored time | A UTC instant in RFC 3339 form, from the database clock (`now()`), never a container clock |
+| Stored time | A UTC instant in RFC 3339 form, from the database clock, never a container clock: `now()`, or `clock_timestamp()` where rows must order by time across overlapping transactions, as the ledger's `written_at` (Step 0d) |
 | Market time | `America/New_York`. Displays show ET with the zone printed and the owner's local time beside it |
 | Session calendar | Built in Step 1g0 from `pandas_market_calendars` (MK-24), stored as a table, checked every day against the broker's trading hours. A disagreement stops new entries (REDUCING) until resolved |
 | Decision windows | 10:15 and 14:30 ET on a full day; 10:15 and 11:30 ET on a 13:00 close (OD-31) |

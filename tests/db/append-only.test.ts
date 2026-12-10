@@ -18,8 +18,8 @@ const tagged = repoSchemaModels()
   .map((m) => m.tableName)
   .sort();
 
-test('the append-only tables of Step 0c are tagged', () => {
-  expect(tagged).toEqual(['database_binding', 'owner_command']);
+test('the append-only tables of Steps 0c and 0d are tagged', () => {
+  expect(tagged).toEqual(['database_binding', 'ledger_record', 'owner_command']);
   expect(appendOnlySql('owner_command')).toBe("SELECT granivan_make_append_only('owner_command');");
   expect(() => appendOnlySql("x'); DROP TABLE y; --")).toThrow();
 });

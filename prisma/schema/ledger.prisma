@@ -1,0 +1,61 @@
+// Step 0d: the ledger tables. These models exist for the drift check (Step 0c2) and the
+// scope guard; no code uses their delegates. Writes go through ledger_append and
+// ledger_status_write only (tests/guards/ledger-writes-only-through-the-ledger-package.test.ts).
+
+/// @scope chain
+/// @append-only
+model LedgerRecord {
+  chainId       String   @map("chain_id")
+  seq           BigInt
+  prevHash      String   @map("prev_hash")
+  recordHash    String   @map("record_hash")
+  type          String
+  schemaVersion Int      @map("schema_version")
+  payload       String
+  payloadRefs   String   @map("payload_refs")
+  writtenAt     DateTime @map("written_at") @db.Timestamptz(6)
+  spoolId       String   @unique(map: "ledger_record_spool_id_key") @map("spool_id")
+
+  @@id([chainId, seq], map: "ledger_record_pkey")
+  @@map("ledger_record")
+}
+
+/// @scope chain
+model LedgerStatus {
+  chainId          String    @map("chain_id")
+  processName      String    @map("process_name")
+  ownerRole        String    @map("owner_role")
+  lastAttempt      String?   @map("last_attempt")
+  lastSealedSeq    BigInt?   @map("last_sealed_seq")
+  lastSuccessAt    DateTime? @map("last_success_at") @db.Timestamptz(6)
+  lastFailureAt    DateTime? @map("last_failure_at") @db.Timestamptz(6)
+  failureCode      String?   @map("failure_code")
+  sealerSeenAt     DateTime  @map("sealer_seen_at") @db.Timestamptz(6)
+  oldestUnsealedAt DateTime? @map("oldest_unsealed_at") @db.Timestamptz(6)
+  createdAt        DateTime  @map("created_at") @db.Timestamptz(6)
+
+  @@id([chainId, processName], map: "ledger_status_pkey")
+  @@map("ledger_status")
+}
+
+/// @scope binding
+model VendorBlob {
+  licence  String
+  sha256   String
+  bytes    Bytes
+  storedAt DateTime @default(dbgenerated("clock_timestamp()")) @map("stored_at") @db.Timestamptz(6)
+
+  @@unique([licence, sha256], map: "vendor_blob_licence_sha256_key")
+  @@map("vendor_blob")
+}
+
+/// @scope binding
+model VendorBlobIbkr {
+  licence  String
+  sha256   String
+  bytes    Bytes
+  storedAt DateTime @default(dbgenerated("clock_timestamp()")) @map("stored_at") @db.Timestamptz(6)
+
+  @@unique([licence, sha256], map: "vendor_blob_ibkr_licence_sha256_key")
+  @@map("vendor_blob_ibkr")
+}

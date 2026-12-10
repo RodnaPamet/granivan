@@ -5,7 +5,7 @@
 // test that leaks connections fails in its own worker.
 import { join } from 'node:path';
 import pg from 'pg';
-import { createDbClient, type DbClient } from '../../../packages/db/src/client.ts';
+import { createDbClient, type DbClient, type DbClientOptions } from '../../../packages/db/src/client.ts';
 import { readPasswordFile } from '../../../packages/db/src/password-file.ts';
 import { isRoleBase, loginRole, secretFileName, tradingDatabase, type Binding, type RoleBase } from '../../../packages/db/src/roles.ts';
 import { CONNECTIONS_PER_WORKER } from '../../../scripts/db/lib/test-databases.ts';
@@ -177,22 +177,46 @@ export const HARNESS_CLIENT_LIMITS = {
   transactionTimeoutMs: 10_000,
 } as const;
 
-/** A DbClient (the production factory) as <base>_<binding>. */
-export function dbClientAs(base: RoleBase, binding: Binding, db: TestDatabase = testDatabase(binding)): DbClient {
+/** Limits a test may set for one client (a child sealer bounds its transaction, spec 2.4.9). */
+export type ClientLimits = { readonly [K in keyof typeof HARNESS_CLIENT_LIMITS]?: number };
+
+/**
+ * The client options dbClientAs uses, for a process the test starts (Step 0d: a child
+ * sealer builds its own client). The options name the password file, never the
+ * password. The caller reserves the child's connections with reserveConnections.
+ */
+export function dbClientOptionsAs(
+  base: RoleBase,
+  binding: Binding,
+  db: TestDatabase = testDatabase(binding),
+  limits: ClientLimits = {},
+): DbClientOptions {
   refuseUnlessRoleBase(base);
   const run = runRecord();
-  const release = reserveConnections(HARNESS_CLIENT_LIMITS.poolSize);
+  return {
+    host: run.host,
+    port: run.port,
+    database: db.name,
+    role: loginRole(base, binding),
+    passwordFile: rolePasswordFile(base, binding),
+    binding,
+    applicationName: 'granivan-test',
+    ...HARNESS_CLIENT_LIMITS,
+    ...limits,
+  };
+}
+
+/** A DbClient (the production factory) as <base>_<binding>. */
+export function dbClientAs(
+  base: RoleBase,
+  binding: Binding,
+  db: TestDatabase = testDatabase(binding),
+  limits: ClientLimits = {},
+): DbClient {
+  const options = dbClientOptionsAs(base, binding, db, limits);
+  const release = reserveConnections(options.poolSize);
   try {
-    const client = createDbClient({
-      host: run.host,
-      port: run.port,
-      database: db.name,
-      role: loginRole(base, binding),
-      passwordFile: rolePasswordFile(base, binding),
-      binding,
-      applicationName: 'granivan-test',
-      ...HARNESS_CLIENT_LIMITS,
-    });
+    const client = createDbClient(options);
     return {
       binding: client.binding,
       role: client.role,

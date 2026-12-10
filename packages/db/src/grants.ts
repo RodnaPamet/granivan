@@ -49,9 +49,16 @@ export const AUTHORITY_TABLES = [
   'promotion',
 ] as const;
 
+/** The five roles that seal into the ledger (Step 0d, item 1): EXECUTE on its two write functions. */
+export const LEDGER_ROLES = ['worker', 'validator', 'executor', 'registrar', 'updater'] as const satisfies readonly RoleBase[];
+const ledgerRead: Partial<Record<RoleBase, readonly TablePrivilege[]>> = Object.fromEntries(
+  LEDGER_ROLES.map((base) => [base, ['SELECT'] as const]),
+);
+
 export const GRANTS: readonly TableGrants[] = [
-  // Step 0e grants SELECT to the roles it connects with (plan §5.7); 0d to its ledger roles.
-  { table: 'database_binding', testOnly: false, tablePrivileges: {}, columnPrivileges: {} },
+  // Step 0d grants SELECT to its five ledger roles (the sealer's start check, seam S1);
+  // Step 0e to the roles it connects with (plan §5.7).
+  { table: 'database_binding', testOnly: false, tablePrivileges: ledgerRead, columnPrivileges: {} },
   { table: 'account', testOnly: false, tablePrivileges: {}, columnPrivileges: accountColumns },
   // Step 1g grants executor SELECT for its poll.
   {
@@ -61,6 +68,18 @@ export const GRANTS: readonly TableGrants[] = [
     columnPrivileges: { desk: { INSERT: ['command_id', 'account_id', 'body', 'assertion'] } },
   },
   { table: 'granivan_migration', testOnly: false, tablePrivileges: {}, columnPrivileges: {} },
+  // Step 0d: the ledger. No role writes ledger_record or ledger_status; the two
+  // SECURITY DEFINER functions below do. vendor_blob gets its grants from the first
+  // step that writes or reads a non-IBKR class.
+  { table: 'ledger_record', testOnly: false, tablePrivileges: ledgerRead, columnPrivileges: {} },
+  { table: 'ledger_status', testOnly: false, tablePrivileges: ledgerRead, columnPrivileges: {} },
+  { table: 'vendor_blob', testOnly: false, tablePrivileges: {}, columnPrivileges: {} },
+  {
+    table: 'vendor_blob_ibkr',
+    testOnly: false,
+    tablePrivileges: { validator: ['SELECT', 'INSERT'], executor: ['SELECT', 'INSERT'] },
+    columnPrivileges: {},
+  },
   ...AUTHORITY_TABLES.map((table) => ({ table, testOnly: true, tablePrivileges: {}, columnPrivileges: {} })),
 ];
 
@@ -82,5 +101,59 @@ export interface SecurityDefinerFunction {
   readonly readsBrokerAccountNumber: false;
 }
 
-/** Empty in Step 0c; Step 0d adds the ledger_status writer (OD-86). */
-export const SECURITY_DEFINER_FUNCTIONS: readonly SecurityDefinerFunction[] = [];
+/** Step 0d: the ledger's two write functions (OD-86). Neither body names an authority table or the account number. */
+export const SECURITY_DEFINER_FUNCTIONS: readonly SecurityDefinerFunction[] = [
+  {
+    schema: 'public',
+    name: 'ledger_append',
+    identityArgs:
+      'p_chain_id text, p_type text, p_schema_version integer, p_payload text, p_payload_refs text, p_spool_id text, p_lock_timeout_ms integer',
+    reason: 'appends one chain record under the chain lock; no role may insert into the chain table itself',
+    executableBy: LEDGER_ROLES,
+    writesAuthorityTables: [],
+    readsBrokerAccountNumber: false,
+  },
+  {
+    schema: 'public',
+    name: 'ledger_status_write',
+    identityArgs:
+      'p_chain_id text, p_process_name text, p_event text, p_sealed_seq bigint, p_failure_code text, p_oldest_unsealed_at timestamp with time zone',
+    reason: 'writes the calling role\'s own status row (OD-86); no role may write the status table itself',
+    executableBy: LEDGER_ROLES,
+    writesAuthorityTables: [],
+    readsBrokerAccountNumber: false,
+  },
+];
+
+/** A SECURITY INVOKER function an application role may execute (Step 0d). */
+export interface InvokerFunctionGrants {
+  readonly schema: 'public';
+  readonly name: string;
+  /** pg_get_function_identity_arguments. */
+  readonly identityArgs: string;
+  readonly executableBy: readonly RoleBase[];
+}
+
+/**
+ * Every other function in public that a role may execute. A function in public is on
+ * exactly one of this list and SECURITY_DEFINER_FUNCTIONS, or no role holds EXECUTE on it
+ * (the append-only helpers, the vendor_blob trigger function).
+ */
+export const INVOKER_FUNCTION_GRANTS: readonly InvokerFunctionGrants[] = [
+  { schema: 'public', name: 'ledger_hash_field', identityArgs: 'v text', executableBy: LEDGER_ROLES },
+  {
+    schema: 'public',
+    name: 'ledger_record_hash',
+    identityArgs:
+      'p_chain_id text, p_seq bigint, p_prev_hash text, p_type text, p_schema_version integer, p_payload text, p_payload_refs text, p_written_at text, p_spool_id text',
+    executableBy: LEDGER_ROLES,
+  },
+  { schema: 'public', name: 'ledger_instant_text', identityArgs: 't timestamp with time zone', executableBy: LEDGER_ROLES },
+  { schema: 'public', name: 'ledger_licence_classes', identityArgs: '', executableBy: LEDGER_ROLES },
+  {
+    schema: 'public',
+    name: 'ledger_writable',
+    identityArgs: 'p_chain_id text, p_process_name text, p_seen_limit_ms integer, p_unsealed_limit_ms integer',
+    executableBy: LEDGER_ROLES,
+  },
+];

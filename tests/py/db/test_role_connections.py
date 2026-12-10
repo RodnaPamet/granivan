@@ -44,12 +44,22 @@ def test_worker_select_star_on_account_is_refused(db_as: DbAs) -> None:
     assert [r["alias"] for r in rows][:2] == ["fixture-1", "fixture-2"]
 
 
-@pytest.mark.parametrize("base", ["desk", "worker", "validator", "executor", "model_read"])
-def test_no_role_reads_database_binding(db_as: DbAs, base: str) -> None:
+@pytest.mark.parametrize("base", ["desk", "model_read", "notifier", "validator_review"])
+def test_roles_outside_the_ledger_do_not_read_database_binding(db_as: DbAs, base: str) -> None:
     for binding in BINDINGS:
         assert (
             refused(db_as(binding, base), "SELECT binding FROM public.database_binding") == "42501"
         )
+
+
+@pytest.mark.parametrize("base", ["worker", "validator", "executor", "registrar", "updater"])
+def test_ledger_roles_read_database_binding(db_as: DbAs, base: str) -> None:
+    """Step 0d (seam S1): the sealer's start check reads the binding."""
+    for binding in BINDINGS:
+        conn = db_as(binding, base)
+        assert conn.fetch("SELECT lower(binding) AS b FROM public.database_binding") == [
+            {"b": binding}
+        ]
 
 
 def test_worker_paper_cannot_connect_to_the_live_database(granivan_databases: HarnessRun) -> None:

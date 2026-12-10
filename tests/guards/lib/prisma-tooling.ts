@@ -143,14 +143,23 @@ export function driverSeamProblems(file: string, text: string): string[] {
   return out;
 }
 
-/** Outside the repositories, application code never calls Prisma's model or raw API. */
+/**
+ * Outside the repositories, application code never calls Prisma's model or raw API. One
+ * other seam (Step 0d): packages/ledger/src/ is the ledger's one write seam (its tables are
+ * written only through ledger_append and ledger_status_write, and
+ * tests/guards/ledger-writes-only-through-the-ledger-package.test.ts holds every other file
+ * to that), so it may call the tagged-template $queryRaw and $executeRaw on a Tx; never the
+ * Unsafe forms, $transaction, or a model delegate.
+ */
 export function prismaOutsideRepositoryProblems(file: string, text: string): string[] {
   if (!/^(apps|services|packages)\//.test(file) || file.endsWith('.test.ts')) return [];
   if (file.startsWith('packages/db/src/repositories/') || file.startsWith('packages/db/src/generated/')) return [];
   const out: string[] = [];
   const allowedTransaction = file === 'packages/db/src/client.ts';
+  const ledgerSeam = file.startsWith('packages/ledger/src/');
   for (const m of text.matchAll(/\.\$(executeRaw|queryRaw|executeRawUnsafe|queryRawUnsafe|transaction)\b|\.(account|ownerCommand|databaseBinding|granivanMigration)\.(find\w*|create\w*|update\w*|delete\w*|upsert|count|aggregate|groupBy)\b/g)) {
     if (allowedTransaction && m[1] === 'transaction') continue;
+    if (ledgerSeam && (m[1] === 'queryRaw' || m[1] === 'executeRaw')) continue;
     out.push(`${file}: calls Prisma (${m[0]}) outside packages/db/src/repositories/`);
   }
   return out;

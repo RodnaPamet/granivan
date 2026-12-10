@@ -9,9 +9,11 @@ import { accountScopeProblems } from './lib/account-scope.ts';
 const planted = (name: string) =>
   parseSchemaModels(readFileSync(join(REPO_ROOT, 'tests/fixtures/prisma-schema', name), 'utf8'), name);
 
-test('the repository schema passes, and reads the four 0c models', () => {
+test('the repository schema passes, and reads the 0c and 0d models', () => {
   const models = repoSchemaModels();
-  expect(models.map((m) => m.name).sort()).toEqual(['Account', 'DatabaseBinding', 'GranivanMigration', 'OwnerCommand']);
+  expect(models.map((m) => m.name).sort()).toEqual([
+    'Account', 'DatabaseBinding', 'GranivanMigration', 'LedgerRecord', 'LedgerStatus', 'OwnerCommand', 'VendorBlob', 'VendorBlobIbkr',
+  ]);
   expect(accountScopeProblems(models)).toEqual([]);
 });
 
@@ -19,6 +21,7 @@ test.each([
   ['account-scope-missing.prisma', /needs a required String account_id/],
   ['account-scope-untagged.prisma', /has no @scope tag/],
   ['account-scope-two-tags.prisma', /more than one @scope tag/],
+  ['chain-scope-missing.prisma', /@scope chain needs a required String chain_id/],
 ])('a planted %s fails', (file, message) => {
   const problems = accountScopeProblems(planted(file));
   expect(problems).toHaveLength(1);
