@@ -96,7 +96,8 @@ test('a terminal refusal halts at that line: nothing after it is sealed, FAILURE
     expect(port.writesFor(chain).at(-1)).toMatchObject({ event: 'FAILURE', code: 'LEDGER_CHAIN_UNKNOWN' });
   }
   expect(r.events.some((e) => e.type === 'sealer.halted')).toBe(true);
-  expect(readdirSync(r.dir).some((n) => n.startsWith('lock.sealer.'))).toBe(false);
+  // halt() sets HALTED and emits before it releases the lock: wait for the release, do not race it.
+  await until(() => !readdirSync(r.dir).some((n) => n.startsWith('lock.sealer.')), 5000, 'the sealer lock released');
 });
 
 test.each([

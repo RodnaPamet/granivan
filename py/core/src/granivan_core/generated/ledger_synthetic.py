@@ -4,13 +4,9 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from pydantic import ConfigDict, Field, RootModel, StrictInt, StrictStr
+from pydantic import ConfigDict, Field, StrictInt, StrictStr
 
 from granivan_core.schema_base import GeneratedModel
-
-
-class N(RootModel[StrictInt]):
-    root: Annotated[StrictInt, Field(ge=0, le=9007199254740991)]
 
 
 class LedgerSynthetic(GeneratedModel):
@@ -19,4 +15,4 @@ class LedgerSynthetic(GeneratedModel):
     )
     kind: Literal["SYNTHETIC"]
     note: Annotated[StrictStr, Field(max_length=32768, min_length=1)]
-    n: N | None
+    n: Annotated[StrictInt | None, Field(ge=0, le=9007199254740991)]
