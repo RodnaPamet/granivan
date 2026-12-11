@@ -13,11 +13,12 @@ import { LogLine } from './log-line.ts';
 import { PipelineSample } from './pipeline-sample.ts';
 import { QueueSample } from './queue-sample.ts';
 
-export const SCHEMAS: Readonly<Record<string, z.ZodType>> = {
+// Literal keys (Step 0d2): ledger-record-types.ts names a schema by `keyof typeof SCHEMAS`.
+export const SCHEMAS = {
   'error-code': ErrorCodeSchema,
   'ledger-synthetic': LedgerSynthetic,
   'licence-class': LicenceClass,
   'log-line': LogLine,
   'pipeline-sample': PipelineSample,
   'queue-sample': QueueSample,
-};
+} as const satisfies Readonly<Record<string, z.ZodType>>;

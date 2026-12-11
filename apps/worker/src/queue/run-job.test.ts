@@ -39,7 +39,7 @@ function echoClass(name: string, calls: string[], behaviour: () => Behaviour): J
       calls.push(note);
       await sealInTransaction(
         ctx.tx,
-        { chainId: systemChain, type: LEDGER_SYNTHETIC_TYPE, schemaVersion: 1, payload: { kind: 'SYNTHETIC', note }, payloadRefs: [] },
+        { chainId: systemChain, type: LEDGER_SYNTHETIC_TYPE, schemaVersion: 1, payload: { kind: 'SYNTHETIC', note, n: null }, payloadRefs: [] },
         LEDGER_RECORD_TYPES,
         { lockTimeoutMs: ctx.ledger.lockTimeoutMs },
       );
@@ -198,7 +198,7 @@ test('a run commits its seal, its claim, its heartbeat and the completion togeth
     expect(await sealedNotes(note)).toBe(1);
     // The trace carrier never enters a ledger payload.
     const payloads = await sql<{ payload: string }>(`SELECT payload FROM public.ledger_record WHERE type = $1 AND payload::jsonb->>'note' = $2`, [LEDGER_SYNTHETIC_TYPE, note]);
-    expect(payloads.map((p) => p.payload)).toEqual([`{"kind":"SYNTHETIC","note":"${note}"}`]);
+    expect(payloads.map((p) => p.payload)).toEqual([`{"kind":"SYNTHETIC","n":null,"note":"${note}"}`]);
     expect(payloads[0]?.payload).not.toContain(TRACE.traceId);
     expect(payloads[0]?.payload).not.toContain(TRACE.spanId);
     expect(await claimOf(name, `k-${note}`)).toEqual({ job_id: id, completed: true, failed_code: null });

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from pydantic import ConfigDict, Field
+from pydantic import ConfigDict, Field, StrictBool, StrictInt, StrictStr
 
 from granivan_core.schema_base import GeneratedModel
 
@@ -14,12 +14,12 @@ class LogLine(GeneratedModel):
         extra="forbid",
     )
     ts: Annotated[
-        str,
+        StrictStr,
         Field(pattern="^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"),
     ]
     level: Literal["debug", "info", "warn", "error", "page"]
-    event: Annotated[str, Field(max_length=80, pattern="^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)*$")]
-    process: str
+    event: Annotated[StrictStr, Field(max_length=80, pattern="^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)*$")]
+    process: StrictStr
     binding: Literal["paper", "live"] | None
     code: (
         Literal[
@@ -190,9 +190,9 @@ class LogLine(GeneratedModel):
         ]
         | None
     )
-    job: str | None
-    job_id: str | None
-    attempt: Annotated[int | None, Field(ge=0)]
-    trace_id: str | None
-    span_id: str | None
-    fields: dict[str, str | int | bool | None]
+    job: StrictStr | None
+    job_id: StrictStr | None
+    attempt: Annotated[StrictInt | None, Field(ge=0)]
+    trace_id: StrictStr | None
+    span_id: StrictStr | None
+    fields: dict[StrictStr, StrictStr | StrictInt | StrictBool | None]

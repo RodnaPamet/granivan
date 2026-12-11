@@ -35,7 +35,7 @@ export function synthetic(chainId: ChainId | string, note: string, n?: number): 
     chainId: chainId as ChainId,
     type: 'ledger-synthetic',
     schemaVersion: 1,
-    payload: n === undefined ? { kind: 'SYNTHETIC', note } : { kind: 'SYNTHETIC', note, n },
+    payload: { kind: 'SYNTHETIC', note, n: n ?? null },
     payloadRefs: [],
   };
 }

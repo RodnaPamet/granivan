@@ -2,8 +2,8 @@
 // (type, schema_version) is refused. A payload schema is a strict object: an unknown key
 // is refused, never stripped. 0d registers one type, ledger-synthetic v1.
 import type { z } from 'zod';
-import { LedgerSynthetic } from '@granivan/core/schemas/ledger-synthetic.ts';
-import { QueueSample } from '@granivan/core/schemas/queue-sample.ts';
+import { SCHEMAS } from '@granivan/core/schemas/index.ts';
+import { LEDGER_RECORD_TYPE_TABLE } from '@granivan/core/schemas/ledger-record-types.ts';
 
 export const RECORD_TYPE_RE = /^[a-z][a-z0-9]*(-[a-z0-9]+)*(\.[a-z][a-z0-9]*(-[a-z0-9]+)*)*$/;
 
@@ -36,8 +36,10 @@ export const LEDGER_SYNTHETIC_TYPE = 'ledger-synthetic';
 /** The worker's sample job record (Step 0f): one a New York day, paper binding only. */
 export const QUEUE_SAMPLE_TYPE = 'system.queue-sample';
 
-/** The types Step 0d registers, and those later steps add beside them. */
-export const LEDGER_RECORD_TYPES = new RecordTypeRegistry([
-  { type: LEDGER_SYNTHETIC_TYPE, schemaVersion: 1, schema: LedgerSynthetic },
-  { type: QUEUE_SAMPLE_TYPE, schemaVersion: 1, schema: QueueSample },
-]);
+/**
+ * The registered types, built from the one table both languages read (Step 0d2,
+ * packages/core/schemas/ledger-record-types.ts); a new type is a row there.
+ */
+export const LEDGER_RECORD_TYPES = new RecordTypeRegistry(
+  LEDGER_RECORD_TYPE_TABLE.map((e) => ({ type: e.type, schemaVersion: e.schemaVersion, schema: SCHEMAS[e.schema] })),
+);

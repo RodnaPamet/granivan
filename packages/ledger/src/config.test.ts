@@ -78,7 +78,7 @@ test.each(Object.keys(readerOpts))('createLedgerWritableReader without %s refuse
 
 test('sealInTransaction without lockTimeoutMs refuses naming it, before touching the transaction', async () => {
   const tx = {} as Tx;
-  const record = { chainId: systemChain, type: 'ledger-synthetic', schemaVersion: 1, payload: { kind: 'SYNTHETIC', note: 'x' }, payloadRefs: [] };
+  const record = { chainId: systemChain, type: 'ledger-synthetic', schemaVersion: 1, payload: { kind: 'SYNTHETIC', note: 'x', n: null }, payloadRefs: [] };
   await expect(sealInTransaction(tx, record, LEDGER_RECORD_TYPES, {} as never)).rejects.toThrow(/^LEDGER_CONFIG_INVALID: lockTimeoutMs /);
   await expect(sealInTransaction(tx, record, LEDGER_RECORD_TYPES, { lockTimeoutMs: 0 })).rejects.toThrow(/^LEDGER_CONFIG_INVALID: lockTimeoutMs /);
 });

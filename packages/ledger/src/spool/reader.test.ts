@@ -13,7 +13,7 @@ const ctx: SpoolContext = { process: 'worker-paper', binding: 'paper', database:
 const line = (n: number) =>
   Buffer.from(
     encodeSpoolLine(
-      prepareRecord({ chainId: systemChain, type: 'ledger-synthetic', schemaVersion: 1, payload: { kind: 'SYNTHETIC', note: `l${n}` }, payloadRefs: [] }, LEDGER_RECORD_TYPES),
+      prepareRecord({ chainId: systemChain, type: 'ledger-synthetic', schemaVersion: 1, payload: { kind: 'SYNTHETIC', note: `l${n}`, n }, payloadRefs: [] }, LEDGER_RECORD_TYPES),
       `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
       ctx,
     ).bytes,
@@ -79,7 +79,7 @@ test('a CRLF line is corrupt; an empty file has no lines', async () => {
 test('a line of another process or binding stops with its own code', async () => {
   const other = Buffer.from(
     encodeSpoolLine(
-      prepareRecord({ chainId: systemChain, type: 'ledger-synthetic', schemaVersion: 1, payload: { kind: 'SYNTHETIC', note: 'x' }, payloadRefs: [] }, LEDGER_RECORD_TYPES),
+      prepareRecord({ chainId: systemChain, type: 'ledger-synthetic', schemaVersion: 1, payload: { kind: 'SYNTHETIC', note: 'x', n: null }, payloadRefs: [] }, LEDGER_RECORD_TYPES),
       '00000000-0000-4000-8000-000000000077',
       { process: 'worker-paper', binding: 'live', database: 'granivan_live' },
     ).bytes,

@@ -24,7 +24,7 @@ test('the chain verifies with every vendor_blob row absent', async () => {
           await client.transaction((tx) =>
             sealInTransaction(
               tx,
-              { chainId: systemChain, type: 'ledger-synthetic', schemaVersion: 1, payload: { kind: 'SYNTHETIC', note: 'priced at IBKR' }, payloadRefs: [{ licence: 'IBKR', sha256: h }] },
+              { chainId: systemChain, type: 'ledger-synthetic', schemaVersion: 1, payload: { kind: 'SYNTHETIC', note: 'priced at IBKR', n: null }, payloadRefs: [{ licence: 'IBKR', sha256: h }] },
               LEDGER_RECORD_TYPES,
               { lockTimeoutMs: 2000 },
             ),

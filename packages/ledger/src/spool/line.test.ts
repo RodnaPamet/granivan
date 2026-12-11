@@ -46,7 +46,7 @@ test.each(v.reader.map((c) => [c.name, c] as const))('reader case: %s', (_n, c) 
 test('encode then decode round-trips, and the payload text in the line is the prepared text', () => {
   const ctx: SpoolContext = { process: 'worker-paper', binding: 'paper', database: 'granivan_paper' };
   const prepared = prepareRecord(
-    { chainId: systemChain, type: 'ledger-synthetic', schemaVersion: 1, payload: { kind: 'SYNTHETIC', note: 'é 中 😀 \u0000' }, payloadRefs: [] },
+    { chainId: systemChain, type: 'ledger-synthetic', schemaVersion: 1, payload: { kind: 'SYNTHETIC', note: 'é 中 😀 \u0000', n: null }, payloadRefs: [] },
     LEDGER_RECORD_TYPES,
   );
   const { bytes: b, line } = encodeSpoolLine(prepared, '00000000-0000-4000-8000-000000000999', ctx);
