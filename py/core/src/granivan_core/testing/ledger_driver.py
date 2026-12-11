@@ -220,6 +220,25 @@ class Driver:
         except (LedgerError, CanonicalJsonError) as err:
             return refusal("prepare", err)
 
+    async def blob(self, c: Mapping[str, object]) -> Reply:
+        """blob_put / blob_get / blob_has on connection ``conn``; bytes travel as hex."""
+        from granivan_core.ledger.vendor_blob import BlobPresent, VendorBlobStore
+
+        store = VendorBlobStore(self.conns[cast("int", c.get("conn", 0))])
+        licence = cast("str", c["licence"])
+        try:
+            if c["cmd"] == "blob_put":
+                return {"ok": True, "sha256": await store.put(licence, bytes.fromhex(cast("str", c["hex"])))}
+            sha = cast("str", c["sha256"])
+            if c["cmd"] == "blob_has":
+                return {"ok": True, "has": await store.has(licence, sha)}
+            read = await store.get(licence, sha)
+            if isinstance(read, BlobPresent):
+                return {"ok": True, "status": "PRESENT", "hex": read.data.hex()}
+            return {"ok": True, "status": read.status}
+        except LedgerError as err:
+            return refusal("db", err)
+
     async def constants(self, _c: Mapping[str, object]) -> Reply:
         from granivan_core.generated.ledger_record_types import LEDGER_RECORD_TYPE_TABLE
 
@@ -260,6 +279,9 @@ class Driver:
             "constants": self.constants,
             "decimal_note": self.decimal_note,
             "prepare_native": self.prepare_native,
+            "blob_put": self.blob,
+            "blob_get": self.blob,
+            "blob_has": self.blob,
             **self.extra,
         }
         if not isinstance(cmd, str) or cmd not in handlers:
