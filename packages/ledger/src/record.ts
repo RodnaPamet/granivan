@@ -74,13 +74,15 @@ export function prepareRecord(input: LedgerRecordInput, registry: RecordTypeRegi
   if (def === undefined) {
     throw new LedgerError('LEDGER_TYPE_UNKNOWN', `${JSON.stringify(String(input.type))} v${String(input.schemaVersion)} is not registered`);
   }
+  // Canonical form before the schema (Step 0d2, spec T1): a float is CANONICAL_VALUE_REFUSED
+  // here and in Python's prepare_record, whatever the schema says of the field.
+  const payloadText = canonical(input.payload);
   const result = def.schema.safeParse(input.payload);
   if (!result.success) {
     // Issue paths and codes only: never a value, which may be sensitive.
     const where = result.error.issues.map((i) => `${i.path.join('.') || '(root)'}:${i.code}`).join(', ');
     throw new LedgerError('LEDGER_PAYLOAD_SCHEMA_INVALID', `${def.type} v${def.schemaVersion} refused the payload at ${where}`);
   }
-  const payloadText = canonical(input.payload);
   if (canonical(result.data) !== payloadText) {
     throw new LedgerError('LEDGER_PAYLOAD_NOT_CANONICAL', 'the schema changed the payload (it strips, defaults or coerces)');
   }

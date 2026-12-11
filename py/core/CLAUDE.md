@@ -22,7 +22,12 @@ that binds it goes here.
   price to money, and nothing builds a ContractId from an OCC symbol.
 - **G3.** No code reads the wall clock; a clock is injected (`clock.py`, the one module
   TID251 allows to read it).
-- **G25.** The ledger client appends; it never edits or deletes a record.
+- **G25.** The ledger client appends; it never edits or deletes a record. It is the twin of
+  `packages/ledger` (Step 0d2), and its rules are in
+  [packages/ledger/CLAUDE.md](../../packages/ledger/CLAUDE.md): the hash, the spool line, the
+  lock file, `prepare_record`'s checks and the verifier change in both languages in one pull
+  request. Every generated model is strict at every `int`, `str` and `bool`
+  (`tests/test_generated_models_strict.py`), so a payload Zod refuses is refused here too.
 - **G28.** The egress scanner (`egress_scan.py`, Step 0f) uses the rule table generated
   from `.secret-patterns` (`generated/secret_patterns.py`, written by
   `npm run secret-patterns:generate`, never by hand); keep the patterns in the subset

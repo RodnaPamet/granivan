@@ -94,7 +94,7 @@ test('refs: a bad licence is LEDGER_LICENCE_UNKNOWN; malformed is LEDGER_ARGUMEN
 
 test('a record whose spool line would pass 1 MiB is LEDGER_RECORD_TOO_LARGE', () => {
   expect(MAX_SPOOL_LINE_BYTES).toBe(1_048_576);
-  expect(codeOf(() => prepareRecord({ ...ok, payload: { kind: 'SYNTHETIC', note: 'x'.repeat(32_000) } }, LEDGER_RECORD_TYPES))).toBe(
+  expect(codeOf(() => prepareRecord({ ...ok, payload: { kind: 'SYNTHETIC', note: 'x'.repeat(32_000), n: null } }, LEDGER_RECORD_TYPES))).toBe(
     'NOT_REFUSED',
   );
   const big = new RecordTypeRegistry([{ type: 'big', schemaVersion: 1, schema: z.object({ s: z.string() }).strict() }]);

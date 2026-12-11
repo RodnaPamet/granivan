@@ -42,6 +42,13 @@ test('with the packages/ledger exclusion removed, the classifier reaches the sea
   expect(files).toContain('packages/ledger/src/sealer/db-port.ts');
 });
 
+test('with the Python ledger exclusion removed, the classifier reaches the Python seam (Step 0d2)', () => {
+  const files = new Set(ledgerWriteViolations(real, ['packages/ledger/']).map((v) => v.file));
+  expect(files).toContain('py/core/src/granivan_core/ledger/append.py');
+  expect(files).toContain('py/core/src/granivan_core/ledger/sealer/db_port.py');
+  expect(files).toContain('py/core/src/granivan_core/ledger/status.py');
+});
+
 /** The real repository plus one planted file. */
 const withPlant = (file: string, text: string) => ledgerWriteViolations(new Map([...real, [file, text]])).filter((v) => v.file === file);
 
@@ -50,6 +57,7 @@ test.each([
   ['(b) a Prisma create on the delegate', 'services/executor/src/x.ts', `export const f = (tx: any) => tx.${DELEGATE}.create({ data: {} });`],
   ['(c) a verb interpolated into SQL', 'services/executor/src/x.ts', 'export const f = (verb: string) => `${verb} INTO ' + RECORD + ' VALUES (1)`;'],
   ['(d) a Python call of the append function', 'py/collector/x.py', `Q = "SELECT * FROM ${APPEND}(%s, %s)"\n`],
+  ['(d) the testing package is not the seam (Step 0d2)', 'py/core/src/granivan_core/testing/x.py', `Q = "SELECT * FROM public.${APPEND}($1::text)"\n`],
   ['(e) a migration UPDATE outside the write function', 'prisma/migrations/20990101000000_x/migration.sql', `UPDATE ${STATUS} SET failure_code = NULL;`],
   ['(f) a trigger disabled in a migration', 'prisma/migrations/20990101000000_x/migration.sql', `ALTER TABLE ${RECORD} DISABLE TRIGGER ALL;`],
   ['(g) EXECUTE granted to a sixth role', 'prisma/migrations/20990101000000_x/migration.sql', `GRANT EXECUTE ON FUNCTION public.${APPEND}(text) TO backtest;`],

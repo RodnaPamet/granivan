@@ -77,4 +77,27 @@ describe('npm run schemas:check against a copy of the committed files', () => {
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('changed: py/core/src/granivan_core/generated/pipeline_sample.py');
   });
+
+  // Step 0d2: the Python licence enum and record-type table are generated, never written by hand.
+  test('a seventh licence class added by hand to licence_class.py fails', () => {
+    const { jsonDir, pyDir } = copies();
+    const file = join(pyDir, 'licence_class.py');
+    const text = readFileSync(file, 'utf8');
+    expect(text).toContain('"PUBLIC"');
+    writeFileSync(file, text.replaceAll('"PUBLIC"', '"PUBLIC", "BLOOMBERG"'));
+    const result = runCheck(jsonDir, pyDir);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('changed: py/core/src/granivan_core/generated/licence_class.py');
+  });
+
+  test('a record type added by hand to ledger_record_types.py fails', () => {
+    const { jsonDir, pyDir } = copies();
+    const file = join(pyDir, 'ledger_record_types.py');
+    const text = readFileSync(file, 'utf8');
+    writeFileSync(file, text.replace('("ledger-synthetic", 1, LedgerSynthetic),', '("ledger-synthetic", 1, LedgerSynthetic),\n    ("ledger-synthetic", 2, LedgerSynthetic),'));
+    expect(readFileSync(file, 'utf8')).not.toBe(text);
+    const result = runCheck(jsonDir, pyDir);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('changed: py/core/src/granivan_core/generated/ledger_record_types.py');
+  });
 });

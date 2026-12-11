@@ -823,7 +823,9 @@ One table for every refusal the Validator signer and the Executor raise. A code 
 stable once written; a new refusal gets a new code. A step that adds a code adds its
 row here in the same pull request. Codes of tools that are not on the order path (the
 dataset builder, the report scanner, the backtest entry point's start-up refusals)
-live in that tool's own document, not here.
+live in that tool's own document, not here. A ledger row's "the sealing APIs", "the spool
+reader", "the spool writer", "the sealer" and "the verifier" name both languages' clients:
+`packages/ledger` and its Python twin in `py/core` raise the same codes (Step 0d2).
 
 | Code | Raised by | Meaning |
 | --- | --- | --- |
@@ -1581,7 +1583,7 @@ build on the assumption. The `NR` step is where the phase file is brought back i
 | `py/quant` | hypothesis property tests; golden tests against published values (G15); sign checks |
 | `services/validator` | a case file per reason code; a mutation test per limit; real Postgres for reservations |
 | `services/executor` | real Postgres plus the fake broker in both personalities; crash tests that kill at each journal state; no journal mocks; a mutation test per hard cap |
-| `packages/ledger` | tamper tests; kill mid-append; the verify CLI on a fixed chain |
+| `packages/ledger` | tamper tests; kill mid-append; the verify CLI on a fixed chain; the same tests in Python (`py/core` ledger), the cross-language chain, the golden fixture and both verifiers on every tampered chain |
 | broker services | recorded-cassette contract tests in CI; live-paper probes only in a scheduled job (G49) |
 | `apps/desk` | `/api/v1` contract snapshots; Playwright on the dev stack (Step 1a2) |
 | `ios/` | generated-client compile check against the committed OpenAPI file |

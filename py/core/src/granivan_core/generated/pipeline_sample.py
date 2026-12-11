@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from pydantic import ConfigDict, Field
+from pydantic import ConfigDict, Field, StrictInt, StrictStr
 
 from granivan_core.schema_base import GeneratedModel
 
@@ -15,19 +15,19 @@ class PipelineSampleQuote(GeneratedModel):
     )
     kind: Literal["quote"]
     bid: Annotated[
-        str,
+        StrictStr,
         Field(
             pattern="^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$"
         ),
     ]
     ask: Annotated[
-        str,
+        StrictStr,
         Field(
             pattern="^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$"
         ),
     ]
     size: Annotated[
-        str,
+        StrictStr,
         Field(
             pattern="^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$"
         ),
@@ -39,9 +39,9 @@ class PipelineSampleNote(GeneratedModel):
         extra="forbid",
     )
     kind: Literal["note"]
-    text: Annotated[str, Field(max_length=200, min_length=1)]
-    count: Annotated[int, Field(ge=0, le=9007199254740991)]
-    tag: str | None = None
+    text: Annotated[StrictStr, Field(max_length=200, min_length=1)]
+    count: Annotated[StrictInt, Field(ge=0, le=9007199254740991)]
+    tag: StrictStr | None = None
 
 
 class PipelineSample(GeneratedModel):
@@ -49,5 +49,5 @@ class PipelineSample(GeneratedModel):
         extra="forbid",
     )
     schema_version: Literal[1]
-    account_alias: Annotated[str, Field(min_length=1)]
+    account_alias: Annotated[StrictStr, Field(min_length=1)]
     item: Annotated[PipelineSampleQuote | PipelineSampleNote, Field(discriminator="kind")]

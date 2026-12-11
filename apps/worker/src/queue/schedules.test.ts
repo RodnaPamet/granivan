@@ -20,12 +20,13 @@ test.each(SCHEDULES.map((r) => [r.job, r] as const))('%s: a scheduled class, a b
 });
 
 test.each(SCHEDULES.map((r) => [r.job, r.cron] as const))('%s (%s): no occurrence in a year is within 30 minutes of New York midnight', (_job, cron) => {
-  // pg-boss previews at most 1000 occurrences a call; walk the year in chunks.
+  // pg-boss previews at most 1000 occurrences a call and gives up after one second of wall
+  // time, which a call of 1000 can exceed on a loaded runner: walk the year in calls of 100.
   const end = Date.parse('2027-01-01T00:00:00Z');
   const all: Date[] = [];
   let from = new Date('2026-01-01T00:00:00Z');
   while (from.getTime() < end) {
-    const chunk = client.previewSchedule(cron, from, 1000);
+    const chunk = client.previewSchedule(cron, from, 100);
     if (chunk.length === 0) break;
     all.push(...chunk.filter((t) => t.getTime() < end));
     from = new Date((chunk[chunk.length - 1] as Date).getTime() + 1000);

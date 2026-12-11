@@ -1,0 +1,22 @@
+/**
+ * The one table of ledger record types (Step 0d2, spec 2.1.4): each (type, schemaVersion)
+ * and the schema of SCHEMAS that validates its payload. packages/ledger builds
+ * LEDGER_RECORD_TYPES from it, and the schema pipeline writes it for Python
+ * (py/core/src/granivan_core/generated/ledger_record_types.py), so both languages
+ * register the same types with the same models.
+ *
+ * Every property of a registered schema is required, with no default; absence is written
+ * as `.nullable()` (tests/guards/ledger-payload-schemas-require-every-field.test.ts).
+ */
+import type { SCHEMAS } from './index.ts';
+
+export interface LedgerRecordTypeEntry {
+  readonly type: string;
+  readonly schemaVersion: number;
+  readonly schema: keyof typeof SCHEMAS;
+}
+
+export const LEDGER_RECORD_TYPE_TABLE = [
+  { type: 'ledger-synthetic', schemaVersion: 1, schema: 'ledger-synthetic' },
+  { type: 'system.queue-sample', schemaVersion: 1, schema: 'queue-sample' },
+] as const satisfies readonly LedgerRecordTypeEntry[];
