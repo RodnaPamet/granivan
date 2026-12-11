@@ -1,0 +1,87 @@
+# Step 0H-evidence: both ledger verifiers timed on 100,000 synthetic records sealed into one
+# chain of a scratch database (scripts/ledger/measure-verify.ts). The criterion is a
+# TypeScript median under 60 s over 5 runs; the Python figure is recorded beside it. The
+# figures, the runner, the Postgres version and the commit go to the job summary; the run
+# on the 0H-evidence pull request is the one recorded in docs/facts/.
+#
+# Not a required check (tests/guards/required-checks.test.ts names those). G50: this slow
+# run stays out of ci.yml. workflow_dispatch works only once this file is on main, so it
+# also runs on a pull request that changes scripts/ledger/ or this file (the paths filter),
+# and on no other; the schedule repeats the measurement weekly, so a slower verifier on main
+# shows within a week.
+#
+# The harness is ci.yml's: the pinned Postgres service, a per-run superuser password, the
+# bootstrap, both bindings migrated (granivan_live with the throwaway-cluster flag). No
+# third-party action runs here. G49: no broker, data or model vendor is involved and no
+# secret beyond the workflow's own token is referenced; the script runs under the network
+# guard (node --import tests/setup/network-guard.setup.ts) and refuses to run without it.
+name: Ledger verify time
+
+on:
+  schedule:
+    - cron: "41 7 * * 1"
+  pull_request:
+    paths:
+      - 'scripts/ledger/**'
+      - '.github/workflows/ledger-verify-time.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ledger-verify-time-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-time:
+    name: verify-time
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      # deploy/postgres/Dockerfile holds the reference; tests/guards/postgres-image-pinned-once.test.ts holds this line to it.
+      postgres:
+        image: postgres:18.7-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+        env:
+          POSTGRES_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+          POSTGRES_INITDB_ARGS: --auth-local=scram-sha-256 --auth-host=scram-sha-256
+        ports: ['127.0.0.1:5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -h 127.0.0.1" --health-interval 2s
+          --health-timeout 5s --health-retries 30
+    env:
+      GRANIVAN_TEST_PG_HOST: 127.0.0.1
+      GRANIVAN_TEST_PG_PORT: '5432'
+      GRANIVAN_TEST_PG_SUPERUSER: postgres
+    steps:
+      - name: Check out the commit under test
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init -q .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c "http.extraheader=$auth" fetch -q --no-tags --depth=1 origin "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+      - uses: ./.github/actions/setup
+        with:
+          python: 'true'
+      - name: Write the throwaway superuser password file and the secrets directory
+        env:
+          PG_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          install -d -m 0700 "$RUNNER_TEMP/db-secrets"
+          (umask 077; printf '%s' "$PG_PASSWORD" > "$RUNNER_TEMP/pg-superuser")
+          echo "GRANIVAN_TEST_PG_SUPERUSER_FILE=$RUNNER_TEMP/pg-superuser" >> "$GITHUB_ENV"
+          echo "GRANIVAN_TEST_PG_SECRETS_DIR=$RUNNER_TEMP/db-secrets" >> "$GITHUB_ENV"
+      - name: Bootstrap the roles and the two databases (OD-54, OD-91)
+        run: node scripts/db/bootstrap-roles.ts --binding both --host 127.0.0.1 --port 5432 --superuser postgres --superuser-password-file "$GRANIVAN_TEST_PG_SUPERUSER_FILE" --secrets-dir "$GRANIVAN_TEST_PG_SECRETS_DIR"
+      - name: Migrate granivan_paper (OD-94)
+        run: node scripts/db/migrate.ts --binding paper --host 127.0.0.1 --port 5432 --secrets-dir "$GRANIVAN_TEST_PG_SECRETS_DIR"
+      - name: Migrate granivan_live (a throwaway cluster; Step 7d replaces the flag)
+        run: node scripts/db/migrate.ts --binding live --i-am-applying-a-promoted-manifest --host 127.0.0.1 --port 5432 --secrets-dir "$GRANIVAN_TEST_PG_SECRETS_DIR"
+      - name: Seal 100,000 synthetic records, then time each verifier 5 times
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/setup/network-guard.setup.ts scripts/ledger/measure-verify.ts --records 100000 --runs 5 --summary "$GITHUB_STEP_SUMMARY"
