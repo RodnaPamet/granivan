@@ -16,8 +16,10 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import sys
 from collections.abc import Awaitable, Callable, Mapping, Sequence
+from pathlib import Path
 from typing import Any, NoReturn, cast
 
 import asyncpg
@@ -98,14 +100,23 @@ def prepared_reply(p: PreparedRecord) -> Reply:
     return {"ok": True, "payload_text": p.payload_text, "payload_refs_text": p.payload_refs_text}
 
 
+REPO_ROOT = Path(__file__).resolve().parents[5]
+GUARDED_MAIN = str(REPO_ROOT / "tests" / "py" / "guarded_main.py")
+
+
 class Driver:
     def __init__(self) -> None:
+        self.creds: dict[str, object] = {}
+        self.writer: Any = None
+        self.child: Any = None
+        self.events: list[object] = []
         self.conns: list[asyncpg.Connection] = []
         self.loops: list[tuple[asyncpg.Connection, list[PreparedRecord]]] = []
         self.lock_timeout_ms = 10_000
         self.extra: dict[str, Callable[[Mapping[str, object]], Awaitable[Reply]]] = {}
 
     async def connect(self, c: Mapping[str, object]) -> Reply:
+        self.creds = dict(c)
         n = cast("int", c.get("count", 1))
         for _ in range(n):
             self.conns.append(
@@ -242,6 +253,135 @@ class Driver:
         except LedgerError as err:
             return refusal("db", err)
 
+    async def _connect_again(self) -> asyncpg.Connection:
+        c = self.creds
+        return await connect_role(
+            host=cast("str", c["host"]),
+            port=cast("int", c["port"]),
+            database=cast("str", c["database"]),
+            role_base=cast("str", c["role_base"]),
+            binding=cast("Any", c["binding"]),
+            password_file=cast("str", c["password_file"]),
+            ssl=False,
+            connect_timeout_ms=5000,
+            lock_wait_timeout_ms=10_000,
+            transaction_timeout_ms=60_000,
+        )
+
+    async def spool_open(self, c: Mapping[str, object]) -> Reply:
+        """This process becomes the owner of <spool_root>/<binding>/<process_name>."""
+        from granivan_core.ledger.spool.writer import SpoolOptions, open_spool
+
+        def wake() -> None:
+            if self.child is not None:
+                self.child.wake()
+
+        def health(h: object) -> None:
+            if self.child is not None:
+                self.child.report_spool_health(h)
+
+        try:
+            self.writer = await open_spool(
+                SpoolOptions(
+                    spool_root=cast("str", c["spool_root"]),
+                    binding=cast("Any", c["binding"]),
+                    database=cast("str", c["database"]),
+                    process_name=cast("str", c["process_name"]),
+                    registry=LEDGER_RECORD_TYPES,
+                    on_accepted=wake,
+                    on_spool_health=health,
+                )
+            )
+        except LedgerError as err:
+            return refusal("spool", err)
+        return {"ok": True, "pid": os.getpid()}
+
+    async def spool_seal(self, c: Mapping[str, object]) -> Reply:
+        """Seals each record through the spool; replies once every line is fsynced (acked)."""
+        ids: list[str] = []
+        try:
+            for raw in cast("list[object]", c["records"]):
+                ids.append((await self.writer.seal(record_of(raw))).spool_id)
+        except (LedgerError, CanonicalJsonError) as err:
+            return {**refusal("prepare", err), "acked": cast("object", ids)}
+        return {"ok": True, "spool_ids": cast("object", ids)}
+
+    async def spool_close(self, _c: Mapping[str, object]) -> Reply:
+        await self.writer.close()
+        return {"ok": True}
+
+    async def sealer_start(self, c: Mapping[str, object]) -> Reply:
+        """A child sealer for this process's spool, through the guarded entry (tests only)."""
+        from granivan_core.ledger.sealer.child import (
+            CHILD_MODULE,
+            SealerChildDb,
+            SealerChildOptions,
+            start_sealer_child,
+        )
+
+        cr = self.creds
+        options = SealerChildOptions(
+            spool_root=cast("str", c["spool_root"]),
+            binding=cast("Any", c["binding"]),
+            database=cast("str", c["database"]),
+            process_name=cast("str", c["process_name"]),
+            lock_timeout_ms=cast("int", c.get("lock_timeout_ms", 2000)),
+            pass_interval_ms=cast("int", c.get("pass_interval_ms", 50)),
+            chains=cast("list[str]", c.get("chains", [])),
+            db=SealerChildDb(
+                host=cast("str", cr["host"]),
+                port=cast("int", cr["port"]),
+                database=cast("str", cr["database"]),
+                role_base=cast("str", cr["role_base"]),
+                password_file=cast("str", cr["password_file"]),
+                ssl=False,
+                connect_timeout_ms=5000,
+                lock_wait_timeout_ms=2000,
+                transaction_timeout_ms=7000,
+            ),
+        )
+        self.events = []
+        argv = [sys.executable, "-I", GUARDED_MAIN, CHILD_MODULE]
+        try:
+            self.child = await start_sealer_child(options, self.events.append, python_argv=argv)
+        except LedgerError as err:
+            return refusal("sealer", err)
+        return {"ok": True, "pid": self.child.pid}
+
+    async def sealer_events(self, _c: Mapping[str, object]) -> Reply:
+        return {"ok": True, "events": cast("object", list(self.events))}
+
+    async def sealer_stop(self, _c: Mapping[str, object]) -> Reply:
+        e = await self.child.stop()
+        return {"ok": True, "code": e.code, "signal": e.signal, "halt_code": e.halt_code}
+
+    async def encode_line(self, c: Mapping[str, object]) -> Reply:
+        """One spool line of the given context, for a test that plants it in a spool file."""
+        import uuid
+
+        from granivan_core.ledger.spool.line import SpoolContext, encode_spool_line
+
+        p = prepare_record(record_of(c.get("record")), LEDGER_RECORD_TYPES)
+        ctx = SpoolContext(
+            process=cast("str", c["process"]),
+            binding=cast("Any", c["binding"]),
+            database=cast("str", c["database"]),
+        )
+        data, _ = encode_spool_line(p, str(uuid.uuid4()), ctx)
+        return {"ok": True, "line": data.decode("utf-8")}
+
+    async def read_writable(self, c: Mapping[str, object]) -> Reply:
+        from granivan_core.ledger.status import LedgerWritableReader
+
+        reader = LedgerWritableReader(
+            connect=self._connect_again,
+            process_name=cast("str", c["process_name"]),
+            sealer_seen_limit_ms=cast("int", c["seen_ms"]),
+            oldest_unsealed_limit_ms=cast("int", c["unsealed_ms"]),
+        )
+        r = await reader.read(cast("str", c["chain"]))
+        return {"ok": True, "verdict": r.verdict, "reason": r.reason}
+
     async def constants(self, _c: Mapping[str, object]) -> Reply:
         from granivan_core.generated.ledger_record_types import LEDGER_RECORD_TYPE_TABLE
 
@@ -285,6 +425,14 @@ class Driver:
             "blob_put": self.blob,
             "blob_get": self.blob,
             "blob_has": self.blob,
+            "spool_open": self.spool_open,
+            "spool_seal": self.spool_seal,
+            "spool_close": self.spool_close,
+            "sealer_start": self.sealer_start,
+            "sealer_events": self.sealer_events,
+            "sealer_stop": self.sealer_stop,
+            "encode_line": self.encode_line,
+            "read_writable": self.read_writable,
             **self.extra,
         }
         if not isinstance(cmd, str) or cmd not in handlers:
@@ -319,6 +467,10 @@ def main() -> None:
                 except (LedgerError, CanonicalJsonError) as err:
                     write(refusal("db", err))
         finally:
+            if driver.child is not None:
+                runner.run(driver.child.stop())
+            if driver.writer is not None:
+                runner.run(driver.writer.close())
             runner.run(driver.close())
 
 
