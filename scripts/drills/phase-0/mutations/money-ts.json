@@ -1,0 +1,144 @@
+{
+  "title": "Money, rounding and notional (TypeScript), with the compile-time fences",
+  "runner": "jest",
+  "suites": [
+    "packages/core/src/money.test.ts",
+    "packages/core/src/money-vectors.test.ts"
+  ],
+  "mutations": [
+    {
+      "label": "currency check: plus across currencies",
+      "file": "packages/core/src/money.ts",
+      "find": "  plus(o: Money<C>): Money<C> {\n    assertSameCurrency(this.currency, o.currency);",
+      "replace": "  plus(o: Money<C>): Money<C> {"
+    },
+    {
+      "label": "currency check: compare across currencies",
+      "file": "packages/core/src/money.ts",
+      "find": "  compare(o: Money<C>): -1 | 0 | 1 {\n    assertSameCurrency(this.currency, o.currency);",
+      "replace": "  compare(o: Money<C>): -1 | 0 | 1 {"
+    },
+    {
+      "label": "currency check: assertSameCurrency accepts anything",
+      "file": "packages/core/src/currency.ts",
+      "find": "if (a !== b) throw new CurrencyError(CURRENCY_MISMATCH",
+      "replace": "if (false) throw new CurrencyError(CURRENCY_MISMATCH"
+    },
+    {
+      "label": "currency check: an unknown currency accepted",
+      "file": "packages/core/src/money.ts",
+      "find": "if (!isCurrency(c)) throw new CurrencyError(CURRENCY_UNKNOWN",
+      "replace": "if (false) throw new CurrencyError(CURRENCY_UNKNOWN"
+    },
+    {
+      "label": "minor-unit scale: any fraction length accepted",
+      "file": "packages/core/src/money.ts",
+      "find": "if (fraction.length !== scale) throw",
+      "replace": "if (fraction.length > scale) throw"
+    },
+    {
+      "label": "minor-unit scale: amount written at scale + 1",
+      "file": "packages/core/src/money.ts",
+      "find": "return Dec.fromUnscaled(minor, scale).toFixed(scale);",
+      "replace": "return Dec.fromUnscaled(minor, scale).toFixed(scale + 1);"
+    },
+    {
+      "label": "range: 2^63 - 1 refused",
+      "file": "packages/core/src/money.ts",
+      "find": "if (minor > MONEY_MAX_MINOR || minor < -MONEY_MAX_MINOR)",
+      "replace": "if (minor >= MONEY_MAX_MINOR || minor < -MONEY_MAX_MINOR)"
+    },
+    {
+      "label": "range: the negative bound dropped",
+      "file": "packages/core/src/money.ts",
+      "find": "if (minor > MONEY_MAX_MINOR || minor < -MONEY_MAX_MINOR)",
+      "replace": "if (minor > MONEY_MAX_MINOR)"
+    },
+    {
+      "label": "rounding: HALF_UP rounds a half down",
+      "file": "packages/core/src/decimal.ts",
+      "find": "      case 'HALF_UP':\n        up = twice >= ad;",
+      "replace": "      case 'HALF_UP':\n        up = twice > ad;"
+    },
+    {
+      "label": "rounding: HALF_DOWN rounds a half up",
+      "file": "packages/core/src/decimal.ts",
+      "find": "      case 'HALF_DOWN':\n        up = twice > ad;",
+      "replace": "      case 'HALF_DOWN':\n        up = twice >= ad;"
+    },
+    {
+      "label": "rounding: HALF_EVEN rounds to odd",
+      "file": "packages/core/src/decimal.ts",
+      "find": "q % 2n === 1n",
+      "replace": "q % 2n === 0n"
+    },
+    {
+      "label": "rounding: CEILING as FLOOR",
+      "file": "packages/core/src/decimal.ts",
+      "find": "      case 'CEILING':\n        up = !negative;",
+      "replace": "      case 'CEILING':\n        up = negative;"
+    },
+    {
+      "label": "rounding: sign of the quotient from n only",
+      "file": "packages/core/src/decimal.ts",
+      "find": "const negative = n < 0n !== d < 0n;",
+      "replace": "const negative = n < 0n;"
+    },
+    {
+      "label": "scaledBy: scaled by 10^k twice",
+      "file": "packages/core/src/money.ts",
+      "find": "roundQuotient(this.minor * c, 10n ** BigInt(k), mode)",
+      "replace": "roundQuotient(this.minor * c, 10n ** BigInt(k + 1), mode)"
+    },
+    {
+      "label": "notional: the multiplier dropped",
+      "file": "packages/core/src/contract-id.ts",
+      "find": "const n = price.value.toUnscaled(k) * contract.multiplier.minor * quantity.count;",
+      "replace": "const n = price.value.toUnscaled(k) * 100n * quantity.count;"
+    },
+    {
+      "label": "notional: multiplier in major units",
+      "file": "packages/core/src/contract-id.ts",
+      "find": "const n = price.value.toUnscaled(k) * contract.multiplier.minor * quantity.count;",
+      "replace": "const n = price.value.toUnscaled(k) * (contract.multiplier.minor / 100n) * quantity.count * 100n;"
+    },
+    {
+      "label": "notional: an inexact product rounded instead of refused",
+      "file": "packages/core/src/contract-id.ts",
+      "find": "if (n % d !== 0n) throw new NotionalError",
+      "replace": "if (false) throw new NotionalError"
+    },
+    {
+      "label": "notional: quantity ignored",
+      "file": "packages/core/src/contract-id.ts",
+      "find": "contract.multiplier.minor * quantity.count;",
+      "replace": "contract.multiplier.minor;"
+    },
+    {
+      "label": "notional: currency check dropped",
+      "file": "packages/core/src/contract-id.ts",
+      "find": "if (price.currency !== contract.currency) throw new CurrencyError",
+      "replace": "if (false) throw new CurrencyError"
+    },
+    {
+      "label": "type fence: Money is no longer invariant in its currency",
+      "file": "packages/core/src/money.ts",
+      "find": "  declare readonly [invariant]: (c: C) => C;\n",
+      "replace": "",
+      "runner": "tsc",
+      "suites": [
+        "tsconfig.json"
+      ]
+    },
+    {
+      "label": "type fence: notional takes any quantity",
+      "file": "packages/core/src/contract-id.ts",
+      "find": "quantity: Quantity<'CONTRACT'>, price: Price<C>): Money<C> {",
+      "replace": "quantity: Quantity<'CONTRACT' | 'SHARE'>, price: Price<C>): Money<C> {",
+      "runner": "tsc",
+      "suites": [
+        "tsconfig.json"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "title": "Money, rounding and notional (Python)",
+  "runner": "pytest",
+  "suites": [
+    "py/core/tests/test_money.py",
+    "py/core/tests/test_money_vectors.py"
+  ],
+  "mutations": [
+    {
+      "label": "currency check: assert_same_currency accepts anything",
+      "file": "py/core/src/granivan_core/money.py",
+      "find": "    if a != b:\n        raise CurrencyError(CURRENCY_MISMATCH",
+      "replace": "    if False:\n        raise CurrencyError(CURRENCY_MISMATCH"
+    },
+    {
+      "label": "currency check: _same skips the currency",
+      "file": "py/core/src/granivan_core/money.py",
+      "find": "        assert_same_currency(self.currency, other.currency)\n        return other",
+      "replace": "        return other"
+    },
+    {
+      "label": "minor-unit scale: any fraction length accepted",
+      "file": "py/core/src/granivan_core/money.py",
+      "find": "if len(fraction) != scale:",
+      "replace": "if len(fraction) > scale:"
+    },
+    {
+      "label": "range: 2**63 - 1 refused",
+      "file": "py/core/src/granivan_core/money.py",
+      "find": "if not -MONEY_MAX_MINOR <= minor <= MONEY_MAX_MINOR:",
+      "replace": "if not -MONEY_MAX_MINOR <= minor < MONEY_MAX_MINOR:"
+    },
+    {
+      "label": "range: the negative bound dropped",
+      "file": "py/core/src/granivan_core/money.py",
+      "find": "if not -MONEY_MAX_MINOR <= minor <= MONEY_MAX_MINOR:",
+      "replace": "if not minor <= MONEY_MAX_MINOR:"
+    },
+    {
+      "label": "rounding: HALF_UP rounds a half down",
+      "file": "py/core/src/granivan_core/decimals.py",
+      "find": "        elif mode is RoundingMode.HALF_UP:\n            up = twice >= ad",
+      "replace": "        elif mode is RoundingMode.HALF_UP:\n            up = twice > ad"
+    },
+    {
+      "label": "rounding: HALF_DOWN rounds a half up",
+      "file": "py/core/src/granivan_core/decimals.py",
+      "find": "        elif mode is RoundingMode.HALF_DOWN:\n            up = twice > ad",
+      "replace": "        elif mode is RoundingMode.HALF_DOWN:\n            up = twice >= ad"
+    },
+    {
+      "label": "rounding: HALF_EVEN rounds to odd",
+      "file": "py/core/src/granivan_core/decimals.py",
+      "find": "q % 2 == 1)",
+      "replace": "q % 2 == 0)"
+    },
+    {
+      "label": "rounding: floor division on a signed value",
+      "file": "py/core/src/granivan_core/decimals.py",
+      "find": "q, r = divmod(abs(n), abs(d))",
+      "replace": "q, r = divmod(n, d)"
+    },
+    {
+      "label": "rounding: sign of the quotient from n only",
+      "file": "py/core/src/granivan_core/decimals.py",
+      "find": "negative = (n < 0) != (d < 0)",
+      "replace": "negative = n < 0"
+    },
+    {
+      "label": "scaled_by: scaled by 10^k twice",
+      "file": "py/core/src/granivan_core/money.py",
+      "find": "round_quotient(n, 10**k, mode)",
+      "replace": "round_quotient(n, 10 ** (k + 1), mode)"
+    },
+    {
+      "label": "notional: the multiplier dropped",
+      "file": "py/core/src/granivan_core/contract_id.py",
+      "find": "n = price.value.to_unscaled(k) * contract.multiplier.minor * quantity.count",
+      "replace": "n = price.value.to_unscaled(k) * 100 * quantity.count"
+    },
+    {
+      "label": "notional: an inexact product rounded instead of refused",
+      "file": "py/core/src/granivan_core/contract_id.py",
+      "find": "    if n % d != 0:\n        raise NotionalError",
+      "replace": "    if False:\n        raise NotionalError"
+    },
+    {
+      "label": "notional: quantity ignored",
+      "file": "py/core/src/granivan_core/contract_id.py",
+      "find": "contract.multiplier.minor * quantity.count",
+      "replace": "contract.multiplier.minor"
+    },
+    {
+      "label": "notional: floor division of a negative product",
+      "file": "py/core/src/granivan_core/contract_id.py",
+      "find": "return Money.of_minor(contract.currency, n // d)",
+      "replace": "return Money.of_minor(contract.currency, -(-n // d))",
+      "equivalent": "unreachable difference: the line above refuses every n that d does not divide, so n // d and -(-n // d) are equal on every value that reaches this line."
+    }
+  ]
+}

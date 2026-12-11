@@ -7,6 +7,7 @@
 // (two clusters) run it once per cluster with its binding. Prints one JSON line with
 // role, file and database names; never a value.
 import { connectWithFile } from './lib/connect.ts';
+import { catalogFunctionAclStatements } from './lib/database-acl.ts';
 import { ArgsError, parseArgs, port, required } from './lib/args.ts';
 import { applyBootstrap, planBootstrap } from './lib/bootstrap.ts';
 import type { Binding } from '../../packages/db/src/roles.ts';
@@ -47,6 +48,23 @@ async function main(argv: readonly string[]): Promise<number> {
       return 0;
     }
     const summary = await applyBootstrap(conn, plan, secretsDir);
+    // Step 0H-review: the catalogue function ACL lives in each database's own pg_proc, so
+    // it is applied on a superuser connection to that database. Idempotent.
+    for (const d of plan.databases) {
+      const db = await connectWithFile({
+        host: required(values, 'host', CODE),
+        port: port(required(values, 'port', CODE), CODE),
+        user: required(values, 'superuser', CODE),
+        passwordFile: required(values, 'superuser-password-file', CODE),
+        database: d.name,
+        applicationName: 'granivan-bootstrap',
+      });
+      try {
+        for (const s of catalogFunctionAclStatements(d.binding)) await db.query(s);
+      } finally {
+        await db.end();
+      }
+    }
     process.stdout.write(`${JSON.stringify({ ok: true, ...summary })}\n`);
     return 0;
   } finally {

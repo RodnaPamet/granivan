@@ -1,0 +1,200 @@
+{
+  "title": "Canonical JSON, decimal strings and content ids (TypeScript)",
+  "runner": "jest",
+  "suites": [
+    "packages/core/src/canonical-json.test.ts",
+    "packages/core/src/canonical-vectors.test.ts",
+    "packages/core/src/decimal-string.test.ts",
+    "packages/core/src/content-id.test.ts"
+  ],
+  "mutations": [
+    {
+      "label": "key order: keys not sorted",
+      "file": "packages/core/src/canonical-json.ts",
+      "find": "Object.keys(record).sort(compareUtf16)",
+      "replace": "Object.keys(record)"
+    },
+    {
+      "label": "key order: locale order instead of UTF-16 code units",
+      "file": "packages/core/src/canonical-json.ts",
+      "find": "Object.keys(record).sort(compareUtf16)",
+      "replace": "Object.keys(record).sort((a, b) => a.localeCompare(b))"
+    },
+    {
+      "label": "key order: code points instead of UTF-16 code units",
+      "file": "packages/core/src/canonical-json.ts",
+      "find": "Object.keys(record).sort(compareUtf16)",
+      "replace": "Object.keys(record).sort((a, b) => { const x = [...a].map((c) => c.codePointAt(0) ?? 0); const y = [...b].map((c) => c.codePointAt(0) ?? 0); for (let i = 0; i < Math.min(x.length, y.length); i++) if (x[i] !== y[i]) return (x[i] ?? 0) - (y[i] ?? 0); return x.length - y.length; })"
+    },
+    {
+      "label": "compareUtf16 inverted",
+      "file": "packages/core/src/canonical-json.ts",
+      "find": "if (a < b) return -1;",
+      "replace": "if (a < b) return 1;"
+    },
+    {
+      "label": "number: a fraction is written",
+      "file": "packages/core/src/canonical-json.ts",
+      "find": "if (!Number.isInteger(n)) refuse(path, 'a JSON number must be an integer; write a decimal string');",
+      "replace": ""
+    },
+    {
+      "label": "number: -0 is written as 0",
+      "file": "packages/core/src/canonical-json.ts",
+      "find": "if (Object.is(n, -0)) refuse(path, '-0');",
+      "replace": ""
+    },
+    {
+      "label": "number: 2^53 - 1 refused",
+      "file": "packages/core/src/canonical-json.ts",
+      "find": "if (Math.abs(n) > MAX_CANONICAL_INTEGER)",
+      "replace": "if (Math.abs(n) >= MAX_CANONICAL_INTEGER)"
+    },
+    {
+      "label": "number: 2^53 accepted",
+      "file": "packages/core/src/canonical-json.ts",
+      "find": "if (Math.abs(n) > MAX_CANONICAL_INTEGER)",
+      "replace": "if (Math.abs(n) > MAX_CANONICAL_INTEGER + 2)"
+    },
+    {
+      "label": "number: the NaN check removed",
+      "file": "packages/core/src/canonical-json.ts",
+      "find": "if (Number.isNaN(n)) refuse(path, 'NaN');",
+      "replace": "",
+      "equivalent": "Number.isFinite(NaN) is false, so the next line refuses NaN with the same code, CANONICAL_VALUE_REFUSED, at the same path; only the reason text differs."
+    },
+    {
+      "label": "escaping: control characters below 0x1f only",
+      "file": "packages/core/src/canonical-json.ts",
+      "find": "out += c < 0x20 ?",
+      "replace": "out += c < 0x1f ?"
+    },
+    {
+      "label": "escaping: DEL escaped",
+      "file": "packages/core/src/canonical-json.ts",
+      "find": "out += c < 0x20 ?",
+      "replace": "out += c < 0x20 || c === 0x7f ?"
+    },
+    {
+      "label": "escaping: backspace as \\u0008",
+      "file": "packages/core/src/canonical-json.ts",
+      "find": "out += '\\\\b';",
+      "replace": "out += '\\\\u0008';"
+    },
+    {
+      "label": "escaping: tab as \\u0009",
+      "file": "packages/core/src/canonical-json.ts",
+      "find": "out += '\\\\t';",
+      "replace": "out += '\\\\u0009';"
+    },
+    {
+      "label": "escaping: uppercase hex",
+      "file": "packages/core/src/canonical-json.ts",
+      "find": "return code.toString(16).padStart(4, '0');",
+      "replace": "return code.toString(16).toUpperCase().padStart(4, '0');"
+    },
+    {
+      "label": "escaping: solidus escaped",
+      "file": "packages/core/src/canonical-json.ts",
+      "find": "case 0x5c:",
+      "replace": "case 0x2f:\n        out += '\\\\/';\n        break;\n      case 0x5c:"
+    },
+    {
+      "label": "a lone surrogate is written",
+      "file": "packages/core/src/canonical-json.ts",
+      "find": "if (!s.isWellFormed()) refuse(path, 'string holds a lone surrogate');",
+      "replace": ""
+    },
+    {
+      "label": "depth: one level deeper allowed",
+      "file": "packages/core/src/canonical-json.ts",
+      "find": "if (depth >= MAX_DEPTH)",
+      "replace": "if (depth > MAX_DEPTH)"
+    },
+    {
+      "label": "a non-plain object (class instance) written",
+      "file": "packages/core/src/canonical-json.ts",
+      "find": "if (proto !== Object.prototype && proto !== null) {",
+      "replace": "if (false) {"
+    },
+    {
+      "label": "a sparse array written",
+      "file": "packages/core/src/canonical-json.ts",
+      "find": "if (!Object.prototype.hasOwnProperty.call(value, i)) refuse(`${path}/${i}`, 'sparse array hole');",
+      "replace": "",
+      "equivalent": "unreachable: the check above (Object.keys(value).length !== value.length) already refuses every array with a hole, with the same code; this line is a second fence."
+    },
+    {
+      "label": "decimal grammar: leading zeros allowed",
+      "file": "packages/core/src/decimal-string.ts",
+      "find": "'^((0|[1-9][0-9]*)(\\\\.[0-9]+)?|",
+      "replace": "'^(([0-9]+)(\\\\.[0-9]+)?|"
+    },
+    {
+      "label": "decimal grammar: a trailing dot allowed",
+      "file": "packages/core/src/decimal-string.ts",
+      "find": "'^((0|[1-9][0-9]*)(\\\\.[0-9]+)?|",
+      "replace": "'^((0|[1-9][0-9]*)(\\\\.[0-9]*)?|"
+    },
+    {
+      "label": "decimal grammar: negative zero allowed",
+      "file": "packages/core/src/decimal-string.ts",
+      "find": "|0\\\\.[0-9]*[1-9][0-9]*))$",
+      "replace": "|0(\\\\.[0-9]+)?))$"
+    },
+    {
+      "label": "decimal grammar: a leading plus allowed",
+      "file": "packages/core/src/decimal-string.ts",
+      "find": "'^((0|[1-9][0-9]*)(\\\\.[0-9]+)?|-(",
+      "replace": "'^(\\\\+?(0|[1-9][0-9]*)(\\\\.[0-9]+)?|-("
+    },
+    {
+      "label": "decimal grammar: an exponent allowed",
+      "file": "packages/core/src/decimal-string.ts",
+      "find": "|0\\\\.[0-9]*[1-9][0-9]*))$",
+      "replace": "|0\\\\.[0-9]*[1-9][0-9]*)|[0-9]+e[0-9]+)$"
+    },
+    {
+      "label": "decimal grammar: end anchor dropped",
+      "file": "packages/core/src/decimal-string.ts",
+      "find": "|0\\\\.[0-9]*[1-9][0-9]*))$",
+      "replace": "|0\\\\.[0-9]*[1-9][0-9]*))"
+    },
+    {
+      "label": "content id: the domain tag not hashed",
+      "file": "packages/core/src/content-id.ts",
+      "find": ".update(domain, 'utf8').update(new Uint8Array([0]))",
+      "replace": ".update(new Uint8Array([0]))"
+    },
+    {
+      "label": "content id: separator byte 0x01",
+      "file": "packages/core/src/content-id.ts",
+      "find": "new Uint8Array([0])",
+      "replace": "new Uint8Array([1])"
+    },
+    {
+      "label": "content id: no separator byte",
+      "file": "packages/core/src/content-id.ts",
+      "find": ".update(new Uint8Array([0]))",
+      "replace": ""
+    },
+    {
+      "label": "content id: version 0 allowed",
+      "file": "packages/core/src/content-id.ts",
+      "find": "\\/[1-9][0-9]*$/;",
+      "replace": "\\/[0-9]+$/;"
+    },
+    {
+      "label": "content id: uppercase kind allowed",
+      "file": "packages/core/src/content-id.ts",
+      "find": "CONTENT_ID_DOMAIN_RE = /^granivan\\.[a-z][a-z0-9-]*",
+      "replace": "CONTENT_ID_DOMAIN_RE = /^granivan\\.[a-zA-Z][a-z0-9-]*"
+    },
+    {
+      "label": "content id: the ledger-record domain not reserved",
+      "file": "packages/core/src/content-id.ts",
+      "find": "if (domain.startsWith(`${RESERVED_LEDGER_RECORD_KIND}/`)) {",
+      "replace": "if (false) {"
+    }
+  ]
+}

@@ -13,7 +13,7 @@ import { LEDGER_RECORD_TYPES } from '../../src/record-types.ts';
 import { postgresSealerDbPort, type SealerDbPort } from '../../src/sealer/db-port.ts';
 import { createSealer } from '../../src/sealer/sealer.ts';
 import { openSpool } from '../../src/spool/writer.ts';
-import { accountId, processName, sealerRig, sleep, synthetic, testDb, until, verdict, withConn } from '../lib/ledger-db.ts';
+import { accountId, processName, seal, sealerRig, sleep, synthetic, testDb, until, verdict, withConn } from '../lib/ledger-db.ts';
 
 jest.setTimeout(90_000);
 
@@ -108,7 +108,14 @@ test('three restarts with a backlog that never appends keep oldest_unsealed_at a
       await withConn('worker', 'paper', async (c) => {
         expect(await verdict(c, acct, name, 60_000, 500)).toEqual({ verdict: 'UNWRITABLE', reason: 'LATEST_ATTEMPT_FAILED' });
         // The failure aside, the backlog's age alone also turns it: clear the failure and read again.
-        await c.query("SELECT public.ledger_status_write($1, $2, 'SUCCESS', 1, NULL, (SELECT s.oldest_unsealed_at FROM public.ledger_status s WHERE s.chain_id = $1 AND s.process_name = $2))", [acct, name]);
+        // The SUCCESS names a seq the chain really holds (Step 0H-review): verify --all reads
+        // every status row's last_sealed_seq against its chain, so a row ahead of the chain is
+        // a break in this worker's clone.
+        const sealed = await seal(db, synthetic(acct, 'a real record for the SUCCESS to name'));
+        await c.query(
+          "SELECT public.ledger_status_write($1, $2, 'SUCCESS', $3::bigint, NULL, (SELECT s.oldest_unsealed_at FROM public.ledger_status s WHERE s.chain_id = $1 AND s.process_name = $2))",
+          [acct, name, sealed.seq.toString()],
+        );
         expect(await verdict(c, acct, name, 60_000, 500)).toEqual({ verdict: 'UNWRITABLE', reason: 'UNSEALED_TOO_OLD' });
       });
     } finally {

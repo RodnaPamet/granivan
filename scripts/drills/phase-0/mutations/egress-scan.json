@@ -1,0 +1,185 @@
+{
+  "title": "The egress scanner (TypeScript and Python)",
+  "runner": "jest",
+  "suites": [
+    "packages/core/src/egress-scan.test.ts"
+  ],
+  "mutations": [
+    {
+      "label": "TS normalisation: NFKC off",
+      "file": "packages/core/src/egress-scan.ts",
+      "find": "return text.replace(INVISIBLE, '').normalize('NFKC').replace(INVISIBLE, '');",
+      "replace": "return text.replace(INVISIBLE, '');"
+    },
+    {
+      "label": "TS normalisation: NFC instead of NFKC",
+      "file": "packages/core/src/egress-scan.ts",
+      "find": "return text.replace(INVISIBLE, '').normalize('NFKC').replace(INVISIBLE, '');",
+      "replace": "return text.replace(INVISIBLE, '').normalize('NFC').replace(INVISIBLE, '');"
+    },
+    {
+      "label": "TS normalisation: invisible characters kept",
+      "file": "packages/core/src/egress-scan.ts",
+      "find": "return text.replace(INVISIBLE, '').normalize('NFKC').replace(INVISIBLE, '');",
+      "replace": "return text.normalize('NFKC');"
+    },
+    {
+      "label": "TS normalisation: invisible characters removed only before NFKC",
+      "file": "packages/core/src/egress-scan.ts",
+      "find": "return text.replace(INVISIBLE, '').normalize('NFKC').replace(INVISIBLE, '');",
+      "replace": "return text.replace(INVISIBLE, '').normalize('NFKC');",
+      "equivalent": "No code point's NFKC form contains one of the invisible characters (checked over every code point under Unicode 15.1, Step 0H-review), so the second removal is a no-op today; it stays as a fence against a later Unicode version."
+    },
+    {
+      "label": "TS normalisation: the zero-width space kept",
+      "file": "packages/core/src/egress-scan.ts",
+      "find": "\\u200B-\\u200F",
+      "replace": "\\u200C-\\u200F"
+    },
+    {
+      "label": "TS key scanning: keys not scanned",
+      "file": "packages/core/src/egress-scan.ts",
+      "find": "      texts.push(nk);\n",
+      "replace": ""
+    },
+    {
+      "label": "TS key scanning: key: value pair not formed",
+      "file": "packages/core/src/egress-scan.ts",
+      "find": "    if (key !== null) texts.push(`${JSON.stringify(key)}: ${JSON.stringify(leaf)}`);",
+      "replace": ""
+    },
+    {
+      "label": "TS key scanning: keys not normalised",
+      "file": "packages/core/src/egress-scan.ts",
+      "find": "const nk = normaliseForScan(k);",
+      "replace": "const nk = k;"
+    },
+    {
+      "label": "TS values: numbers not scanned",
+      "file": "packages/core/src/egress-scan.ts",
+      "find": "  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'bigint' || typeof value === 'boolean') {",
+      "replace": "  if (typeof value === 'number' || typeof value === 'bigint') return;\n  if (typeof value === 'string' || typeof value === 'boolean') {"
+    },
+    {
+      "label": "TS depth limit: one level deeper allowed",
+      "file": "packages/core/src/egress-scan.ts",
+      "find": "if (depth + 1 > EGRESS_SCAN_MAX_DEPTH)",
+      "replace": "if (depth > EGRESS_SCAN_MAX_DEPTH)"
+    },
+    {
+      "label": "TS depth limit: depth not counted through arrays",
+      "file": "packages/core/src/egress-scan.ts",
+      "find": "for (const item of value as unknown[]) collect(item, key, depth + 1, ancestors, texts);",
+      "replace": "for (const item of value as unknown[]) collect(item, key, depth, ancestors, texts);"
+    },
+    {
+      "label": "TS cycle: a cycle not refused",
+      "file": "packages/core/src/egress-scan.ts",
+      "find": "if (ancestors.has(value)) throw new Unscannable(EGRESS_UNSCANNABLE_RULE);",
+      "replace": "if (ancestors.has(value)) return;"
+    },
+    {
+      "label": "TS continuation: lines not joined",
+      "file": "packages/core/src/egress-scan.ts",
+      "find": "if (next !== undefined && CONTINUES.test(line))",
+      "replace": "if (false)"
+    },
+    {
+      "label": "TS unscannable: a class instance scanned as clean",
+      "file": "packages/core/src/egress-scan.ts",
+      "find": "  } else {\n    throw new Unscannable(EGRESS_UNSCANNABLE_RULE);\n  }\n  ancestors.delete(value);",
+      "replace": "  }\n  ancestors.delete(value);"
+    },
+    {
+      "label": "PY normalisation: NFKC off",
+      "file": "py/core/src/granivan_core/egress_scan.py",
+      "find": "return _INVISIBLE.sub(\"\", unicodedata.normalize(\"NFKC\", _INVISIBLE.sub(\"\", text)))",
+      "replace": "return _INVISIBLE.sub(\"\", text)",
+      "runner": "pytest",
+      "suites": [
+        "py/core/tests/test_egress_scan.py"
+      ]
+    },
+    {
+      "label": "PY normalisation: invisible characters removed only before NFKC",
+      "file": "py/core/src/granivan_core/egress_scan.py",
+      "find": "return _INVISIBLE.sub(\"\", unicodedata.normalize(\"NFKC\", _INVISIBLE.sub(\"\", text)))",
+      "replace": "return unicodedata.normalize(\"NFKC\", _INVISIBLE.sub(\"\", text))",
+      "runner": "pytest",
+      "suites": [
+        "py/core/tests/test_egress_scan.py"
+      ],
+      "equivalent": "No code point's NFKC form contains one of the invisible characters (checked over every code point under Unicode 15.1, Step 0H-review), so the second removal is a no-op today; it stays as a fence against a later Unicode version."
+    },
+    {
+      "label": "PY key scanning: keys not scanned",
+      "file": "py/core/src/granivan_core/egress_scan.py",
+      "find": "            texts.append(nk)\n",
+      "replace": "",
+      "runner": "pytest",
+      "suites": [
+        "py/core/tests/test_egress_scan.py"
+      ]
+    },
+    {
+      "label": "PY key scanning: key: value pair not formed",
+      "file": "py/core/src/granivan_core/egress_scan.py",
+      "find": "        if key is not None:\n            texts.append(f\"{_json_text(key)}: {_json_text(leaf)}\")",
+      "replace": "        if key is None:\n            texts.append(f\"{_json_text(key)}: {_json_text(leaf)}\")",
+      "runner": "pytest",
+      "suites": [
+        "py/core/tests/test_egress_scan.py"
+      ]
+    },
+    {
+      "label": "PY key scanning: json.dumps escapes non-ASCII",
+      "file": "py/core/src/granivan_core/egress_scan.py",
+      "find": "return json.dumps(text, ensure_ascii=False)",
+      "replace": "return json.dumps(text)",
+      "runner": "pytest",
+      "suites": [
+        "py/core/tests/test_egress_scan.py"
+      ]
+    },
+    {
+      "label": "PY depth limit: one level deeper allowed",
+      "file": "py/core/src/granivan_core/egress_scan.py",
+      "find": "if depth + 1 > EGRESS_SCAN_MAX_DEPTH:",
+      "replace": "if depth > EGRESS_SCAN_MAX_DEPTH:",
+      "runner": "pytest",
+      "suites": [
+        "py/core/tests/test_egress_scan.py"
+      ]
+    },
+    {
+      "label": "PY cycle: a cycle not refused",
+      "file": "py/core/src/granivan_core/egress_scan.py",
+      "find": "    if id(value) in ancestors:\n        raise _UnscannableError(EGRESS_UNSCANNABLE_RULE)",
+      "replace": "    if id(value) in ancestors:\n        return",
+      "runner": "pytest",
+      "suites": [
+        "py/core/tests/test_egress_scan.py"
+      ]
+    },
+    {
+      "label": "PY continuation: lines not joined",
+      "file": "py/core/src/granivan_core/egress_scan.py",
+      "find": "if i + 1 < len(lines) and _CONTINUES.search(line) is not None:",
+      "replace": "if False:",
+      "runner": "pytest",
+      "suites": [
+        "py/core/tests/test_egress_scan.py"
+      ]
+    },
+    {
+      "label": "PY non-str key scanned as clean",
+      "file": "py/core/src/granivan_core/egress_scan.py",
+      "find": "            if not isinstance(k, str):\n                raise _UnscannableError(EGRESS_UNSCANNABLE_RULE)",
+      "replace": "            if not isinstance(k, str):\n                continue",
+      "runner": "pytest",
+      "suites": [
+        "py/core/tests/test_egress_scan.py"
+      ]
+    }
+  ]
+}

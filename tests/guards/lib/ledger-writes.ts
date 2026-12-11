@@ -31,6 +31,12 @@ const LEDGER_ROLES = ['executor', 'registrar', 'updater', 'validator', 'worker']
 export const EXCLUDED_PREFIXES = ['packages/ledger/', 'py/core/src/granivan_core/ledger/'] as const;
 export const SCANNED_EXTENSIONS = ['.ts', '.tsx', '.mts', '.cts', '.js', '.mjs', '.cjs', '.py', '.sql', '.prisma', '.sh', '.bash', '.yml', '.yaml'] as const;
 export const LEDGER_MIGRATION_SUFFIX = '_ledger_core';
+/**
+ * Later migrations, named one by one, that may CREATE OR REPLACE one of the two write
+ * functions (and write their table inside its body, as the 0d migration does). Nothing
+ * else in them is allowed. Each must exist. Step 0H-review: last_sealed_seq only rises.
+ */
+export const LEDGER_FUNCTION_REPLACEMENTS = ['20261211200000_ledger_status_sealed_seq_monotonic'] as const;
 
 const NAME_ALT = GUARDED_NAMES.join('|');
 const GUARDED_WORD = new RegExp(`(^|[^A-Za-z0-9_$])(${NAME_ALT})(?![A-Za-z0-9_$])`, 'i');
@@ -168,6 +174,8 @@ export interface SqlContext {
   readonly file: string;
   /** The 0d migration: its own definitions are allowed. */
   readonly ledgerMigration: boolean;
+  /** A migration of LEDGER_FUNCTION_REPLACEMENTS: CREATE OR REPLACE of a write function is allowed. */
+  readonly replacesFunctions?: boolean;
   /** Inside a PL/pgSQL or SQL function body. */
   readonly inBody: { readonly fn: string } | null;
 }
@@ -238,12 +246,12 @@ function classifyStatement(stmt: readonly Tok[], ctx: SqlContext): Violation[] {
         !(t.v === 'update' && isWord(stmt[i - 1], 'for', 'key')),
     );
     if (w === undefined) {
-      if (calls && !(ctx.ledgerMigration && (GUARDED_FUNCTIONS as readonly string[]).includes(ctx.inBody.fn))) bad('a call of a ledger write function');
+      if (calls && !((ctx.ledgerMigration || ctx.replacesFunctions === true) && (GUARDED_FUNCTIONS as readonly string[]).includes(ctx.inBody.fn))) bad('a call of a ledger write function');
       return out;
     }
     const target = targetOf(stmt, stmt.indexOf(w));
     const allowed =
-      ctx.ledgerMigration &&
+      (ctx.ledgerMigration || ctx.replacesFunctions === true) &&
       ((ctx.inBody.fn === FN_APPEND && w.v === 'insert' && target === TABLE_RECORD) ||
         (ctx.inBody.fn === FN_STATUS && (w.v === 'insert' || w.v === 'update') && target === TABLE_STATUS));
     if (!allowed) bad(`${w.v.toUpperCase()} on ${target ?? 'a ledger object'} inside function ${ctx.inBody.fn}`);
@@ -294,6 +302,10 @@ function classifyStatement(stmt: readonly Tok[], ctx: SqlContext): Violation[] {
     if (kind === 'table' && (target === TABLE_RECORD || target === TABLE_STATUS) && !words.includes('as') && !words.includes('like')) return out;
     if (kind === 'function' && (target === FN_APPEND || target === FN_STATUS) && words[1] !== 'or') return out;
     // Another function whose signature names a guarded type (%ROWTYPE) is caught here.
+  }
+  if (ctx.replacesFunctions === true && verb === 'create' && words[1] === 'or' && words[2] === 'replace' && words[3] === 'function') {
+    const target = targetOf(stmt, 0);
+    if (target === FN_APPEND || target === FN_STATUS) return out;
   }
   bad(`${verb === '' ? 'an unclassifiable statement' : verb.toUpperCase()} names ${[...new Set(names)].join(', ')}`);
   return out;
@@ -459,10 +471,13 @@ export function ledgerWriteViolations(files: ReadonlyMap<string, string>, exclus
   if (ledgerMigrations.length !== 1) {
     out.push({ file: 'prisma/migrations', line: 0, why: `exactly one migration directory must end ${LEDGER_MIGRATION_SUFFIX}; found ${ledgerMigrations.length}` });
   }
+  const replacements = new Set<string>(LEDGER_FUNCTION_REPLACEMENTS.map((d) => `prisma/migrations/${d}/migration.sql`));
+  for (const r of replacements) if (!files.has(r)) out.push({ file: r, line: 0, why: 'a named ledger function replacement is missing' });
   for (const [file, text] of files) {
     if (!isScanned(file) || isExcluded(file, exclusions)) continue;
-    if (file.endsWith('.sql')) out.push(...classifySql(text, { file, ledgerMigration: ledgerMigrations.length === 1 && file === ledgerMigrations[0], inBody: null }));
-    else if (file.endsWith('.prisma')) out.push(...classifyPrisma(text, file));
+    if (file.endsWith('.sql')) {
+      out.push(...classifySql(text, { file, ledgerMigration: ledgerMigrations.length === 1 && file === ledgerMigrations[0], replacesFunctions: replacements.has(file), inBody: null }));
+    } else if (file.endsWith('.prisma')) out.push(...classifyPrisma(text, file));
     else if (file.endsWith('.py')) out.push(...classifyPython(text, file));
     else if (/\.(sh|bash|ya?ml)$/.test(file)) out.push(...classifyOpaque(text, file));
     else out.push(...classifyTs(text, file));

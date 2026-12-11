@@ -25,8 +25,9 @@ rules that bind this directory. A new rule that binds it goes here.
   `tests/guards/every-main-runs-the-start-sequence.test.ts`). Step 7d replaces the
   constant with the promoted-manifest check (OD-90).
 - **G41.** A process's binding comes from its registry name; the profile, the `binding`
-  key, every value's binding tokens, the database name (`granivan_<binding>` exactly) and
-  the `database_binding` row must agree. Desk declares both connections and never opens
+  key, every value's binding tokens, the database name (`granivan_<binding>` exactly), the
+  path the spool root resolves to (through any link; `checkSpoolRootBinding`) and the
+  `database_binding` row must agree. Desk declares both connections and never opens
   the live one while the brake holds.
 - **OD-91.** No configuration holds a password, a connection string or a path into the
   secrets directory. The role and the password file are derived from the registry.

@@ -439,6 +439,23 @@
       "rules": [
         "ibkr-password"
       ]
+    },
+    {
+      "name": "a whole assignment as the key of an object, its value an object: only the key scan sees it",
+      "value": {
+        "@S@": {
+          "inner": 1
+        }
+      },
+      "fill": {
+        "@S@": [
+          "APCA_API_K",
+          "EY_ID=PKFAKE0KEYID0EXAMPLE"
+        ]
+      },
+      "rules": [
+        "alpaca-key-id"
+      ]
     }
   ],
   "clean": [

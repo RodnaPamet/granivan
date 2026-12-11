@@ -23,6 +23,9 @@ import {
   canonicalJsonText,
 } from './canonical-json.ts';
 
+/** The digits of 2^53 - 1 (16). */
+const MAX_CANONICAL_INTEGER_DIGITS = String(MAX_CANONICAL_INTEGER).length;
+
 const NUMBER = /-?(?:0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?/y;
 
 class Reader {
@@ -93,6 +96,12 @@ class Reader {
       this.refused(`number ${lexeme} has a fraction or exponent; write a decimal string`);
     }
     if (lexeme === '-0') this.refused('-0');
+    // Bound the digits before converting (Step 0H-review): an integer of more digits than
+    // 2^53 - 1 has (no leading zero is possible here) is out of range, and Python's int()
+    // refuses more than 4,300 digits with an untyped error, so both refuse it here first.
+    if (lexeme.length - (lexeme.startsWith('-') ? 1 : 0) > MAX_CANONICAL_INTEGER_DIGITS) {
+      this.refused('integer magnitude must be below 2^53');
+    }
     // BigInt reads the decimal digits exactly; Number would round 2^53 + 1 to 2^53.
     const exact = BigInt(lexeme);
     const limit = BigInt(MAX_CANONICAL_INTEGER);

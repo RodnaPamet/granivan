@@ -147,10 +147,14 @@ export function postgresChainSource(db: DbClient): ChainPageSource {
       const v = rows[0]?.max_seq ?? null;
       return v === null ? null : BigInt(v);
     },
+    // --all walks every chain that has a record or a status row with a sealed seq (Step
+    // 0H-review): a chain whose every record was deleted, or a TRUNCATE, leaves no record to
+    // list, and only its status row says it existed, so the tail cross-check can report it.
     async nextChains(after, limit) {
       const rows = await db.transaction((tx) =>
-        tx.$queryRaw<{ chain: string }[]>`SELECT DISTINCT r.chain_id AS chain FROM public.ledger_record r
-           WHERE r.chain_id > ${after ?? ''}::text ORDER BY r.chain_id LIMIT ${limit}::integer`,
+        tx.$queryRaw<{ chain: string }[]>`SELECT c.chain FROM (SELECT r.chain_id AS chain FROM public.ledger_record r
+           UNION SELECT s.chain_id AS chain FROM public.ledger_status s WHERE s.last_sealed_seq IS NOT NULL) c
+           WHERE c.chain > ${after ?? ''}::text ORDER BY c.chain LIMIT ${limit}::integer`,
       );
       return rows.map((r) => r.chain);
     },

@@ -2,7 +2,7 @@
 // startProcess, which runs these steps in this order and makes no socket before step 12:
 //    1 argv              1b no PG* variable      2 the registry entry and kind
 //    3 the live brake    4-9 the configuration and the secrets (config/check.ts)
-//   10 the actor context 11 the spool (worker, executor)
+//   10 the actor context 11 the spool (worker, executor): where its root resolves, then open
 //   12 connect, and check current_database() and the database_binding row
 //   13 the sealer child (worker, executor)       13b the process's own start (the worker's queue)
 //   14 the probe server, then one line
@@ -42,7 +42,7 @@ import { checkProcessConfig, type ConnectionConfig, type DeskConfig, type OrderP
 import { readConfigText, readSecretsSnapshot, type SecretsFs } from './config/read.ts';
 import { formatRefusal } from './config/refusal.ts';
 import { checkDatabaseBinding, databaseBindingCheck, databaseCheck } from './database-binding.ts';
-import { forkSealer, ledgerReadyCheck, openProcessSpool, watchSealer } from './ledger-ready.ts';
+import { checkSpoolRootBinding, forkSealer, ledgerReadyCheck, openProcessSpool, watchSealer } from './ledger-ready.ts';
 import { startProbeServer, type ProbeServer } from './probe-server.ts';
 import { singleFlightReadiness, type ReadinessReport, type ReadyCheck } from './readiness.ts';
 import { installShutdown, STAGE_ORDER, type StageName } from './shutdown.ts';
@@ -278,6 +278,7 @@ export async function runStart(o: RunStartOptions): Promise<StartOutcome> {
       let wake = () => {};
       let health: (h: SpoolHealth) => void = () => {};
       if (config.ledger !== null) {
+        checkSpoolRootBinding(config.ledger.spoolRoot, binding);
         writer = await openProcessSpool(
           { binding, database: config.database.name, processName: entry.name, ledger: config.ledger },
           () => wake(),

@@ -1,0 +1,174 @@
+{
+  "title": "Canonical JSON, decimal strings and content ids (Python)",
+  "runner": "pytest",
+  "suites": [
+    "py/core/tests/test_canonical_json.py",
+    "py/core/tests/test_canonical_vectors.py",
+    "py/core/tests/test_decimal_string.py",
+    "py/core/tests/test_content_id.py"
+  ],
+  "mutations": [
+    {
+      "label": "key order: keys not sorted",
+      "file": "py/core/src/granivan_core/canonical_json.py",
+      "find": "        keys.sort(key=utf16_key)\n",
+      "replace": ""
+    },
+    {
+      "label": "key order: code points instead of UTF-16 code units",
+      "file": "py/core/src/granivan_core/canonical_json.py",
+      "find": "keys.sort(key=utf16_key)",
+      "replace": "keys.sort()"
+    },
+    {
+      "label": "key order: UTF-16 little-endian",
+      "file": "py/core/src/granivan_core/canonical_json.py",
+      "find": "return key.encode(\"utf-16-be\")",
+      "replace": "return key.encode(\"utf-16-le\")"
+    },
+    {
+      "label": "key order: UTF-8 bytes",
+      "file": "py/core/src/granivan_core/canonical_json.py",
+      "find": "return key.encode(\"utf-16-be\")",
+      "replace": "return key.encode(\"utf-8\")"
+    },
+    {
+      "label": "number: 2**53 - 1 refused",
+      "file": "py/core/src/granivan_core/canonical_json.py",
+      "find": "if abs(n) > MAX_CANONICAL_INTEGER:\n            _refuse(",
+      "replace": "if abs(n) >= MAX_CANONICAL_INTEGER:\n            _refuse("
+    },
+    {
+      "label": "number: 2**53 accepted",
+      "file": "py/core/src/granivan_core/canonical_json.py",
+      "find": "if abs(n) > MAX_CANONICAL_INTEGER:\n            _refuse(",
+      "replace": "if abs(n) > MAX_CANONICAL_INTEGER + 2:\n            _refuse("
+    },
+    {
+      "label": "bool written as an int",
+      "file": "py/core/src/granivan_core/canonical_json.py",
+      "find": "    if kind is bool:\n        return \"true\" if value else \"false\"\n",
+      "replace": ""
+    },
+    {
+      "label": "an int subclass accepted",
+      "file": "py/core/src/granivan_core/canonical_json.py",
+      "find": "    if kind is int:",
+      "replace": "    if isinstance(value, int):"
+    },
+    {
+      "label": "escaping: control characters below 0x1f only",
+      "file": "py/core/src/granivan_core/canonical_json.py",
+      "find": "elif code < 0x20:",
+      "replace": "elif code < 0x1F:"
+    },
+    {
+      "label": "escaping: DEL escaped",
+      "file": "py/core/src/granivan_core/canonical_json.py",
+      "find": "elif code < 0x20:",
+      "replace": "elif code < 0x20 or code == 0x7F:"
+    },
+    {
+      "label": "escaping: backspace as \\u0008",
+      "file": "py/core/src/granivan_core/canonical_json.py",
+      "find": "    \"\\b\": \"\\\\b\",",
+      "replace": ""
+    },
+    {
+      "label": "escaping: uppercase hex",
+      "file": "py/core/src/granivan_core/canonical_json.py",
+      "find": "out.append(f\"\\\\u{code:04x}\")",
+      "replace": "out.append(f\"\\\\u{code:04X}\")"
+    },
+    {
+      "label": "a lone surrogate in a value written",
+      "file": "py/core/src/granivan_core/canonical_json.py",
+      "find": "        if 0xD800 <= code <= 0xDFFF:\n            _refuse(path, \"string holds a lone surrogate\")\n",
+      "replace": ""
+    },
+    {
+      "label": "a lone surrogate in a key written",
+      "file": "py/core/src/granivan_core/canonical_json.py",
+      "find": "if any(0xD800 <= ord(c) <= 0xDFFF for c in key):",
+      "replace": "if False:"
+    },
+    {
+      "label": "a non-str key accepted",
+      "file": "py/core/src/granivan_core/canonical_json.py",
+      "find": "if type(key) is not str:",
+      "replace": "if False:"
+    },
+    {
+      "label": "depth: one level deeper allowed",
+      "file": "py/core/src/granivan_core/canonical_json.py",
+      "find": "if depth >= MAX_DEPTH:\n            _refuse(",
+      "replace": "if depth > MAX_DEPTH:\n            _refuse("
+    },
+    {
+      "label": "decimal grammar: leading zeros allowed",
+      "file": "py/core/src/granivan_core/decimal_string.py",
+      "find": "r\"^((0|[1-9][0-9]*)(",
+      "replace": "r\"^(([0-9]+)("
+    },
+    {
+      "label": "decimal grammar: a trailing dot allowed",
+      "file": "py/core/src/granivan_core/decimal_string.py",
+      "find": "r\"^((0|[1-9][0-9]*)(\\.[0-9]+)?|",
+      "replace": "r\"^((0|[1-9][0-9]*)(\\.[0-9]*)?|"
+    },
+    {
+      "label": "decimal grammar: negative zero allowed",
+      "file": "py/core/src/granivan_core/decimal_string.py",
+      "find": "|0\\.[0-9]*[1-9][0-9]*))$\"",
+      "replace": "|0(\\.[0-9]+)?))$\""
+    },
+    {
+      "label": "decimal grammar: match instead of fullmatch (a trailing newline)",
+      "file": "py/core/src/granivan_core/decimal_string.py",
+      "find": "return type(value) is str and _DECIMAL_STRING_RE.fullmatch(value) is not None",
+      "replace": "return type(value) is str and _DECIMAL_STRING_RE.match(value) is not None"
+    },
+    {
+      "label": "decimal grammar: assert uses match",
+      "file": "py/core/src/granivan_core/decimal_string.py",
+      "find": "if type(value) is not str or _DECIMAL_STRING_RE.fullmatch(value) is None:",
+      "replace": "if type(value) is not str or _DECIMAL_STRING_RE.match(value) is None:"
+    },
+    {
+      "label": "decimal grammar: non-ASCII digits",
+      "file": "py/core/src/granivan_core/decimal_string.py",
+      "find": "_DECIMAL_STRING_RE: Final = re.compile(DECIMAL_STRING_PATTERN, re.ASCII)",
+      "replace": "_DECIMAL_STRING_RE: Final = re.compile(DECIMAL_STRING_PATTERN.replace(\"[0-9]\", \"\\\\d\"))"
+    },
+    {
+      "label": "content id: the domain tag not hashed",
+      "file": "py/core/src/granivan_core/content_id.py",
+      "find": "    digest.update(domain.encode(\"ascii\"))\n",
+      "replace": ""
+    },
+    {
+      "label": "content id: separator byte 0x01",
+      "file": "py/core/src/granivan_core/content_id.py",
+      "find": "digest.update(b\"\\x00\")",
+      "replace": "digest.update(b\"\\x01\")"
+    },
+    {
+      "label": "content id: no separator byte",
+      "file": "py/core/src/granivan_core/content_id.py",
+      "find": "    digest.update(b\"\\x00\")\n",
+      "replace": ""
+    },
+    {
+      "label": "content id: version 0 allowed",
+      "file": "py/core/src/granivan_core/content_id.py",
+      "find": "/[1-9][0-9]*\", re.ASCII",
+      "replace": "/[0-9]+\", re.ASCII"
+    },
+    {
+      "label": "content id: the ledger-record domain not reserved",
+      "file": "py/core/src/granivan_core/content_id.py",
+      "find": "if domain.startswith(f\"{RESERVED_LEDGER_RECORD_KIND}/\"):",
+      "replace": "if False:"
+    }
+  ]
+}

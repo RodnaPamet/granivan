@@ -1,0 +1,132 @@
+{
+  "title": "The ledger record hash and the verifier (Python)",
+  "runner": "pytest",
+  "suites": [
+    "py/core/tests/ledger/test_record_hash_vectors.py",
+    "py/core/tests/ledger/test_golden_chain.py",
+    "py/core/tests/ledger/test_verify_unit.py"
+  ],
+  "mutations": [
+    {
+      "label": "hash: field order, prev_hash before seq",
+      "file": "py/core/src/granivan_core/ledger/record_hash.py",
+      "find": "            _lp(str(f.seq)),\n            _lp(f.prev_hash),",
+      "replace": "            _lp(f.prev_hash),\n            _lp(str(f.seq)),"
+    },
+    {
+      "label": "hash: field order, payload_refs before payload",
+      "file": "py/core/src/granivan_core/ledger/record_hash.py",
+      "find": "            _lp(f.payload),\n            _lp(f.payload_refs),",
+      "replace": "            _lp(f.payload_refs),\n            _lp(f.payload),"
+    },
+    {
+      "label": "hash: spool_id not hashed",
+      "file": "py/core/src/granivan_core/ledger/record_hash.py",
+      "find": "            _lp(f.spool_id),\n",
+      "replace": ""
+    },
+    {
+      "label": "hash: no domain tag",
+      "file": "py/core/src/granivan_core/ledger/record_hash.py",
+      "find": "            RECORD_HASH_DOMAIN.encode(\"utf-8\"),\n",
+      "replace": ""
+    },
+    {
+      "label": "hash: length prefix little-endian",
+      "file": "py/core/src/granivan_core/ledger/record_hash.py",
+      "find": "return struct.pack(\">I\", len(b)) + b",
+      "replace": "return struct.pack(\"<I\", len(b)) + b"
+    },
+    {
+      "label": "hash: length prefix counts code points, not bytes",
+      "file": "py/core/src/granivan_core/ledger/record_hash.py",
+      "find": "return struct.pack(\">I\", len(b)) + b",
+      "replace": "return struct.pack(\">I\", len(text)) + b"
+    },
+    {
+      "label": "hash: no length prefix",
+      "file": "py/core/src/granivan_core/ledger/record_hash.py",
+      "find": "return struct.pack(\">I\", len(b)) + b",
+      "replace": "return b"
+    },
+    {
+      "label": "hash: the zero prev_hash is 64 \"f\"",
+      "file": "py/core/src/granivan_core/ledger/record_hash.py",
+      "find": "ZERO_HASH: Final = \"0\" * 64",
+      "replace": "ZERO_HASH: Final = \"f\" * 64"
+    },
+    {
+      "label": "hash: uppercase prev_hash accepted",
+      "file": "py/core/src/granivan_core/ledger/record_hash.py",
+      "find": "_HASH_RE = re.compile(r\"^[0-9a-f]{64}$\")",
+      "replace": "_HASH_RE = re.compile(r\"^[0-9a-fA-F]{64}$\")"
+    },
+    {
+      "label": "hash: a non-canonical written_at accepted",
+      "file": "py/core/src/granivan_core/ledger/record_hash.py",
+      "find": "    if canonical != f.written_at:\n        _invalid(\"written_at is not canonical\")",
+      "replace": "    if canonical == \"\":\n        _invalid(\"written_at is not canonical\")",
+      "equivalent": "Instant.parse accepts only the canonical form YYYY-MM-DDTHH:MM:SS.ffffffZ and raises on every other spelling, so the comparison of its output with the input can never fail: the refusal comes from the parse."
+    },
+    {
+      "label": "hash: seq True accepted as 1",
+      "file": "py/core/src/granivan_core/ledger/record_hash.py",
+      "find": "if isinstance(seq, bool) or not isinstance(seq, int) or not 1 <= seq <= MAX_SEQ:",
+      "replace": "if not isinstance(seq, int) or not 1 <= seq <= MAX_SEQ:"
+    },
+    {
+      "label": "verifier: a seq gap not reported",
+      "file": "py/core/src/granivan_core/ledger/verify.py",
+      "find": "            if seq != expected:\n                return fail(seq, \"LEDGER_SEQ_GAP\"",
+      "replace": "            if False:\n                return fail(seq, \"LEDGER_SEQ_GAP\""
+    },
+    {
+      "label": "verifier: the link not checked",
+      "file": "py/core/src/granivan_core/ledger/verify.py",
+      "find": "            if row.prev_hash != prev:\n                return fail(",
+      "replace": "            if False:\n                return fail("
+    },
+    {
+      "label": "verifier: the hash not compared",
+      "file": "py/core/src/granivan_core/ledger/verify.py",
+      "find": "            if computed != row.record_hash:",
+      "replace": "            if False:"
+    },
+    {
+      "label": "verifier: an unhashable row passes",
+      "file": "py/core/src/granivan_core/ledger/verify.py",
+      "find": "            except Exception as err:\n                return fail(\n                    seq, \"LEDGER_HASH_MISMATCH\"",
+      "replace": "            except Exception as err:\n                computed = row.record_hash\n                if err is None:\n                  return fail(\n                    seq, \"LEDGER_HASH_MISMATCH\""
+    },
+    {
+      "label": "verifier: a non-canonical payload passes",
+      "file": "py/core/src/granivan_core/ledger/verify.py",
+      "find": "            if not _is_canonical(row.payload):",
+      "replace": "            if False:"
+    },
+    {
+      "label": "verifier: non-canonical payload_refs pass",
+      "file": "py/core/src/granivan_core/ledger/verify.py",
+      "find": "            if not _refs_canonical(row.payload_refs):",
+      "replace": "            if False:"
+    },
+    {
+      "label": "verifier: a cut tail below max_seq passes",
+      "file": "py/core/src/granivan_core/ledger/verify.py",
+      "find": "        if len(page) == 0:\n            return fail(",
+      "replace": "        if len(page) == 0:\n            return VerifyOk(chain_id, expected - 1, prev)\n        if len(page) < 0:\n            return fail("
+    },
+    {
+      "label": "verifier: the tail cross-check off",
+      "file": "py/core/src/granivan_core/ledger/verify.py",
+      "find": "if isinstance(r, VerifyOk) and sealed is not None and sealed > r.records:",
+      "replace": "if False:"
+    },
+    {
+      "label": "verifier: the genesis prev_hash not checked",
+      "file": "py/core/src/granivan_core/ledger/verify.py",
+      "find": "            if row.prev_hash != prev:\n                return fail(",
+      "replace": "            if seq != 1 and row.prev_hash != prev:\n                return fail("
+    }
+  ]
+}

@@ -131,3 +131,12 @@ def test_u180e_is_a_format_character_and_each_control_is_removed() -> None:
     full_width = "".join(chr(0xFF21 + ord(c) - ord("A")) for c in "APCA")
     assert normalise_for_scan(full_width) == "APCA"
     assert normalise_for_scan(chr(0x212A)) == "K"  # KELVIN SIGN
+
+
+def test_the_key_value_line_keeps_non_ascii_as_typescript_does() -> None:
+    # Step 0H-review: TypeScript builds the line with JSON.stringify, which writes non-ASCII
+    # as itself; json.dumps must too (ensure_ascii=False), or the two scanners would run the
+    # rules on different text.
+    from granivan_core.egress_scan import _json_text  # pyright: ignore[reportPrivateUsage]
+
+    assert _json_text("é\u00a0✓") == '"é\u00a0✓"'

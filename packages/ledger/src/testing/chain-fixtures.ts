@@ -116,6 +116,140 @@ export function nonCanonicalTail(chainId: string, rows: readonly StoredRecordRow
   return { rows: out, expected: { seq: BigInt(seq), code: 'LEDGER_PAYLOAD_NOT_CANONICAL' } };
 }
 
+/** Non-canonical payload_refs with the whole tail rehashed: only the refs check sees it (Step 0H-review). */
+export function nonCanonicalRefsTail(chainId: string, rows: readonly StoredRecordRow[], seq: number): Tampered {
+  const out = [...rows];
+  const i = at(out, seq);
+  out[i] = { ...(out[i] as StoredRecordRow), payloadRefs: '[ ]' };
+  rechain(chainId, out, i);
+  return { rows: out, expected: { seq: BigInt(seq), code: 'LEDGER_PAYLOAD_NOT_CANONICAL' } };
+}
+
+/**
+ * The whole chain relinked and rehashed from a genesis prev_hash that is not 64 zeros: every
+ * link and hash holds, so only the genesis check sees it (Step 0H-review).
+ */
+export function genesisNotZero(chainId: string, rows: readonly StoredRecordRow[]): Tampered {
+  const out = [...rows];
+  out[0] = rehash(chainId, { ...(out[0] as StoredRecordRow), prevHash: '1'.repeat(64) });
+  for (let i = 1; i < out.length; i++) {
+    out[i] = rehash(chainId, { ...(out[i] as StoredRecordRow), prevHash: (out[i - 1] as StoredRecordRow).recordHash });
+  }
+  return { rows: out, expected: { seq: 1n, code: 'LEDGER_PREV_HASH_MISMATCH' } };
+}
+
+/** The stored columns a tamper can edit one at a time (Step 0H-review, item 3). */
+export type EditableField = 'prevHash' | 'recordHash' | 'type' | 'schemaVersion' | 'payloadRefs' | 'writtenAt' | 'spoolId';
+
+/**
+ * One stored column edited and nothing rehashed. prev_hash is checked before the hash, so
+ * an edited prev_hash is LEDGER_PREV_HASH_MISMATCH; every other column is covered by the
+ * record hash, so LEDGER_HASH_MISMATCH. Each edit keeps the column's database constraints.
+ */
+export function editField(chainId: string, rows: readonly StoredRecordRow[], seq: number, field: EditableField): Tampered {
+  void chainId;
+  const out = [...rows];
+  const i = at(out, seq);
+  const r = out[i] as StoredRecordRow;
+  const flip = (h: string): string => (h.startsWith('0') ? `1${h.slice(1)}` : `0${h.slice(1)}`);
+  const edited: StoredRecordRow = (() => {
+    switch (field) {
+      case 'prevHash':
+        return { ...r, prevHash: flip(r.prevHash) };
+      case 'recordHash':
+        return { ...r, recordHash: flip(r.recordHash) };
+      case 'type':
+        return { ...r, type: 'ledger-synthetic-x' };
+      case 'schemaVersion':
+        return { ...r, schemaVersion: r.schemaVersion + 1 };
+      case 'payloadRefs':
+        return { ...r, payloadRefs: canonicalJsonText([{ licence: 'IBKR', sha256: createHash('sha256').update(`edited:${seq}`).digest('hex') }]) };
+      case 'writtenAt':
+        return { ...r, writtenAtMicros: (BigInt(r.writtenAtMicros) + 1n).toString() };
+      case 'spoolId':
+        return { ...r, spoolId: fixtureUuid('edited-spool-id', seq) };
+    }
+  })();
+  out[i] = edited;
+  return { rows: out, expected: { seq: BigInt(seq), code: field === 'prevHash' ? 'LEDGER_PREV_HASH_MISMATCH' : 'LEDGER_HASH_MISMATCH' } };
+}
+
+/** written_at moved by `deltaMicros` and the row rehashed: the next row's link breaks. */
+export function editWrittenAtAndRehash(chainId: string, rows: readonly StoredRecordRow[], seq: number, deltaMicros = -3_600_000_000n): Tampered {
+  const out = [...rows];
+  const i = at(out, seq);
+  // On the last row nothing links to it, so nothing can see the change: rewrittenLastWrittenAt.
+  if (i === out.length - 1) throw new RangeError('the last row has no successor; use rewrittenLastWrittenAt');
+  const r = out[i] as StoredRecordRow;
+  out[i] = rehash(chainId, { ...r, writtenAtMicros: (BigInt(r.writtenAtMicros) + deltaMicros).toString() });
+  return { rows: out, expected: { seq: BigInt(seq + 1), code: 'LEDGER_PREV_HASH_MISMATCH' } };
+}
+
+/**
+ * One record appended past the tail with a correct record_hash over its own fields but a
+ * prev_hash that is not the tail's hash (here the hash of the row before the tail: a fork).
+ */
+export function appendWrongPrev(chainId: string, rows: readonly StoredRecordRow[]): Tampered {
+  const out = [...rows];
+  const n = out.length;
+  const forkedFrom = n >= 2 ? (out[n - 2] as StoredRecordRow).recordHash : ZERO_HASH;
+  const tail = out[n - 1] as StoredRecordRow;
+  out.push(
+    rehash(chainId, {
+      ...tail,
+      seq: String(n + 1),
+      prevHash: forkedFrom,
+      payload: canonicalJsonText({ kind: 'SYNTHETIC', note: 'appended with the wrong prev_hash', n: n + 1 }),
+      writtenAtMicros: (BigInt(tail.writtenAtMicros) + 1_000_001n).toString(),
+      spoolId: fixtureUuid('append-wrong-prev', n + 1),
+    }),
+  );
+  return { rows: out, expected: { seq: BigInt(n + 1), code: 'LEDGER_PREV_HASH_MISMATCH' } };
+}
+
+/** A tamper that a hash chain cannot see, and what only the status cross-check reports. */
+export interface Truncated {
+  readonly rows: readonly StoredRecordRow[];
+  /** The highest last_sealed_seq a sealer recorded before the cut (the chain's length). */
+  readonly sealedSeq: bigint;
+  /** What verifyChainWithTail reports while a status row still holds sealedSeq. */
+  readonly expected: { readonly seq: bigint; readonly code: VerifyCode; readonly detail: RegExp };
+}
+
+/** The last `count` rows deleted (count may be the whole chain). */
+export function truncateTail(chainId: string, rows: readonly StoredRecordRow[], count: number): Truncated {
+  void chainId;
+  if (count < 1 || count > rows.length) throw new RangeError('count must be from 1 to the chain length');
+  const kept = rows.slice(0, rows.length - count);
+  return {
+    rows: kept,
+    sealedSeq: BigInt(rows.length),
+    expected: { seq: BigInt(kept.length + 1), code: 'LEDGER_SEQ_GAP', detail: /^TAIL_BELOW_STATUS/ },
+  };
+}
+
+/**
+ * The tail cut at `from` and rewritten: new, correctly chained rows from `from` to at least
+ * the old length. Neither the chain nor the status cross-check can see it (OD-19; the
+ * outside anchor of Steps 6a and 13d is the control).
+ */
+export function tailRewritten(chainId: string, rows: readonly StoredRecordRow[], from: number): StoredRecordRow[] {
+  const out = rows.slice(0, from - 1).map((r) => ({ ...r }));
+  for (let s = from; s <= rows.length; s++) {
+    const old = rows[s - 1] as StoredRecordRow;
+    out.push({ ...old, payload: canonicalJsonText({ kind: 'SYNTHETIC', note: 'rewritten', n: s }), spoolId: fixtureUuid('tail-rewritten', s) });
+  }
+  return rechain(chainId, out, from - 1);
+}
+
+/** The last row's written_at moved and the row rehashed: a valid chain, invisible to every check (OD-19). */
+export function rewrittenLastWrittenAt(chainId: string, rows: readonly StoredRecordRow[], deltaMicros = -3_600_000_000n): StoredRecordRow[] {
+  const out = [...rows];
+  const r = out[out.length - 1] as StoredRecordRow;
+  out[out.length - 1] = rehash(chainId, { ...r, writtenAtMicros: (BigInt(r.writtenAtMicros) + deltaMicros).toString() });
+  return out;
+}
+
 /** An in-memory page source over rows, counting the rows it has handed out per call. */
 export function memoryChainSource(byChain: Readonly<Record<string, readonly StoredRecordRow[]>>): {
   readonly source: ChainPageSource;

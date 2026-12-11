@@ -13,7 +13,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { REPO_ROOT, repoFiles } from '../helpers/repo-files.ts';
-import { isScanned, ledgerWriteViolations, type Violation } from './lib/ledger-writes.ts';
+import { isScanned, LEDGER_FUNCTION_REPLACEMENTS, ledgerWriteViolations, type Violation } from './lib/ledger-writes.ts';
 
 const RECORD = ['ledger', 'record'].join('_');
 const STATUS = ['ledger', 'status'].join('_');
@@ -104,4 +104,17 @@ test('the 0d migration itself passes; the same text under another name does not'
   const moved = new Map([...real].filter(([f]) => f !== MIGRATION));
   moved.set('prisma/migrations/20990101000000_moved/migration.sql', text);
   expect(ledgerWriteViolations(moved).filter((v) => v.file.includes('_moved')).length).toBeGreaterThan(0);
+});
+
+test('a named function replacement passes; the same text under another name, a missing one, or a table write in it does not', () => {
+  const name = `prisma/migrations/${LEDGER_FUNCTION_REPLACEMENTS[0]}/migration.sql`;
+  const text = real.get(name) as string;
+  expect(show(ledgerWriteViolations(real).filter((v) => v.file === name))).toEqual([]);
+  const moved = new Map([...real].filter(([f]) => f !== name));
+  moved.set('prisma/migrations/20990101000000_moved/migration.sql', text);
+  const v = show(ledgerWriteViolations(moved));
+  expect(v.some((x) => x.includes('_moved'))).toBe(true);
+  expect(v.some((x) => x.includes('a named ledger function replacement is missing'))).toBe(true);
+  const widened = new Map([...real, [name, `${text}\nDELETE FROM public.${RECORD};\n`]]);
+  expect(show(ledgerWriteViolations(widened)).some((x) => x.startsWith(name))).toBe(true);
 });
