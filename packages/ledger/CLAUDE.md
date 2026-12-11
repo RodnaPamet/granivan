@@ -62,21 +62,51 @@ A new rule that binds it goes here.
   (`tests/tamper/owner-can-write.test.ts` asserts that it can). The controls are that
   its secret file is mounted into no service (OD-91) and the outside anchor (6a, 13d).
 
+## The Python twin (Step 0d2)
+
+`py/core/src/granivan_core/ledger/` is the same ledger in Python: `prepare_record`,
+`seal_in_transaction`, the spool writer, lock and reader, the sealer and its child, the
+verifier (`python -m granivan_core.ledger verify`, the same flags, output and exit codes as
+the TS CLI), the `ledger_writable` reader and the `vendor_blob` client. Both languages
+write the same bytes: the spool line, the lock file, the record hash. So:
+
+- **A change to the hash, the spool line, the lock file, `prepareRecord`'s checks or their
+  order, the verifier's checks, a code or a constant lands in both languages in one pull
+  request.** The agreement tests catch a one-sided change: the shared vectors
+  (`evals/ledger/`), the golden chain (`evals/ledger/chain-v1.jsonl`, written by a
+  stdlib-only script, hashed the same by TS, Python and SQL), and the cross-language tests
+  in `tests/cross-language/` (an interleaved chain sealed from both languages, both
+  verifiers on every tampered chain, prepare and constants agreement, spool ownership,
+  crash replay, status stalls, binding, `vendor_blob`).
+- `prepareRecord` canonicalises before it runs the schema, in both languages: a float is
+  `CANONICAL_VALUE_REFUSED` whatever the schema says of the field.
+- A TS test starts Python only through `tests/helpers/python-child.ts`, which runs
+  `tests/py/guarded_main.py` (the network guard first) with an allowlisted environment
+  (`tests/guards/python-test-children-start-through-the-guarded-helper.test.ts`). The
+  driver child is `granivan_core.testing.ledger_driver`.
+- No Python production process holds a ledger grant today. The first step that runs a
+  Python sealer, writer or reader under a role outside the five adds the grant in a
+  migration, changes §3.4 in the same pull request, and edits the single-writer guard with
+  a reason.
+
 ## Secrets in a payload (Step 0f)
 
 `prepareRecord` runs the egress scanner over the payload; a hit refuses the record with
-`LEDGER_PAYLOAD_SECRET`, naming rule ids only. The Python sealing API gets the same check
-in whichever of Steps 0d2 and 0f merges second (if 0f merges first, 0d2 wires it). A job's
-trace carrier never enters a payload.
+`LEDGER_PAYLOAD_SECRET`, naming rule ids only. Python's `prepare_record` runs the same
+scanner with the same result (Step 0d2, `tests/cross-language/prepare-agrees.test.ts`). A
+job's trace carrier never enters a payload.
 
 ## Adding a record type
 
-Add a strict Zod object to `packages/core/schemas/` and to `SCHEMAS` (so Python gets it),
-register `(type, schemaVersion, schema)` beside `LEDGER_RECORD_TYPES` in
-`src/record-types.ts`, and test that a payload the schema strips, defaults or coerces is
-`LEDGER_PAYLOAD_NOT_CANONICAL`. A record is never amended: a correction is a new record
-naming the `(chain_id, seq, record_hash)` it corrects. Event time goes in the payload;
-`written_at` is the seal time.
+Add a strict Zod object to `packages/core/schemas/` and to `SCHEMAS`, and a row to
+`LEDGER_RECORD_TYPE_TABLE` in `packages/core/schemas/ledger-record-types.ts`; both
+languages build their registry from that table (`npm run schemas:generate` writes the
+Python one). Every field is required with no default; absence is `.nullable()`
+(`tests/guards/ledger-payload-schemas-require-every-field.test.ts`), because a Zod
+`.optional()` refuses `null` where its pydantic twin accepts it. Test that a payload the
+schema strips, defaults or coerces is `LEDGER_PAYLOAD_NOT_CANONICAL`. A record is never
+amended: a correction is a new record naming the `(chain_id, seq, record_hash)` it
+corrects. Event time goes in the payload; `written_at` is the seal time.
 
 ## Running it
 
@@ -95,7 +125,9 @@ naming the `(chain_id, seq, record_hash)` it corrects. Event time goes in the pa
 - **The verify CLI** runs inside the container of the role it names, with that role's
   mounted password file (D6): `granivan-ledger verify --database <name> (--chain <id> |
   --all) --host <h> --port <p> --role <worker|validator|executor|registrar|updater>
-  --password-file <path>`. Exit 0 verified, 2 a break, 1 an error.
+  --password-file <path>`. Exit 0 verified, 2 a break, 1 an error. The Python form,
+  `python -m granivan_core.ledger verify` with the same flags, gives the same output and
+  exit codes.
 - **A new `vendor_blob*` writer** needs SELECT on `(licence, sha256)` as well as INSERT:
   `put`'s `ON CONFLICT` reads the conflict target (`tests/tamper/vendor-blob-select.test.ts`).
   The step that first writes or reads a non-IBKR class adds its grants.

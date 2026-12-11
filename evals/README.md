@@ -19,6 +19,12 @@
   `secret-patterns` vector through the scanner; `secret_pattern_vectors_folded` names
   the must-not-fire texts that NFKC folds into a secret (a Kelvin sign, a long s). Only
   code points assigned by Unicode 15.0 with an unchanged NFKC mapping are used.
+- `ledger/record-hash-v1.json` and `ledger/spool-line-v1.json`: the record hash and the
+  spool line (Step 0d, `npm run ledger:vectors`); `packages/ledger` and the Python twin in
+  `py/core` both read them. `ledger/chain-v1.jsonl`: the golden chain (Step 0d2), 20
+  linked records on `system` with their expected `record_hash`, written by the stdlib-only
+  `scripts/evals/derive_ledger_chain_v1.py`, which imports neither language's ledger. The
+  TypeScript hash, the Python hash and the SQL function each give the same 20 values.
 
 - `money/vectors.json`: hand-chosen vectors for decimals, money and FX, prices,
   quantities, tick tables, contract ids, notional, OCC symbols, instants and calendar
