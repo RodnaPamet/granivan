@@ -228,7 +228,10 @@ class Driver:
         licence = cast("str", c["licence"])
         try:
             if c["cmd"] == "blob_put":
-                return {"ok": True, "sha256": await store.put(licence, bytes.fromhex(cast("str", c["hex"])))}
+                return {
+                    "ok": True,
+                    "sha256": await store.put(licence, bytes.fromhex(cast("str", c["hex"]))),
+                }
             sha = cast("str", c["sha256"])
             if c["cmd"] == "blob_has":
                 return {"ok": True, "has": await store.has(licence, sha)}

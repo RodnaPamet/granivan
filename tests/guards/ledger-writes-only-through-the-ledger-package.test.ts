@@ -45,6 +45,7 @@ test('with the packages/ledger exclusion removed, the classifier reaches the sea
 test('with the Python ledger exclusion removed, the classifier reaches the Python seam (Step 0d2)', () => {
   const files = new Set(ledgerWriteViolations(real, ['packages/ledger/']).map((v) => v.file));
   expect(files).toContain('py/core/src/granivan_core/ledger/append.py');
+  expect(files).toContain('py/core/src/granivan_core/ledger/sealer/db_port.py');
 });
 
 /** The real repository plus one planted file. */
