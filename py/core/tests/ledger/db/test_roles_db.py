@@ -2,17 +2,20 @@
 ledger. For each, on a harness clone: seal_in_transaction raises LedgerDbError DB_42501 (the
 roles without schema USAGE are refused at the schema, the others at the function; both are
 42501 because every call is schema-qualified); PostgresChainSource.max_seq raises DB_42501;
-and the writable reader reads UNKNOWN/READ_FAILED. (The Python sealer's start() refusal is
-added with the sealer.)"""
+the writable reader reads UNKNOWN/READ_FAILED; and a Python sealer connected as that role
+refuses at start() with DB_42501 and stops, holding no lock."""
 
 from __future__ import annotations
 
 import asyncio
+import os
 from collections.abc import Awaitable, Callable
+from pathlib import Path
 
 import asyncpg
 import pytest
 
+from granivan_core.clock import SYSTEM_CLOCK
 from granivan_core.ledger import (
     LEDGER_RECORD_TYPES,
     AppendOptions,
@@ -21,6 +24,9 @@ from granivan_core.ledger import (
     connect_role,
     seal_in_transaction,
 )
+from granivan_core.ledger.sealer.db_port import PostgresSealerDbPort
+from granivan_core.ledger.sealer.sealer import SealerEvent, SealerOptions, create_sealer
+from granivan_core.ledger.spool.writer import SpoolOptions, open_spool
 from granivan_core.ledger.status import LedgerWritableReader, LedgerWritableReading
 from granivan_core.ledger.verify import PostgresChainSource
 from granivan_core.testing.postgres import HarnessRun, role_credentials
@@ -96,5 +102,56 @@ def test_a_role_outside_the_five_is_refused_everywhere(
             oldest_unsealed_limit_ms=60_000,
         ).read("system")
         assert reading == LedgerWritableReading("UNKNOWN", "READ_FAILED")
+
+    asyncio.run(body())
+
+
+@pytest.mark.parametrize("base", OTHER_ROLES)
+def test_a_python_sealer_of_a_role_outside_the_five_refuses_at_start(
+    tmp_path: Path, granivan_databases: HarnessRun, base: str
+) -> None:
+    paper = granivan_databases.databases["paper"]
+    name = f"t-{os.urandom(4).hex()}"
+
+    async def body() -> None:
+        w = await open_spool(
+            SpoolOptions(
+                spool_root=str(tmp_path),
+                binding="paper",
+                database=paper.name,
+                process_name=name,
+                registry=LEDGER_RECORD_TYPES,
+            )
+        )
+        port = PostgresSealerDbPort(connector(granivan_databases, base), name, 5000)
+        events: list[SealerEvent] = []
+        s = create_sealer(
+            SealerOptions(
+                spool_root=str(tmp_path),
+                binding="paper",
+                database=paper.name,
+                process_name=name,
+                owner=w.owner,
+                db=port,
+                lock_timeout_ms=5000,
+                pass_interval_ms=50,
+                chains=[],
+                registry=LEDGER_RECORD_TYPES,
+                clock=SYSTEM_CLOCK,
+                events=events.append,
+            )
+        )
+        try:
+            with pytest.raises(LedgerDbError) as e:
+                await s.start()
+            assert e.value.code == "DB_42501"
+            assert s.state == "STOPPED"
+            locks = [
+                f for f in os.listdir(tmp_path / "paper" / name) if f.startswith("lock.sealer.")
+            ]
+            assert locks == []
+        finally:
+            await w.close()
+            await port.close()
 
     asyncio.run(body())
