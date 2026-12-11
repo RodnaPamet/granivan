@@ -4,11 +4,17 @@
 
 | Budget | Figure | Criterion | Source |
 | --- | --- | --- | --- |
-| TypeScript ledger verifier, 100,000 records, on the CI runner | median 6.7 s, worst 6.9 s (5 runs) | under 60 s | CI-16 |
-| Python ledger verifier, the same chain | median 51.9 s, worst 52.5 s (5 runs) | recorded beside it | CI-16 |
+| TypeScript ledger verifier, 100,000 records, on the CI runner | median 6.7 s on one runner, 12.5 s on another (worst 12.7 s), 5 runs each | under 60 s | CI-16 |
+| Python ledger verifier, the same chain | median 51.9 s and 105.5 s (worst 106.6 s) | recorded beside it | CI-16 |
 | Pull-request CI wall time (G50) | p90 3m 14s, p50 0m 44s, worst 3m 26s, 31 runs | p90 at most 15 minutes over one full week | CI-15 |
 
-The verifier run: https://github.com/RodnaPamet/granivan/actions/runs/48879420962/job/150316722940 (GitHub-hosted ubuntu-24.04, image ubuntu24 20261129.29.1, 4 vCPUs, Postgres 18.7, commit 514ead9, the merge of head 7e7256c into main at 88286f6).
+The verifier runs, both on GitHub-hosted ubuntu-24.04 runners (image ubuntu24 20261129.29.1, 4 vCPUs, Postgres 18.7):
+https://github.com/RodnaPamet/granivan/actions/runs/48879420962/job/150316722940 (commit 514ead9, the
+merge of head 7e7256c into main at 88286f6) and
+https://github.com/RodnaPamet/granivan/actions/runs/48880833792/job/150321628904 (commit 1194ee8, the
+merge of the docs-only head cb60d82). The second runner was about 1.9 times slower than the first,
+for sealing and for both verifiers alike, on the same image and vCPU count. The fact records both and
+takes the slower one as its headline.
 
 ## Design
 
@@ -55,14 +61,19 @@ scripts/ledger/seed-synthetic.test.ts the smoke test: 100 records verify once in
 
 ## Findings
 
-- **The Python verifier is about 7.8 times slower than the TypeScript one** (51.9 s against
-  6.7 s on the CI runner; 63.2 s against 11.0 s in a development container). No budget binds it
-  today. At this rate it would cross 60 s at roughly 115,000 records on the CI runner. If an
+- **The Python verifier is about 8 times slower than the TypeScript one** (51.9 s against 6.7 s
+  on one runner, 105.5 s against 12.5 s on another; 63.2 s against 11.0 s in a development
+  container). No budget binds it today. On the slower runner it is already past 60 s at 100,000
+  records. If an
   operator procedure ever relies on the Python verifier at the 60-second budget, Step
   7H-review's Mac measurement should time it too. Not fixed here: the step's rollback note says
   no product code changes unless a budget fails, and none did.
-- **Sealing throughput.** 100,000 records sealed in 106.8 s on the runner, about 940 records a
-  second through `sealInTransaction` in transactions of 250. This is not a budget, but it is
+- **Runner-to-runner spread.** Two runs on the same runner image differed by a factor of about
+  1.9 for everything they timed. The 60 s budget holds with room on both (12.5 s at worst), but a
+  single run is not a stable figure. The weekly schedule repeats it, and the Mac measurement of
+  Step 7H-review should take several runs too.
+- **Sealing throughput.** 100,000 records sealed in 106.8 s and 203.5 s on the two runners, about
+  940 and 490 records a second through `sealInTransaction` in transactions of 250. This is not a budget, but it is
   recorded in CI-16.
 
 ## Evidence items
