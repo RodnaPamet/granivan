@@ -88,7 +88,7 @@ export function ledgerRecordTypesModule(table: readonly LedgerRecordTypeEntry[],
   return [
     HEADER,
     '',
-    '"""The ledger record types registered in TypeScript (packages/core/schemas/ledger-record-types.ts)."""',
+    '"""The ledger record types of packages/core/schemas/ledger-record-types.ts."""',
     '',
     'from __future__ import annotations',
     '',

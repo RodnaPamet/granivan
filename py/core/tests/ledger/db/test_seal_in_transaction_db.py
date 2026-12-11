@@ -1,5 +1,5 @@
 """Step 0d2, spec 2.1.3, as worker_paper on a harness clone: seal_in_transaction appends through
-ledger_append in the caller's transaction; a rollback leaves no row; outside a transaction it
+the append function in the caller's transaction; a rollback leaves no row; outside a transaction it
 refuses before any statement; REPEATABLE READ, a held chain lock, a repeated spool id and an
 unknown chain each give their code."""
 
