@@ -14,7 +14,19 @@ const client = createQueueClient(
   { host: '127.0.0.1', port: 1, database: 'none', user: 'none', password: () => 'none', poolSize: 1, applicationName: 'preview', connectTimeoutMs: 100 },
   { error: () => undefined },
 );
-const cadenceOf = (cron: string) => cadenceSeconds(client.previewSchedule(cron, new Date('2026-01-01T00:00:00Z'), 1000));
+// pg-boss gives up on a preview after one second of wall time, which 1000 occurrences in one
+// call can exceed on a loaded runner: page 1000 occurrences in calls of 100.
+function cadenceOf(cron: string): number {
+  const all: Date[] = [];
+  let from = new Date('2026-01-01T00:00:00Z');
+  while (all.length < 1000) {
+    const chunk = client.previewSchedule(cron, from, 100);
+    if (chunk.length === 0) break;
+    all.push(...chunk);
+    from = new Date((chunk[chunk.length - 1] as Date).getTime() + 1000);
+  }
+  return cadenceSeconds(all);
+}
 
 function problems(file: string, config: YamlMap, rows: readonly ScheduleRow[]): string[] {
   const binding = config['binding'];
