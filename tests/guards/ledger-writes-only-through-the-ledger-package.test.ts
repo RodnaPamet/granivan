@@ -46,6 +46,7 @@ test('with the Python ledger exclusion removed, the classifier reaches the Pytho
   const files = new Set(ledgerWriteViolations(real, ['packages/ledger/']).map((v) => v.file));
   expect(files).toContain('py/core/src/granivan_core/ledger/append.py');
   expect(files).toContain('py/core/src/granivan_core/ledger/sealer/db_port.py');
+  expect(files).toContain('py/core/src/granivan_core/ledger/status.py');
 });
 
 /** The real repository plus one planted file. */
