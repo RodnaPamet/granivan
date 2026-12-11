@@ -147,6 +147,48 @@ def connect_as(
     return open_connection(db, f"{base}_{db.binding}", password)
 
 
+@dataclass(frozen=True, slots=True)
+class RoleCredentials:
+    """What granivan_core.ledger.db.connect_role needs for <base>_<binding> (Step 0d2): the
+    password stays in its file, and only the path is passed on (OD-91)."""
+
+    host: str
+    port: int
+    database: str
+    binding: Binding
+    role_base: str
+    password_file: Path
+
+
+def role_credentials(
+    db: TestDatabase, base: str, *, secrets_dir: Path, role_bases: frozenset[str]
+) -> RoleCredentials:
+    """The same refusal as connect_as for a base the builder did not list."""
+    if base not in role_bases:
+        raise HarnessError(
+            "HARNESS_PRIVILEGED_ROLE_REFUSED", f"{base!r} is not an application role base"
+        )
+    return RoleCredentials(
+        db.host, db.port, db.name, db.binding, base, secrets_dir / f"db-{base}-{db.binding}"
+    )
+
+
+async def open_role_connection(
+    db: TestDatabase, base: str, *, secrets_dir: Path, role_bases: frozenset[str]
+) -> asyncpg.Connection:
+    """One raw async connection as <base>_<binding>, for the ledger's async tests (Step 0d2)."""
+    c = role_credentials(db, base, secrets_dir=secrets_dir, role_bases=role_bases)
+    return await asyncpg.connect(
+        host=c.host,
+        port=c.port,
+        user=f"{base}_{db.binding}",
+        password=read_secret(c.password_file),
+        database=c.database,
+        ssl=False,
+        timeout=10,
+    )
+
+
 PRIVILEGED_VARIABLES = (
     "GRANIVAN_TEST_PG_HOST",
     "GRANIVAN_TEST_PG_PORT",
