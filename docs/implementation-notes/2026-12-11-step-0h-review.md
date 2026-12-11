@@ -70,7 +70,9 @@ and the egress scanner (normalisation, key scanning, depth, cycles, continuation
 
 First full run: 162 mutants, 143 killed, 3 equivalent, 14 survived, 2 ran nothing. Every
 survivor was a behaviour no test pinned; each now has a test or a shared vector (the
-register lists them). Final run: MUTATION_RESULT.
+register lists them). Final run, locally on commit 930342f: 160 mutants, 154 killed, 6
+equivalent, 0 survived, 0 ran nothing (about 3 minutes). In CI, one job per spec, all
+green: [run 48855124190](https://github.com/RodnaPamet/granivan/actions/runs/48855124190).
 
 ### 2. Cross-language attack
 
@@ -159,7 +161,21 @@ tmpfs shows that no acknowledgement precedes `fsync`'s return; it does not show 
 reached a disk. Drill f builds its live sealer against a clone of the live template;
 `LIVE_BINDING_ENABLED` is untouched. The drills reuse `packages/ledger/tests/crash` and
 `tests/helpers`; the REVOKE and GRANT of drill c live in `packages/ledger/tests/lib/append-grant.ts`
-(the single-writer seam). CI run: DRILLS_RUN.
+(the single-writer seam). In CI all six printed `REACHED`: job `drills` of
+[run 48855124190](https://github.com/RodnaPamet/granivan/actions/runs/48855124190/job/150230707541)
+(1 min 44 s; the SIGKILL drill at seed 2116944755 killed in every window, 2,842
+acknowledged lines each sealed once). The 10,000-value attack passed in the same run
+(job `cross-language-attack`, 44 s). Both ran on commit 930342f; the commit after it changes only a test and these notes, nothing the drills run.
+
+## A test made honest
+
+F2 exposed one test that wrote a false status row: `packages/ledger/tests/crash/system-row.test.ts`
+cleared a failure with `SUCCESS 1` on an account chain that held no record. Before F2,
+`--all` never read status-only chains; after it, that row is a tail below status, and
+verify-cli's `--all` test failed whenever both ran in one Jest worker's clone (red once
+locally, then in this pull request's first CI run). The test now seals one real record and
+names its seq. Reproduced with a sequencer that runs the two in order: red without the
+change, green with it.
 
 ## Mutations run by hand on the review's own tests
 
@@ -186,7 +202,9 @@ reached a disk. Drill f builds its live sealer against a clone of the live templ
   is allowed.
 - **G50:** the 1,000-value attack (about 4 s) runs in `test-ts`; the 10,000-value attack,
   the drills and the mutations run in `phase-0-drills.yml`, one mutations job per spec. CI
-  durations: CI_DURATIONS.
+  durations on this pull request's first run, against the 10-minute job limit: test-ts
+  2 min 28 s, test-py 56 s, lint 34 s, migration-safety 36 s, typecheck 29 s, schema-drift
+  25 s, audit 22 s; drills 1 min 44 s, attack 44 s, mutations 55 s to 1 min 44 s per spec.
 - **No new dependency.**
 
 ## Handed to later steps
