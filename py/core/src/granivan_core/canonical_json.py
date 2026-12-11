@@ -120,6 +120,8 @@ def canonical_json(value: object) -> bytes:
     return canonical_json_text(value).encode("utf-8")
 
 
+# The digits of 2**53 - 1 (16).
+_MAX_CANONICAL_INTEGER_DIGITS: Final = len(str(MAX_CANONICAL_INTEGER))
 _WHITESPACE: Final = frozenset(" \t\n\r")
 _SIMPLE_ESCAPES: Final = {
     '"': '"',
@@ -219,6 +221,11 @@ class _Reader:
         lexeme = self.text[start:int_end]
         if lexeme == "-0":
             self.refused("-0")
+        # Bound the digits before int() (Step 0H-review): int() refuses more than 4,300
+        # digits with an untyped ValueError, and more digits than 2**53 - 1 has is out of
+        # range anyway (no leading zero is possible here). TypeScript checks the same first.
+        if len(lexeme) - (1 if lexeme.startswith("-") else 0) > _MAX_CANONICAL_INTEGER_DIGITS:
+            self.refused("integer magnitude must be below 2**53")
         n = int(lexeme)
         if abs(n) > MAX_CANONICAL_INTEGER:
             self.refused("integer magnitude must be below 2**53")

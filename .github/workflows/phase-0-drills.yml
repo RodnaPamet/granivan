@@ -1,0 +1,179 @@
+# The Phase 0 drills (Step 0H-review), the 10,000-value cross-language attack and the
+# mutation runs. Not a required check: tests/guards/required-checks.test.ts names the
+# required ones, and none of these jobs is among them. G50: these slow runs stay out of
+# ci.yml, whose p90 is the measured budget; each job has its own timeout.
+#
+# workflow_dispatch works only once this file is on main, so it also runs on a pull
+# request that changes a drill or this file (the paths filter), and on no other.
+#
+# The harness is ci.yml's: the pinned Postgres service, a per-run superuser password,
+# the bootstrap, both bindings migrated (granivan_live with the throwaway-cluster flag),
+# and /run/secrets prepared with sudo for the spawned process mains. Each drill builds its
+# own template and clone (scripts/drills/phase-0/lib/drill.ts), prints one JSON line and
+# exits non-zero when its expected outcome was not reached. A step after a failed drill
+# still runs, so one run records every outcome.
+#
+# No third-party action runs here. G49: no broker, data or model vendor is involved and no
+# secret beyond the workflow's own token is referenced; every drill runs under the network
+# guard (node --import tests/setup/network-guard.setup.ts).
+name: Phase 0 drills
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/drills/phase-0/**'
+      - '.github/workflows/phase-0-drills.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase-0-drills-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  drills:
+    name: drills
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      # deploy/postgres/Dockerfile holds the reference; tests/guards/postgres-image-pinned-once.test.ts holds this line to it.
+      postgres: &postgres
+        image: postgres:18.7-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+        env:
+          POSTGRES_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+          POSTGRES_INITDB_ARGS: --auth-local=scram-sha-256 --auth-host=scram-sha-256
+        ports: ['127.0.0.1:5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -h 127.0.0.1" --health-interval 2s
+          --health-timeout 5s --health-retries 30
+    env: &pg-env
+      GRANIVAN_TEST_PG_HOST: 127.0.0.1
+      GRANIVAN_TEST_PG_PORT: '5432'
+      GRANIVAN_TEST_PG_SUPERUSER: postgres
+    steps:
+      - &checkout
+        name: Check out the commit under test
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init -q .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c "http.extraheader=$auth" fetch -q --no-tags --depth=1 origin "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+      - uses: ./.github/actions/setup
+        with:
+          python: 'true'
+      - &pg-secrets
+        name: Write the throwaway superuser password file and the secrets directory
+        env:
+          PG_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          install -d -m 0700 "$RUNNER_TEMP/db-secrets"
+          (umask 077; printf '%s' "$PG_PASSWORD" > "$RUNNER_TEMP/pg-superuser")
+          echo "GRANIVAN_TEST_PG_SUPERUSER_FILE=$RUNNER_TEMP/pg-superuser" >> "$GITHUB_ENV"
+          echo "GRANIVAN_TEST_PG_SECRETS_DIR=$RUNNER_TEMP/db-secrets" >> "$GITHUB_ENV"
+      - &pg-bootstrap
+        name: Bootstrap the roles and the two databases (OD-54, OD-91)
+        run: node scripts/db/bootstrap-roles.ts --binding both --host 127.0.0.1 --port 5432 --superuser postgres --superuser-password-file "$GRANIVAN_TEST_PG_SUPERUSER_FILE" --secrets-dir "$GRANIVAN_TEST_PG_SECRETS_DIR"
+      - &pg-migrate-paper
+        name: Migrate granivan_paper (OD-94)
+        run: node scripts/db/migrate.ts --binding paper --host 127.0.0.1 --port 5432 --secrets-dir "$GRANIVAN_TEST_PG_SECRETS_DIR"
+      - &pg-migrate-live
+        name: Migrate granivan_live (a throwaway cluster; Step 7d replaces the flag)
+        run: node scripts/db/migrate.ts --binding live --i-am-applying-a-promoted-manifest --host 127.0.0.1 --port 5432 --secrets-dir "$GRANIVAN_TEST_PG_SECRETS_DIR"
+      - &run-secrets
+        name: Prepare /run/secrets for the spawned process mains
+        # Empty and owned by the runner; tests/helpers/process-harness.ts writes into it only
+        # the files it copies from the harness role-secrets directory, and removes them.
+        run: sudo install -d -o "$(id -u)" -g "$(id -g)" -m 0700 /run/secrets
+      - name: Mount a small tmpfs for the spool-disk-full drill
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/spool-fs"
+          sudo mount -t tmpfs -o "size=8m,mode=0700,uid=$(id -u),gid=$(id -g)" drill-spool "$RUNNER_TEMP/spool-fs"
+          df -h "$RUNNER_TEMP/spool-fs"
+      - name: SIGKILL between the spool fsync and the database commit, 24 kills under load
+        if: ${{ !cancelled() }}
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/setup/network-guard.setup.ts scripts/drills/phase-0/sigkill-sealer.ts
+      - name: Every referenced vendor_blob row deleted
+        if: ${{ !cancelled() }}
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/setup/network-guard.setup.ts scripts/drills/phase-0/blobs-absent.ts
+      - name: The append function made unexecutable for the worker and the executor
+        if: ${{ !cancelled() }}
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/setup/network-guard.setup.ts scripts/drills/phase-0/ledger-unexecutable.ts
+      - name: Spool disk full
+        if: ${{ !cancelled() }}
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/setup/network-guard.setup.ts scripts/drills/phase-0/spool-disk-full.ts --spool-dir "$RUNNER_TEMP/spool-fs"
+      - name: The sealer child stopped with SIGSTOP while the writer appends
+        if: ${{ !cancelled() }}
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/setup/network-guard.setup.ts scripts/drills/phase-0/sigstop-sealer.ts
+      - name: A paper spool line in the live sealer's spool
+        if: ${{ !cancelled() }}
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/setup/network-guard.setup.ts scripts/drills/phase-0/live-binding-mismatch.ts
+
+  cross-language-attack:
+    # The full seeded attack of Step 0H-review item 2 (test-ts keeps a 1,000-value regression).
+    name: cross-language-attack
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres: *postgres
+    env: *pg-env
+    steps:
+      - *checkout
+      - uses: ./.github/actions/setup
+        with:
+          python: 'true'
+      - *pg-secrets
+      - *pg-bootstrap
+      - *pg-migrate-paper
+      - *pg-migrate-live
+      - name: 10,000 seeded random values, equal bytes or equal refusals in both languages
+        env:
+          GRANIVAN_CANONICAL_ATTACK_RUNS: '10000'
+          GRANIVAN_CANONICAL_ATTACK_SEED: '20261211'
+        run: npx jest --ci --runTestsByPath packages/core/tests/cross-language/canonical-json-agrees.test.ts
+
+  mutations:
+    # Step 0H-review item 1: one job per committed mutation spec, so each stays under its
+    # timeout. A surviving mutant that its spec does not write down as equivalent, or a run
+    # that executed nothing, fails the job. The harness stays on, as everywhere in CI
+    # (tests/guards/db-harness-never-switched-off-in-ci.test.ts).
+    # tests/guards/mutation-specs-apply-exactly-once.test.ts holds this list equal to the
+    # spec files git lists.
+    name: mutations (${{ matrix.spec }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        spec:
+          - canonical-json-py
+          - canonical-json-ts
+          - egress-scan
+          - ledger-py
+          - ledger-ts
+          - money-py
+          - money-ts
+    services:
+      postgres: *postgres
+    env: *pg-env
+    steps:
+      - *checkout
+      - uses: ./.github/actions/setup
+        with:
+          python: 'true'
+      - *pg-secrets
+      - *pg-bootstrap
+      - *pg-migrate-paper
+      - *pg-migrate-live
+      - name: The spec's mutants, each killed or written down as equivalent
+        env:
+          SPEC: ${{ matrix.spec }}
+        run: node scripts/ci/mutation-proof.ts "scripts/drills/phase-0/mutations/${SPEC}.json"

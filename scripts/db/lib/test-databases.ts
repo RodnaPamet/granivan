@@ -20,7 +20,7 @@ import {
   type Binding,
 } from '../../../packages/db/src/roles.ts';
 import { connectWithFile } from './connect.ts';
-import { databaseAclStatements } from './database-acl.ts';
+import { catalogFunctionAclStatements, databaseAclStatements } from './database-acl.ts';
 import { runMarkerText, type RunMarker } from './run-marker.ts';
 import { quoteIdent, quoteLiteral } from './sql.ts';
 
@@ -93,6 +93,13 @@ export async function createOwnedDatabase(
 export async function buildTemplate(p: PrivilegedDb, su: pg.Client, runId: string, binding: Binding): Promise<string> {
   const name = templateName(runId, binding);
   await createOwnedDatabase(su, name, binding, runId, 'template');
+  // Step 0H-review: the catalogue function ACL, which every clone copies with pg_proc.
+  const t = await superuserConnection(p, name);
+  try {
+    for (const s of catalogFunctionAclStatements(binding)) await t.query(s);
+  } finally {
+    await t.end();
+  }
   const m = await migratorConnection(p, binding, name);
   try {
     await m.query(readFileSync(AUTHORITY_FIXTURES, 'utf8'));

@@ -223,8 +223,11 @@ READ_PAGE_SQL: Final = """SELECT r.seq::text AS seq_text, r.prev_hash, r.record_
 MAX_SEQ_SQL: Final = (
     "SELECT max(r.seq)::text AS max_seq FROM public.ledger_record r WHERE r.chain_id = $1::text"
 )
-NEXT_CHAINS_SQL: Final = """SELECT DISTINCT r.chain_id AS chain FROM public.ledger_record r
-           WHERE r.chain_id > $1::text ORDER BY r.chain_id LIMIT $2::integer"""
+# --all walks every chain with a record or a status row with a sealed seq (Step 0H-review): a
+# chain whose every record was deleted, or a TRUNCATE, is named only by its status row.
+NEXT_CHAINS_SQL: Final = """SELECT c.chain FROM (SELECT r.chain_id AS chain FROM public.ledger_record r
+           UNION SELECT s.chain_id AS chain FROM public.ledger_status s WHERE s.last_sealed_seq IS NOT NULL) c
+           WHERE c.chain > $1::text ORDER BY c.chain LIMIT $2::integer"""  # noqa: E501 - TypeScript's text
 MAX_SEALED_SEQ_SQL: Final = "SELECT max(s.last_sealed_seq)::text AS m FROM public.ledger_status s WHERE s.chain_id = $1::text"  # noqa: E501 - TypeScript's text
 
 

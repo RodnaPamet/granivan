@@ -51,12 +51,20 @@ A new rule that binds it goes here.
   revoked EXECUTE, connection, `LEDGER_CLOCK_REGRESSION`) hold the line and retry it.
 - **One row per (chain, process)** (OD-86). A row is bound to the LOGIN role that created
   it; `ledger_writable` reads a row of another role as `UNKNOWN/NOT_OWNER`. Every sealer
-  keeps its `system` row and every row it owns fresh on each pass.
+  keeps its `system` row and every row it owns fresh on each pass. `last_sealed_seq` only
+  rises (`GREATEST`, Step 0H-review), so a row's own role cannot lower it to hide a cut tail.
 - **The verifier** reads keyset pages of 10,000 on `(chain_id, seq)` and checks, per row
   and in this order: seq, link, hash, canonical form (Step 0d2 reports the same first seq
   and code). It never reads `vendor_blob`. A deleted or rewritten tail is invisible to a
   hash chain; the CLI's `ledger_status` cross-check catches a cut below a sealer's
-  `last_sealed_seq`, and 6a/13d anchor the rest.
+  `last_sealed_seq`, and 6a/13d anchor the rest. `--all` lists the chains of
+  `ledger_record` and of `ledger_status` rows with a `last_sealed_seq`, so a chain cut to
+  nothing is still reported (Step 0H-review). What no check here can see is pinned in
+  `tests/tamper/verifiers-agree.test.ts` (the residual cases).
+- **Only the ledger takes its chain lock.** `ledger_append` locks a chain with
+  `pg_advisory_xact_lock(int4, int4)`; PUBLIC holds no advisory locking function in a
+  trading database (`scripts/db/lib/database-acl.ts`, applied by the bootstrap and the
+  harness), so no role can hold a chain's key and stall its sealers (Step 0H-review).
 - **The owner's residual write power** (D5). `migrator_<binding>` owns both tables: it can
   insert a correctly chained row and disable the append-only triggers
   (`tests/tamper/owner-can-write.test.ts` asserts that it can). The controls are that
@@ -118,8 +126,8 @@ corrects. Event time goes in the payload; `written_at` is the seal time.
   `lockTimeoutMs + 5000`, which bounds how long a stopped child can hold a chain lock.
 - **A halted sealer waits for a person** (D2). Read the `sealer.halted` event (code, file,
   offset), inspect the file, and move it to a quarantine directory with a written reason
-  before restarting; never edit a line in place. The repair tool is deferred to Step
-  0H-review.
+  before restarting; never edit a line in place. The repair tool is not built: Step
+  0H-review filed it as an issue (see its implementation note).
 - **A stale spool lock** left by a container that no longer exists (another host name) is
   removed by a person, after checking that container is gone.
 - **The verify CLI** runs inside the container of the role it names, with that role's

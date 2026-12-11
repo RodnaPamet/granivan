@@ -186,6 +186,13 @@ describe('contract fixtures', () => {
     expect(notional(testMult10, Quantity.contracts(1n), p).toCanonical()).toEqual({ amount: '12.50', currency: 'USD' });
   });
 
+  test('a multiplier that is not a whole number of dollars is used to the cent (Step 0H-review)', () => {
+    // An adjusted contract's deliverable can carry cents: minor units, never major units.
+    const adjusted = ContractId.parseAs('USD', { ...xsp.toCanonical(), multiplier: { amount: '10.25', currency: 'USD' } });
+    const p = Price.parseAs('USD', { currency: 'USD', price: '1.20' });
+    expect(notional(adjusted, Quantity.contracts(1n), p).toCanonical()).toEqual({ amount: '12.30', currency: 'USD' });
+  });
+
   test('a ContractId without a multiplier or a settlement time is refused at parse (H3, H4)', () => {
     for (const key of ['multiplier', 'settlement_time', 'style', 'settlement']) {
       const json = Object.fromEntries(Object.entries(xsp.toCanonical()).filter(([k]) => k !== key));

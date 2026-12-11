@@ -1,0 +1,149 @@
+{
+  "title": "The ledger record hash and the verifier (TypeScript)",
+  "runner": "jest",
+  "suites": [
+    "packages/ledger/src/hash.test.ts",
+    "packages/ledger/src/golden-chain.test.ts",
+    "packages/ledger/src/verify/verify.test.ts"
+  ],
+  "mutations": [
+    {
+      "label": "hash: field order, prevHash before seq",
+      "file": "packages/ledger/src/hash.ts",
+      "find": "    lengthPrefixed(f.seq.toString(10)),\n    lengthPrefixed(f.prevHash),",
+      "replace": "    lengthPrefixed(f.prevHash),\n    lengthPrefixed(f.seq.toString(10)),"
+    },
+    {
+      "label": "hash: field order, payloadRefs before payload",
+      "file": "packages/ledger/src/hash.ts",
+      "find": "    lengthPrefixed(f.payload),\n    lengthPrefixed(f.payloadRefs),",
+      "replace": "    lengthPrefixed(f.payloadRefs),\n    lengthPrefixed(f.payload),"
+    },
+    {
+      "label": "hash: spoolId not hashed",
+      "file": "packages/ledger/src/hash.ts",
+      "find": "    lengthPrefixed(f.spoolId),\n",
+      "replace": ""
+    },
+    {
+      "label": "hash: writtenAt not hashed",
+      "file": "packages/ledger/src/hash.ts",
+      "find": "    lengthPrefixed(f.writtenAt),\n",
+      "replace": ""
+    },
+    {
+      "label": "hash: no domain tag",
+      "file": "packages/ledger/src/hash.ts",
+      "find": "    Buffer.from(LEDGER_RECORD_DOMAIN, 'utf8'),\n",
+      "replace": ""
+    },
+    {
+      "label": "hash: length prefix little-endian",
+      "file": "packages/ledger/src/hash.ts",
+      "find": "out.writeUInt32BE(bytes.length, 0);",
+      "replace": "out.writeUInt32LE(bytes.length, 0);"
+    },
+    {
+      "label": "hash: length prefix counts UTF-16 units, not bytes",
+      "file": "packages/ledger/src/hash.ts",
+      "find": "out.writeUInt32BE(bytes.length, 0);",
+      "replace": "out.writeUInt32BE(text.length, 0);"
+    },
+    {
+      "label": "hash: no length prefix",
+      "file": "packages/ledger/src/hash.ts",
+      "find": "function lengthPrefixed(text: string): Buffer {\n",
+      "replace": "function lengthPrefixed(text: string): Buffer {\n  if (text !== '\\u0000') return Buffer.from(text, 'utf8');\n"
+    },
+    {
+      "label": "hash: seq hashed in hex",
+      "file": "packages/ledger/src/hash.ts",
+      "find": "lengthPrefixed(f.seq.toString(10)),",
+      "replace": "lengthPrefixed(f.seq.toString(16)),"
+    },
+    {
+      "label": "hash: the zero prev_hash is 64 \"f\"",
+      "file": "packages/ledger/src/hash.ts",
+      "find": "export const ZERO_HASH = '0'.repeat(64);",
+      "replace": "export const ZERO_HASH = 'f'.repeat(64);"
+    },
+    {
+      "label": "hash: uppercase prevHash accepted",
+      "file": "packages/ledger/src/hash.ts",
+      "find": "const HASH_RE = /^[0-9a-f]{64}$/;",
+      "replace": "const HASH_RE = /^[0-9a-fA-F]{64}$/;"
+    },
+    {
+      "label": "hash: a non-canonical writtenAt accepted",
+      "file": "packages/ledger/src/hash.ts",
+      "find": "if (Instant.parse(f.writtenAt).toString() !== f.writtenAt) invalid('writtenAt is not canonical');",
+      "replace": ""
+    },
+    {
+      "label": "verifier: the genesis prev_hash not checked",
+      "file": "packages/ledger/src/verify/verify.ts",
+      "find": "if (row.prevHash !== prev) return fail(seq, 'LEDGER_PREV_HASH_MISMATCH'",
+      "replace": "if (seq !== 1n && row.prevHash !== prev) return fail(seq, 'LEDGER_PREV_HASH_MISMATCH'"
+    },
+    {
+      "label": "verifier: a seq gap not reported",
+      "file": "packages/ledger/src/verify/verify.ts",
+      "find": "if (seq !== expected) return fail(seq, 'LEDGER_SEQ_GAP', `expected ${expected}, found ${seq}`);",
+      "replace": ""
+    },
+    {
+      "label": "verifier: the link not checked",
+      "file": "packages/ledger/src/verify/verify.ts",
+      "find": "if (row.prevHash !== prev) return fail(seq, 'LEDGER_PREV_HASH_MISMATCH', `prev_hash ${row.prevHash} is not ${prev}`);",
+      "replace": ""
+    },
+    {
+      "label": "verifier: the hash not compared",
+      "file": "packages/ledger/src/verify/verify.ts",
+      "find": "if (computed !== row.recordHash) return fail(seq, 'LEDGER_HASH_MISMATCH'",
+      "replace": "if (false) return fail(seq, 'LEDGER_HASH_MISMATCH'"
+    },
+    {
+      "label": "verifier: an unhashable row passes",
+      "file": "packages/ledger/src/verify/verify.ts",
+      "find": "return fail(seq, 'LEDGER_HASH_MISMATCH', `the stored fields cannot be hashed:",
+      "replace": "computed = row.recordHash; if (computed === '') return fail(seq, 'LEDGER_HASH_MISMATCH', `the stored fields cannot be hashed:"
+    },
+    {
+      "label": "verifier: a non-canonical payload passes",
+      "file": "packages/ledger/src/verify/verify.ts",
+      "find": "if (!isCanonical(row.payload)) return fail(seq, 'LEDGER_PAYLOAD_NOT_CANONICAL'",
+      "replace": "if (false) return fail(seq, 'LEDGER_PAYLOAD_NOT_CANONICAL'"
+    },
+    {
+      "label": "verifier: non-canonical payload_refs pass",
+      "file": "packages/ledger/src/verify/verify.ts",
+      "find": "if (!refsCanonical(row.payloadRefs)) return fail(seq, 'LEDGER_PAYLOAD_NOT_CANONICAL'",
+      "replace": "if (false) return fail(seq, 'LEDGER_PAYLOAD_NOT_CANONICAL'"
+    },
+    {
+      "label": "verifier: the hash checked before the link",
+      "file": "packages/ledger/src/verify/verify.ts",
+      "find": "if (row.prevHash !== prev) return fail(seq, 'LEDGER_PREV_HASH_MISMATCH', `prev_hash ${row.prevHash} is not ${prev}`);",
+      "replace": "if (row.prevHash !== prev && recordHash({ chainId, seq, prevHash: row.prevHash, type: row.type, schemaVersion: row.schemaVersion, payload: row.payload, payloadRefs: row.payloadRefs, writtenAt: Instant.fromEpochMicros(BigInt(row.writtenAtMicros)).toString(), spoolId: row.spoolId }) !== row.recordHash) return fail(seq, 'LEDGER_HASH_MISMATCH', 'reordered');\n      if (row.prevHash !== prev) return fail(seq, 'LEDGER_PREV_HASH_MISMATCH', `prev_hash ${row.prevHash} is not ${prev}`);"
+    },
+    {
+      "label": "verifier: a cut tail below maxSeq passes",
+      "file": "packages/ledger/src/verify/verify.ts",
+      "find": "if (page.length === 0) return fail(expected, 'LEDGER_SEQ_GAP'",
+      "replace": "if (page.length === 0) return { ok: true, chainId, records: expected - 1n, lastHash: prev };\n    if (page.length < 0) return fail(expected, 'LEDGER_SEQ_GAP'"
+    },
+    {
+      "label": "verifier: the tail cross-check off",
+      "file": "packages/ledger/src/verify/verify.ts",
+      "find": "if (r.ok && sealed !== null && sealed > r.records) {",
+      "replace": "if (false) {"
+    },
+    {
+      "label": "verifier: the tail cross-check off by one",
+      "file": "packages/ledger/src/verify/verify.ts",
+      "find": "if (r.ok && sealed !== null && sealed > r.records) {",
+      "replace": "if (r.ok && sealed !== null && sealed > r.records + 1n) {"
+    }
+  ]
+}

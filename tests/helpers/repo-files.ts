@@ -17,8 +17,13 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-/** The work tree these tests belong to (a linked worktree counts as its own). */
-export const REPO_ROOT = resolve(__dirname, '..', '..');
+/**
+ * The work tree these tests belong to (a linked worktree counts as its own).
+ * import.meta.dirname, not __dirname: under Jest, SWC compiles it to __dirname; under plain
+ * node (the Phase 0 drills in scripts/drills/) the module is ESM and has no __dirname, and the
+ * generated Prisma client sets a global one that points into packages/db/src (Step 0H-review).
+ */
+export const REPO_ROOT = resolve(import.meta.dirname, '..', '..');
 
 // The work tree at `cwd` decides, even when a git hook has set these for another one.
 const LOCATION_VARIABLES = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE'];

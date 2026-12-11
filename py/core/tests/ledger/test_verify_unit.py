@@ -328,3 +328,13 @@ def test_the_source_protocol_has_no_way_to_read_blobs() -> None:
 
     methods = {n for n in vars(ChainPageSource) if not n.startswith("_")}
     assert methods == {"read_page", "max_seq", "next_chains"}
+
+
+def test_a_genesis_prev_hash_that_is_not_zero_is_a_link_break() -> None:
+    # Step 0H-review: every link and hash relinked from a non-zero genesis; only the genesis
+    # check sees it.
+    rows = list(ROWS)
+    rows[0] = rehash(CHAIN, dataclasses.replace(rows[0], prev_hash="1" * 64))
+    for i in range(1, len(rows)):
+        rows[i] = rehash(CHAIN, dataclasses.replace(rows[i], prev_hash=rows[i - 1].record_hash))
+    assert first_break(run(Memory({CHAIN: rows}))) == (1, "LEDGER_PREV_HASH_MISMATCH")
