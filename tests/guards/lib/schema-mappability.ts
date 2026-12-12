@@ -16,7 +16,8 @@
  *   `x-granivan-kind` annotation marks as money, price, quantity, rate or IV. Such a
  *   field is a decimal string.
  * - money-annotation-not-string / unknown-granivan-kind: the annotation is on a
- *   non-string, or names a kind that does not exist.
+ *   non-string (a nullable string, `type: ["string", "null"]`, is a decimal string or
+ *   absent and passes), or names a kind that does not exist.
  *
  * The name rule matches whole words of the field name (snake_case or camelCase), so
  * `limit_price` and `limitPrice` match `price`, and `pivot` does not match `iv`. An
@@ -112,7 +113,9 @@ export function schemaMappabilityProblems(schema: unknown, file: string): Schema
     if (annotated && (typeof kind !== 'string' || !GRANIVAN_KINDS.includes(kind))) {
       report(pointer, 'unknown-granivan-kind', `${GRANIVAN_KIND_KEYWORD} ${JSON.stringify(kind)} is not one of ${GRANIVAN_KINDS.join(', ')}`);
     }
-    if (annotated && !(nodeTypes.length === 1 && nodeTypes[0] === 'string')) {
+    // A decimal string, or a nullable one (Step 1a: a quote's bid may be absent): never a number.
+    const decimalTypes = nodeTypes.filter((t) => t !== 'null');
+    if (annotated && !(decimalTypes.length === 1 && decimalTypes[0] === 'string' && nodeTypes.length <= 2)) {
       report(pointer, 'money-annotation-not-string', `a field annotated ${GRANIVAN_KIND_KEYWORD} is a decimal string`);
     }
     if ((annotated || nameMarksMoney(fieldName)) && (nodeTypes.includes('number') || nodeTypes.includes('integer'))) {

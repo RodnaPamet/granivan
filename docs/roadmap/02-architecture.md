@@ -938,6 +938,14 @@ reader", "the spool writer", "the sealer" and "the verifier" name both languages
 | `READY_CHECK_TIMEOUT` | readyz | A readiness check did not finish within `probe.check_timeout_ms` (Step 0e) |
 | `SECRET_FILE_MODE` | every process at start and in readyz | A secret file's mode is not exactly 0400 (Step 0e) |
 | `SECRET_FILE_INVALID` | every process at start and in readyz | A secret file is not a regular file, is empty or over 4096 bytes, or a password holds a NUL, CR or LF (Step 0e) |
+| `BROKER_TOOL_UNCLASSIFIED` | every broker service and broker client at start | The remote lists a tool the broker tool classification table does not name; the server or client does not start (Step 1a) |
+| `BROKER_TOOL_DRIFT` | every broker service and broker client at start | A tool's definition differs from its pin, or its pin is not APPROVED; a `readOnlyHint` flip is drift (Step 1a) |
+| `BROKER_REQUEST_INVALID` | every broker service | The arguments fail the contract: any order type other than limit, a stop field, a leg whose ContractId lacks the serving broker's id, an unknown key (Step 1a) |
+| `BROKER_CLIENT_ORDER_ID_REUSED` | every broker service | A place or replace names a client order id the broker has already seen (Step 1a) |
+| `BROKER_ORDER_NOT_FOUND` | every broker service | No order carries the given client order id; never read as "not sent" without the journal's evidence rule (G8; Step 1a) |
+| `BROKER_ORDER_REJECTED` | every broker service | The venue rejected the order; the broker's reason is kept as received (Step 1a) |
+| `BROKER_CALL_FAILED` | every broker service and broker client | The broker did not answer, answered with an error the contract has no code for, or the call timed out; an outcome is not inferred from it (G7, G8; Step 1a) |
+| `BROKER_RESPONSE_INVALID` | every broker client | A tool result fails the contract's output schema; the result is not used (Step 1a) |
 
 Codes reserved for later phases; each is added with its step: `MODEL_PICK_NOT_IN_CANDIDATESET`
 (15c); `EXIT_SHAPE_NOT_PROVEN`, `ASSIGNMENT_MARGIN_SHORTFALL`, `WHEEL_SCOPE_UNDECIDED`

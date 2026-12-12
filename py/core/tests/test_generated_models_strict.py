@@ -34,7 +34,10 @@ def non_strict_nodes(schema: object, strict: bool = False, where: str = "$") -> 
     out: list[str] = []
     if isinstance(schema, dict):
         node = cast("dict[str, object]", schema)
-        kind = node.get("type")
+        # A schema node's kind is a string; a model's `fields` mapping can hold a field
+        # named "type" (the broker contract's Activity, Step 1a), whose value is a dict.
+        raw_kind = node.get("type")
+        kind = raw_kind if isinstance(raw_kind, str) else None
         if kind == "model":
             config = node.get("config")
             settings = cast("dict[str, object]", config) if isinstance(config, dict) else {}

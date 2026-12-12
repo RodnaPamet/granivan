@@ -68,6 +68,9 @@ known-first-party = ["granivan_*"]
 # Tests that import decimal to prove the writer refuses a Decimal, and to assert CONTEXT.
 "py/core/tests/test_canonical_json.py" = ["TID251"]
 "py/core/tests/test_decimals_context.py" = ["TID251"]
+# datamodel-codegen writes a constrained map value as a TypeAliasType (Step 1a); the
+# `type` statement UP040 asks for is an unsafe fix of generated code.
+"py/core/src/granivan_core/generated/**" = ["UP040"]
 
 [tool.pyright]
 typeCheckingMode = "strict"

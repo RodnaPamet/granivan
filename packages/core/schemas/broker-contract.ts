@@ -1,0 +1,315 @@
+/**
+ * The broker tool contract (Step 1a): one contract for every broker. Each broker service,
+ * real or fake, serves exactly these tools over MCP; the Executor, the Validator and the
+ * read clients call nothing else.
+ *
+ * Rules the schemas carry (architecture §6.4, G1, G5, OD-58):
+ * - Every price and money field is a decimal string with its currency (G1); a quantity is
+ *   Quantity's decimal string. No JSON number carries a price, money or a quantity.
+ * - `order_type` is the literal `LIMIT`. There is no market order, no stop and no stop
+ *   limit field anywhere (G5, OD-58); every object is strict, so an extra key such as
+ *   `stop_price` or `order_class` is refused, never stripped.
+ * - Every leg carries a full ContractId, multiplier and broker ids included; a leg's
+ *   `broker_ids` names at least one broker, and the serving broker checks that its own
+ *   entry is there (`BROKER_REQUEST_INVALID`).
+ * - Every read answers with `as_of`, the instant the service read the broker, so a caller
+ *   can refuse reads taken at different moments (the torn-snapshot fault).
+ * - `preview_order` answers `UNSUPPORTED` where the broker has no preview (Alpaca, AL-7,
+ *   OD-14): the caller treats margin as unknown, never as zero (G9).
+ *
+ * The value forms match `Money`, `Price`, `Quantity` and `ContractId`'s `toCanonical()`
+ * (src/money.ts, price.ts, quantity.ts, contract-id.ts): the schema checks the shape, and
+ * `parse` still checks what JSON Schema cannot say (a strike's scale of 3, a positive
+ * multiplier, the tick table's existence). broker-contract.test.ts holds the two together
+ * on the shared vectors of evals/money.
+ */
+import { z } from 'zod';
+import { CURRENCIES } from '../src/currency.ts';
+import { decimalString } from './decimal.ts';
+
+const INSTANT_TEXT = /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{6}Z$/;
+const DATE_TEXT = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
+
+/** An Instant's canonical text (src/instant.ts): six fraction digits and a Z. */
+export const InstantText = z.string().regex(INSTANT_TEXT);
+/** A CalendarDate's canonical text (src/instant.ts). */
+export const DateText = z.string().regex(DATE_TEXT);
+export const CurrencyCode = z.enum(CURRENCIES);
+
+/** Money.toCanonical(): `{amount, currency}`. */
+export const MoneyForm = z.object({ amount: decimalString('money'), currency: CurrencyCode }).strict().meta({ title: 'MoneyForm' });
+/** Price.toCanonical(): `{currency, price}`. */
+export const PriceForm = z.object({ currency: CurrencyCode, price: decimalString('price') }).strict().meta({ title: 'PriceForm' });
+/** Quantity.toCanonical(): a decimal string; a contract count is whole (Quantity checks it). */
+export const QuantityText = decimalString('quantity');
+
+/** The broker names a ContractId's `broker_ids` may carry (contract-id.ts BROKER_NAME_RE). */
+export const BROKER_NAMES = ['alpaca', 'ibkr'] as const;
+export const BrokerName = z.enum(BROKER_NAMES);
+const BROKER_ID = /^[\x21-\x7e]{1,64}$/;
+
+const contractIdShape = {
+  expiry: DateText,
+  multiplier: MoneyForm,
+  right: z.enum(['CALL', 'PUT']),
+  root: z.string().regex(/^[A-Z0-9]{1,6}$/),
+  settlement: z.enum(['CASH', 'PHYSICAL']),
+  settlement_time: z.enum(['AM', 'PM']),
+  strike: PriceForm,
+  style: z.enum(['EUROPEAN', 'AMERICAN']),
+  tick_table: z.object({ effective_from: DateText, name: z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/) }).strict(),
+  underlying: z.string().regex(/^[A-Z0-9][A-Z0-9.]{0,15}$/),
+};
+
+/** ContractId.toCanonical(); `broker_ids` may be empty, as ContractId allows. */
+export const ContractIdForm = z
+  .object({ broker_ids: z.record(z.string().regex(/^[a-z][a-z0-9_]{0,31}$/), z.string().regex(BROKER_ID)), ...contractIdShape })
+  .strict()
+  .meta({ title: 'ContractIdForm' });
+
+/** A leg's contract: a full ContractId that names at least one broker's id. */
+export const LegContract = z
+  .object({
+    // The refinement holds the Zod side; minProperties writes the same rule into the JSON
+    // Schema the pydantic model and every MCP client read.
+    broker_ids: z
+      .partialRecord(BrokerName, z.string().regex(BROKER_ID))
+      .refine((ids) => Object.keys(ids).length > 0, 'a leg names at least one broker id')
+      .meta({ minProperties: 1 }),
+    ...contractIdShape,
+  })
+  .strict()
+  .meta({ title: 'LegContract' });
+
+export const Side = z.enum(['BUY', 'SELL']);
+export const PositionIntent = z.enum(['OPEN', 'CLOSE']);
+export const TimeInForce = z.enum(['DAY', 'GTC']);
+/** A net limit is a non-negative price; whether it is paid or received is `price_effect`, never a sign. */
+export const PriceEffect = z.enum(['CREDIT', 'DEBIT']);
+export const OrderStatus = z.enum([
+  'NEW',
+  'ACCEPTED',
+  'PARTIALLY_FILLED',
+  'FILLED',
+  'PENDING_CANCEL',
+  'CANCELED',
+  'PENDING_REPLACE',
+  'REPLACED',
+  'REJECTED',
+  'EXPIRED',
+]);
+/** Who sent the order: the client, or the broker on its own (AL-11: `alpaca::auto_liquidate` or `admin`). */
+export const OrderSource = z.enum(['CLIENT', 'BROKER_LIQUIDATION', 'BROKER_ADMIN']);
+const CLIENT_ORDER_ID = z.string().regex(/^[A-Za-z0-9_.:-]{1,64}$/);
+const BROKER_ORDER_ID = z.string().regex(BROKER_ID);
+
+export const Leg = z
+  .object({
+    contract: LegContract,
+    side: Side,
+    /** Leg ratio; the service reduces the ratios by their greatest common divisor (AL-5). */
+    ratio: z.int().min(1).max(100),
+    position_intent: PositionIntent,
+  })
+  .strict()
+  .meta({ title: 'Leg' });
+
+/** What a client asks a broker to place. */
+export const OrderRequest = z
+  .object({
+    account_ref: z.string().min(1).max(64),
+    client_order_id: CLIENT_ORDER_ID,
+    order_type: z.literal('LIMIT'),
+    legs: z.array(Leg).min(1).max(4),
+    quantity: QuantityText,
+    net_limit: PriceForm,
+    price_effect: PriceEffect,
+    time_in_force: TimeInForce,
+  })
+  .strict()
+  .meta({ title: 'OrderRequest' });
+
+/** An order as the broker reports it. */
+export const BrokerOrder = z
+  .object({
+    client_order_id: CLIENT_ORDER_ID,
+    broker_order_id: BROKER_ORDER_ID,
+    status: OrderStatus,
+    legs: z.array(Leg).min(1).max(4),
+    quantity: QuantityText,
+    filled_quantity: QuantityText,
+    net_limit: PriceForm,
+    price_effect: PriceEffect,
+    time_in_force: TimeInForce,
+    source: OrderSource,
+    /** The broker's own word for the source, kept as received (`alpaca::auto_liquidate`), or null. */
+    source_raw: z.string().max(64).nullable(),
+    submitted_at: InstantText,
+    updated_at: InstantText,
+  })
+  .strict()
+  .meta({ title: 'BrokerOrder' });
+
+const readHeader = { broker: BrokerName, as_of: InstantText };
+const empty = z.object({}).strict();
+
+// ---- Read tools -------------------------------------------------------------------------
+
+export const GetAccountInput = empty.meta({ title: 'GetAccountInput' });
+export const GetAccountOutput = z
+  .object({
+    ...readHeader,
+    account_ref: z.string().min(1).max(64),
+    currency: CurrencyCode,
+    cash: MoneyForm,
+    net_liquidation: MoneyForm,
+    options_buying_power: MoneyForm,
+    /** The broker's options trading level (AL-3), or null where the broker has none. */
+    options_level: z.int().min(0).max(9).nullable(),
+  })
+  .strict()
+  .meta({ title: 'GetAccountOutput' });
+
+/** A position: its signed quantity and the average price the broker states for it. */
+export const Position = z.object({ contract: ContractIdForm, quantity: QuantityText, average_price: PriceForm }).strict().meta({ title: 'Position' });
+export const GetPositionsInput = empty.meta({ title: 'GetPositionsInput' });
+export const GetPositionsOutput = z.object({ ...readHeader, positions: z.array(Position) }).strict().meta({ title: 'GetPositionsOutput' });
+
+export const GetOpenOrdersInput = empty.meta({ title: 'GetOpenOrdersInput' });
+export const OrdersOutput = z.object({ ...readHeader, orders: z.array(BrokerOrder) }).strict();
+export const GetOpenOrdersOutput = OrdersOutput.meta({ title: 'GetOpenOrdersOutput' });
+export const GetCompletedOrdersInput = z.object({ since: InstantText }).strict().meta({ title: 'GetCompletedOrdersInput' });
+export const GetCompletedOrdersOutput = OrdersOutput.meta({ title: 'GetCompletedOrdersOutput' });
+
+/**
+ * A quote's prices share one currency, so an absent bid or ask is a null decimal string
+ * (a nullable object would be an undiscriminated union, which UI-25 refuses).
+ */
+const quoteFields = {
+  currency: CurrencyCode,
+  bid: decimalString('price').nullable(),
+  ask: decimalString('price').nullable(),
+  bid_size: QuantityText.nullable(),
+  ask_size: QuantityText.nullable(),
+  quote_time: InstantText.nullable(),
+};
+
+export const ChainEntry = z
+  .object({
+    contract: ContractIdForm,
+    ...quoteFields,
+    /** As the source states them, or null where the feed carries none (Step 1b probes the free plan). */
+    delta: decimalString('rate').nullable(),
+    implied_volatility: decimalString('iv').nullable(),
+  })
+  .strict()
+  .meta({ title: 'ChainEntry' });
+export const GetOptionChainInput = z.object({ underlying: z.string().regex(/^[A-Z0-9][A-Z0-9.]{0,15}$/), expiry: DateText }).strict().meta({ title: 'GetOptionChainInput' });
+export const GetOptionChainOutput = z
+  .object({ ...readHeader, underlying: z.string().min(1).max(16), expiry: DateText, entries: z.array(ChainEntry).max(2000) })
+  .strict()
+  .meta({ title: 'GetOptionChainOutput' });
+
+export const OptionQuote = z.object({ contract: ContractIdForm, ...quoteFields }).strict().meta({ title: 'OptionQuote' });
+export const UnderlyingQuote = z.object({ symbol: z.string().min(1).max(16), ...quoteFields }).strict().meta({ title: 'UnderlyingQuote' });
+export const GetQuotesInput = z
+  .object({ contracts: z.array(ContractIdForm).max(100), underlyings: z.array(z.string().regex(/^[A-Z0-9][A-Z0-9.]{0,15}$/)).max(20) })
+  .strict()
+  .meta({ title: 'GetQuotesInput' });
+export const GetQuotesOutput = z
+  .object({ ...readHeader, option_quotes: z.array(OptionQuote), underlying_quotes: z.array(UnderlyingQuote) })
+  .strict()
+  .meta({ title: 'GetQuotesOutput' });
+
+/**
+ * Assignment, exercise and expiry are activities, not order events (AL-16). The contract
+ * carries option activities only; a broker's other activity types (fees, transfers) are
+ * not part of it.
+ */
+export const ActivityType = z.enum(['ASSIGNMENT', 'EXERCISE', 'EXPIRY', 'OPTION_TRADE']);
+export const Activity = z
+  .object({
+    activity_id: z.string().regex(BROKER_ID),
+    type: ActivityType,
+    /** The broker's own type code, kept as received (OPASN, OPEXC, OPEXP, OPTRD, …). */
+    type_raw: z.string().min(1).max(32),
+    contract: ContractIdForm,
+    quantity: QuantityText,
+    at: InstantText,
+  })
+  .strict()
+  .meta({ title: 'Activity' });
+export const GetActivitiesInput = z.object({ since: InstantText }).strict().meta({ title: 'GetActivitiesInput' });
+export const GetActivitiesOutput = z.object({ ...readHeader, activities: z.array(Activity) }).strict().meta({ title: 'GetActivitiesOutput' });
+
+/** One execution; a correction is a new execution that names the one it corrects. */
+export const Execution = z
+  .object({
+    execution_id: z.string().regex(BROKER_ID),
+    client_order_id: CLIENT_ORDER_ID,
+    broker_order_id: BROKER_ORDER_ID,
+    contract: ContractIdForm,
+    side: Side,
+    quantity: QuantityText,
+    price: PriceForm,
+    at: InstantText,
+    corrects_execution_id: z.string().regex(BROKER_ID).nullable(),
+  })
+  .strict()
+  .meta({ title: 'Execution' });
+/** The execution stream, read by cursor: `null` starts from the beginning of the day. */
+export const GetExecutionsInput = z.object({ cursor: z.string().max(128).nullable() }).strict().meta({ title: 'GetExecutionsInput' });
+export const GetExecutionsOutput = z
+  .object({ ...readHeader, executions: z.array(Execution), next_cursor: z.string().max(128) })
+  .strict()
+  .meta({ title: 'GetExecutionsOutput' });
+
+/** Orders at the broker whose client order id the caller's journal does not name. */
+export const GetUntrackedOrdersInput = z.object({ known_client_order_ids: z.array(CLIENT_ORDER_ID).max(10000) }).strict().meta({ title: 'GetUntrackedOrdersInput' });
+export const GetUntrackedOrdersOutput = OrdersOutput.meta({ title: 'GetUntrackedOrdersOutput' });
+
+/** Today's hours as the broker states them (§17 compares them with the session table). */
+export const GetMarketHoursInput = z.object({ date: DateText }).strict().meta({ title: 'GetMarketHoursInput' });
+export const GetMarketHoursOutput = z
+  .object({ ...readHeader, date: DateText, is_open: z.boolean(), open: InstantText.nullable(), close: InstantText.nullable() })
+  .strict()
+  .meta({ title: 'GetMarketHoursOutput' });
+
+export const GetOrderInput = z.object({ client_order_id: CLIENT_ORDER_ID }).strict().meta({ title: 'GetOrderInput' });
+export const OrderOutput = z.object({ ...readHeader, order: BrokerOrder }).strict();
+export const GetOrderOutput = OrderOutput.meta({ title: 'GetOrderOutput' });
+
+/** Margin and commission from the broker's own preview, or the literal UNSUPPORTED (OD-14). */
+export const PreviewOrderInput = z.object({ order: OrderRequest }).strict().meta({ title: 'PreviewOrderInput' });
+export const PreviewOrderOutput = z
+  .discriminatedUnion('status', [
+    z.object({ status: z.literal('UNSUPPORTED'), ...readHeader }).strict(),
+    z.object({ status: z.literal('OK'), ...readHeader, margin_delta: MoneyForm, commission: MoneyForm }).strict(),
+  ])
+  .meta({ title: 'PreviewOrderOutput' });
+
+// ---- Write tools ------------------------------------------------------------------------
+
+export const PlaceOrderInput = z.object({ order: OrderRequest }).strict().meta({ title: 'PlaceOrderInput' });
+export const PlaceOrderOutput = OrderOutput.meta({ title: 'PlaceOrderOutput' });
+export const CancelOrderInput = z.object({ client_order_id: CLIENT_ORDER_ID }).strict().meta({ title: 'CancelOrderInput' });
+export const CancelOrderOutput = OrderOutput.meta({ title: 'CancelOrderOutput' });
+/** A replace names a new client order id; the broker either replaces in place or reports the new order. */
+export const ReplaceOrderInput = z
+  .object({ client_order_id: CLIENT_ORDER_ID, new_client_order_id: CLIENT_ORDER_ID, quantity: QuantityText, net_limit: PriceForm })
+  .strict()
+  .meta({ title: 'ReplaceOrderInput' });
+export const ReplaceOrderOutput = OrderOutput.meta({ title: 'ReplaceOrderOutput' });
+
+/** The error body of a tool result with `isError: true`: a contract code and fixed text. */
+export const BROKER_TOOL_ERROR_CODES = [
+  'BROKER_REQUEST_INVALID',
+  'BROKER_CLIENT_ORDER_ID_REUSED',
+  'BROKER_ORDER_NOT_FOUND',
+  'BROKER_ORDER_REJECTED',
+  'BROKER_CALL_FAILED',
+] as const;
+export const BrokerToolError = z
+  .object({ code: z.enum(BROKER_TOOL_ERROR_CODES), detail: z.string().max(512) })
+  .strict()
+  .meta({ title: 'BrokerToolError' });

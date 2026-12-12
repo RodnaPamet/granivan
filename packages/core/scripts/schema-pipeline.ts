@@ -12,7 +12,10 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { emitJsonSchemaText } from '../schemas/emit.ts';
+import { canonicalJson } from '../src/canonical-json.ts';
+import { contentId } from '../src/content-id.ts';
+import { BROKER_TOOL_DEFINITION_DOMAIN, BROKER_TOOL_TABLE, BROKER_TOOLS_FORMAT, type BrokerToolEntry } from '../schemas/broker-tools.ts';
+import { emitJsonSchema, emitJsonSchemaText } from '../schemas/emit.ts';
 import { SCHEMAS } from '../schemas/index.ts';
 import { LEDGER_RECORD_TYPE_TABLE, type LedgerRecordTypeEntry } from '../schemas/ledger-record-types.ts';
 
@@ -102,6 +105,66 @@ export function ledgerRecordTypesModule(table: readonly LedgerRecordTypeEntry[],
   ].join('\n');
 }
 
+/** One tool's MCP definition, built from the contract (Step 1a). */
+export function brokerToolDefinition(e: BrokerToolEntry): Record<string, unknown> {
+  for (const k of [e.input, e.output]) if (!Object.hasOwn(SCHEMAS, k)) throw new Error(`broker tool ${e.name} names no schema ${JSON.stringify(k)}`);
+  return {
+    name: e.name,
+    description: e.description,
+    inputSchema: emitJsonSchema(SCHEMAS[e.input]),
+    outputSchema: emitJsonSchema(SCHEMAS[e.output]),
+    annotations: { readOnlyHint: e.kind === 'read' },
+  };
+}
+
+/**
+ * The pins file (Step 1a): every tool's definition and its content id, each APPROVED. The
+ * same bytes go to both generated directories; Python reads them as package data and
+ * recomputes each id. A changed definition is a changed pin, reviewed in the diff.
+ */
+export function brokerToolsFileText(table: readonly BrokerToolEntry[] = BROKER_TOOL_TABLE): string {
+  const names = new Set<string>();
+  const tools = table.map((e) => {
+    if (names.has(e.name)) throw new Error(`broker tool ${e.name} is listed twice`);
+    names.add(e.name);
+    const definition = brokerToolDefinition(e);
+    // canonicalJson refuses a non-integer number: a definition holds none.
+    canonicalJson(definition);
+    return { name: e.name, kind: e.kind, status: 'APPROVED', definition_id: contentId(BROKER_TOOL_DEFINITION_DOMAIN, definition), definition };
+  });
+  return `${JSON.stringify({ format: BROKER_TOOLS_FORMAT, domain: BROKER_TOOL_DEFINITION_DOMAIN, tools }, null, 2)}\n`;
+}
+
+/** The Python twin of BROKER_TOOL_TABLE: each tool's name, kind and input and output models. */
+export function brokerToolsModule(table: readonly BrokerToolEntry[], jsonDir: string): string {
+  const imports = new Map<string, string>();
+  const rows: string[] = [];
+  const title = (k: string): string => {
+    const emitted = JSON.parse(readFileSync(path.join(jsonDir, `${k}.schema.json`), 'utf8')) as { title?: unknown };
+    if (typeof emitted.title !== 'string' || !/^[A-Z][A-Za-z0-9]*$/.test(emitted.title)) throw new Error(`schema ${k} has no class title`);
+    imports.set(emitted.title, pythonModuleName(k));
+    return emitted.title;
+  };
+  for (const e of table) rows.push(`    (${JSON.stringify(e.name)}, ${JSON.stringify(e.kind)}, ${title(e.input)}, ${title(e.output)}),`);
+  const importLines = [...imports].map(([cls, mod]) => `from granivan_core.generated.${mod} import ${cls}`);
+  return [
+    HEADER,
+    '',
+    '"""The broker tools of packages/core/schemas/broker-tools.ts; the pins are broker_tools.json."""',
+    '',
+    'from __future__ import annotations',
+    '',
+    'from pydantic import BaseModel',
+    '',
+    ...importLines,
+    '',
+    'BROKER_TOOL_TABLE: tuple[tuple[str, str, type[BaseModel], type[BaseModel]], ...] = (',
+    ...rows,
+    ')',
+    '',
+  ].join('\n');
+}
+
 /** Write every schema's JSON Schema into `jsonDir` and its pydantic module into `pyDir`. */
 export function generate(jsonDir: string, pyDir: string): void {
   mkdirSync(jsonDir, { recursive: true });
@@ -117,12 +180,21 @@ export function generate(jsonDir: string, pyDir: string): void {
   const table = path.join(pyDir, 'ledger_record_types.py');
   writeFileSync(table, ledgerRecordTypesModule(LEDGER_RECORD_TYPE_TABLE, jsonDir));
   pyFiles.push(table);
+  const toolsText = brokerToolsFileText();
+  writeFileSync(path.join(jsonDir, 'broker-tools.json'), toolsText);
+  writeFileSync(path.join(pyDir, 'broker_tools.json'), toolsText);
+  const toolsModule = path.join(pyDir, 'broker_tools.py');
+  writeFileSync(toolsModule, brokerToolsModule(BROKER_TOOL_TABLE, jsonDir));
+  pyFiles.push(toolsModule);
   const init = path.join(pyDir, '__init__.py');
   writeFileSync(init, PY_PACKAGE_INIT);
   // The repository's own ruff config, named explicitly: formatting must not depend on
   // where the files were written (the check writes into a temporary directory).
   const config = path.join(REPO_ROOT, 'pyproject.toml');
-  uv(['ruff', 'check', '--config', config, '--fix', '--select', 'I,UP,F401', '--quiet', init, ...pyFiles]);
+  // UP040 stays off: datamodel-codegen writes a constrained map value (a ContractId's
+  // broker_ids, Step 1a) as a TypeAliasType, and the `type` statement ruff would substitute
+  // is an unsafe fix. pyproject.toml ignores it for the generated directory too.
+  uv(['ruff', 'check', '--config', config, '--fix', '--select', 'I,UP,F401', '--ignore', 'UP040', '--quiet', init, ...pyFiles]);
   uv(['ruff', 'format', '--config', config, '--quiet', init, ...pyFiles]);
 }
 
