@@ -995,7 +995,7 @@
    "name": "a dev profile with --dev and its dev-only key",
    "process": "worker-paper",
    "dev": true,
-   "config": "profile: \"dev\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  grace_ms: 20000\n  stages:\n    stop_taking_work_ms: 1000\n    finish_or_release_job_ms: 8000\n    stop_sealer_ms: 4000\n    close_database_ms: 2000\n    flush_logs_ms: 1000\ndatabase:\n  host: \"127.0.0.1\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\nqueue:\n  pool_size: 2\n  polling_interval_s: 2\njobs:\n  sample_daily_seal:\n    retry_limit: 3\n    retry_delay_s: 30\n    retry_backoff: true\n    retry_delay_max_s: 600\n    expire_s: 120\n    retention_s: 1209600\n    delete_after_s: 604800\n    concurrency: 1\n    heartbeat_limit_s: 259200\ndev_fake_broker: false\n",
+   "config": "profile: \"dev\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  grace_ms: 20000\n  stages:\n    stop_taking_work_ms: 1000\n    finish_or_release_job_ms: 8000\n    stop_sealer_ms: 4000\n    close_database_ms: 2000\n    flush_logs_ms: 1000\ndatabase:\n  host: \"127.0.0.1\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\nqueue:\n  pool_size: 2\n  polling_interval_s: 2\njobs:\n  sample_daily_seal:\n    retry_limit: 3\n    retry_delay_s: 30\n    retry_backoff: true\n    retry_delay_max_s: 600\n    expire_s: 120\n    retention_s: 1209600\n    delete_after_s: 604800\n    concurrency: 1\n    heartbeat_limit_s: 259200\ndev_replay_clock:\n  host: \"replay-clock\"\n  port: 7300\n  poll_interval_ms: 1000\n  timeout_ms: 2000\n",
    "secrets": [
     {
      "name": "db-worker-paper",
@@ -1011,7 +1011,7 @@
    "name": "a dev-only key in a paper profile",
    "process": "worker-paper",
    "dev": false,
-   "config": "profile: \"paper\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  grace_ms: 20000\n  stages:\n    stop_taking_work_ms: 1000\n    finish_or_release_job_ms: 8000\n    stop_sealer_ms: 4000\n    close_database_ms: 2000\n    flush_logs_ms: 1000\ndatabase:\n  host: \"127.0.0.1\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\nqueue:\n  pool_size: 2\n  polling_interval_s: 2\njobs:\n  sample_daily_seal:\n    retry_limit: 3\n    retry_delay_s: 30\n    retry_backoff: true\n    retry_delay_max_s: 600\n    expire_s: 120\n    retention_s: 1209600\n    delete_after_s: 604800\n    concurrency: 1\n    heartbeat_limit_s: 259200\ndev_fake_broker: false\n",
+   "config": "profile: \"paper\"\nbinding: \"paper\"\nprobe:\n  host: \"127.0.0.1\"\n  port: 0\n  check_timeout_ms: 2000\nshutdown:\n  grace_ms: 20000\n  stages:\n    stop_taking_work_ms: 1000\n    finish_or_release_job_ms: 8000\n    stop_sealer_ms: 4000\n    close_database_ms: 2000\n    flush_logs_ms: 1000\ndatabase:\n  host: \"127.0.0.1\"\n  port: 5432\n  name: \"granivan_paper\"\n  pool_size: 2\n  connect_timeout_ms: 5000\n  lock_wait_timeout_ms: 2000\n  transaction_timeout_ms: 7000\n  application_name: \"worker-paper\"\nledger:\n  spool_root: \"/var/lib/granivan/spool\"\n  sealer_child_entry: \"/app/packages/ledger/src/sealer/child-main.ts\"\n  lock_timeout_ms: 2000\n  pass_interval_ms: 500\n  sealer_seen_limit_ms: 5000\n  oldest_unsealed_limit_ms: 60000\nqueue:\n  pool_size: 2\n  polling_interval_s: 2\njobs:\n  sample_daily_seal:\n    retry_limit: 3\n    retry_delay_s: 30\n    retry_backoff: true\n    retry_delay_max_s: 600\n    expire_s: 120\n    retention_s: 1209600\n    delete_after_s: 604800\n    concurrency: 1\n    heartbeat_limit_s: 259200\ndev_replay_clock:\n  host: \"replay-clock\"\n  port: 7300\n  poll_interval_ms: 1000\n  timeout_ms: 2000\n",
    "secrets": [
     {
      "name": "db-worker-paper",
@@ -1021,7 +1021,7 @@
    ],
    "expected": {
     "code": "CONFIG_REFUSED",
-    "key_path": "dev_fake_broker"
+    "key_path": "dev_replay_clock"
    }
   },
   {

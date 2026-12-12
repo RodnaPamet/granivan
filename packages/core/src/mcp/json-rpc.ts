@@ -118,11 +118,17 @@ export class JsonRpcConnection {
   }
 }
 
-/** A line transport over a byte stream pair (a child process's stdout and stdin). */
+/** A line transport over a byte stream pair (a child process's stdout and stdin, or one socket). */
 export function streamTransport(readable: NodeJS.ReadableStream, writable: NodeJS.WritableStream, close: () => Promise<void>): LineTransport {
   const lineListeners: ((l: string) => void)[] = [];
   const closeListeners: ((r: string) => void)[] = [];
   let buffer = '';
+  let closed = false;
+  const fireClose = (reason: string) => {
+    if (closed) return;
+    closed = true;
+    for (const l of closeListeners) l(reason);
+  };
   readable.setEncoding('utf8');
   readable.on('data', (chunk: string) => {
     buffer += chunk;
@@ -134,12 +140,12 @@ export function streamTransport(readable: NodeJS.ReadableStream, writable: NodeJ
     }
     if (Buffer.byteLength(buffer, 'utf8') > MAX_LINE_BYTES) {
       buffer = '';
-      for (const l of closeListeners) l('a line over the limit');
+      fireClose('a line over the limit');
     }
   });
-  readable.on('end', () => {
-    for (const l of closeListeners) l('end of stream');
-  });
+  readable.on('end', () => fireClose('end of stream'));
+  // A socket reset closes without an end.
+  readable.on('close', () => fireClose('stream closed'));
   return {
     send: (line) => {
       writable.write(`${line}\n`);

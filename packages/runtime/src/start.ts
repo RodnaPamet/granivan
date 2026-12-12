@@ -29,6 +29,7 @@ import {
   systemClock,
   type ActorContext,
   type Binding,
+  type Clock,
   type ErrorCode,
   type Logger,
   type MetricSink,
@@ -45,6 +46,7 @@ import { checkDatabaseBinding, databaseBindingCheck, databaseCheck } from './dat
 import { checkSpoolRootBinding, forkSealer, ledgerReadyCheck, openProcessSpool, watchSealer } from './ledger-ready.ts';
 import { startProbeServer, type ProbeServer } from './probe-server.ts';
 import { singleFlightReadiness, type ReadinessReport, type ReadyCheck } from './readiness.ts';
+import { startReplayClock } from './replay-clock-source.ts';
 import { installShutdown, STAGE_ORDER, type StageName } from './shutdown.ts';
 
 export const RUN_SECRETS_ROOT = '/run/secrets';
@@ -86,6 +88,8 @@ export interface Connected {
 /** What an order-path process's own start (step 13b) is given. */
 export interface ExtendContext extends StartContext {
   readonly config: OrderPathConfig;
+  /** The process clock: the replay clock on the dev stack (Step 1a2), else the system clock. */
+  readonly clock: Clock;
   readonly binding: Binding;
   readonly db: DbClient;
   readonly dbOptions: DbClientOptions;
@@ -215,6 +219,24 @@ export function dbClientOptionsOf(c: ConnectionConfig, role: string, passwordFil
   };
 }
 
+/**
+ * The clock a process runs on (G3): the dev stack's replay clock when a dev-profile file names
+ * one (Step 1a2; the key exists only in dev schemas), else the system clock. This and
+ * packages/ledger's sealer child (which reads only monotonic time) are the only places under
+ * apps/, services/, packages/runtime and packages/ledger that name systemClock
+ * (tests/guards/processes-take-the-clock-from-the-start-sequence.test.ts).
+ */
+export async function processClock(config: ProcessConfig, closers: (() => Promise<void>)[]): Promise<Clock> {
+  if (config.devReplayClock === null) return systemClock;
+  const rc = config.devReplayClock;
+  const running = await startReplayClock({ host: rc.host, port: rc.port, pollIntervalMs: rc.pollIntervalMs, timeoutMs: rc.timeoutMs });
+  closers.push(() => {
+    running.stop();
+    return Promise.resolve();
+  });
+  return running.clock;
+}
+
 function refusalLine(err: unknown): { code: ErrorCode | null; line: string } {
   const code = codeOf(err);
   if (err instanceof GranivanError) return { code, line: formatRefusal(err) };
@@ -259,8 +281,9 @@ export async function runStart(o: RunStartOptions): Promise<StartOutcome> {
     const ctx: StartContext = { entry, config, actor, secretsRoot: o.secretsRoot };
     // No exporter until Step 7f; the sinks are wired so a stage, a seal and a job are counted.
     const metrics: MetricSink = noopMetrics;
+    const clock = await processClock(config, closers);
     const log = createLogger({
-      clock: systemClock,
+      clock,
       sink: { write: (line) => o.stderr(line) },
       process: entry.name,
       binding: entry.orderPath ? entry.binding : null,
@@ -332,7 +355,7 @@ export async function runStart(o: RunStartOptions): Promise<StartOutcome> {
       }
       // 13b.
       if (o.extend !== undefined) {
-        const ext = await o.extend({ ...ctx, config, binding, db, dbOptions, log, metrics });
+        const ext = await o.extend({ ...ctx, config, binding, db, dbOptions, log, metrics, clock });
         checks.push(...ext.checks);
         closers.push(async () => {
           await ext.stopTakingWork();

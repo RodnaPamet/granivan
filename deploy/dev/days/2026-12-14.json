@@ -1,0 +1,1209 @@
+{
+ "header": {
+  "source": "synthetic: written for the dev stack (Step 1a2) from no market data; prices are a smooth made-up curve, not a model",
+  "licence_class": "OWN",
+  "vendor_bytes": false,
+  "note": "The calendar row is the regular 2026-12-14 session (09:30 to 16:00 ET); the account, positions, chain slices and quotes are invented."
+ },
+ "day": "2026-12-14",
+ "start": "2026-12-14T14:00:00.000000Z",
+ "rate": 60,
+ "seed": {
+  "account": {
+   "account_ref": "paper-dev-1",
+   "currency": "USD",
+   "cash": {
+    "amount": "25000.00",
+    "currency": "USD"
+   },
+   "net_liquidation": {
+    "amount": "25075.00",
+    "currency": "USD"
+   },
+   "options_buying_power": {
+    "amount": "12500.00",
+    "currency": "USD"
+   },
+   "options_level": 3
+  },
+  "positions": [
+   {
+    "contract": {
+     "broker_ids": {
+      "alpaca": "SPY261218P00590000",
+      "ibkr": "771219181"
+     },
+     "expiry": "2026-12-18",
+     "multiplier": {
+      "amount": "100",
+      "currency": "USD"
+     },
+     "right": "PUT",
+     "root": "SPY",
+     "settlement": "PHYSICAL",
+     "settlement_time": "PM",
+     "strike": {
+      "currency": "USD",
+      "price": "590"
+     },
+     "style": "AMERICAN",
+     "tick_table": {
+      "effective_from": "2026-01-01",
+      "name": "penny-nickel"
+     },
+     "underlying": "SPY"
+    },
+    "quantity": "-1",
+    "average_price": {
+     "currency": "USD",
+     "price": "2.15"
+    }
+   },
+   {
+    "contract": {
+     "broker_ids": {
+      "alpaca": "SPY261218P00585000",
+      "ibkr": "771219171"
+     },
+     "expiry": "2026-12-18",
+     "multiplier": {
+      "amount": "100",
+      "currency": "USD"
+     },
+     "right": "PUT",
+     "root": "SPY",
+     "settlement": "PHYSICAL",
+     "settlement_time": "PM",
+     "strike": {
+      "currency": "USD",
+      "price": "585"
+     },
+     "style": "AMERICAN",
+     "tick_table": {
+      "effective_from": "2026-01-01",
+      "name": "penny-nickel"
+     },
+     "underlying": "SPY"
+    },
+    "quantity": "1",
+    "average_price": {
+     "currency": "USD",
+     "price": "1.40"
+    }
+   }
+  ],
+  "chain": [
+   {
+    "contract": {
+     "broker_ids": {
+      "alpaca": "SPY261218P00570000",
+      "ibkr": "771219141"
+     },
+     "expiry": "2026-12-18",
+     "multiplier": {
+      "amount": "100",
+      "currency": "USD"
+     },
+     "right": "PUT",
+     "root": "SPY",
+     "settlement": "PHYSICAL",
+     "settlement_time": "PM",
+     "strike": {
+      "currency": "USD",
+      "price": "570"
+     },
+     "style": "AMERICAN",
+     "tick_table": {
+      "effective_from": "2026-01-01",
+      "name": "penny-nickel"
+     },
+     "underlying": "SPY"
+    },
+    "currency": "USD",
+    "bid": "0.49",
+    "ask": "0.53",
+    "bid_size": "10",
+    "ask_size": "12",
+    "quote_time": "2026-12-14T14:00:00.000000Z",
+    "delta": "-0.14",
+    "implied_volatility": "0.14"
+   },
+   {
+    "contract": {
+     "broker_ids": {
+      "alpaca": "SPY261218P00575000",
+      "ibkr": "771219151"
+     },
+     "expiry": "2026-12-18",
+     "multiplier": {
+      "amount": "100",
+      "currency": "USD"
+     },
+     "right": "PUT",
+     "root": "SPY",
+     "settlement": "PHYSICAL",
+     "settlement_time": "PM",
+     "strike": {
+      "currency": "USD",
+      "price": "575"
+     },
+     "style": "AMERICAN",
+     "tick_table": {
+      "effective_from": "2026-01-01",
+      "name": "penny-nickel"
+     },
+     "underlying": "SPY"
+    },
+    "currency": "USD",
+    "bid": "0.68",
+    "ask": "0.72",
+    "bid_size": "10",
+    "ask_size": "12",
+    "quote_time": "2026-12-14T14:00:00.000000Z",
+    "delta": "-0.15",
+    "implied_volatility": "0.14"
+   },
+   {
+    "contract": {
+     "broker_ids": {
+      "alpaca": "SPY261218P00580000",
+      "ibkr": "771219161"
+     },
+     "expiry": "2026-12-18",
+     "multiplier": {
+      "amount": "100",
+      "currency": "USD"
+     },
+     "right": "PUT",
+     "root": "SPY",
+     "settlement": "PHYSICAL",
+     "settlement_time": "PM",
+     "strike": {
+      "currency": "USD",
+      "price": "580"
+     },
+     "style": "AMERICAN",
+     "tick_table": {
+      "effective_from": "2026-01-01",
+      "name": "penny-nickel"
+     },
+     "underlying": "SPY"
+    },
+    "currency": "USD",
+    "bid": "0.99",
+    "ask": "1.03",
+    "bid_size": "10",
+    "ask_size": "12",
+    "quote_time": "2026-12-14T14:00:00.000000Z",
+    "delta": "-0.17",
+    "implied_volatility": "0.14"
+   },
+   {
+    "contract": {
+     "broker_ids": {
+      "alpaca": "SPY261218P00585000",
+      "ibkr": "771219171"
+     },
+     "expiry": "2026-12-18",
+     "multiplier": {
+      "amount": "100",
+      "currency": "USD"
+     },
+     "right": "PUT",
+     "root": "SPY",
+     "settlement": "PHYSICAL",
+     "settlement_time": "PM",
+     "strike": {
+      "currency": "USD",
+      "price": "585"
+     },
+     "style": "AMERICAN",
+     "tick_table": {
+      "effective_from": "2026-01-01",
+      "name": "penny-nickel"
+     },
+     "underlying": "SPY"
+    },
+    "currency": "USD",
+    "bid": "1.54",
+    "ask": "1.58",
+    "bid_size": "10",
+    "ask_size": "12",
+    "quote_time": "2026-12-14T14:00:00.000000Z",
+    "delta": "-0.20",
+    "implied_volatility": "0.14"
+   },
+   {
+    "contract": {
+     "broker_ids": {
+      "alpaca": "SPY261218P00590000",
+      "ibkr": "771219181"
+     },
+     "expiry": "2026-12-18",
+     "multiplier": {
+      "amount": "100",
+      "currency": "USD"
+     },
+     "right": "PUT",
+     "root": "SPY",
+     "settlement": "PHYSICAL",
+     "settlement_time": "PM",
+     "strike": {
+      "currency": "USD",
+      "price": "590"
+     },
+     "style": "AMERICAN",
+     "tick_table": {
+      "effective_from": "2026-01-01",
+      "name": "penny-nickel"
+     },
+     "underlying": "SPY"
+    },
+    "currency": "USD",
+    "bid": "2.61",
+    "ask": "2.65",
+    "bid_size": "10",
+    "ask_size": "12",
+    "quote_time": "2026-12-14T14:00:00.000000Z",
+    "delta": "-0.25",
+    "implied_volatility": "0.14"
+   },
+   {
+    "contract": {
+     "broker_ids": {
+      "alpaca": "SPY261218P00595000",
+      "ibkr": "771219191"
+     },
+     "expiry": "2026-12-18",
+     "multiplier": {
+      "amount": "100",
+      "currency": "USD"
+     },
+     "right": "PUT",
+     "root": "SPY",
+     "settlement": "PHYSICAL",
+     "settlement_time": "PM",
+     "strike": {
+      "currency": "USD",
+      "price": "595"
+     },
+     "style": "AMERICAN",
+     "tick_table": {
+      "effective_from": "2026-01-01",
+      "name": "penny-nickel"
+     },
+     "underlying": "SPY"
+    },
+    "currency": "USD",
+    "bid": "4.78",
+    "ask": "4.88",
+    "bid_size": "10",
+    "ask_size": "12",
+    "quote_time": "2026-12-14T14:00:00.000000Z",
+    "delta": "-0.31",
+    "implied_volatility": "0.14"
+   },
+   {
+    "contract": {
+     "broker_ids": {
+      "alpaca": "SPY261218P00600000",
+      "ibkr": "771219201"
+     },
+     "expiry": "2026-12-18",
+     "multiplier": {
+      "amount": "100",
+      "currency": "USD"
+     },
+     "right": "PUT",
+     "root": "SPY",
+     "settlement": "PHYSICAL",
+     "settlement_time": "PM",
+     "strike": {
+      "currency": "USD",
+      "price": "600"
+     },
+     "style": "AMERICAN",
+     "tick_table": {
+      "effective_from": "2026-01-01",
+      "name": "penny-nickel"
+     },
+     "underlying": "SPY"
+    },
+    "currency": "USD",
+    "bid": "8.17",
+    "ask": "8.27",
+    "bid_size": "10",
+    "ask_size": "12",
+    "quote_time": "2026-12-14T14:00:00.000000Z",
+    "delta": "-0.42",
+    "implied_volatility": "0.14"
+   },
+   {
+    "contract": {
+     "broker_ids": {
+      "alpaca": "SPY261218P00605000",
+      "ibkr": "771219211"
+     },
+     "expiry": "2026-12-18",
+     "multiplier": {
+      "amount": "100",
+      "currency": "USD"
+     },
+     "right": "PUT",
+     "root": "SPY",
+     "settlement": "PHYSICAL",
+     "settlement_time": "PM",
+     "strike": {
+      "currency": "USD",
+      "price": "605"
+     },
+     "style": "AMERICAN",
+     "tick_table": {
+      "effective_from": "2026-01-01",
+      "name": "penny-nickel"
+     },
+     "underlying": "SPY"
+    },
+    "currency": "USD",
+    "bid": "8.05",
+    "ask": "8.15",
+    "bid_size": "10",
+    "ask_size": "12",
+    "quote_time": "2026-12-14T14:00:00.000000Z",
+    "delta": "-0.64",
+    "implied_volatility": "0.14"
+   },
+   {
+    "contract": {
+     "broker_ids": {
+      "alpaca": "SPY270115P00570000",
+      "ibkr": "780116141"
+     },
+     "expiry": "2027-01-15",
+     "multiplier": {
+      "amount": "100",
+      "currency": "USD"
+     },
+     "right": "PUT",
+     "root": "SPY",
+     "settlement": "PHYSICAL",
+     "settlement_time": "PM",
+     "strike": {
+      "currency": "USD",
+      "price": "570"
+     },
+     "style": "AMERICAN",
+     "tick_table": {
+      "effective_from": "2026-01-01",
+      "name": "penny-nickel"
+     },
+     "underlying": "SPY"
+    },
+    "currency": "USD",
+    "bid": "1.64",
+    "ask": "1.68",
+    "bid_size": "10",
+    "ask_size": "12",
+    "quote_time": "2026-12-14T14:00:00.000000Z",
+    "delta": "-0.14",
+    "implied_volatility": "0.16"
+   },
+   {
+    "contract": {
+     "broker_ids": {
+      "alpaca": "SPY270115P00575000",
+      "ibkr": "780116151"
+     },
+     "expiry": "2027-01-15",
+     "multiplier": {
+      "amount": "100",
+      "currency": "USD"
+     },
+     "right": "PUT",
+     "root": "SPY",
+     "settlement": "PHYSICAL",
+     "settlement_time": "PM",
+     "strike": {
+      "currency": "USD",
+      "price": "575"
+     },
+     "style": "AMERICAN",
+     "tick_table": {
+      "effective_from": "2026-01-01",
+      "name": "penny-nickel"
+     },
+     "underlying": "SPY"
+    },
+    "currency": "USD",
+    "bid": "2.26",
+    "ask": "2.30",
+    "bid_size": "10",
+    "ask_size": "12",
+    "quote_time": "2026-12-14T14:00:00.000000Z",
+    "delta": "-0.15",
+    "implied_volatility": "0.16"
+   },
+   {
+    "contract": {
+     "broker_ids": {
+      "alpaca": "SPY270115P00580000",
+      "ibkr": "780116161"
+     },
+     "expiry": "2027-01-15",
+     "multiplier": {
+      "amount": "100",
+      "currency": "USD"
+     },
+     "right": "PUT",
+     "root": "SPY",
+     "settlement": "PHYSICAL",
+     "settlement_time": "PM",
+     "strike": {
+      "currency": "USD",
+      "price": "580"
+     },
+     "style": "AMERICAN",
+     "tick_table": {
+      "effective_from": "2026-01-01",
+      "name": "penny-nickel"
+     },
+     "underlying": "SPY"
+    },
+    "currency": "USD",
+    "bid": "3.23",
+    "ask": "3.33",
+    "bid_size": "10",
+    "ask_size": "12",
+    "quote_time": "2026-12-14T14:00:00.000000Z",
+    "delta": "-0.17",
+    "implied_volatility": "0.16"
+   },
+   {
+    "contract": {
+     "broker_ids": {
+      "alpaca": "SPY270115P00585000",
+      "ibkr": "780116171"
+     },
+     "expiry": "2027-01-15",
+     "multiplier": {
+      "amount": "100",
+      "currency": "USD"
+     },
+     "right": "PUT",
+     "root": "SPY",
+     "settlement": "PHYSICAL",
+     "settlement_time": "PM",
+     "strike": {
+      "currency": "USD",
+      "price": "585"
+     },
+     "style": "AMERICAN",
+     "tick_table": {
+      "effective_from": "2026-01-01",
+      "name": "penny-nickel"
+     },
+     "underlying": "SPY"
+    },
+    "currency": "USD",
+    "bid": "5.00",
+    "ask": "5.10",
+    "bid_size": "10",
+    "ask_size": "12",
+    "quote_time": "2026-12-14T14:00:00.000000Z",
+    "delta": "-0.20",
+    "implied_volatility": "0.16"
+   },
+   {
+    "contract": {
+     "broker_ids": {
+      "alpaca": "SPY270115P00590000",
+      "ibkr": "780116181"
+     },
+     "expiry": "2027-01-15",
+     "multiplier": {
+      "amount": "100",
+      "currency": "USD"
+     },
+     "right": "PUT",
+     "root": "SPY",
+     "settlement": "PHYSICAL",
+     "settlement_time": "PM",
+     "strike": {
+      "currency": "USD",
+      "price": "590"
+     },
+     "style": "AMERICAN",
+     "tick_table": {
+      "effective_from": "2026-01-01",
+      "name": "penny-nickel"
+     },
+     "underlying": "SPY"
+    },
+    "currency": "USD",
+    "bid": "8.46",
+    "ask": "8.56",
+    "bid_size": "10",
+    "ask_size": "12",
+    "quote_time": "2026-12-14T14:00:00.000000Z",
+    "delta": "-0.25",
+    "implied_volatility": "0.16"
+   },
+   {
+    "contract": {
+     "broker_ids": {
+      "alpaca": "SPY270115P00595000",
+      "ibkr": "780116191"
+     },
+     "expiry": "2027-01-15",
+     "multiplier": {
+      "amount": "100",
+      "currency": "USD"
+     },
+     "right": "PUT",
+     "root": "SPY",
+     "settlement": "PHYSICAL",
+     "settlement_time": "PM",
+     "strike": {
+      "currency": "USD",
+      "price": "595"
+     },
+     "style": "AMERICAN",
+     "tick_table": {
+      "effective_from": "2026-01-01",
+      "name": "penny-nickel"
+     },
+     "underlying": "SPY"
+    },
+    "currency": "USD",
+    "bid": "15.56",
+    "ask": "15.66",
+    "bid_size": "10",
+    "ask_size": "12",
+    "quote_time": "2026-12-14T14:00:00.000000Z",
+    "delta": "-0.31",
+    "implied_volatility": "0.16"
+   },
+   {
+    "contract": {
+     "broker_ids": {
+      "alpaca": "SPY270115P00600000",
+      "ibkr": "780116201"
+     },
+     "expiry": "2027-01-15",
+     "multiplier": {
+      "amount": "100",
+      "currency": "USD"
+     },
+     "right": "PUT",
+     "root": "SPY",
+     "settlement": "PHYSICAL",
+     "settlement_time": "PM",
+     "strike": {
+      "currency": "USD",
+      "price": "600"
+     },
+     "style": "AMERICAN",
+     "tick_table": {
+      "effective_from": "2026-01-01",
+      "name": "penny-nickel"
+     },
+     "underlying": "SPY"
+    },
+    "currency": "USD",
+    "bid": "26.52",
+    "ask": "26.62",
+    "bid_size": "10",
+    "ask_size": "12",
+    "quote_time": "2026-12-14T14:00:00.000000Z",
+    "delta": "-0.42",
+    "implied_volatility": "0.16"
+   },
+   {
+    "contract": {
+     "broker_ids": {
+      "alpaca": "SPY270115P00605000",
+      "ibkr": "780116211"
+     },
+     "expiry": "2027-01-15",
+     "multiplier": {
+      "amount": "100",
+      "currency": "USD"
+     },
+     "right": "PUT",
+     "root": "SPY",
+     "settlement": "PHYSICAL",
+     "settlement_time": "PM",
+     "strike": {
+      "currency": "USD",
+      "price": "605"
+     },
+     "style": "AMERICAN",
+     "tick_table": {
+      "effective_from": "2026-01-01",
+      "name": "penny-nickel"
+     },
+     "underlying": "SPY"
+    },
+    "currency": "USD",
+    "bid": "26.15",
+    "ask": "26.25",
+    "bid_size": "10",
+    "ask_size": "12",
+    "quote_time": "2026-12-14T14:00:00.000000Z",
+    "delta": "-0.64",
+    "implied_volatility": "0.16"
+   }
+  ],
+  "quotes": {
+   "option_quotes": [
+    {
+     "contract": {
+      "broker_ids": {
+       "alpaca": "SPY261218P00570000",
+       "ibkr": "771219141"
+      },
+      "expiry": "2026-12-18",
+      "multiplier": {
+       "amount": "100",
+       "currency": "USD"
+      },
+      "right": "PUT",
+      "root": "SPY",
+      "settlement": "PHYSICAL",
+      "settlement_time": "PM",
+      "strike": {
+       "currency": "USD",
+       "price": "570"
+      },
+      "style": "AMERICAN",
+      "tick_table": {
+       "effective_from": "2026-01-01",
+       "name": "penny-nickel"
+      },
+      "underlying": "SPY"
+     },
+     "currency": "USD",
+     "bid": "0.49",
+     "ask": "0.53",
+     "bid_size": "10",
+     "ask_size": "12",
+     "quote_time": "2026-12-14T14:00:00.000000Z"
+    },
+    {
+     "contract": {
+      "broker_ids": {
+       "alpaca": "SPY261218P00575000",
+       "ibkr": "771219151"
+      },
+      "expiry": "2026-12-18",
+      "multiplier": {
+       "amount": "100",
+       "currency": "USD"
+      },
+      "right": "PUT",
+      "root": "SPY",
+      "settlement": "PHYSICAL",
+      "settlement_time": "PM",
+      "strike": {
+       "currency": "USD",
+       "price": "575"
+      },
+      "style": "AMERICAN",
+      "tick_table": {
+       "effective_from": "2026-01-01",
+       "name": "penny-nickel"
+      },
+      "underlying": "SPY"
+     },
+     "currency": "USD",
+     "bid": "0.68",
+     "ask": "0.72",
+     "bid_size": "10",
+     "ask_size": "12",
+     "quote_time": "2026-12-14T14:00:00.000000Z"
+    },
+    {
+     "contract": {
+      "broker_ids": {
+       "alpaca": "SPY261218P00580000",
+       "ibkr": "771219161"
+      },
+      "expiry": "2026-12-18",
+      "multiplier": {
+       "amount": "100",
+       "currency": "USD"
+      },
+      "right": "PUT",
+      "root": "SPY",
+      "settlement": "PHYSICAL",
+      "settlement_time": "PM",
+      "strike": {
+       "currency": "USD",
+       "price": "580"
+      },
+      "style": "AMERICAN",
+      "tick_table": {
+       "effective_from": "2026-01-01",
+       "name": "penny-nickel"
+      },
+      "underlying": "SPY"
+     },
+     "currency": "USD",
+     "bid": "0.99",
+     "ask": "1.03",
+     "bid_size": "10",
+     "ask_size": "12",
+     "quote_time": "2026-12-14T14:00:00.000000Z"
+    },
+    {
+     "contract": {
+      "broker_ids": {
+       "alpaca": "SPY261218P00585000",
+       "ibkr": "771219171"
+      },
+      "expiry": "2026-12-18",
+      "multiplier": {
+       "amount": "100",
+       "currency": "USD"
+      },
+      "right": "PUT",
+      "root": "SPY",
+      "settlement": "PHYSICAL",
+      "settlement_time": "PM",
+      "strike": {
+       "currency": "USD",
+       "price": "585"
+      },
+      "style": "AMERICAN",
+      "tick_table": {
+       "effective_from": "2026-01-01",
+       "name": "penny-nickel"
+      },
+      "underlying": "SPY"
+     },
+     "currency": "USD",
+     "bid": "1.54",
+     "ask": "1.58",
+     "bid_size": "10",
+     "ask_size": "12",
+     "quote_time": "2026-12-14T14:00:00.000000Z"
+    },
+    {
+     "contract": {
+      "broker_ids": {
+       "alpaca": "SPY261218P00590000",
+       "ibkr": "771219181"
+      },
+      "expiry": "2026-12-18",
+      "multiplier": {
+       "amount": "100",
+       "currency": "USD"
+      },
+      "right": "PUT",
+      "root": "SPY",
+      "settlement": "PHYSICAL",
+      "settlement_time": "PM",
+      "strike": {
+       "currency": "USD",
+       "price": "590"
+      },
+      "style": "AMERICAN",
+      "tick_table": {
+       "effective_from": "2026-01-01",
+       "name": "penny-nickel"
+      },
+      "underlying": "SPY"
+     },
+     "currency": "USD",
+     "bid": "2.61",
+     "ask": "2.65",
+     "bid_size": "10",
+     "ask_size": "12",
+     "quote_time": "2026-12-14T14:00:00.000000Z"
+    },
+    {
+     "contract": {
+      "broker_ids": {
+       "alpaca": "SPY261218P00595000",
+       "ibkr": "771219191"
+      },
+      "expiry": "2026-12-18",
+      "multiplier": {
+       "amount": "100",
+       "currency": "USD"
+      },
+      "right": "PUT",
+      "root": "SPY",
+      "settlement": "PHYSICAL",
+      "settlement_time": "PM",
+      "strike": {
+       "currency": "USD",
+       "price": "595"
+      },
+      "style": "AMERICAN",
+      "tick_table": {
+       "effective_from": "2026-01-01",
+       "name": "penny-nickel"
+      },
+      "underlying": "SPY"
+     },
+     "currency": "USD",
+     "bid": "4.78",
+     "ask": "4.88",
+     "bid_size": "10",
+     "ask_size": "12",
+     "quote_time": "2026-12-14T14:00:00.000000Z"
+    },
+    {
+     "contract": {
+      "broker_ids": {
+       "alpaca": "SPY261218P00600000",
+       "ibkr": "771219201"
+      },
+      "expiry": "2026-12-18",
+      "multiplier": {
+       "amount": "100",
+       "currency": "USD"
+      },
+      "right": "PUT",
+      "root": "SPY",
+      "settlement": "PHYSICAL",
+      "settlement_time": "PM",
+      "strike": {
+       "currency": "USD",
+       "price": "600"
+      },
+      "style": "AMERICAN",
+      "tick_table": {
+       "effective_from": "2026-01-01",
+       "name": "penny-nickel"
+      },
+      "underlying": "SPY"
+     },
+     "currency": "USD",
+     "bid": "8.17",
+     "ask": "8.27",
+     "bid_size": "10",
+     "ask_size": "12",
+     "quote_time": "2026-12-14T14:00:00.000000Z"
+    },
+    {
+     "contract": {
+      "broker_ids": {
+       "alpaca": "SPY261218P00605000",
+       "ibkr": "771219211"
+      },
+      "expiry": "2026-12-18",
+      "multiplier": {
+       "amount": "100",
+       "currency": "USD"
+      },
+      "right": "PUT",
+      "root": "SPY",
+      "settlement": "PHYSICAL",
+      "settlement_time": "PM",
+      "strike": {
+       "currency": "USD",
+       "price": "605"
+      },
+      "style": "AMERICAN",
+      "tick_table": {
+       "effective_from": "2026-01-01",
+       "name": "penny-nickel"
+      },
+      "underlying": "SPY"
+     },
+     "currency": "USD",
+     "bid": "8.05",
+     "ask": "8.15",
+     "bid_size": "10",
+     "ask_size": "12",
+     "quote_time": "2026-12-14T14:00:00.000000Z"
+    },
+    {
+     "contract": {
+      "broker_ids": {
+       "alpaca": "SPY270115P00570000",
+       "ibkr": "780116141"
+      },
+      "expiry": "2027-01-15",
+      "multiplier": {
+       "amount": "100",
+       "currency": "USD"
+      },
+      "right": "PUT",
+      "root": "SPY",
+      "settlement": "PHYSICAL",
+      "settlement_time": "PM",
+      "strike": {
+       "currency": "USD",
+       "price": "570"
+      },
+      "style": "AMERICAN",
+      "tick_table": {
+       "effective_from": "2026-01-01",
+       "name": "penny-nickel"
+      },
+      "underlying": "SPY"
+     },
+     "currency": "USD",
+     "bid": "1.64",
+     "ask": "1.68",
+     "bid_size": "10",
+     "ask_size": "12",
+     "quote_time": "2026-12-14T14:00:00.000000Z"
+    },
+    {
+     "contract": {
+      "broker_ids": {
+       "alpaca": "SPY270115P00575000",
+       "ibkr": "780116151"
+      },
+      "expiry": "2027-01-15",
+      "multiplier": {
+       "amount": "100",
+       "currency": "USD"
+      },
+      "right": "PUT",
+      "root": "SPY",
+      "settlement": "PHYSICAL",
+      "settlement_time": "PM",
+      "strike": {
+       "currency": "USD",
+       "price": "575"
+      },
+      "style": "AMERICAN",
+      "tick_table": {
+       "effective_from": "2026-01-01",
+       "name": "penny-nickel"
+      },
+      "underlying": "SPY"
+     },
+     "currency": "USD",
+     "bid": "2.26",
+     "ask": "2.30",
+     "bid_size": "10",
+     "ask_size": "12",
+     "quote_time": "2026-12-14T14:00:00.000000Z"
+    },
+    {
+     "contract": {
+      "broker_ids": {
+       "alpaca": "SPY270115P00580000",
+       "ibkr": "780116161"
+      },
+      "expiry": "2027-01-15",
+      "multiplier": {
+       "amount": "100",
+       "currency": "USD"
+      },
+      "right": "PUT",
+      "root": "SPY",
+      "settlement": "PHYSICAL",
+      "settlement_time": "PM",
+      "strike": {
+       "currency": "USD",
+       "price": "580"
+      },
+      "style": "AMERICAN",
+      "tick_table": {
+       "effective_from": "2026-01-01",
+       "name": "penny-nickel"
+      },
+      "underlying": "SPY"
+     },
+     "currency": "USD",
+     "bid": "3.23",
+     "ask": "3.33",
+     "bid_size": "10",
+     "ask_size": "12",
+     "quote_time": "2026-12-14T14:00:00.000000Z"
+    },
+    {
+     "contract": {
+      "broker_ids": {
+       "alpaca": "SPY270115P00585000",
+       "ibkr": "780116171"
+      },
+      "expiry": "2027-01-15",
+      "multiplier": {
+       "amount": "100",
+       "currency": "USD"
+      },
+      "right": "PUT",
+      "root": "SPY",
+      "settlement": "PHYSICAL",
+      "settlement_time": "PM",
+      "strike": {
+       "currency": "USD",
+       "price": "585"
+      },
+      "style": "AMERICAN",
+      "tick_table": {
+       "effective_from": "2026-01-01",
+       "name": "penny-nickel"
+      },
+      "underlying": "SPY"
+     },
+     "currency": "USD",
+     "bid": "5.00",
+     "ask": "5.10",
+     "bid_size": "10",
+     "ask_size": "12",
+     "quote_time": "2026-12-14T14:00:00.000000Z"
+    },
+    {
+     "contract": {
+      "broker_ids": {
+       "alpaca": "SPY270115P00590000",
+       "ibkr": "780116181"
+      },
+      "expiry": "2027-01-15",
+      "multiplier": {
+       "amount": "100",
+       "currency": "USD"
+      },
+      "right": "PUT",
+      "root": "SPY",
+      "settlement": "PHYSICAL",
+      "settlement_time": "PM",
+      "strike": {
+       "currency": "USD",
+       "price": "590"
+      },
+      "style": "AMERICAN",
+      "tick_table": {
+       "effective_from": "2026-01-01",
+       "name": "penny-nickel"
+      },
+      "underlying": "SPY"
+     },
+     "currency": "USD",
+     "bid": "8.46",
+     "ask": "8.56",
+     "bid_size": "10",
+     "ask_size": "12",
+     "quote_time": "2026-12-14T14:00:00.000000Z"
+    },
+    {
+     "contract": {
+      "broker_ids": {
+       "alpaca": "SPY270115P00595000",
+       "ibkr": "780116191"
+      },
+      "expiry": "2027-01-15",
+      "multiplier": {
+       "amount": "100",
+       "currency": "USD"
+      },
+      "right": "PUT",
+      "root": "SPY",
+      "settlement": "PHYSICAL",
+      "settlement_time": "PM",
+      "strike": {
+       "currency": "USD",
+       "price": "595"
+      },
+      "style": "AMERICAN",
+      "tick_table": {
+       "effective_from": "2026-01-01",
+       "name": "penny-nickel"
+      },
+      "underlying": "SPY"
+     },
+     "currency": "USD",
+     "bid": "15.56",
+     "ask": "15.66",
+     "bid_size": "10",
+     "ask_size": "12",
+     "quote_time": "2026-12-14T14:00:00.000000Z"
+    },
+    {
+     "contract": {
+      "broker_ids": {
+       "alpaca": "SPY270115P00600000",
+       "ibkr": "780116201"
+      },
+      "expiry": "2027-01-15",
+      "multiplier": {
+       "amount": "100",
+       "currency": "USD"
+      },
+      "right": "PUT",
+      "root": "SPY",
+      "settlement": "PHYSICAL",
+      "settlement_time": "PM",
+      "strike": {
+       "currency": "USD",
+       "price": "600"
+      },
+      "style": "AMERICAN",
+      "tick_table": {
+       "effective_from": "2026-01-01",
+       "name": "penny-nickel"
+      },
+      "underlying": "SPY"
+     },
+     "currency": "USD",
+     "bid": "26.52",
+     "ask": "26.62",
+     "bid_size": "10",
+     "ask_size": "12",
+     "quote_time": "2026-12-14T14:00:00.000000Z"
+    },
+    {
+     "contract": {
+      "broker_ids": {
+       "alpaca": "SPY270115P00605000",
+       "ibkr": "780116211"
+      },
+      "expiry": "2027-01-15",
+      "multiplier": {
+       "amount": "100",
+       "currency": "USD"
+      },
+      "right": "PUT",
+      "root": "SPY",
+      "settlement": "PHYSICAL",
+      "settlement_time": "PM",
+      "strike": {
+       "currency": "USD",
+       "price": "605"
+      },
+      "style": "AMERICAN",
+      "tick_table": {
+       "effective_from": "2026-01-01",
+       "name": "penny-nickel"
+      },
+      "underlying": "SPY"
+     },
+     "currency": "USD",
+     "bid": "26.15",
+     "ask": "26.25",
+     "bid_size": "10",
+     "ask_size": "12",
+     "quote_time": "2026-12-14T14:00:00.000000Z"
+    }
+   ],
+   "underlying_quotes": [
+    {
+     "symbol": "SPY",
+     "currency": "USD",
+     "bid": "602.38",
+     "ask": "602.42",
+     "bid_size": "300",
+     "ask_size": "400",
+     "quote_time": "2026-12-14T14:00:00.000000Z"
+    }
+   ]
+  },
+  "market_hours": [
+   {
+    "date": "2026-12-14",
+    "is_open": true,
+    "open": "2026-12-14T14:30:00.000000Z",
+    "close": "2026-12-14T21:00:00.000000Z"
+   }
+  ]
+ }
+}

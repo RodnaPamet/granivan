@@ -81,8 +81,17 @@ export interface ShutdownConfig {
   readonly stages: Readonly<Record<string, number>>;
 }
 
+/** Step 1a2: the replay clock service a dev-profile file names; null in paper and live. */
+export interface DevReplayClockConfig {
+  readonly host: string;
+  readonly port: number;
+  readonly pollIntervalMs: number;
+  readonly timeoutMs: number;
+}
+
 export interface CommonConfig {
   readonly profile: Profile;
+  readonly devReplayClock: DevReplayClockConfig | null;
   readonly probe: { readonly host: string; readonly port: number; readonly checkTimeoutMs: number };
   readonly shutdown: ShutdownConfig;
 }
@@ -199,8 +208,13 @@ function connectionOf(c: Record<string, unknown>): ConnectionConfig {
 function commonOf(d: Record<string, unknown>, profile: Profile): CommonConfig {
   const probe = d['probe'] as Record<string, number | string>;
   const sd = d['shutdown'] as { grace_ms: number; stages: Record<string, number> };
+  const rc = d['dev_replay_clock'] as Record<string, string | number> | undefined;
   return {
     profile,
+    devReplayClock:
+      rc === undefined
+        ? null
+        : { host: rc['host'] as string, port: rc['port'] as number, pollIntervalMs: rc['poll_interval_ms'] as number, timeoutMs: rc['timeout_ms'] as number },
     probe: { host: probe['host'] as string, port: probe['port'] as number, checkTimeoutMs: probe['check_timeout_ms'] as number },
     shutdown: { graceMs: sd.grace_ms, stages: { ...sd.stages } },
   };

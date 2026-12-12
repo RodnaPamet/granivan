@@ -6,7 +6,9 @@ from __future__ import annotations
 
 import io
 import json
-from collections.abc import Callable
+import socket
+import threading
+from collections.abc import Callable, Iterator
 from typing import cast
 
 import pytest
@@ -27,7 +29,13 @@ from granivan_core.mcp.broker import (
 from granivan_core.mcp.classify import classify
 from granivan_core.mcp.errors import BrokerContractError, ToolFailure
 from granivan_core.mcp.server import JsonObject, McpServer, ToolAnswer, UncheckedResult
-from granivan_core.mcp.transport import InProcessTransport, TransportClosedError, serve_stdio
+from granivan_core.mcp.transport import (
+    InProcessTransport,
+    TcpServer,
+    TcpTransport,
+    TransportClosedError,
+    serve_stdio,
+)
 
 AS_OF = "2026-12-14T14:30:00.000000Z"
 ACCOUNT: JsonObject = {
@@ -447,3 +455,88 @@ def test_a_read_only_client_needs_only_the_read_tools() -> None:
     client = BrokerClient(InProcessTransport(srv.handle_line), needed=READ_TOOLS)
     client.start()
     assert set(client.mcp.remote_tools) == set(READ_TOOLS)
+
+
+# ---- MCP over TCP (Step 1a2): one client at a time (§3.5) ---------------------------------
+
+TCP_TIMEOUT_MS = 5000
+
+
+@pytest.fixture
+def served() -> Iterator[tuple[McpServer, TcpServer]]:
+    srv = server(get_account=account_handler, get_order=order_handler)
+    tcp = TcpServer("127.0.0.1", 0)
+    thread = threading.Thread(
+        target=tcp.serve, args=(srv.handle_line, srv.new_session), daemon=True
+    )
+    thread.start()
+    yield srv, tcp
+    tcp.close()
+    thread.join(timeout=5)
+
+
+def tcp_client(tcp: TcpServer) -> BrokerClient:
+    transport = TcpTransport("127.0.0.1", tcp.port, connect_timeout_ms=TCP_TIMEOUT_MS)
+    return BrokerClient(
+        transport, needed=["get_account", "get_order"], timeout_ms=TCP_TIMEOUT_MS
+    ).start()
+
+
+def test_a_broker_client_reads_over_tcp(served: tuple[McpServer, TcpServer]) -> None:
+    _, tcp = served
+    c = tcp_client(tcp)
+    try:
+        assert c.get_account().account_ref == "paper-1"
+    finally:
+        c.close()
+
+
+def test_a_second_client_is_closed_unanswered_while_the_first_is_connected(
+    served: tuple[McpServer, TcpServer],
+) -> None:
+    _, tcp = served
+    first = tcp_client(tcp)
+    try:
+        second = TcpTransport("127.0.0.1", tcp.port, connect_timeout_ms=TCP_TIMEOUT_MS)
+        try:
+            second.send(b'{"jsonrpc":"2.0","id":1,"method":"ping"}\n')
+        except TransportClosedError:
+            pass  # closed before the send: also refused
+        with pytest.raises(TransportClosedError):
+            second.receive(TCP_TIMEOUT_MS)
+        second.close()
+        assert tcp.refused == 1
+        assert first.get_account().account_ref == "paper-1"  # the first is untouched
+    finally:
+        first.close()
+
+
+def test_after_the_client_goes_the_next_one_is_served_and_must_initialize_again(
+    served: tuple[McpServer, TcpServer],
+) -> None:
+    srv, tcp = served
+    first = tcp_client(tcp)
+    first.close()
+    for _ in range(50):  # the server notices the close on its next read
+        second = TcpTransport("127.0.0.1", tcp.port, connect_timeout_ms=TCP_TIMEOUT_MS)
+        second.send(b'{"jsonrpc":"2.0","id":1,"method":"tools/list"}\n')
+        try:
+            line = second.receive(TCP_TIMEOUT_MS)
+        except TransportClosedError:
+            second.close()
+            continue
+        assert line is not None
+        assert b'"code":-32002' in line or b"not initialized" in line
+        second.close()
+        break
+    else:
+        pytest.fail("the server never served a second client")
+    assert srv.initialized is False
+
+
+def test_a_client_that_cannot_connect_is_a_closed_transport() -> None:
+    with socket.socket() as s:  # a port with nothing listening on it
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    with pytest.raises(TransportClosedError):
+        TcpTransport("127.0.0.1", port, connect_timeout_ms=500)

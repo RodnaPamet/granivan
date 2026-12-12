@@ -62,6 +62,19 @@ export const ledger = z.strictObject({
 
 export const binding = z.enum(['paper', 'live']);
 
+/**
+ * The dev stack's replay clock service (Step 1a2, G3): a dev-profile file names it, and the
+ * process's clock is the replayed day (packages/runtime/src/replay-clock-source.ts). Every
+ * kind's dev schema requires it; no paper or live schema has it, so a paper or live file that
+ * writes it is refused (tests/guards/dev-only-key-refused-outside-dev.test.ts).
+ */
+export const devReplayClock = z.strictObject({
+  host: text,
+  port: int(1, 65535),
+  poll_interval_ms: int(100, 60_000),
+  timeout_ms: int(100, 10_000),
+});
+
 export interface ProfileSchemas {
   readonly dev: z.ZodType;
   readonly paper: z.ZodType;
@@ -72,3 +85,6 @@ export interface ProfileSchemas {
 export function orderPathShape(profile: Profile, kind: Exclude<keyof typeof STAGE_KEYS, 'desk'>) {
   return { profile: z.literal(profile), binding, probe, shutdown: shutdownFor(kind), database: connection };
 }
+
+/** The keys only a dev-profile file has (Step 1a2). */
+export const devOnlyShape = { dev_replay_clock: devReplayClock };

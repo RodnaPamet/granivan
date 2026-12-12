@@ -1,0 +1,11 @@
+{
+ "request": {
+  "method": "POST",
+  "path": "/v1/choice",
+  "body": {"question": "dev stack fixture: ping", "choices": ["pong", "no"]}
+ },
+ "response": {
+  "status": 200,
+  "body": {"choice": "pong"}
+ }
+}

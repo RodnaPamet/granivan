@@ -1,0 +1,30 @@
+# validator-paper on the dev stack (Step 1a2): profile dev, started with --dev, paper binding only.
+# The same keys as deploy/config/validator-paper.yaml, plus dev_replay_clock: this process reads its
+# time from the stack's replay clock (G3). A paper or live file that writes that key is
+# refused. The role and the password file are derived from the process registry.
+profile: "dev"
+binding: "paper"
+probe:
+  host: "0.0.0.0"
+  port: 8082
+  check_timeout_ms: 2000
+shutdown:
+  grace_ms: 20000
+  stages:
+    stop_taking_work_ms: 1000
+    close_database_ms: 2000
+    flush_logs_ms: 1000
+database:
+  host: "postgres"
+  port: 5432
+  name: "granivan_paper"
+  pool_size: 4
+  connect_timeout_ms: 5000
+  lock_wait_timeout_ms: 2000
+  transaction_timeout_ms: 10000
+  application_name: "validator-paper"
+dev_replay_clock:
+  host: "replay-clock"
+  port: 7300
+  poll_interval_ms: 1000
+  timeout_ms: 2000

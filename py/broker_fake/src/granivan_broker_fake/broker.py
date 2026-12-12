@@ -36,6 +36,7 @@ from pydantic import BaseModel, ValidationError
 from granivan_broker_fake.clock import ManualClock
 from granivan_broker_fake.faults import DEFAULTS, FAULTS
 from granivan_core.canonical_json import canonical_json_text
+from granivan_core.clock import Clock
 from granivan_core.decimals import Dec, DecimalError, RoundingMode
 from granivan_core.generated.broker_cancel_order_input import CancelOrderInput
 from granivan_core.generated.broker_get_account_output import GetAccountOutput
@@ -187,13 +188,16 @@ class FakeBroker:
         self,
         personality: Personality,
         *,
-        clock: ManualClock | None = None,
+        clock: Clock | None = None,
         control: bool = False,
     ) -> None:
         if personality not in PERSONALITIES:
             raise ValueError("personality is alpaca or ibkr")
         self.personality: Personality = personality
-        self.clock = clock if clock is not None else ManualClock(Instant.parse(DEFAULT_START))
+        # A ManualClock in tests (moved by fake/advance_clock); the replay clock in the dev
+        # stack (Step 1a2), which only the replay clock service moves.
+        start = ManualClock(Instant.parse(DEFAULT_START))
+        self.clock: Clock = clock if clock is not None else start
         self.control = control
         self.account: JsonObject = _default_account()
         self.orders: list[Order] = []
@@ -848,6 +852,8 @@ class FakeBroker:
         micros = params.get("micros", 0)
         if type(seconds) is not int or type(micros) is not int or seconds < 0 or micros < 0:
             raise JsonRpcError(INVALID_PARAMS, "seconds and micros are whole and not negative")
+        if not isinstance(self.clock, ManualClock):
+            raise JsonRpcError(INVALID_PARAMS, "this fake reads the replay clock; advance it there")
         self.clock.advance_micros(seconds * _MICROS_PER_SECOND + micros)
         self._run_due()
         return {"as_of": self._now().to_canonical()}

@@ -1,0 +1,193 @@
+# The dev stack (Step 1a2): the whole system against fakes and a recorded market day, on
+# one internal network with no route out (G49). `make dev` brings it up, `make dev-seed`
+# loads the day into the fake brokers, `make dev-smoke` runs the smoke test, `make dev-down`
+# removes it with its volumes. deploy/README.md describes the services, the ports and how
+# to replay another day. Development and CI only: paper and live run Step 7b's stack.
+name: granivan-dev
+
+x-node: &node
+  image: granivan-dev-node:local
+  build:
+    context: ..
+    dockerfile: deploy/dev/node/Dockerfile
+  networks: [granivan-dev]
+  restart: "no"
+
+x-python: &python
+  image: granivan-dev-python:local
+  build:
+    context: ..
+    dockerfile: deploy/dev/python/Dockerfile
+  networks: [granivan-dev]
+  restart: "no"
+  volumes:
+    - ./dev:/dev-data:ro
+
+# A zone service: its dev configuration file (profile dev, --dev, paper only), its own
+# secrets directory at /run/secrets, the replay clock up first.
+x-zone: &zone
+  <<: *node
+  depends_on:
+    db-setup: { condition: service_completed_successfully }
+    replay-clock: { condition: service_healthy }
+
+networks:
+  granivan-dev:
+    # No gateway: no container on it reaches anything outside the stack.
+    internal: true
+
+volumes:
+  secrets: {}
+  pgdata: {}
+  spool-worker: {}
+  spool-executor: {}
+
+services:
+  secrets-init:
+    <<: *python
+    command: ["python", "-m", "granivan_devstack.secrets_init", "/secrets"]
+    volumes:
+      - secrets:/secrets
+
+  postgres:
+    image: postgres:18.7-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+    networks: [granivan-dev]
+    depends_on:
+      secrets-init: { condition: service_completed_successfully }
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg-superuser
+      POSTGRES_INITDB_ARGS: --auth-local=scram-sha-256 --auth-host=scram-sha-256
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - { type: volume, source: secrets, target: /run/secrets, read_only: true, volume: { subpath: postgres } }
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "127.0.0.1"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  db-setup:
+    <<: *node
+    command: ["node", "scripts/dev/setup-stack.ts", "--secrets", "/secrets", "--host", "postgres", "--port", "5432"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    volumes:
+      - secrets:/secrets
+
+  replay-clock:
+    <<: *python
+    command: ["python", "-m", "granivan_devstack.replay_clock_service", "--day-file", "/dev-data/days/${GRANIVAN_DEV_DAY:-2026-12-14}.json", "--listen", "0.0.0.0:7300"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:7300/v1/now', timeout=2)"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  fake-broker-alpaca:
+    <<: *python
+    command: ["python", "-m", "granivan_broker_fake", "--personality", "alpaca", "--control", "--listen", "0.0.0.0:7101", "--replay-clock", "replay-clock:7300"]
+    depends_on:
+      replay-clock: { condition: service_healthy }
+
+  fake-broker-ibkr:
+    <<: *python
+    command: ["python", "-m", "granivan_broker_fake", "--personality", "ibkr", "--control", "--listen", "0.0.0.0:7102", "--replay-clock", "replay-clock:7300"]
+    depends_on:
+      replay-clock: { condition: service_healthy }
+
+  fake-claude:
+    <<: *python
+    command: ["python", "-m", "granivan_devstack.model_fixtures", "--name", "claude", "--fixtures", "/dev-data/fixtures/claude", "--listen", "0.0.0.0:7400"]
+
+  fake-jev:
+    <<: *python
+    command: ["python", "-m", "granivan_devstack.model_fixtures", "--name", "jev", "--fixtures", "/dev-data/fixtures/jev", "--listen", "0.0.0.0:7401"]
+
+  worker-paper:
+    <<: *zone
+    command: ["node", "apps/worker/src/main.ts", "--process", "worker-paper", "--config", "/app/deploy/config/dev/worker-paper.yaml", "--dev"]
+    volumes:
+      - spool-worker:/var/lib/granivan/spool
+      - { type: volume, source: secrets, target: /run/secrets, read_only: true, volume: { subpath: proc/worker-paper } }
+    healthcheck: &ready
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:' + process.env.PROBE_PORT + '/readyz').then((r) => process.exit(r.status === 200 ? 0 : 1), () => process.exit(1))"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+    environment: { PROBE_PORT: "8081" }
+
+  validator-paper:
+    <<: *zone
+    command: ["node", "services/validator/src/main.ts", "--process", "validator-paper", "--config", "/app/deploy/config/dev/validator-paper.yaml", "--dev"]
+    volumes:
+      - { type: volume, source: secrets, target: /run/secrets, read_only: true, volume: { subpath: proc/validator-paper } }
+    # Its readiness waits for the ticket signing key, which Step 1d makes; until then it is
+    # live but not ready, and the smoke test checks its liveness only.
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8082/livez').then((r) => process.exit(r.status === 200 ? 0 : 1), () => process.exit(1))"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+
+  validator-review-paper:
+    <<: *zone
+    command: ["node", "services/validator-review/src/main.ts", "--process", "validator-review-paper", "--config", "/app/deploy/config/dev/validator-review-paper.yaml", "--dev"]
+    volumes:
+      - { type: volume, source: secrets, target: /run/secrets, read_only: true, volume: { subpath: proc/validator-review-paper } }
+    healthcheck: *ready
+    environment: { PROBE_PORT: "8083" }
+
+  executor-paper:
+    <<: *zone
+    command: ["node", "services/executor/src/main.ts", "--process", "executor-paper", "--config", "/app/deploy/config/dev/executor-paper.yaml", "--dev"]
+    volumes:
+      - spool-executor:/var/lib/granivan/spool
+      - { type: volume, source: secrets, target: /run/secrets, read_only: true, volume: { subpath: proc/executor-paper } }
+    healthcheck: *ready
+    environment: { PROBE_PORT: "8084" }
+
+  desk:
+    <<: *zone
+    command: ["node", "apps/desk/src/main.ts", "--process", "desk", "--config", "/app/deploy/config/dev/desk.yaml", "--dev"]
+    volumes:
+      - { type: volume, source: secrets, target: /run/secrets, read_only: true, volume: { subpath: proc/desk } }
+    healthcheck: *ready
+    environment: { PROBE_PORT: "8080" }
+
+  # One-shot tools, run by name (`docker compose run --rm seed`); `up` never starts them.
+  seed:
+    <<: *python
+    profiles: [tools]
+    command: ["python", "-m", "granivan_devstack.seed", "--day-file", "/dev-data/days/${GRANIVAN_DEV_DAY:-2026-12-14}.json", "--broker", "fake-broker-alpaca:7101", "--broker", "fake-broker-ibkr:7102"]
+
+  smoke:
+    <<: *python
+    profiles: [tools]
+    command:
+      - python
+      - -m
+      - granivan_devstack.smoke
+      - --day-file
+      - /dev-data/days/${GRANIVAN_DEV_DAY:-2026-12-14}.json
+      - --fixtures
+      - /dev-data/fixtures
+      - --replay-clock
+      - replay-clock:7300
+      - --broker
+      - fake-broker-alpaca:7101
+      - --broker
+      - fake-broker-ibkr:7102
+      - --probe
+      - worker-paper:8081
+      - --probe
+      - validator-review-paper:8083
+      - --probe
+      - executor-paper:8084
+      - --probe
+      - desk:8080
+      - --live
+      - validator-paper:8082
+      - --model
+      - claude=fake-claude:7400
+      - --model
+      - jev=fake-jev:7401

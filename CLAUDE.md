@@ -12,7 +12,8 @@ The directories with one today: [apps/worker](apps/worker/CLAUDE.md), [services/
 [services/validator](services/validator/CLAUDE.md), [packages/core](packages/core/CLAUDE.md),
 [packages/db](packages/db/CLAUDE.md),
 [packages/ledger](packages/ledger/CLAUDE.md), [packages/runtime](packages/runtime/CLAUDE.md), [py/core](py/core/CLAUDE.md),
-[py/broker_ibkr](py/broker_ibkr/CLAUDE.md), [py/broker_alpaca](py/broker_alpaca/CLAUDE.md) and [py/broker_fake](py/broker_fake/CLAUDE.md).
+[py/broker_ibkr](py/broker_ibkr/CLAUDE.md), [py/broker_alpaca](py/broker_alpaca/CLAUDE.md), [py/broker_fake](py/broker_fake/CLAUDE.md)
+and [py/devstack](py/devstack/CLAUDE.md).
 
 ## Working agreements
 
@@ -28,8 +29,8 @@ The directories with one today: [apps/worker](apps/worker/CLAUDE.md), [services/
 - **Merge every green pull request.** Green means every required check is present by
   name and succeeded. `REQUIRED_CHECKS` in `tests/guards/required-checks.test.ts` names
   them (today `lint`, `typecheck`, `test-ts`, `test-py`, `roadmap`, `audit`,
-  `schema-drift`, `migration-safety`, `change-class`); the `required-checks` job gathers
-  those of `ci.yml`.
+  `schema-drift`, `migration-safety`, `dev-stack`, `change-class`); the `required-checks`
+  job gathers those of `ci.yml`.
   Pending, failed, cancelled or skipped is not green, and a check that never ran looks
   like one that passed, so read the names. Never merge past a red check and never
   admin-merge: fix the failure or report the blocker.
@@ -93,6 +94,8 @@ npm run schemas:check         # generated schemas match their sources
 npm audit --audit-level=moderate
 node scripts/ci/check-licences.ts
 node scripts/ci/check-test-population.ts --runner jest --ran <jest --json report>
+make dev && make dev-seed && make dev-smoke   # the dev stack (deploy/README.md); job dev-stack
+make dev-down
 
 # One test file
 npx jest tests/guards/required-checks.test.ts
@@ -114,7 +117,8 @@ node scripts/ci/similarity-scan.ts --work <directory outside the repository>
   `packages/` core, db, ledger, runtime, ui; `py/` core, quant, collector, library and the brokers.
 - `docs/roadmap/` the plan (architecture, phases, step index, decisions, facts);
   `docs/plans/` per-phase plans; `docs/implementation-notes/` one note per step.
-- `deploy/` the data files CI and the stack read; `evals/` shared vectors.
+- `deploy/` the data files CI and the stack read, and the dev stack (`compose.dev.yml`,
+  `dev/`, `config/dev/`; `deploy/README.md`); `evals/` shared vectors.
 - `tests/guards/` structural guards; `tests/helpers/` and `tests/py/` the shared readers;
   `tests/setup/` the network guard and quarantine for Jest; `tests/fixtures/secrets/`.
 - `scripts/ci/` CI entry points (their pure logic in `scripts/ci/lib/`);
@@ -142,7 +146,7 @@ id appears exactly once and that every name resolves.
 | --- | --- | --- |
 | G1 | Money is integer minor units with its currency in its type; no float touches a price, quantity or P&L; hashed objects carry decimal strings. | `packages/core/src/decimal-string.test.ts`, `packages/core/src/canonical-json.test.ts`, `py/core/tests/test_canonical_json.py`, `packages/core/src/money-vectors.test.ts`, `py/core/tests/test_money_vectors.py`, job `ci.yml:typecheck` (it compiles packages/core/src/money.type-test.ts), `py/core/tests/test_decimals_context.py`, lint `local/no-float-money`, `eslint-rules/rules/no-float-money.test.ts`, `eslint-rules/rules/no-float-money.config.test.ts`, lint `local/single-import-seam`, `eslint-rules/rules/single-import-seam.test.ts`, `eslint-rules/rules/single-import-seam.config.test.ts`, `tests/py/test_no_float_money.py`, `tests/py/test_wall_clock_and_decimal_bans.py`, `tests/guards/money-columns-are-integer-minor-units.test.ts`, `tests/db/schema-hygiene.test.ts`, `py/core/tests/ledger/test_prepare.py`, `packages/ledger/tests/cross-language/decimal-forms.test.ts`, `packages/core/tests/cross-language/canonical-json-agrees.test.ts` |
 | G2 | The multiplier and the full leg identity are part of the type; a notional without the multiplier does not compile. | job `ci.yml:typecheck` (it compiles packages/core/src/money.type-test.ts), `packages/core/src/money.test.ts`, `packages/core/src/occ-symbol.test.ts`, `py/core/tests/test_money.py` |
-| G3 | Every time is a UTC instant from an injected clock; schedules use the one session table; expiries and leases read the database clock. | lint `local/no-wall-clock`, `eslint-rules/rules/no-wall-clock.test.ts`, `eslint-rules/rules/no-wall-clock.config.test.ts`, `packages/core/src/clock-runs-without-node-modules.test.ts`, `tests/py/test_wall_clock_and_decimal_bans.py`; the session table: not yet enforced, Step 1g0; a database stamp on the database clock: `tests/tamper/owner-command-stamp.test.ts`; expiries and leases on the database clock: not yet enforced, Step 1d |
+| G3 | Every time is a UTC instant from an injected clock; schedules use the one session table; expiries and leases read the database clock. | lint `local/no-wall-clock`, `eslint-rules/rules/no-wall-clock.test.ts`, `eslint-rules/rules/no-wall-clock.config.test.ts`, `packages/core/src/clock-runs-without-node-modules.test.ts`, `tests/py/test_wall_clock_and_decimal_bans.py`; the dev stack's services on its replay clock: `tests/guards/processes-take-the-clock-from-the-start-sequence.test.ts`, `packages/runtime/src/replay-clock-source.test.ts`, `py/core/tests/test_replay_clock.py`; the session table: not yet enforced, Step 1g0; a database stamp on the database clock: `tests/tamper/owner-command-stamp.test.ts`; expiries and leases on the database clock: not yet enforced, Step 1d |
 | G4 | No model, no retrieval and no model-vendor call on the send path. | not yet enforced, Step 11a |
 | G5 | Options are limit orders only; never a market order for a combination; never leg into or out of a spread. | the broker contract (limit only, no stop field, one order per combination): `packages/core/schemas/broker-contract.test.ts`, `py/broker_fake/tests/test_contract_suite.py`, `packages/core/tests/broker-client/fake-broker.process.test.ts`; the Executor's send: not yet enforced, Step 1e |
 | G6 | Journal before send: the client order id and SEND_ATTEMPTED commit before the broker sees the order. | not yet enforced, Step 1e |
@@ -151,7 +155,7 @@ id appears exactly once and that every name resolves.
 | G9 | The broker's own preview decides margin and buying power. | not yet enforced, Step 4d |
 | G10 | A reconciliation break sets REDUCING and freezes; a broker position is adopted only by a signed ADOPT_POSITION. | not yet enforced, Step 1e2 |
 | G11 | Exits are never blocked by an entry gate, by REDUCING or by a model outage. | not yet enforced, Step 1e |
-| G12 | Every limit is closed by default; a missing key refuses entries. | the database client's limits: `packages/db/src/client-options.test.ts`; process configuration keys: `packages/runtime/src/config/check.test.ts`, `tests/guards/config-schemas-have-no-defaults.test.ts`, `tests/guards/dev-only-key-refused-outside-dev.test.ts`, `tests/guards/runtime-reads-no-environment-and-no-issue-input.test.ts`, `py/core/tests/test_settings.py`; the worker's job-class policy keys: `apps/worker/src/queue/job-classes.test.ts`, `tests/guards/heartbeat-limits-span-three-occurrences.test.ts`; Mandate policy keys: not yet enforced, Step 1d |
+| G12 | Every limit is closed by default; a missing key refuses entries. | the database client's limits: `packages/db/src/client-options.test.ts`; process configuration keys: `packages/runtime/src/config/check.test.ts`, `tests/guards/config-schemas-have-no-defaults.test.ts`, `tests/guards/dev-only-key-refused-outside-dev.test.ts`, `tests/guards/runtime-reads-no-environment-and-no-issue-input.test.ts`, `py/core/tests/test_settings.py`, `packages/runtime/src/config/dev-files.test.ts`; the worker's job-class policy keys: `apps/worker/src/queue/job-classes.test.ts`, `tests/guards/heartbeat-limits-span-three-occurrences.test.ts`; Mandate policy keys: not yet enforced, Step 1d |
 | G13 | Every check runs and every failure is recorded with a stable reason code. | not yet enforced, Step 1d |
 | G14 | The Validator recomputes loss, quantity and price from the legs in its own TypeScript and never calls quant. | not yet enforced, Step 1d |
 | G15 | A risk number has a test with a known worst case and a sign check. | not yet enforced, Step 1c |
@@ -188,7 +192,7 @@ id appears exactly once and that every name resolves.
 | G46 | No model slot is created above SHADOW. | not yet enforced, Step 1c |
 | G47 | A System 1 question takes only text or facts code has already bucketed. | not yet enforced, Step 10b |
 | G48 | The Executor and the Validator take no work from a queue. | `tests/guards/order-path-takes-no-queue.test.ts`, `tests/db/queue-privileges.test.ts`, lint `local/single-import-seam`, `eslint-rules/rules/single-import-seam.config.test.ts`; the images: not yet enforced, Step 7b |
-| G49 | CI never calls a broker, a data vendor or a model vendor. | `tests/guards/workflows.test.ts`, `tests/setup/network-guard.test.ts`, `tests/py/test_network_guard.py`, `tests/guards/similarity-scan-runs-on-schedule-without-secrets.test.ts` |
+| G49 | CI never calls a broker, a data vendor or a model vendor. | `tests/guards/workflows.test.ts`, `tests/setup/network-guard.test.ts`, `tests/py/test_network_guard.py`, `tests/guards/similarity-scan-runs-on-schedule-without-secrets.test.ts`; the dev stack has no route out: job `ci.yml:dev-stack` |
 | G50 | Pull-request CI wall time is at most 15 minutes at p90, measured weekly. | `tests/guards/wall-time.test.ts`, job `ci-wall-time.yml:wall-time` |
 | G51 | A flaky test is quarantined by name with an issue and a 14-day expiry; a money-path test never is. | `tests/guards/quarantine.test.ts`, `tests/guards/quarantine-runners.test.ts` |
 | G52 | Development model calls use separate keys with a monthly cap. | `packages/core/src/dev-model-budget.test.ts`; the production budget code: not yet enforced, Step 11a |

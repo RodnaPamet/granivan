@@ -172,6 +172,7 @@ class LogLine(GeneratedModel):
             "QUEUE_START_FAILED",
             "QUOTE_STALE",
             "READY_CHECK_TIMEOUT",
+            "REPLAY_CLOCK_UNREACHABLE",
             "REVIEW_ABSENT",
             "SCHEMA_INVALID",
             "SCHEMA_OUT_OF_RANGE",

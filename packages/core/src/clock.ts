@@ -77,3 +77,51 @@ export class SteppingClock implements Clock {
     this.#t += us;
   }
 }
+
+/**
+ * The dev stack's replayed day (Step 1a2); twin of ReplayClock in granivan_core/clock.py.
+ * now() is the replay instant of the last reading plus the monotonic time since that reading,
+ * times the rate, and never steps backwards. monotonicNs() is the process's own: a duration
+ * or a budget is real time at every rate. A reading comes from the replay clock service
+ * through packages/runtime/src/replay-clock-source.ts; a jump of the replayed day arrives
+ * with the next reading.
+ */
+export class ReplayClock implements Clock {
+  readonly #monotonic: Clock;
+  #at: Instant;
+  #rate: bigint;
+  #readNs: bigint;
+  #last: Instant;
+
+  constructor(at: Instant, rate: number, monotonic: Clock = systemClock) {
+    ReplayClock.#checkRate(rate);
+    this.#monotonic = monotonic;
+    this.#at = at;
+    this.#rate = BigInt(rate);
+    this.#readNs = monotonic.monotonicNs();
+    this.#last = at;
+  }
+
+  static #checkRate(rate: number): void {
+    if (!Number.isSafeInteger(rate) || rate < 1) throw new RangeError('a replay rate is a whole number of at least 1');
+  }
+
+  setReading(at: Instant, rate: number): void {
+    ReplayClock.#checkRate(rate);
+    this.#at = at;
+    this.#rate = BigInt(rate);
+    this.#readNs = this.#monotonic.monotonicNs();
+  }
+
+  now(): Instant {
+    const elapsedNs = this.#monotonic.monotonicNs() - this.#readNs;
+    let at = this.#at.plusMicros((elapsedNs * this.#rate) / 1000n);
+    if (at.epochMicros < this.#last.epochMicros) at = this.#last;
+    this.#last = at;
+    return at;
+  }
+
+  monotonicNs(): bigint {
+    return this.#monotonic.monotonicNs();
+  }
+}

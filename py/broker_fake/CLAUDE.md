@@ -22,11 +22,13 @@ goes here.
 - **G8.** A status moves only on an event the fake produced (a fill, a cancel, a replace,
   a fault), never by inference.
 - **G3.** No wall clock: the fake's clock (`clock.py`) starts at a fixed instant and moves
-  only by `fake/advance_clock`.
+  only by `fake/advance_clock`. On the dev stack (`--replay-clock`, Step 1a2) its clock is
+  the replay clock instead, and `fake/advance_clock` is refused.
 - **G1.** No float: quantities and prices are decimal strings and `Dec`
   (`tests/py/test_no_float_money.py` scans `py/broker_*/src`).
-- **G49.** Tests never open a network socket: in process the fake is a line handler; as a
-  process it is started through `tests/py/guarded_main.py` and spoken to over stdio.
+- **G49.** Tests never open a socket off loopback: in process the fake is a line handler; as
+  a process it is started through `tests/py/guarded_main.py` and spoken to over stdio, or
+  over TCP on loopback (`--listen`, Step 1a2), one client at a time (§3.5).
 
 ## Personalities
 
@@ -40,5 +42,6 @@ auto-liquidation source `alpaca::auto_liquidate` (AL-11). A new difference needs
 
 `src/granivan_broker_fake/`: `broker.py` (state, tools, control methods), `faults.py` (the
 fault table), `harness.py` (the contract suite's harness), `__main__.py`
-(`python -m granivan_broker_fake --personality alpaca|ibkr [--control]`). The suites
+(`python -m granivan_broker_fake --personality alpaca|ibkr [--control] [--listen <host>:<port>]
+[--replay-clock <host>:<port>]`). The suites
 themselves live in `py/core/src/granivan_core/testing/` so the real services reuse them.

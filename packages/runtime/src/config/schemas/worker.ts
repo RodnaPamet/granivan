@@ -1,10 +1,10 @@
 // worker-<binding>: the brain's process. Seals into the ledger (0d's keys) and runs the job
 // queue (Step 0f): the queue's pool and polling, and one policy per job class, every key
-// required (no retry, expiry or retention default is taken from pg-boss). dev_fake_broker is
-// the dev-only key the guard proves is refused in paper and live (Step 1a2 decides whether it
-// stays).
+// required (no retry, expiry or retention default is taken from pg-boss). Its dev file also
+// names the replay clock (devOnlyShape, Step 1a2), which replaced Step 0e's placeholder
+// dev_fake_broker: nothing read it, and the worker reaches no broker.
 import { z } from 'zod';
-import { int, ledger, orderPathShape, type ProfileSchemas } from './common.ts';
+import { devOnlyShape, int, ledger, orderPathShape, type ProfileSchemas } from './common.ts';
 
 /**
  * The worker's job classes as configuration keys (a YAML key has no hyphen, so
@@ -30,7 +30,7 @@ export const jobPolicy = z.strictObject({
 const jobs = z.strictObject(Object.fromEntries(WORKER_JOB_CLASS_KEYS.map((k) => [k, jobPolicy])));
 
 export const workerSchemas: ProfileSchemas = {
-  dev: z.strictObject({ ...orderPathShape('dev', 'worker'), ledger, queue, jobs, dev_fake_broker: z.boolean() }),
+  dev: z.strictObject({ ...orderPathShape('dev', 'worker'), ledger, queue, jobs, ...devOnlyShape }),
   paper: z.strictObject({ ...orderPathShape('paper', 'worker'), ledger, queue, jobs }),
   live: z.strictObject({ ...orderPathShape('live', 'worker'), ledger, queue, jobs }),
 };

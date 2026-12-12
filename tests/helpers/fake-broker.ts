@@ -3,9 +3,11 @@
 // helper (the network guard first), connects the broker MCP client through its start gate,
 // and exposes the fake's test-only control methods (`fake/*`) on the same connection.
 import { readFileSync } from 'node:fs';
+import net from 'node:net';
 import path from 'node:path';
 import { BrokerClient, parseBrokerToolPins } from '../../packages/core/src/mcp/broker-client.ts';
-import { JsonRpcConnection, streamTransport } from '../../packages/core/src/mcp/json-rpc.ts';
+import { JsonRpcConnection, streamTransport, type LineTransport } from '../../packages/core/src/mcp/json-rpc.ts';
+import { tcpTransport } from '../../packages/core/src/mcp/tcp.ts';
 import { BROKER_TOOL_TABLE, type BrokerToolName } from '../../packages/core/schemas/broker-tools.ts';
 import { spawnPythonChild } from './python-child.ts';
 import { REPO_ROOT } from './repo-files.ts';
@@ -17,6 +19,8 @@ export const ALL_BROKER_TOOLS: readonly BrokerToolName[] = BROKER_TOOL_TABLE.map
 
 export interface FakeBroker {
   readonly client: BrokerClient;
+  /** The loopback port it serves on with `tcp: true`, else null. */
+  readonly port: number | null;
   /** A `fake/*` control call on the same connection. */
   control(method: `fake/${string}`, params?: Record<string, unknown>): Promise<unknown>;
   close(): Promise<void>;
@@ -28,11 +32,38 @@ export interface StartFakeBrokerOptions {
   /** Faults switched on before tools/list, so a drift or a readOnlyHint flip meets the gate. */
   readonly faults?: Record<string, unknown>;
   readonly timeoutMs?: number;
+  /** Serve over TCP on a free loopback port (`--listen`, Step 1a2) instead of stdio. */
+  readonly tcp?: boolean;
+}
+
+/** A loopback port nothing listens on now (a later bind may still race; tests only). */
+export function freeLoopbackPort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const s = net.createServer();
+    s.once('error', reject);
+    s.listen(0, '127.0.0.1', () => {
+      const port = (s.address() as net.AddressInfo).port;
+      s.close(() => resolve(port));
+    });
+  });
+}
+
+async function connectWhenListening(port: number, deadlineMs: number): Promise<LineTransport> {
+  for (let waited = 0; ; waited += 100) {
+    try {
+      return await tcpTransport('127.0.0.1', port, 1000);
+    } catch (err) {
+      if (waited >= deadlineMs) throw err;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+  }
 }
 
 /** Starts the fake broker and connects the gated client; a refused gate stops the child and rethrows. */
 export async function startFakeBroker(o: StartFakeBrokerOptions): Promise<FakeBroker> {
-  const child = spawnPythonChild({ module: 'granivan_broker_fake', args: ['--personality', o.personality, '--control'] });
+  const port = o.tcp === true ? await freeLoopbackPort() : null;
+  const listen = port === null ? [] : ['--listen', `127.0.0.1:${String(port)}`];
+  const child = spawnPythonChild({ module: 'granivan_broker_fake', args: ['--personality', o.personality, '--control', ...listen] });
   let stderr = '';
   child.stderr.on('data', (d: Buffer) => {
     stderr = (stderr + d.toString('utf8')).slice(-4000);
@@ -44,10 +75,24 @@ export async function startFakeBroker(o: StartFakeBrokerOptions): Promise<FakeBr
       child.stdin.end();
       setTimeout(() => child.kill('SIGKILL'), 5000).unref();
     });
-  const conn = new JsonRpcConnection(streamTransport(child.stdout, child.stdin, stop));
   const timeoutMs = o.timeoutMs ?? 10_000;
+  let conn: JsonRpcConnection | null = null;
   try {
-    const client = await BrokerClient.connect(conn, {
+    if (port === null) {
+      conn = new JsonRpcConnection(streamTransport(child.stdout, child.stdin, stop));
+    } else {
+      const socket = await connectWhenListening(port, 20_000);
+      conn = new JsonRpcConnection({
+        ...socket,
+        close: async () => {
+          await socket.close();
+          child.kill('SIGTERM');
+          await stop();
+        },
+      });
+    }
+    const c = conn;
+    const client = await BrokerClient.connect(c, {
       pins: BROKER_TOOL_PINS,
       needed: o.needed ?? ALL_BROKER_TOOLS,
       timeoutMs,
@@ -58,11 +103,15 @@ export async function startFakeBroker(o: StartFakeBrokerOptions): Promise<FakeBr
     });
     return {
       client,
-      control: (method, params = {}) => conn.request(method, params, timeoutMs),
-      close: () => conn.close(),
+      port,
+      control: (method, params = {}) => c.request(method, params, timeoutMs),
+      close: () => c.close(),
     };
   } catch (err) {
-    await conn.close();
+    if (conn === null) {
+      child.kill('SIGTERM');
+      await stop();
+    } else await conn.close();
     if (err instanceof Error && stderr !== '') err.message += `\n(fake broker stderr: ${stderr.trim().split('\n').slice(-3).join(' | ')})`;
     throw err;
   }

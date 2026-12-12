@@ -1,4 +1,4 @@
-"""Transports for MCP over stdio (Step 1a).
+"""Transports for MCP over stdio (Step 1a) and over TCP (Step 1a2).
 
 A client talks to a server through a ``ClientTransport``: ``send`` one line, ``receive``
 the next line or None when nothing arrives within the timeout. Two exist:
@@ -11,7 +11,14 @@ the next line or None when nothing arrives within the timeout. Two exist:
   Its stderr is the child's log and is passed through; nothing but messages is read from
   stdout. A reader thread queues stdout lines so a receive can time out.
 
-``serve_stdio`` is the server's loop over its own stdin and stdout.
+- ``TcpTransport`` connects to a server that ``serve_tcp`` runs, with the same framing:
+  one JSON-RPC message per line. The dev stack (Step 1a2) reaches its fake brokers this way,
+  and the broker services of Steps 1b and 1b2 serve it too.
+
+``serve_stdio`` is the server's loop over its own stdin and stdout. ``serve_tcp`` accepts
+exactly one client at a time and closes a second connection at once, unanswered (§3.5:
+an order service has exactly one client, its Executor). When the client goes, the next
+connection is served.
 
 Timeouts are integer milliseconds. The timeout is measured by ``queue.Queue.get``, which
 uses the process's monotonic clock for a duration only (G3 allows durations; nothing here
@@ -21,6 +28,7 @@ stores or compares a wall-clock time).
 from __future__ import annotations
 
 import queue
+import socket
 import subprocess
 import threading
 from collections import deque
@@ -153,6 +161,120 @@ class SubprocessTransport:
         finally:
             if self._proc.stdout is not None:
                 self._proc.stdout.close()
+
+
+class TcpTransport:
+    """A client end over one TCP connection to a ``serve_tcp`` server."""
+
+    def __init__(self, host: str, port: int, *, connect_timeout_ms: int) -> None:
+        try:
+            self._sock = socket.create_connection((host, port), timeout=connect_timeout_ms / 1000)
+        except OSError as e:
+            raise TransportClosedError("could not connect") from e
+        self._sock.settimeout(None)
+        self._reader_file = self._sock.makefile("rb")
+        self._lines: queue.Queue[bytes] = queue.Queue()
+        self._closed = False
+        self._reader = threading.Thread(target=self._read, daemon=True)
+        self._reader.start()
+
+    def _read(self) -> None:
+        try:
+            while True:
+                line = self._reader_file.readline(jsonrpc.MAX_LINE_BYTES + 1)
+                if not line:
+                    break
+                self._lines.put(line)
+        except (OSError, ValueError):
+            pass
+        self._lines.put(_EOF)
+
+    def send(self, line: bytes) -> None:
+        if self._closed:
+            raise TransportClosedError("transport closed")
+        try:
+            self._sock.sendall(line)
+        except OSError as e:
+            raise TransportClosedError("the connection is closed") from e
+
+    def receive(self, timeout_ms: int) -> bytes | None:
+        if self._closed:
+            raise TransportClosedError("transport closed")
+        try:
+            line = self._lines.get(timeout=timeout_ms / 1000)
+        except queue.Empty:
+            return None
+        if line == _EOF:
+            self._lines.put(_EOF)
+            raise TransportClosedError("the server closed the connection")
+        return line
+
+    def close(self) -> None:
+        self._closed = True
+        try:
+            self._sock.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+        self._sock.close()
+
+
+class TcpServer:
+    """``serve_tcp``'s listening socket: its bound port, and ``close`` to stop serving."""
+
+    def __init__(self, host: str, port: int) -> None:
+        self._listener = socket.create_server((host, port), reuse_port=False)
+        self.port: int = self._listener.getsockname()[1]
+        self._closed = threading.Event()
+        self.refused = 0
+        """Connections closed at once because a client was already connected."""
+
+    def close(self) -> None:
+        self._closed.set()
+        try:
+            self._listener.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+        self._listener.close()
+
+    def serve(self, handle: LineHandler, on_session: Callable[[], None] | None = None) -> None:
+        """Accept until closed. One client at a time; a second is closed unanswered."""
+        active: threading.Thread | None = None
+        while not self._closed.is_set():
+            try:
+                conn, _ = self._listener.accept()
+            except OSError:
+                return
+            if active is not None and active.is_alive():
+                self.refused += 1
+                conn.close()
+                continue
+            if on_session is not None:
+                on_session()
+            active = threading.Thread(target=_serve_connection, args=(handle, conn), daemon=True)
+            active.start()
+
+
+def _serve_connection(handle: LineHandler, conn: socket.socket) -> None:
+    with conn, conn.makefile("rb") as reader, conn.makefile("wb") as writer:
+        try:
+            serve_stdio(handle, reader, writer)
+        except (OSError, ValueError):
+            return
+
+
+def serve_tcp(
+    handle: LineHandler,
+    host: str,
+    port: int,
+    *,
+    on_session: Callable[[], None] | None = None,
+    ready: Callable[[TcpServer], None] | None = None,
+) -> None:
+    """Serve ``handle`` on host:port until the server is closed (one client at a time)."""
+    server = TcpServer(host, port)
+    if ready is not None:
+        ready(server)
+    server.serve(handle, on_session)
 
 
 def serve_stdio(handle: LineHandler, stdin: BinaryIO, stdout: BinaryIO) -> None:

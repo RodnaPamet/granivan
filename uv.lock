@@ -9,6 +9,7 @@ members = [
     "granivan-broker-ibkr",
     "granivan-collector",
     "granivan-core",
+    "granivan-devstack",
     "granivan-library",
     "granivan-quant",
 ]
@@ -303,6 +304,21 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [{ name = "types-pyyaml", specifier = "==6.0.12.20261206" }]
+
+[[package]]
+name = "granivan-devstack"
+version = "0.0.0"
+source = { editable = "py/devstack" }
+dependencies = [
+    { name = "granivan-broker-fake" },
+    { name = "granivan-core" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "granivan-broker-fake", editable = "py/broker_fake" },
+    { name = "granivan-core", editable = "py/core" },
+]
 
 [[package]]
 name = "granivan-library"

@@ -160,9 +160,16 @@ class WorkerPaper(Worker):
     profile: Literal["paper"]
 
 
+class DevReplayClock(ConfigSection):
+    host: Text
+    port: Annotated[int, Field(ge=1, le=65535)]
+    poll_interval_ms: Annotated[int, Field(ge=100, le=60_000)]
+    timeout_ms: Annotated[int, Field(ge=100, le=10_000)]
+
+
 class WorkerDev(Worker):
     profile: Literal["dev"]
-    dev_fake_broker: bool
+    dev_replay_clock: DevReplayClock
 
 
 WORKER_PAPER: tuple[SecretDecl, ...] = (SecretDecl("db-worker-paper", "start-required", "paper"),)

@@ -104,6 +104,10 @@ class McpServer:
         # A hook over the tools/list answer, for fakes that serve an altered definition.
         self.list_filter: Callable[[list[JsonObject]], list[JsonObject]] | None = None
 
+    def new_session(self) -> None:
+        """A new client connected (``serve_tcp``): it must initialize again."""
+        self.initialized = False
+
     def definitions(self) -> list[JsonObject]:
         return [dict(self.pins.pins[n].definition) for n in sorted(self.tools)]
 
