@@ -32,6 +32,8 @@ export class JsonRpcConnection {
   private nextId = 1;
   private readonly pending = new Map<number, Pending>();
   private closedReason: string | null = null;
+  /** Answers dropped because their request had already been answered or had timed out. */
+  staleAnswers = 0;
 
   private readonly transport: LineTransport;
 
@@ -85,8 +87,15 @@ export class JsonRpcConnection {
     }
     if (!isObject(msg) || msg['jsonrpc'] !== '2.0' || typeof msg['id'] !== 'number') return this.fail('a message that is not a JSON-RPC response arrived');
     const waiting = this.pending.get(msg['id']);
-    // A response nobody waits for (a duplicate, or one after its timeout) is dropped.
-    if (waiting === undefined) return;
+    if (waiting === undefined) {
+      // An id this connection sent before (a duplicate, or an answer after its timeout) is
+      // dropped and counted; an id it never sent means the stream cannot be trusted.
+      if (msg['id'] >= 1 && msg['id'] < this.nextId) {
+        this.staleAnswers += 1;
+        return;
+      }
+      return this.fail('an answer to a request never sent arrived', 'BROKER_RESPONSE_INVALID');
+    }
     this.pending.delete(msg['id']);
     clearTimeout(waiting.timer);
     if (isObject(msg['error'])) {
@@ -99,11 +108,11 @@ export class JsonRpcConnection {
     waiting.resolve(msg['result']);
   }
 
-  private fail(reason: string): void {
+  private fail(reason: string, code: 'BROKER_CALL_FAILED' | 'BROKER_RESPONSE_INVALID' = 'BROKER_CALL_FAILED'): void {
     if (this.closedReason === null) this.closedReason = reason;
     for (const [id, p] of this.pending) {
       clearTimeout(p.timer);
-      p.reject(new GranivanError('BROKER_CALL_FAILED', reason));
+      p.reject(new GranivanError(code, reason));
       this.pending.delete(id);
     }
   }

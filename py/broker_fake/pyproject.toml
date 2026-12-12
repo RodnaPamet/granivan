@@ -1,0 +1,15 @@
+[project]
+name = "granivan-broker-fake"
+version = "0.0.0"
+description = "granivan: the fake broker MCP server used by tests and drills (Step 1a), alpaca and ibkr personalities"
+requires-python = "==3.12.*"
+dependencies = [
+    "granivan-core",
+]
+
+[tool.uv.sources]
+granivan-core = { workspace = true }
+
+[build-system]
+requires = ["uv_build==0.13.13"]
+build-backend = "uv_build"

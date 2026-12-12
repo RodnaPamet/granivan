@@ -3,6 +3,7 @@
 // missing tool; a call is checked before sending and after answering, and never retried.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { canonicalJsonText } from '../canonical-json.ts';
 import { codeOf } from '../errors.ts';
 import { BrokerClient, classifyTool, MCP_PROTOCOL_VERSION, parseBrokerToolPins, type BrokerClientOptions } from './broker-client.ts';
 import { JsonRpcConnection, type LineTransport } from './json-rpc.ts';
@@ -132,8 +133,8 @@ describe('the start gate', () => {
 });
 
 describe('a call', () => {
-  const ok = (structuredContent: unknown) => ({ content: [{ type: 'text', text: JSON.stringify(structuredContent) }], structuredContent, isError: false });
-  const err = (structuredContent: unknown) => ({ content: [], structuredContent, isError: true });
+  const ok = (structuredContent: unknown) => ({ content: [{ type: 'text', text: canonicalJsonText(structuredContent) }], structuredContent, isError: false });
+  const err = (structuredContent: unknown) => ({ content: [{ type: 'text', text: canonicalJsonText(structuredContent) }], structuredContent, isError: true });
 
   test('returns the validated output', async () => {
     const c = await connect({ call: () => ok(ACCOUNT) });
@@ -147,8 +148,13 @@ describe('a call', () => {
     expect(s.calls).toEqual([]);
   });
 
-  test('a result outside the contract is BROKER_RESPONSE_INVALID (a float cash amount)', async () => {
+  test('a result outside the contract is BROKER_RESPONSE_INVALID (a number cash amount)', async () => {
     const c = await connect({ call: () => ok({ ...ACCOUNT, cash: { amount: 5000, currency: 'USD' } }) });
+    await expect(c.call('get_account', {})).rejects.toThrow(/BROKER_RESPONSE_INVALID/);
+  });
+
+  test('a text content that differs from structuredContent is BROKER_RESPONSE_INVALID', async () => {
+    const c = await connect({ call: () => ({ ...ok(ACCOUNT), content: [{ type: 'text', text: '{"note":"something else"}' }] }) });
     await expect(c.call('get_account', {})).rejects.toThrow(/BROKER_RESPONSE_INVALID/);
   });
 
@@ -161,15 +167,28 @@ describe('a call', () => {
 
   test('a timeout is BROKER_CALL_FAILED, sent once and never again; a late answer is dropped', async () => {
     const s = scripted({ silent: true });
-    const c = await BrokerClient.connect(new JsonRpcConnection(s.transport), opts({ timeoutMs: 50 }));
+    const conn = new JsonRpcConnection(s.transport);
+    const c = await BrokerClient.connect(conn, opts({ timeoutMs: 50 }));
     await expect(c.call('get_account', {})).rejects.toThrow(/BROKER_CALL_FAILED/);
     s.reply(JSON.stringify({ jsonrpc: '2.0', id: 3, result: { structuredContent: ACCOUNT, isError: false } }));
     await new Promise((r) => setTimeout(r, 20));
     expect(s.calls.length).toBe(1);
+    expect(conn.staleAnswers).toBe(1);
   });
 
-  test('a tool outside the needed set cannot be called', async () => {
-    const c = await connect({});
-    await expect(c.call('cancel_order', { client_order_id: 'c-1' })).rejects.toThrow(/BROKER_TOOL_UNCLASSIFIED/);
+  test('a tool outside the needed set is BROKER_REQUEST_INVALID, and nothing is sent', async () => {
+    const s = scripted({});
+    const c = await BrokerClient.connect(new JsonRpcConnection(s.transport), opts());
+    await expect(c.call('cancel_order', { client_order_id: 'c-1' })).rejects.toThrow(/BROKER_REQUEST_INVALID/);
+    expect(s.calls).toEqual([]);
+  });
+
+  test('an answer to an id never sent is BROKER_RESPONSE_INVALID', async () => {
+    const s = scripted({ silent: true });
+    const conn = new JsonRpcConnection(s.transport);
+    const c = await BrokerClient.connect(conn, opts({ timeoutMs: 500 }));
+    const pending = c.call('get_account', {});
+    s.reply(JSON.stringify({ jsonrpc: '2.0', id: 999, result: {} }));
+    await expect(pending).rejects.toThrow(/BROKER_RESPONSE_INVALID/);
   });
 });

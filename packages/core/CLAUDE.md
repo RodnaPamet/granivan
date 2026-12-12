@@ -51,6 +51,27 @@ that binds it goes here.
   (`no-console`, `tests/guards/no-console.test.ts`). `src/shutdown.ts` runs a process's
   stop in stages, each cut at its budget.
 
+## The broker contract (Step 1a)
+
+- **One contract for every broker.** `schemas/broker-contract.ts` holds the tool inputs and
+  outputs, `schemas/broker-tools.ts` the classification table (read or write, input and
+  output schema). The pipeline builds each tool's MCP definition and pins it by its content
+  id (`granivan.broker-tool/1`) in `schemas/generated/broker-tools.json`, APPROVED, with the
+  same bytes in py/core's generated package; `schemas:check` fails a stale pin. A changed
+  definition is a changed pin, reviewed in the diff.
+- **Limit orders only (G5, OD-58).** `order_type` is the literal `LIMIT`, every object is
+  strict, and no schema has a stop, trigger or trailing field
+  (`schemas/broker-contract.test.ts` walks every emitted schema). A price, money or
+  quantity is a decimal string with its currency (G1).
+- **The client gate.** `src/mcp/broker-client.ts` is the one way TypeScript calls a broker
+  service. It refuses to start on a tool the table does not name
+  (`BROKER_TOOL_UNCLASSIFIED`) or on a definition that differs from its APPROVED pin, a
+  `readOnlyHint` flip included (`BROKER_TOOL_DRIFT`). A tool is a read only when its
+  `readOnlyHint` is literally `true`. A call is validated before sending and after
+  answering, and never retried (G7). Its Python twin is `granivan_core.mcp`.
+- **Adding a tool** is a row of the table, its schemas, `npm run schemas:generate`, and the
+  contract suite (`granivan_core.testing.broker_contract`) run against every broker service.
+
 ## Changing soak-frozen code
 
 Every change here is Significant and starts a new soak segment (G42): it carries a

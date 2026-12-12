@@ -6,7 +6,9 @@
 //   definition whose content id differs from its pin, a pin not APPROVED, or a needed tool
 //   the remote does not list: BROKER_TOOL_DRIFT.
 // A call validates its arguments before sending (BROKER_REQUEST_INVALID, nothing sent) and its
-// result after (BROKER_RESPONSE_INVALID, nothing used); it is never retried (G7).
+// result after (BROKER_RESPONSE_INVALID, nothing used: an output outside the contract, or a
+// text content that is not the canonical text of structuredContent); it is never retried
+// (G7). A call to a tool outside the needed set is BROKER_REQUEST_INVALID, nothing sent.
 //
 // Pattern from inflect-compliance src/app-layer/integrations/mcp/client.ts,
 // src/lib/mcp/tool-write-classification.ts, pinned-definition.ts and tool-output-schemas.ts
@@ -14,6 +16,7 @@
 import { BROKER_TOOL_DEFINITION_DOMAIN, BROKER_TOOL_TABLE, BROKER_TOOLS_FORMAT, type BrokerToolKind, type BrokerToolName } from '../../schemas/broker-tools.ts';
 import { BROKER_TOOL_ERROR_CODES, BrokerToolError } from '../../schemas/broker-contract.ts';
 import { SCHEMAS } from '../../schemas/index.ts';
+import { canonicalJsonText } from '../canonical-json.ts';
 import { contentId } from '../content-id.ts';
 import { GranivanError } from '../errors.ts';
 import type { JsonRpcConnection } from './json-rpc.ts';
@@ -124,12 +127,23 @@ export class BrokerClient {
   /** Calls one tool. Arguments are checked before sending; the result after. Never retried. */
   async call<N extends BrokerToolName>(name: N, args: unknown): Promise<BrokerResult<ToolOutput<N>>> {
     const entry = TABLE.get(name);
-    if (entry === undefined || !this.allowed.has(name)) throw new GranivanError('BROKER_TOOL_UNCLASSIFIED', `${name} is not a tool this client may call`);
+    if (entry === undefined || !this.allowed.has(name)) throw new GranivanError('BROKER_REQUEST_INVALID', `${name} is not a tool this client needs; nothing was sent`);
     const input = SCHEMAS[entry.input].safeParse(args);
     if (!input.success) throw new GranivanError('BROKER_REQUEST_INVALID', `the arguments of ${name} fail the contract; nothing was sent`);
     const result = await this.conn.request('tools/call', { name, arguments: input.data as Record<string, unknown> }, this.timeoutMs);
     if (!isObject(result) || typeof result['isError'] !== 'boolean' || !isObject(result['structuredContent'])) {
       throw new GranivanError('BROKER_RESPONSE_INVALID', `${name} answered without structuredContent and isError`);
+    }
+    // The text content is the canonical text of structuredContent, or the answer is not used.
+    const content = result['content'];
+    let expected: string;
+    try {
+      expected = canonicalJsonText(result['structuredContent']);
+    } catch {
+      throw new GranivanError('BROKER_RESPONSE_INVALID', `${name} answered structuredContent that is not canonical JSON`);
+    }
+    if (!Array.isArray(content) || content.length !== 1 || !isObject(content[0]) || content[0]['type'] !== 'text' || content[0]['text'] !== expected) {
+      throw new GranivanError('BROKER_RESPONSE_INVALID', `${name} answered a text content that differs from its structuredContent`);
     }
     if (result['isError']) {
       const err = BrokerToolError.safeParse(result['structuredContent']);

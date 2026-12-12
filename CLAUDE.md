@@ -12,7 +12,7 @@ The directories with one today: [apps/worker](apps/worker/CLAUDE.md), [services/
 [services/validator](services/validator/CLAUDE.md), [packages/core](packages/core/CLAUDE.md),
 [packages/db](packages/db/CLAUDE.md),
 [packages/ledger](packages/ledger/CLAUDE.md), [packages/runtime](packages/runtime/CLAUDE.md), [py/core](py/core/CLAUDE.md),
-[py/broker_ibkr](py/broker_ibkr/CLAUDE.md) and [py/broker_alpaca](py/broker_alpaca/CLAUDE.md).
+[py/broker_ibkr](py/broker_ibkr/CLAUDE.md), [py/broker_alpaca](py/broker_alpaca/CLAUDE.md) and [py/broker_fake](py/broker_fake/CLAUDE.md).
 
 ## Working agreements
 
@@ -144,9 +144,9 @@ id appears exactly once and that every name resolves.
 | G2 | The multiplier and the full leg identity are part of the type; a notional without the multiplier does not compile. | job `ci.yml:typecheck` (it compiles packages/core/src/money.type-test.ts), `packages/core/src/money.test.ts`, `packages/core/src/occ-symbol.test.ts`, `py/core/tests/test_money.py` |
 | G3 | Every time is a UTC instant from an injected clock; schedules use the one session table; expiries and leases read the database clock. | lint `local/no-wall-clock`, `eslint-rules/rules/no-wall-clock.test.ts`, `eslint-rules/rules/no-wall-clock.config.test.ts`, `packages/core/src/clock-runs-without-node-modules.test.ts`, `tests/py/test_wall_clock_and_decimal_bans.py`; the session table: not yet enforced, Step 1g0; a database stamp on the database clock: `tests/tamper/owner-command-stamp.test.ts`; expiries and leases on the database clock: not yet enforced, Step 1d |
 | G4 | No model, no retrieval and no model-vendor call on the send path. | not yet enforced, Step 11a |
-| G5 | Options are limit orders only; never a market order for a combination; never leg into or out of a spread. | not yet enforced, Step 1a |
+| G5 | Options are limit orders only; never a market order for a combination; never leg into or out of a spread. | the broker contract (limit only, no stop field, one order per combination): `packages/core/schemas/broker-contract.test.ts`, `py/broker_fake/tests/test_contract_suite.py`, `packages/core/tests/broker-client/fake-broker.process.test.ts`; the Executor's send: not yet enforced, Step 1e |
 | G6 | Journal before send: the client order id and SEND_ATTEMPTED commit before the broker sees the order. | not yet enforced, Step 1e |
-| G7 | An UNKNOWN outcome is never retried and never ages out; it sets REDUCING and freezes its structure. | lint `local/no-retrying-http` (TypeScript), `eslint-rules/rules/no-retrying-http.test.ts`, `eslint-rules/rules/no-retrying-http.config.test.ts`; the UNKNOWN state: not yet enforced, Step 1e; the Python money path, py/broker_*: not yet enforced, Step 1b2 |
+| G7 | An UNKNOWN outcome is never retried and never ages out; it sets REDUCING and freezes its structure. | lint `local/no-retrying-http` (TypeScript), `eslint-rules/rules/no-retrying-http.test.ts`, `eslint-rules/rules/no-retrying-http.config.test.ts`; the broker clients never resend a call: `packages/core/src/mcp/broker-client.test.ts`, `py/core/tests/test_mcp.py`; the UNKNOWN state: not yet enforced, Step 1e; the Python money path, py/broker_*: not yet enforced, Step 1b2 |
 | G8 | A status moves only on broker evidence, never on an error code alone or by inference. | not yet enforced, Step 1e |
 | G9 | The broker's own preview decides margin and buying power. | not yet enforced, Step 4d |
 | G10 | A reconciliation break sets REDUCING and freezes; a broker position is adopted only by a signed ADOPT_POSITION. | not yet enforced, Step 1e2 |

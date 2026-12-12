@@ -22,9 +22,9 @@ const LEG_CONTRACT = (broker: Personality, strike: string) => ({
   underlying: 'SPY',
 });
 
-const order = (broker: Personality, cid: string, over: Record<string, unknown> = {}) => ({
+const order = (broker: Personality, cid: string, over: Record<string, unknown> = {}, account = 'paper-fake-1') => ({
   order: {
-    account_ref: 'FAKE-1',
+    account_ref: account,
     client_order_id: cid,
     order_type: 'LIMIT',
     legs: [
@@ -44,10 +44,14 @@ describe.each<Personality>(['alpaca', 'ibkr'])('the %s personality', (personalit
     const fake = await startFakeBroker({ personality });
     try {
       const account = await fake.client.call('get_account', {});
-      expect(account.ok).toBe(true);
-      const placed = await fake.client.call('place_order', order(personality, 'cid-1'));
+      if (!account.ok) throw new Error(`get_account refused: ${account.code}`);
+      // An order names the account the broker reports; another account is refused.
+      const ref = account.value.account_ref;
+      const wrong = await fake.client.call('place_order', order(personality, 'cid-0', {}, 'another-account'));
+      expect(wrong).toMatchObject({ ok: false });
+      const placed = await fake.client.call('place_order', order(personality, 'cid-1', {}, ref));
       expect(placed).toMatchObject({ ok: true, value: { order: { client_order_id: 'cid-1' } } });
-      const again = await fake.client.call('place_order', order(personality, 'cid-1'));
+      const again = await fake.client.call('place_order', order(personality, 'cid-1', {}, ref));
       expect(again).toMatchObject({ ok: false, code: 'BROKER_CLIENT_ORDER_ID_REUSED' });
       const got = await fake.client.call('get_order', { client_order_id: 'cid-1' });
       expect(got).toMatchObject({ ok: true, value: { order: { client_order_id: 'cid-1' } } });
@@ -76,9 +80,21 @@ test("alpaca's preview is UNSUPPORTED, never a zero margin", async () => {
   }
 });
 
+test('a tool the table does not name stops the client: BROKER_TOOL_UNCLASSIFIED', async () => {
+  const refused = await startFakeBroker({ personality: 'ibkr', faults: { extra_tool: true } }).then(
+    async (f) => {
+      await f.close();
+      return 'connected';
+    },
+    (e: unknown) => codeOf(e),
+  );
+  expect(refused).toBe('BROKER_TOOL_UNCLASSIFIED');
+});
+
 test.each([
   ['a readOnlyHint flip', { read_only_hint_flip: { tool: 'get_positions' } }],
-  ['a drifted definition', { tool_definition_drift: { tool: 'get_account' } }],
+  ['a drifted definition', { definition_drift: { tool: 'get_account' } }],
+  ['a missing tool', { missing_tool: { tool: 'cancel_order' } }],
 ])('%s stops the client before any call: BROKER_TOOL_DRIFT', async (_n, faults) => {
   const refused = await startFakeBroker({ personality: 'alpaca', faults }).then(
     async (f) => {

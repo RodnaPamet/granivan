@@ -182,21 +182,21 @@ describe('the index', () => {
     // 0b9 has the shape of a step id and is not in the index; 99z has neither.
     expect(ctx.steps.has('0b9')).toBe(false);
     for (const step of ['0b9', '99z']) {
-      expect(added(withRow('G5', (row) => row.replace('Step 1a', `Step ${step}`)))).toEqual([
-        `G5: Step ${step} is not a step of docs/roadmap/05-step-index.md`,
+      expect(added(withRow('G6', (row) => row.replace('Step 1e', `Step ${step}`)))).toEqual([
+        `G6: Step ${step} is not a step of docs/roadmap/05-step-index.md`,
       ]);
     }
   });
 
   test('"not yet enforced" with no step fails', () => {
-    expect(added(withRow('G5', (row) => row.replace('not yet enforced, Step 1a', 'not yet enforced')))).toEqual([
-      'G5: "not yet enforced" must be followed by ", Step <id>" naming the step that will enforce it',
+    expect(added(withRow('G6', (row) => row.replace('not yet enforced, Step 1e', 'not yet enforced')))).toEqual([
+      'G6: "not yet enforced" must be followed by ", Step <id>" naming the step that will enforce it',
     ]);
   });
 
   test('a row that names nothing fails', () => {
-    expect(added(withRow('G5', (row) => row.replace('not yet enforced, Step 1a', 'a later step')))).toEqual([
-      'G5: names no test, lint rule or CI job, and no "not yet enforced, Step <id>"',
+    expect(added(withRow('G6', (row) => row.replace('not yet enforced, Step 1e', 'a later step')))).toEqual([
+      'G6: names no test, lint rule or CI job, and no "not yet enforced, Step <id>"',
     ]);
   });
 
