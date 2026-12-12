@@ -13,7 +13,9 @@ that binds it goes here.
 - **G51.** Money path: a flaky test here is never quarantined; it is fixed first.
 - **G7.** The service never retries a write, and no library retry is possible
   (alpaca-py pinned exactly, `retry_attempts=0`). The TypeScript lint rule does not
-  cover Python: not yet enforced, Step 1b2.
+  cover Python: not yet enforced, Step 1b2 (the rule it adds covers every py/broker_*).
+  Since OD-98 the Phase 1 service here reads market data only; the Alpaca order service
+  is Phase 17's (OD-97).
 - **G5.** Limit orders only for options; a combination is one order, never leg by leg.
 - **G8.** A status moves only on broker evidence, never on an error code alone.
 - **G17, G18, G19.** Every field carries event time and receipt time; an empty result

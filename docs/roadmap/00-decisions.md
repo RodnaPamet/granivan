@@ -66,7 +66,7 @@ How a broker-side combo stop would be judged is OD-58.
 | D5 | Accounts exist: IBKR live with options, Alpaca live with options | Both are real. Neither is touched before the ladder allows it. |
 | D29 | IBKR route: our own MCP server on the TWS API | `ib_async` plus IB Gateway. Models get read-only snapshot tools: granivan's model read layer (Step 10a0) serves derived, licence-cleared fields only. No model tool calls `ibkr-read` or `alpaca-read`. Orders go only through the deterministic Executor with a Validator-signed ticket. IBKR's official MCP server stays out of the order path. (amended 2026-12-08) |
 | D30 | Alpaca route: our own adapter, same contract | `alpaca-py` REST plus the `trade_updates` stream, behind our own broker MCP server. Until OD-57 is decided its default applies: Alpaca's official MCP server is not mounted for models, and news enters through the collector as typed flags (OD-30). (amended 2026-12-08) |
-| D31 | Alpaca paper first, IBKR primary | The walking skeleton trades Alpaca paper. IBKR is the primary live venue. Alpaca is the second venue and a second data source. |
+| D31 | Alpaca paper first, IBKR primary | The walking skeleton trades Alpaca paper. IBKR is the primary live venue. Alpaca is the second venue and a second data source. (amended by OD-97: the walking skeleton trades IBKR paper; Alpaca is Phase 1's data source only, OD-98, and the second live venue in Phase 17) |
 | D35 | ThetaData Standard plus our own tape | About USD 80 a month (DV-4). Our own recorded tape starts on day one. See OD-03: index history is a separate product (DV-6). |
 | D39 | IBKR data is for trading only | IBKR-delivered data prices and places orders at IBKR only: the Validator's re-read (the VenueQuote object, `02-architecture.md` §4.9), the Executor's limit, exit repricing and WhatIf. The quote used for an order is kept in the `src=ibkr` partition and in that order's journal and ledger record, which local storage for own trading use allows (DT-26). It never enters the decision snapshot, the tape, a backtest, a model request, an evaluation or a training set, not even as a derived feature. The decision snapshot is built from non-IBKR feeds. Every market-data field carries a licence class (G19). Each (licence class, use) pair is cleared in the licence register by the vendor's written answer or by an owner-signed reading record; a pair with no register row is refused (OD-50). Models get derived features only (D49). The written questions to IBKR are OA-3. (amended by D49; amended 2026-12-08) |
 
@@ -131,10 +131,12 @@ Decided by the owner on 2026-12-08.
 | D28 | 2026-12-08 (default of OD-59) | No quantity, account value or P&L reaches a model; three size buckets. |
 | D29 | 2026-12-08 | Models read through the model read layer only. |
 | D30 | 2026-12-08 (default of OD-57) | Alpaca's official MCP server is not mounted for models. |
+| D31 | OD-97; 2026-12-12 | The walking skeleton trades IBKR paper; Alpaca is Phase 1's market-data source only (OD-98) and the second live venue in Phase 17. |
 | D34 | 2026-12-08 | The daily-loss and drawdown halts set REDUCING. |
 | D36 | 2026-12-08; D43 | HALT means REDUCING; the model-outage trigger counts VETO and SELECT slots only. |
 | D37 | D41 | The narrowest spread includes the 1-wide iron condor; `COST_DRAG`. |
 | D38 | 2026-12-08 (default of OD-58) | Combo stops are judged on live one-lot evidence, never on paper. |
+| D38 | OD-100; 2026-12-12 | The external heartbeat is a Healthchecks.io check on the free plan, delivered by a push app; no SMS or call. |
 | D39 | D49; 2026-12-08 | IBKR data is the venue quote only; licence classes and the register. |
 | OD-18 | D51 | Lessons take effect only at the quarterly boundary. |
 | OD-23 | D50 | Per-document excerpt flag; purchased books default to short capped excerpts. |
@@ -146,7 +148,8 @@ a step may be built on the recommended default and changed later without a rewri
 "No" means the step waits for the owner's answer. A decided OD stays here; its status
 names the decision that closed it. Rows are in id order. OD-86 to OD-93 were added
 on 2026-12-09; that day OD-32, OD-54, OD-64, OD-86 to OD-88 and OD-90 to OD-93 were
-settled. OD-94 and OD-95 were added and settled on 2026-12-10.
+settled. OD-94 and OD-95 were added and settled on 2026-12-10. OD-96 to OD-100 were
+added and settled on 2026-12-12.
 
 | Id | Question | Options | Recommended default | Default may ship | Decide by | Status |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -246,6 +249,10 @@ settled. OD-94 and OD-95 were added and settled on 2026-12-10.
 | OD-94 | Which tool applies granivan's schema migrations? Step 0c names Prisma for the schema and forward-only migrations run by an explicit command, but not the runner. `prisma migrate deploy` hands the datasource URL, password included, to its schema engine's command line, against OD-91. Step 0c2 item 1 reads Prisma's history. | (a) Prisma Migrate everywhere; (b) granivan's own runner over `pg`, one transaction per file, recorded in `granivan_migration`; (c) (b) plus an attempt log | (b). Step 0c builds the runner; it reads the migrator's password from its secret file (OD-91). A failing file rolls back, leaves no row and stops the run. Prisma's CLI is used for `generate` and for drafting SQL only. Step 0c2's history checks read `granivan_migration`: a row whose SHA-256 differs from its file, or whose file is gone, fails. | yes | Step 0c | Settled, see [OD-94](../decisions/OD-94.md) |
 | OD-95 | Must each step run in a fresh session? G34 said one step, one pull request, one fresh session; Steps 0c2 and 0d ran in the session that built 0c, at the owner's request. | (a) keep it: a new session per step; (b) drop it: steps run in turn in one session, each still one branch and one pull request | (b). G34 becomes "one step, one pull request". Each step keeps its own branch and pull request, reads the code as built and stops on a difference. NH-review steps keep their reviewer, a session that did not build the phase. | yes | Step 0e | Settled, see [OD-95](../decisions/OD-95.md) |
 | OD-96 | May code from inflect-compliance (BUSL-1.1 at its root, owned by the owner) be copied into granivan? G33 copies only from a permissive licence, OA-18 asked for a relicence of `packages/ui` alone, and Step 0H-review had copied one test helper. | (a) write every port fresh, copy no text; (b) the owner allows copying | (b). The owner allows copying inflect-compliance code into granivan, `packages/ui` included; each copied file names its source path and commit in a header. Answers OA-18. G33 is unchanged for third-party sources. | yes | Step 1a | Settled, see [OD-96](../decisions/OD-96.md) |
+| OD-97 | Which broker does Phase 1 trade on? It was written for Alpaca paper; IBKR paper was Phase 5's venue. | (a) Alpaca paper, as written; (b) IBKR paper, then live on IBKR after the soak and the owner's promotion; (c) real money on IBKR from Phase 1 | (b). Phase 1 trades on IBKR paper; Alpaca is not a Phase 1 broker. The paper parts of Steps 5a, 5a2, 5b and 5c move into Phase 1 (Steps 1b0 and 1b2); Phase 5 keeps the live gateway, XSP and SPX, WhatIf, the IBKR reconciler, supervision and the binding. G31, D19, D24, D47 and D39 are unchanged. | yes | Step 1b0 | Settled, see [OD-97](../decisions/OD-97.md) |
+| OD-98 | Which market data does Phase 1 decide from, with Alpaca no longer a broker and D39 unchanged? | (a) a free Alpaca account for market data only, plumbing-only, a paid feed from Step 2a; (b) ThetaData from Phase 1; (c) Alpaca Algo Trader Plus from Phase 1; (d) change D39 | (a). `alpaca-read-paper` serves the chain, quotes and market hours only; every record stays `plumbing_only=true` and `ALPACA_MSA`; OD-13 still picks the paid feed at Step 2a. OA-20 becomes the free data account. | yes | Step 1b | Settled, see [OD-98](../decisions/OD-98.md) |
+| OD-99 | How does the owner sign in to the desk in Phase 1? Step 1R recorded Google or Microsoft through Tailscale. | (a) tailnet membership alone; (b) tailnet membership plus one allowed Tailscale login | (b). The desk reads `Tailscale-User-Login` from Tailscale Serve, admits exactly one configured login, makes no sign-in call and names no identity provider. Passkeys still arrive in Step 4h. | yes | Step 1h | Settled, see [OD-99](../decisions/OD-99.md) |
+| OD-100 | Which heartbeat service pages the owner (D38)? OA-10 asked for SMS or a call, which is paid (MH-28). | (a) Healthchecks.io free plan with a push app; (b) Healthchecks.io Business with SMS and calls; (c) none | (a). A Healthchecks.io check on the free plan, delivered by Pushover, ntfy or Telegram; no SMS, no call. | yes | Step 1i | Settled, see [OD-100](../decisions/OD-100.md) |
 
 ### OD-50 default: licence classes and uses
 
@@ -291,8 +298,8 @@ in the licence register, and a phase's `NR` step updates `01-facts.md` from it.
 
 | Id | Action | Needed by | Expected wait |
 | --- | --- | --- | --- |
-| OA-1 | Read the IBKR statement and settings; one question to IBKR | Step 5a0 | under an hour; the question as OA-3 |
-| OA-2 | Create a second IBKR username; note the paper credentials | Step 5a0 | unknown, likely days |
+| OA-1 | Read the IBKR statement and settings; one question to IBKR | Step 1b0 (OD-97); Step 5a0 | under an hour; the question as OA-3 |
+| OA-2 | Create a second IBKR username (the paper credentials are OA-31 since OD-97) | Step 5a0 | unknown, likely days |
 | OA-3 | Written questions to IBKR (I1 to I10); certifications when asked | Step 5b; closed before Step 13a | unknown, likely weeks |
 | OA-4 | Written questions to Alpaca on index options and assignment | Step 17a; question 4 also Step 2d | unknown, likely weeks |
 | OA-5 | Written questions to TypeSafe (T1 to T4) | Step 10e; T2 also Step 14d | unknown, likely weeks |
@@ -300,7 +307,7 @@ in the licence register, and a phase's `NR` step updates `01-facts.md` from it.
 | OA-7 | Bulgarian counsel: own-account exemption and "product later" | Step 13a | unknown, likely weeks |
 | OA-8 | Tax adviser (X1 to X5) | Step 6d2 (default may ship); closed before Step 13a | unknown, likely weeks |
 | OA-9 | Enrol in the Apple Developer Program | Step 7c (the APNs key); Step 7f (push transport); Step 9a | unknown |
-| OA-10 | Hardware and a heartbeat service account | Step 1i | days (delivery) |
+| OA-10 | Hardware and a heartbeat service account (Healthchecks.io free plan and a push app, OD-100) | Step 1i | days (delivery) |
 | OA-11 | Fund the IBKR account for live stage 1 | Step 13b | days (transfer) |
 | OA-12 | Stay a personal, non-professional subscriber; answer subscriber questionnaires truthfully | always | none |
 | OA-13 | Written questions to Anthropic (C1 to C3) | Step 11H-review (C3); Step 14b (C2); Step 15d (C1) | unknown, likely weeks |
@@ -310,7 +317,7 @@ in the licence register, and a phase's `NR` step updates `01-facts.md` from it.
 | OA-17 | Register a second IBKR two-factor method for each username | Step 13a | hours, after OA-3 I6 answers |
 | OA-18 | Confirm in writing the relicence of inflect-compliance's `packages/ui` | Step 8b1 | hours |
 | OA-19 | Create development model keys for Claude and Jev, each with a cap (G52, OD-64) | Step 0a | under an hour |
-| OA-20 | Open the Alpaca paper account with options level 3; create its paper keys | Step 1b | hours to days |
+| OA-20 | Open a free Alpaca account and create its key pair, for market data only; no options approval (amended by OD-98) | Step 1b | under an hour |
 | OA-21 | Buy the data subscriptions: Alpaca Algo Trader Plus, ThetaData Options Standard, and the ThetaData index plan if OD-03 takes it | Step 2a; Step 2c | under an hour each |
 | OA-22 | Open the production model accounts and make the key files: TypeSafe (credit, a key for the scheduled job, keys for the paper stack) and Anthropic | Step 10a; Step 11a | hours |
 | OA-23 | Backup custody: an off-site backup target account, owner-held backup media and a place to keep it, and a hardware security key on the Tailscale admin login | Step 7b; Step 7e | days |
@@ -321,6 +328,7 @@ in the licence register, and a phase's `NR` step updates `01-facts.md` from it.
 | OA-28 | Product questions to vendors and counsel, only if OD-40 is "go": commercial data licences, redistribution, other people's data at Anthropic and TypeSafe, distribution rights of the relicensed UI, data-protection duties | after Step 19a | unknown, likely months |
 | OA-29 | Each quarter, with the cohort review, read the vendors' policy pages (Anthropic's usage policy first) and record any new version as a fact | from Step 15d | minutes a quarter |
 | OA-30 | Protect `main` in GitHub: require a pull request, require the CI checks Step 0a lists by name, block force pushes and deletion | Step 0a2 (after Step 0a's first green run) | minutes |
+| OA-31 | IBKR paper for Phase 1: enable the paper account, share one live username's market data with it, and put the paper login where Step 1b0 says (OD-97) | Step 1b0 | hours |
 
 ### OA-1 IBKR statement and settings
 
@@ -340,13 +348,13 @@ in the licence register, and a phase's `NR` step updates `01-facts.md` from it.
   record, and copies those records, encrypted on my computer with a key only I hold,
   to an off-site backup at a cloud storage provider. Does that backup count as a system
   accessible by a third party?"
-- **Needed by.** Step 5a0. **Wait.** Under an hour for the reading; the question waits
-  with OA-3.
+- **Needed by.** Step 1b0, since Phase 1 trades on IBKR paper (OD-97); then Step 5a0.
+  **Wait.** Under an hour for the reading; the question waits with OA-3.
 
 ### OA-2 Second IBKR username
 
-- **What.** Create a second IBKR username with the read-only API setting, and note the
-  paper credentials (MH-13). Confirm the market-data fee for the second username and
+- **What.** Create a second IBKR username with the read-only API setting (MH-13). The
+  paper credentials are OA-31 since OD-97, because Phase 1 needs them first. Confirm the market-data fee for the second username and
   whether the commission waiver covers it: subscriptions are per username and cannot
   be shared (IB-22); the waiver figure is uncertain (IB-21).
 - **Why.** One session per username (MH-12). The observer and the order path must not
@@ -538,8 +546,10 @@ Questions:
 ### OA-10 Hardware and the heartbeat account
 
 - **What.** Buy the Mac (MH-20 lists the memory options; Step 7a2 later measures the
-  resource budget and says whether more memory is needed), a UPS, and open an account at a heartbeat service that escalates to SMS or
-  a phone call (on Healthchecks.io SMS and phone are not on the free plan, MH-28).
+  resource budget and says whether more memory is needed) and a UPS, and open a free
+  Healthchecks.io account with one check, delivered to your phone by a push app (Pushover,
+  ntfy or Telegram; pick one in the Healthchecks.io settings). No SMS and no phone call
+  (OD-100; SMS and calls are paid, MH-28).
 - **Why.** D38 and D46. The skeleton's five unattended days in Step 1i need the host.
 - **Needed by.** Step 1i. **Wait.** Days, for delivery.
 
@@ -672,8 +682,9 @@ a question list.
 - **OA-19 Development model keys.** Create one Claude key and one Jev key for
   development and the scheduled evaluation job, each with the OD-64 cap set at the
   vendor (G52). They are never the production keys. **Needed by.** Step 0a.
-- **OA-20 Alpaca paper account.** Open it, ask for options level 3, create the paper
-  key pair, and put it where Step 1b's prompt says. **Needed by.** Step 1b.
+- **OA-20 Alpaca data account.** Open a free Alpaca account and create its key pair, used
+  for market data only: no options approval, no trading (amended by OD-98; it first asked
+  for options level 3). Put the key pair where Step 1b's prompt says. **Needed by.** Step 1b.
 - **OA-21 Data subscriptions.** Alpaca Algo Trader Plus and ThetaData Options Standard;
   the ThetaData index plan only if OD-03 takes it. Buy each as a personal,
   non-professional subscriber (OA-12). **Needed by.** Steps 2a and 2c.
@@ -705,6 +716,13 @@ a question list.
   check required before it has ever run blocks every merge, so the order matters. Each
   later step that adds a required job (for example Step 0c2's migration safety) says so
   in its pull request, and the owner adds it. **Needed by.** Step 0a2.
+- **OA-31 IBKR paper for Phase 1.** Phase 1 trades on IBKR paper (OD-97). Enable the IBKR
+  paper account and note its username; share one live username's market data with the
+  paper username (IB-23: only on the same machine, and the live username needs its own
+  OPRA subscription, IB-21 and IB-22; without it paper quotes are delayed, and Step 1b0
+  refuses delayed quotes); and put the paper login where Step 1b0's prompt says. Never
+  paste a password into a session, a file in the repository or CI. **Needed by.** Step
+  1b0.
 
 ### Start on day one
 
@@ -713,6 +731,7 @@ first:
 
 | Order | Action | Why it comes here |
 | --- | --- | --- |
+| 0 | OA-31, OA-1 and OA-20 IBKR paper, IBKR settings and the Alpaca data account | Needed by Steps 1b0 and 1b, the next steps on the path (OD-97, OD-98). |
 | 1 | OA-6 ThetaData | Needed by Step 2a, the earliest vendor answer on the path. |
 | 2 | OA-14 Alpaca data terms | A0 and A3 are needed by Step 2a. |
 | 3 | OA-3 IBKR, with the OA-1 question | Needed by Step 5b; every answer before Step 13a. |
@@ -723,13 +742,13 @@ first:
 | 8 | OA-4 Alpaca index options | Needed only by Step 17a; send with OA-14. |
 | 9 | OA-9 Apple Developer Program | Enrolment time unknown; first used by Step 7c. |
 | 10 | OA-10 hardware and heartbeat account | Delivery time; needed by Step 1i. |
-| 11 | OA-1 and OA-2 IBKR settings and second username | Step 5a0 runs during Phase 2. |
+| 11 | OA-2 IBKR second username | Step 5a0 runs during Phase 2. |
 | 12 | OA-16 Apple ID and second device | Needed by Step 4h. |
 | 13 | OA-18 relicence confirmation | Needed by Step 8b1. |
 | 14 | OA-17 second IBKR two-factor method | After OA-3 I6 answers; before Step 13a. |
 | 15 | OA-12 subscriber status | Standing; answer each questionnaire as it comes. |
 | 16 | OA-11 funding | Before Step 13b, after OD-47's floor is known. |
-| 17 | OA-19, OA-20 development keys and the Alpaca paper account | Needed by Steps 0a and 1b, in the first weeks. |
+| 17 | OA-19 development keys | Needed by Step 0a, in the first weeks. |
 | 17a | OA-30 protect `main` | Right after Step 0a's first green CI run; before Step 0a2 merges. |
 | 18 | OA-21 data subscriptions | Needed by Step 2a. |
 | 19 | OA-26 second paper account | Needed by Step 4e. |

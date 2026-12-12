@@ -29,6 +29,18 @@ meter, the Order Efficiency Ratio and the pacing gate stay inside budget (5H-evi
 or `services/executor`, which are soak-frozen (G42), so no Phase 5 step may merge inside
 the soak.
 
+**Re-baseline note (OD-97, 2026-12-12).** Phase 1 now trades on IBKR paper, so the paper
+parts of this phase are built there: Step 1b0 builds ibgw-paper (the paper parts of Steps
+5a and 5a2: the pinned gateway, its health check, its clientIds, the daily restart window
+and, if the paper username asks, the weekly login) and ibkr-read-paper (the account,
+position, order, execution and venue-quote reads of Step 5b, for SPY); Step 1b2 builds
+ibkr-orders-paper (the guaranteed limit BAG of Step 5c, for SPY). What stays here: the
+live gateway and the read-only username (OD-10), XSP and SPX, the restart and login
+triggers on the live username, the WhatIf gate (5c2), the IBKR reconciler (5d), entry and
+exit supervision (5e, 5e2) and the live and paper binding (5f). Step 5R reads what Phase 1
+built, cuts each step below to what is left, and records the cut in this file before any
+Phase 5 step starts.
+
 ## Before you start
 
 ### Open decisions
@@ -648,7 +660,7 @@ docs/roadmap/02-architecture.md sections 3 (ibkr-read-<b>, VENUE zone; 3.2 and
 (licences);
 01-facts.md IB-21, IB-22, IB-29, IB-30, IB-31, DT-23 to DT-26, DT-31; D39;
 deploy/licences.yaml; the 1a broker contract, its contract test suite and the
-1d Validator re-read; the 1b alpaca-read service as the model of a read service;
+1d Validator re-read; the 1b0 ibkr-read-paper service, which this step extends (OD-97);
 the 5a implementation note, the 5a health check and the cassette harness in
 py/broker_ibkr/tests/cassettes/; the "Cassettes" paragraph of this phase file;
 psyb0t/ibkr-httpapi's pacing module (WTFPL); Hellek1/ib-mcp ib_mcp/server.py
@@ -770,7 +782,8 @@ client), 4.5 and 4.7 (`origin`), 4.8 (journal entry), 4.9 (VenueQuote), 6.3.1 (P
 LIMIT_OUTSIDE_BAND, QUOTE_STALE, SEND_BLOCKED, LEASE_NOT_HELD), 6.4.1 to 6.4.5,
 11 (G1 to G9, G38, G45, G49, G51), 14; 01-facts.md IB-12, IB-13, IB-16, IB-32, IB-36,
 MK-1, MK-7; the 5a0 fact files; the 4d preview gate interface; the 1a broker
-contract and its contract suite; the 1b2 alpaca-orders service as the model of an
+contract and its contract suite; the 1b2 ibkr-orders-paper service (OD-97), which this
+step extends, as the model of an
 order service; the 1e journal and send disposition; the 5a health check and the
 cassette harness; the "Cassettes" paragraph of this phase file.
 

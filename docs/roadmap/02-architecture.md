@@ -750,7 +750,7 @@ feeds:
 
 | Period | Feed | Note |
 | --- | --- | --- |
-| Phase 1 | Alpaca free plan | `plumbing_only=true`; paper only (AL-25, G16) |
+| Phase 1 | Alpaca free plan, through a free account used for market data only (OD-98) | `plumbing_only=true`; paper only (AL-25, G16); the venue is IBKR paper (OD-97) |
 | From Step 2a | Alpaca Algo Trader Plus (OPRA, includes index options; DV-10) | unless OA-6 and the licence register clear ThetaData real time first (OD-13) |
 
 News is untrusted text. It enters through the collector as typed flags; raw text is
