@@ -24,10 +24,11 @@ is copied from the phase file.
 | [1](phases/phase-01-walking-skeleton.md) | 1R | Re-baseline Phase 1 | 0H-review | Standard | pre-soak |
 | [1](phases/phase-01-walking-skeleton.md) | 1a | Broker contract and the fake broker | 1R | Significant | pre-soak |
 | [1](phases/phase-01-walking-skeleton.md) | 1a2 | Dev stack | 1a | Standard | pre-soak |
-| [1](phases/phase-01-walking-skeleton.md) | 1b | alpaca-read service | 1a | Significant | pre-soak |
-| [1](phases/phase-01-walking-skeleton.md) | 1b2 | alpaca-orders service | 1b | Significant | pre-soak |
+| [1](phases/phase-01-walking-skeleton.md) | 1b0 | IB Gateway (paper) and the ibkr-read service | 1a | Significant | pre-soak |
+| [1](phases/phase-01-walking-skeleton.md) | 1b | alpaca-read service (market data only) | 1a | Significant | pre-soak |
+| [1](phases/phase-01-walking-skeleton.md) | 1b2 | ibkr-orders service (paper) | 1b0 | Significant | pre-soak |
 | [1](phases/phase-01-walking-skeleton.md) | 1c | Observer v0, Analyzer v0 and the skeleton strategy | 1b | Significant | pre-soak |
-| [1](phases/phase-01-walking-skeleton.md) | 1d | Validator v0 and the ticket | 1c, 1a2 | Significant | pre-soak |
+| [1](phases/phase-01-walking-skeleton.md) | 1d | Validator v0 and the ticket | 1c, 1a2, 1b0 | Significant | pre-soak |
 | [1](phases/phase-01-walking-skeleton.md) | 1e | Executor v0: ticket, sender lease, journal, send, hard caps, exit checks | 1d | Significant | pre-soak |
 | [1](phases/phase-01-walking-skeleton.md) | 1e2 | Reconciler v0 | 1e, 1b2 | Significant | pre-soak |
 | [1](phases/phase-01-walking-skeleton.md) | 1f | Recorder v0 | 1e | Significant | pre-soak |

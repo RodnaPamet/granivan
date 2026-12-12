@@ -4,15 +4,16 @@
 
 **Purpose.** Phase 1 builds the smallest loop that runs from end to end. A fixed rule
 picks one defined-risk spread, the Validator checks it and signs a ticket, the
-Executor sends it to Alpaca paper, the exits close it by rule, the Reconciler checks it
+Executor sends it to IBKR paper, the exits close it by rule, the Reconciler checks it
 against the broker, and the Recorder writes every cycle so that it can be replayed
 (D27, D31). No model takes part: every model slot exists as an interface and returns
-"absent". The market data is Alpaca's free plan, and every record built from it carries
+"absent". The market data is Alpaca's free plan, read through a free Alpaca account used
+for market data only (OD-98), and every record built from it carries
 `plumbing_only=true`, so nothing in this phase is evidence about edge (G16). The goal is
 to prove the safety rails of the order path on a real paper broker before any strategy
 work starts.
 
-**Ends when.** One SPY put credit vertical is traded on Alpaca paper end to end, exited
+**Ends when.** One SPY put credit vertical is traded on IBKR paper end to end, exited
 by rules, reconciled, recorded and replayed, unattended for 5 trading days (the
 1H-evidence window in `docs/hardening/phase-1.md` shows a pass).
 
@@ -22,9 +23,18 @@ by rules, reconciled, recorded and replayed, unattended for 5 trading days (the
 ledger records and the trading state made here, and the paper soak (Phase 7) cannot
 start until 1H-evidence closes.
 
-The skeleton trades SPY, not XSP, because XSP on Alpaca is unconfirmed until OA-4
-answers (see `01-facts.md`). The SPY rules in this phase belong to the skeleton only.
-Phase 3 replaces them with the XSP rules twin.
+**Venue (OD-97, 2026-12-12).** Phase 1 trades on IBKR paper; Alpaca is not a broker in
+this phase, only its market-data source (OD-98). Live trading stays on IBKR, and only
+after the paper soak and the owner's signed promotion (G31, D19, D24, D47 are unchanged).
+The paper parts of Phase 5's Steps 5a, 5a2, 5b and 5c are built here, in Steps 1b0 and
+1b2; Phase 5 keeps the rest, and Step 5R re-reads what this phase built. IBKR-delivered
+data still prices and places orders at IBKR only, in the Validator and the Executor, and
+never builds the decision snapshot (D39).
+
+The skeleton trades SPY, not XSP: the Phase 1 data source, Alpaca's free plan, carries no
+index-option data (AL-23), and index options at IBKR need the checks of Step 5a0. The SPY
+rules in this phase belong to the skeleton only. Phase 3 replaces them with the XSP rules
+twin.
 
 ## Before you start
 
@@ -46,9 +56,10 @@ behind a named constant or setting, so that a later decision is a one-line chang
 Open decisions whose defaults bind this phase and that are decided later (each is still
 Open in `00-decisions.md`; this phase builds only on the default and never decides it):
 OD-57 (Alpaca's official MCP server is not mounted; decide by Step 2e), OD-14 (Alpaca
-has no margin preview, AL-7; default (a): the documented universal-spread maximum loss
-plus a fresh buying-power read; the preview tool returns `unsupported`; decide by Step
-17a), OD-12 (exercise is never automated; decide by Step 5d), OD-58 (no combination stop
+has no margin preview, AL-7; it no longer binds this phase, since no Alpaca order is sent
+here (OD-97); Phase 1 still gates margin with the same conservative rule, the
+universal-spread maximum loss against a fresh buying-power read, now from
+`ibkr-read-paper`, until Step 5c2's WhatIf gate; decide by Step 17a), OD-12 (exercise is never automated; decide by Step 5d), OD-58 (no combination stop
 orders; decide by Step 13H-evidence). Step 1R re-reads each one.
 
 OD-54 is settled: one Postgres cluster, two databases, see
@@ -61,15 +72,18 @@ Step 0c guard matches it.
 
 | OA | What | Needed by | Lead time |
 | --- | --- | --- | --- |
-| OA-10 | Hardware (the Mac) and a heartbeat service account that escalates to SMS or a call | Step 1i | days (delivery) |
+| OA-10 | Hardware (the Mac) and a free Healthchecks.io account whose check reaches the owner's phone through a push app (Pushover, ntfy or Telegram); no SMS or call (OD-100) | Step 1i | days (delivery) |
 | OA-4 | Written questions to Alpaca on index options and assignment. Not needed by this phase; it is why the skeleton trades SPY | Step 17a | weeks |
 | OA-14 A0 | Which terms govern Alpaca data on a paper-only account. Not needed by this phase; until it answers, this phase tags that data with the narrowest class (see below) | Step 2a | weeks |
-| (none) | An Alpaca paper account approved for options level 3 (AL-3), and its paper API keys. The keys go into the secrets directory of the machine that runs the hand probes and, from Step 1i, of the Mac. They are never pasted into a session, committed, or put in CI | Step 1b (first hand probe) | hours to days (options approval) |
+| OA-31 | IBKR paper: the paper account enabled, one live username's market data shared with it (IB-23; the live username holds the OPRA subscription, IB-21, IB-22), and the paper login in the secrets directory of the machine that runs the hand probes and, from Step 1i, of the Mac. Never pasted into a session, committed, or put in CI | Step 1b0 (first hand probe) | hours |
+| OA-1 | The IBKR statement and settings read (carrying entity, account type, option level, market-data subscriptions) | Step 1b0 | under an hour |
+| OA-20 | A free Alpaca account and its key pair, for market data only: no options approval and no trading (amended by OD-98). The keys go where Step 1b's prompt says, never into a session, the repository or CI | Step 1b (first hand probe) | under an hour |
 
-Status on 2026-12-12 (Step 1R): none of these is done or answered. The register entry for
-the Alpaca paper account is OA-20. Until OA-20 is done, Step 1b's hand probes and Step 1b2's
-probes cannot run, so neither pull request can merge (each waits for its probe fact files).
-Until OA-10 is done, Step 1i cannot start.
+Status on 2026-12-12 (Step 1R, and the re-baseline of OD-97 to OD-100 the same day):
+none of these is done or answered. Until OA-31 and OA-1 are done, Step 1b0's and Step
+1b2's hand probes cannot run on IBKR paper; until OA-20 is done, Step 1b's cannot run on
+the Alpaca data account. None of those pull requests can merge before its probe fact
+files exist. Until OA-10 is done, Step 1i cannot start.
 
 ### Licence classes in this phase
 
@@ -80,8 +94,9 @@ reads it the narrow way.
 
 | Data | Class | May be used for | May not be used for |
 | --- | --- | --- | --- |
-| Alpaca free-plan quotes, chains and bars on the paper account | `ALPACA_MSA` | plumbing only: building a paper snapshot marked `plumbing_only=true`, pricing a paper order | the tape, history, backtest, evaluation, model input, model training, off-site backup |
-| The paper account's own orders, fills, positions, activities, fees and cash | `OWN` | every use in §16 | — |
+| Alpaca free-plan quotes, chains and bars, read with the data-only account (OD-98) | `ALPACA_MSA` | plumbing only: building a paper snapshot marked `plumbing_only=true` | the tape, history, backtest, evaluation, model input, model training, off-site backup |
+| IBKR-delivered quotes (the VenueQuote of each leg, from `ibkr-read-paper` and the order session) | `IBKR` | pricing and placing that paper order at IBKR, in the Validator and the Executor only (D39); its bytes in `vendor_blob`, written by those two (G43, §3.4) | the decision snapshot, the tape, history, backtest, evaluation, model input, off-site backup |
+| The IBKR paper account's own orders, fills, positions, fees and cash | `OWN` | every use in §16 | — |
 | Exchange calendars and contract specifications | `PUBLIC` | every use in §16 | — |
 
 `ALPACA_MSA` bytes stay in the local `vendor_blob` store so that replay works. Step 2a
@@ -94,6 +109,12 @@ row, and the worker writes and reads these bytes for plumbing and replay. The Py
 broker services hold no database role and store nothing.
 
 ### Facts this phase rests on
+
+Since OD-97 Alpaca is this phase's market-data source only. The AL facts below on
+orders, activities, assignment and expiry (AL-3 to AL-20, AL-24, AL-27, AL-29, AL-30) bind
+Phase 17, which builds the Alpaca order service; this phase still reads AL-21, AL-23,
+AL-25, AL-31, DT-2, DV-10 and DV-13. The IBKR facts this phase rests on are listed after
+them.
 
 - AL-3: option levels; spreads (multi-leg) need level 3.
 - AL-4: options use the normal Orders API: whole-number `qty`, `time_in_force` `day` or
@@ -140,13 +161,26 @@ broker services hold no database role and store nothing.
   whether paper produces early assignment is unknown.
 - AL-31, DT-2: which terms govern Alpaca data.
 - DV-10, DV-13: the free-plan feed is indicative, and indicative data never sets a
-  limit price or a Validator check. This phase uses it to price paper orders only, under
-  the G16 exception; at LIVE it is refused (`DATA_NOT_DECISION_GRADE`).
+  limit price or a Validator check. This phase uses it to build the plumbing-only paper
+  snapshot (G16); the limit and the Validator's price checks come from the IBKR venue
+  quote (D39). At LIVE indicative data is refused (`DATA_NOT_DECISION_GRADE`).
 - No fact id yet: whether Alpaca rejects a reused `client_order_id`, and whether it
   replaces an `mleg` order in place. Both are probed in this phase.
 - The claim that alpaca-py retries POST on 429 and 504 comes from `04-port-github.md`
   (Alpaca, row 1), not from a fact row; Step 1b proves it with a cassette test.
-- IB-12, IB-15: the IBKR order and execution facts the broker contract must already fit.
+- IBKR paper, the venue (OD-97): IB-2 and IB-4 (option level and account type), IB-5
+  (spread margin and the 102% house requirement on universal spreads), IB-9 (SPY delivered
+  by assignment is closing-only), IB-12 and IB-13 (the guaranteed BAG combo, one order per
+  combination), IB-14 (which combo order types and times in force the API accepts is not
+  confirmed: Step 1b2 probes GTC), IB-15 (WhatIf, used from Step 5c2), IB-16 (order
+  precautions), IB-17 (modification against cancel and replace, and the Order Efficiency
+  Ratio), IB-18, IB-19 and IB-20 (exercise deadlines, IBKR's expiration simulation and
+  liquidation, ex-dividend actions), IB-21 to IB-24 (market data through the API, per
+  username, paper sharing, the API data terms), IB-28 to IB-30 (IB Gateway channels,
+  ib_async 3.x and its licence), IB-32 (paper fills top of book, limited combo trading),
+  IB-36 (commissions); MH-8 to MH-13 (the gateway image, IBC, one session per username,
+  the weekly login, the paper credentials); DT-23 to DT-26 and DT-31 (the API data terms
+  and the market-data API acknowledgement).
 - MK-1, MK-5, MK-7, MK-8, MK-9, MK-10, MK-13, MK-17, MK-18, MK-19, MK-22, MK-24, MK-26:
   contract specifications (SPY options are American and physically settled, 100
   shares, MK-5), ticks (SPY 0.01 at all prices, MK-7), sessions, early closes, SPY's
@@ -164,19 +198,22 @@ broker services hold no database role and store nothing.
 
 Unknowns this phase measures, each recorded as a new file under `docs/facts/`:
 
-- whether Alpaca offers a read-only key (Step 1b; §14 weakness);
-- Alpaca's real rate limit (Step 1b, confirmed in 1H-review; AL-21);
+- Alpaca's real rate limit for the market-data calls (Step 1b; AL-21);
 - whether the free-plan chain carries delta and implied volatility (Step 1b; the rules
   twin's delta band needs it);
-- whether Alpaca paper accepts GTC on a 2-leg `mleg` order, and the sign convention of
-  an `mleg` net `limit_price` for a credit and a debit (Step 1b2, before Step 1g2 relies
-  on them; AL-4, AL-5);
-- whether options extended hours went live (Step 1g; AL-24);
+- what IB Gateway does on a second client with the same clientId, and whether the master
+  API client id sees orders of every clientId (Step 1b0, the probes of Step 5a);
+- whether the paper username gets live, not delayed, quotes through market-data sharing
+  (Step 1b0; IB-23);
+- whether IBKR paper accepts GTC on a 2-leg guaranteed BAG at a limit, and the sign
+  convention of a BAG's net limit for a credit opening and a debit closing order (Step
+  1b2, before Step 1g2 relies on them; IB-12, IB-14);
 - SSE to Safari on macOS and iOS: time to first event and gap behaviour (Step 1h; UI-12);
-- duplicate client order id, replace of an `mleg` order in place, per-leg fill events,
-  the do-not-exercise endpoint, 429 behaviour, brackets and OCO, the activities stream
+- a reused order reference, a modification in place against a cancel and replace, per-leg
+  execution reports of a BAG, and the gateway's daily restart seen from the services
   (1H-review paper probes);
-- one in-the-money expiry and its assignment (1H-evidence, owner-signed test).
+- one in-the-money expiry and what IBKR paper did with it (1H-evidence, owner-signed
+  test).
 
 ### Ported from
 
@@ -193,9 +230,10 @@ Repositories with no licence or a copyleft licence are read for ideas only.
 | MCP transport and pinning tests | inflect `tests/unit/mcp-wire-transport.test.ts`, `mcp-client-transport.test.ts`, `mcp-client-protocol-era.test.ts`, `mcp-tool-annotations-pinning.test.ts`, `mcp-tool-manifest-pinning.test.ts`, `mcp-protocol*.test.ts` | 1a |
 | Default-deny tool proxy and its brake tests | tradememory-protocol (MIT) `tests/proxy/test_brake.py`, `fake_alpaca.py` | 1a |
 | Simulated broker idea | canary (MIT) twssim | 1a |
-| Alpaca client and recorded cassettes | alpaca-py (Apache-2.0), `consumer_checks/recordings` (keep NOTICE) | 1b, 1b2 |
+| Alpaca client and recorded cassettes (market data only, OD-98) | alpaca-py (Apache-2.0), `consumer_checks/recordings` (keep NOTICE) | 1b |
+| IBKR client, gateway image and cassette harness | ib_async (BSD-2-Clause, IB-30); gnzsnz/ib-gateway-docker (pinned by digest); the sources Phase 5's Steps 5a to 5c name | 1b0, 1b2 |
 | Connection write-readiness pattern | inflect `src/app-layer/integrations/identity-write-readiness.ts` | 1b |
-| Reconciler rules | gatekeeper (no licence: ideas only) | 1b, 1e2 |
+| Reconciler rules | gatekeeper (no licence: ideas only) | 1b0, 1e2 |
 | Order protocol | jevbot (no licence: ideas only) | 1b2 |
 | Snapshot contract | whale-options (MIT) | 1c |
 | Parameter constraints and open fields | inflect `src/lib/integrations/parameter-constraints.ts`, `open-fields.ts` | 1d |
@@ -227,7 +265,7 @@ Repositories with no licence or a copyleft licence are read for ideas only.
 | Check the account named in every response; exactly one connection, never fall back | inflect `src/lib/agentic/managed-agents/workspace-header.ts`, `src/lib/ai/anthropic-workspace.ts`, `src/lib/agentic/managed-agents/store.ts`, `workspace.ts` (patterns) | 1b, 1b2 |
 | Two-process broker MCP split | canary (MIT) `internal/mcp/catalogue.go`, `tools.go` (idea) | 1b, 1b2 |
 | Live-account gating | optra (Apache-2.0) `engine/assembly/live.cpp` (idea) | 1b |
-| `mleg` builder rules | alpaca-py (Apache-2.0) `alpaca/trading/requests.py`, `enums.py` | 1b2 |
+| `mleg` builder rules | alpaca-py (Apache-2.0) `alpaca/trading/requests.py`, `enums.py` | Phase 17 (OD-97: no Alpaca order is sent in this phase) |
 | Scripted one-lot paper probes | jevbot (no licence: ideas only) `docs/design/DESIGN.md` section 11.11 | 1b, 1b2, 1H-review |
 | Required-input refusal; one validated reader per sidecar payload | inflect `src/lib/agentic/workflows/required-input.ts`, `src/lib/risk/per-risk-results.ts` | 1c |
 | Cycle pin at admission (write-once) | inflect `src/app-layer/usecases/workflow-runs.ts`, `src/lib/agentic/tool-runner/execute.ts` (pattern) | 1c, 1f |
@@ -240,7 +278,7 @@ Repositories with no licence or a copyleft licence are read for ideas only.
 | Advisory lock before a count-then-write check | inflect `src/app-layer/usecases/tenant-owner-lock.ts` (pattern) | 1d |
 | Ticket statement and verification | inflect `src/lib/agentic/a2a/receipt.ts`, `signer-key.ts`, `src/lib/security/signature-suite.ts` (pattern) | 1d |
 | Spread arithmetic as the binding check | OptionStratLib (MIT) `crates/optionstratlib-strategies/src/strategies/bull_put_spread.rs` (idea; check every leg's quantity) | 1d |
-| Alpaca margin gate (universal-spread maximum loss against fresh options buying power) | clearfills (Apache-2.0) `packages/clearfills-desk/src/clearfills_desk/mcp_server.py` (idea; gate before the ticket, never advisory after it) | 1d |
+| The Phase 1 margin gate (universal-spread maximum loss against a fresh buying-power read, from `ibkr-read-paper` since OD-97) | clearfills (Apache-2.0) `packages/clearfills-desk/src/clearfills_desk/mcp_server.py` (idea; gate before the ticket, never advisory after it) | 1d |
 | Order lifecycle with an UNKNOWN window | bitra (MIT) `src/trading_research_agents/execution/unknown.py`, `src/trading_research_agents/trading/dispatch.py` (idea) | 1e |
 | Single ordered send gate; HALT and caps read before every broker write | inflect `src/lib/mcp/authorize.ts`, `src/lib/agentic/agent-authority.ts`, `src/lib/agentic/kill-switch.ts`, `src/lib/agentic/flue/execute.ts` (patterns) | 1e |
 | Banned capabilities as data plus an import ban | inflect `src/lib/agentic/flue/refused-capabilities.ts`, `runtime-tools.ts` (pattern) | 1e |
@@ -321,7 +359,12 @@ default where "default may ship" is yes, and record that in the pull request.
 
 | Id | Covers |
 | --- | --- |
-| OA-20 | The Alpaca paper account and its keys |
+| OA-20 | The Alpaca account and its keys; since OD-98 a free account used for market data only |
+| OA-31 | IBKR paper for Phase 1 (OD-97): the paper account, its market-data sharing and its login |
+| OD-97 | Phase 1 trades on IBKR paper; Alpaca is not a Phase 1 broker |
+| OD-98 | Phase 1 market data: a free Alpaca account for data only, plumbing-only |
+| OD-99 | The desk session: tailnet membership plus one allowed Tailscale login |
+| OD-100 | The heartbeat: Healthchecks.io free plan with a push app |
 
 ## Steps
 
@@ -330,10 +373,11 @@ default where "default may ship" is yes, and record that in the pull request.
 | 1R | Re-baseline Phase 1 | 0H-review | Standard | pre-soak |
 | 1a | Broker contract and the fake broker | 1R | Significant | pre-soak |
 | 1a2 | Dev stack | 1a | Standard | pre-soak |
-| 1b | alpaca-read service | 1a | Significant | pre-soak |
-| 1b2 | alpaca-orders service | 1b | Significant | pre-soak |
+| 1b0 | IB Gateway (paper) and the ibkr-read service | 1a | Significant | pre-soak |
+| 1b | alpaca-read service (market data only) | 1a | Significant | pre-soak |
+| 1b2 | ibkr-orders service (paper) | 1b0 | Significant | pre-soak |
 | 1c | Observer v0, Analyzer v0 and the skeleton strategy | 1b | Significant | pre-soak |
-| 1d | Validator v0 and the ticket | 1c, 1a2 | Significant | pre-soak |
+| 1d | Validator v0 and the ticket | 1c, 1a2, 1b0 | Significant | pre-soak |
 | 1e | Executor v0: ticket, sender lease, journal, send, hard caps, exit checks | 1d | Significant | pre-soak |
 | 1e2 | Reconciler v0 | 1e, 1b2 | Significant | pre-soak |
 | 1f | Recorder v0 | 1e | Significant | pre-soak |
@@ -641,251 +685,385 @@ assessment.
 **Exit.** `make dev` starts the full stack against fakes and a replayed day, with no
 egress, and CI runs it.
 
-### Step 1b — alpaca-read service
+### Step 1b0 — IB Gateway (paper) and the ibkr-read service
 
-**Goal.** Read the Alpaca paper account, its orders and positions, the option chain and
-quotes through one Python MCP service that never retries on its own and tags every
-quote with its feed and licence class.
+**Goal.** Run IB Gateway for the IBKR paper username as one pinned, private container with
+a health check, and give the Validator the paper account, its positions and orders and a
+licence-tagged venue quote per leg through one Python MCP service that never retries.
+This is the paper part of Phase 5's Steps 5a, 5a2 and 5b, moved here by OD-97.
 
-**Depends on.** 1a. **Change class.** Significant. **Open decisions.** none.
+**Depends on.** 1a. **Change class.** Significant. **Open decisions.** OD-09 (default
+applies: the gateway's latest channel, pinned by digest), OD-11 (default applies, and only
+if the paper username asks for a weekly login). Needs OA-31 and OA-1 for its hand probes.
 
 ```text
-You are implementing Step 1b of the granivan roadmap: alpaca-read service.
+You are implementing Step 1b0 of the granivan roadmap: IB Gateway (paper) and the
+ibkr-read service.
+
+Read first: CLAUDE.md; py/broker_ibkr/CLAUDE.md; py/core/CLAUDE.md; deploy/README.md;
+docs/roadmap/02-architecture.md (§3.1 bindings, §3.2 zones: ibgw-paper, ibkr-read-paper,
+§3.3 keys, §3.5 read-service clients, §4.9 VenueQuote, §6.3 the Validator re-read,
+§6.3.1 BROKER_READ_FAILED, QUOTE_STALE, LICENCE_NOT_CLEARED, GATEWAY_RESTART_WINDOW,
+§6.4.1 sender lease and clientId, §6.4.3 the gateway restart window, §11 G3, G7, G8,
+G16 to G19, G28, G29, G31, G41, G43, G49, §14 the paper login weakness, §16 licences);
+docs/roadmap/00-decisions.md (D39, OD-09, OD-11, OD-97); docs/decisions/OD-97.md;
+docs/roadmap/phases/phase-01-walking-skeleton.md ("Venue", "Licence classes in this
+phase", "Step 1b0"); docs/roadmap/phases/phase-05-ibkr.md (the "Cassettes" paragraph and
+the prompts of Steps 5a, 5a2 and 5b: this step builds their paper parts, as listed below,
+and nothing else of them); docs/roadmap/01-facts.md (IB-16, IB-21 to IB-24, IB-28 to
+IB-30, IB-32, MH-8 to MH-13, MH-25, DT-23 to DT-26, DT-31, MK-29); code as built: the
+broker contract, the fake broker (`ibkr` personality), its contract suite and the MCP TCP
+transport of Steps 1a and 1a2, py/broker_ibkr, the pydantic-settings helper in py/core,
+and the secret-file rules (/run/secrets/<name>-paper, mode 0400) of Step 0e.
+
+Before you change anything, check that the broker contract's read tools, the Python
+schema models, the TCP transport and py/broker_ibkr exist as this prompt assumes. If one
+differs, stop and report the difference. Do not build around it.
+
+Rules: the paper binding only. No live gateway, no read-only username and no ibgw-read
+(Phase 5, OD-10); no live host on any allowlist; every live process keeps refusing to
+start (G31). A gateway that cannot start is a refusal, never a fallback. No IBKR price,
+account id or password goes into a tracked file (D39, DT-26).
+
+1. The gateway (the paper part of Step 5a, items 1 to 6). Pin gnzsnz/ib-gateway-docker
+   by digest on the OD-09 channel (10.51 or later, IB-29) and verify its cosign signature
+   as Step 5a item 1 says. Run one container, ibgw-paper, in a new compose file for the
+   paper stack, deploy/compose.paper.yml, which Step 1i takes over as the Mac's
+   production compose file. No published port; a private network reachable only by
+   ibkr-read-paper, ibkr-orders-paper (Step 1b2) and the health check. Set each setting
+   Step 5a item 3 lists and record why (precautions on: no BYPASS_WARNING, no
+   bypassOrderPrecautions; never TRADING_MODE=both; credentials as _FILE secrets; the
+   NOPASSWD sudo and the plaintext password removed at start). The daily restart time is
+   a configuration key, never a local clock (G3); Step 1g0 adds the check that it lies
+   outside every entry and exit window of the session table.
+2. ClientIds: one pinned clientId per role (read, orders, health) in configuration, and
+   the gateway's master API client id set so that the reconciler (Step 1e2) sees orders
+   of every clientId. Two hand probes from Step 5a item 4 (a second client on the same
+   clientId; an order of another clientId seen on the master client id) become fact
+   files.
+3. Market data for paper (Step 5a item 5; IB-21 to IB-23): the paper username gets live
+   data only by sharing one live username's subscription, on the same machine. Probe and
+   record whether the quotes are live or delayed. A delayed or frozen quote is refused
+   (QUOTE_STALE), never accepted to work around a missing subscription.
+4. The health check (Step 5a item 6): a module in py/broker_ibkr that takes an open
+   ib_async connection and checks TCP, reqCurrentTime and that the account is the
+   configured paper account; "not started" is reported apart from "unhealthy", and both
+   refuse to start the services that depend on the gateway. ibkr-read-paper and
+   ibkr-orders-paper run it at start and on every reconnect.
+5. The daily restart and the weekly login (the paper part of Step 5a2): the configured
+   restart window is a planned outage. The read service answers BROKER_READ_FAILED in it
+   and the order service refuses every send with GATEWAY_RESTART_WINDOW (Step 1b2). If the
+   paper username asks for a weekly login, it joins the OD-11 slot; the trigger that sets
+   REDUCING on a missed login or a gateway down is wired by Step 1g, not here.
+6. The read service: build ibkr-read-paper in py/broker_ibkr as an MCP server on the TCP
+   transport of Step 1a2, implementing the broker contract's read tools the Validator
+   needs: account (cash, net liquidation, options buying power), positions, open and
+   completed orders, executions, and quotes for given contracts (each leg's VenueQuote).
+   Pin ib_async exactly (IB-30). Every call has its own deadline; a timeout is a failed
+   read, never an empty result (G18); nothing is retried by the library or the service
+   (G7). A pacing gate keeps the service inside IBKR's request limits (Step 5b's pacing
+   rules).
+7. Licence and storage (D39, G19, G43). Every IBKR quote field carries src, feed, event
+   time, receipt time and the class `IBKR`. It may only price and place that order at
+   IBKR, in the Validator and the Executor; it never enters the decision snapshot, the
+   tape, history, a backtest, an evaluation, a model request or an off-site backup. Its
+   raw bytes are stored only in the local vendor_blob store, by the Validator (Step 1d)
+   and the Executor (Step 1e); this service holds no database role. Account, position,
+   order and execution data carry `OWN`. IB-24 and DT-26 allow local storage for the
+   owner's own trading; Phase 1 copies nothing off-site, and the backup question of OA-1
+   and OA-3 must be answered before Step 7e copies any journal record off-site.
+8. Clients (§3.5): the Validator signer only. A guard test lists every MCP client of
+   ibkr-read; any other client, and any model tool, fails CI. The Executor prices from its
+   own order session (Step 1b2).
+9. Paper or live comes from the process name (ibkr-read-paper) and its configuration,
+   which must agree (packages/runtime/CLAUDE.md, G41; granivan_core.settings does the same
+   in Python). At start, read the account the gateway opens and compare it with the
+   configured paper account and binding; a mismatch stops the service.
+10. Egress: ibgw-paper talks only to IBKR's paper and authentication hosts; write them
+   into the zone's egress allowlist file under deploy/ (G29), checked by a guard test
+   until the proxy lands. No live host is on any paper zone's allowlist.
+11. The live brake in Python (G31). As built (Step 0e), the brake (`LIVE_NOT_ENABLED`)
+   and its guard (tests/guards/every-live-process-refuses.test.ts) cover only the
+   TypeScript registry processes. Make every Python broker service refuse to start at a
+   live binding while `LIVE_BINDING_ENABLED` is false, and extend the guard to them. If
+   Step 1b merged first and already did this, use it.
+12. The paper account row. Every account-chain ledger record needs an `account` row, and
+   no application role may write `account` before Step 5f (G37). The owner ruled on
+   2026-12-12 (Step 1R): a one-off command under scripts/db/, beside the bootstrap and
+   migrate commands, that the owner runs as the paper database's migrator (whose password
+   file is mounted into no service, OD-91) inserts the paper account row: the IBKR paper
+   account since OD-97. No application role gains write on `account`.
+13. MK-29: check the egress scanner's IBKR account-number rule (both languages) against
+   the account ids the recorded cassettes replace (fake ids only, Step 5a item 7), and
+   correct the rule and the fact if they differ.
+14. Cassettes and probes. Create py/broker_ibkr/tests/cassettes/ with the format, the
+   replay harness, the fake account ids and the guard test of Phase 5's "Cassettes"
+   paragraph. CI replays cassettes and runs the contract suite against the fake broker's
+   `ibkr` personality; nothing in pull-request CI reaches IBKR (G49). Every hand probe is
+   a script under py/broker_ibkr/probes/ that reads the paper login from the secrets
+   directory and refuses any account but the configured paper account. The owner, or a
+   session on a machine that already holds the paper login (OA-31), runs it and pastes
+   the output (no password, no real account id) into the fact file; never paste a
+   password into a prompt. If the login is not available, stop and report: the pull
+   request does not merge until the clientId, master-client and market-data fact files
+   exist.
+
+Tests: cassette tests for every read tool and for the health check (healthy, not started,
+wrong account, reqCurrentTime timeout); a test that a timeout returns a failed read and not
+an empty list; a test that the binding check stops the service on a mismatch; a test over
+the compose file that TRADING_MODE=both, BYPASS_WARNING and bypassOrderPrecautions are
+absent and that no gateway port is published; the cassette guard test; a guard test over
+ibkr-read's clients; a test that a delayed quote is refused.
+
+Deliver per the Definition of done. This step is Significant (a new egress path and a
+broker login). The pull request carries a rollback plan (stop the gateway and the service,
+revert the merge; nothing is written) and a risk assessment.
+```
+
+**Hardening.**
+
+- [ ] The deploy refuses a gateway image whose digest or cosign signature does not match.
+- [ ] Only ibgw-paper exists; no live gateway, no ibgw-read, and no live host on any paper allowlist.
+- [ ] No gateway port is published; `TRADING_MODE=both`, `BYPASS_WARNING` and `bypassOrderPrecautions` are absent, checked by a test over the compose file.
+- [ ] Each role has one pinned clientId; the duplicate-clientId and master-client probes are fact files.
+- [ ] The paper market-data sharing is recorded as a fact file, and a delayed quote is refused by a test.
+- [ ] ib_async is pinned exactly; a timeout is a failed read and no call is retried.
+- [ ] Every IBKR quote field carries src, feed, both times and `IBKR`; account, order, position and execution fields carry `OWN`.
+- [ ] A configured binding that disagrees with the account the gateway opens stops the service.
+- [ ] A guard test lists ibkr-read's clients: the Validator only, and no model tool.
+- [ ] Every Python broker service refuses a live binding while `LIVE_BINDING_ENABLED` is false, proven by the extended guard.
+- [ ] Every committed cassette carries `values: synthetic` and only fake account ids.
+- [ ] Secrets are files under `/run/secrets`; no password is in the image, the repository or a log.
+- [ ] No pull-request CI job reaches IBKR (G49).
+
+**Exit.** ibgw-paper runs pinned and private and passes its health check, and
+ibkr-read-paper serves the Validator's reads on IBKR paper with no retries.
+
+### Step 1b — alpaca-read service (market data only)
+
+**Goal.** Read the option chain, quotes and market hours from Alpaca's free plan through
+one Python MCP service that never retries on its own and tags every field with its feed
+and licence class. Since OD-98 Alpaca is this phase's market-data source only: the service
+reads no account, position, order or activity data.
+
+**Depends on.** 1a. **Change class.** Significant. **Open decisions.** none. Needs OA-20
+(the free Alpaca data account) for its hand probes.
+
+```text
+You are implementing Step 1b of the granivan roadmap: alpaca-read service (market data
+only).
 
 Read first: CLAUDE.md; py/broker_alpaca/CLAUDE.md; py/core/CLAUDE.md;
-docs/roadmap/02-architecture.md (§3.1 bindings, §3.2 zones,
-§4.3 Snapshot fields, §4.9 VenueQuote, §11 G8, G16, G17, G18, G19, G28, G29, G31, G33, G49,
-§14 the Alpaca read key weakness, §16 licence classes); docs/roadmap/00-decisions.md
-(D30, OD-57); docs/roadmap/phases/phase-01-walking-skeleton.md ("Placements this phase fixes", "Step 1b" and "Licence
-classes in this phase"); docs/roadmap/01-facts.md (AL-3, AL-16, AL-17, AL-21, AL-25,
-AL-30, DV-10, DV-13); port sources: alpaca-py (Apache-2.0), in particular
-alpaca/common/rest.py, and its consumer_checks/recordings; inflect
-src/app-layer/integrations/identity-write-readiness.ts (pattern),
-src/app-layer/integrations/config-schema.ts, allowed-host.ts and
-tests/guards/integration-credential-placement.test.ts (credential placement and host
-binding), src/lib/agentic/managed-agents/workspace-header.ts and
-src/lib/ai/anthropic-workspace.ts (check the account named in every response),
-src/lib/agentic/managed-agents/store.ts and workspace.ts (exactly one connection, never
-fall back); canary (MIT) internal/mcp/catalogue.go (two-process read/order split, idea);
-optra (Apache-2.0) engine/assembly/live.cpp (live-account gating, idea); jevbot
-docs/design/DESIGN.md section 11.11 (scripted probes, ideas only); gatekeeper (ideas
-only, no licence); code as built: the broker contract, the fake broker and its contract
-suite of Step 1a, py/broker_alpaca, the pydantic-settings helper in py/core and the
-secret-file rules (/run/secrets/<name>-paper, mode 0400) of Step 0e.
+docs/roadmap/02-architecture.md (§3.1 bindings, §3.2 zones, §4.3 Snapshot fields, §11
+G7, G16, G17, G18, G19, G28, G29, G31, G33, G49, §14 the Alpaca read key weakness, §16
+licence classes); docs/roadmap/00-decisions.md (D30, OD-13, OD-57, OD-98);
+docs/decisions/OD-98.md; docs/roadmap/phases/phase-01-walking-skeleton.md ("Placements
+this phase fixes", "Step 1b" and "Licence classes in this phase");
+docs/roadmap/01-facts.md (AL-21, AL-23, AL-25, AL-31, DT-2, DV-10, DV-13, MK-29); port
+sources: alpaca-py (Apache-2.0), in particular alpaca/common/rest.py, and its
+consumer_checks/recordings; inflect src/app-layer/integrations/config-schema.ts,
+allowed-host.ts and tests/guards/integration-credential-placement.test.ts (credential
+placement and host binding); code as built: the broker contract, the fake broker and its
+contract suite, the MCP TCP transport of Steps 1a and 1a2, py/broker_alpaca, the
+pydantic-settings helper in py/core and the secret-file rules (/run/secrets/<name>-paper,
+mode 0400) of Step 0e.
 
-Before you change anything, check that the broker contract's read tools and the
-Python schema models exist as this prompt assumes. If one differs, stop and report the
-difference. Do not build around it.
+Before you change anything, check that the broker contract's market-data read tools, the
+Python schema models and the TCP transport exist as this prompt assumes. If one differs,
+stop and report the difference. Do not build around it.
 
-1. Build the read service in py/broker_alpaca as an MCP server that implements the read
-   tools of the broker contract: account, positions, orders (status `all` over a time
-   window), completed orders, option chain, quotes, activities polling for OPASN,
-   OPEXC, OPEXP and OPTRD, and market hours (today's open and close as Alpaca states
-   them; Step 1g0 compares them with the session table). Record in a fact file which
-   Alpaca endpoint serves market hours and what it returns. Tag the market-hours answer
-   with the narrowest class `ALPACA_MSA`; it is used only for that comparison.
+1. Build the read service in py/broker_alpaca as an MCP server on the TCP transport of
+   Step 1a2 that implements the broker contract's market-data tools only: option chain,
+   quotes (option and underlying) and market hours (today's open and close as Alpaca
+   states them; Step 1g0 compares them with the session table). It serves no account,
+   position, order or activity tool: those come from IBKR (Steps 1b0 and 1e2). Record in
+   a fact file which Alpaca endpoint serves market hours and what it returns.
 2. Pin alpaca-py exactly. Construct its clients with retry_attempts=0. alpaca-py's
    rest.py retries POST on 429 and 504; wrap every call so no request is retried by the
    library, and set your own deadline on each call. A timeout is a failed read, never
    an empty result (G18).
-3. Paper or live comes from the process name (alpaca-read-paper) and its configuration,
-   which must agree: as built (Step 0e), a process's binding comes from its registry
-   name, and its profile, its `binding` key and every value's binding token must match it
-   (packages/runtime/CLAUDE.md, G41; `granivan_core.settings` does the same in Python).
-   Paper and live are separate hosts and keys (AL-30). At start, refuse to run unless the
-   configured trading host is Alpaca's paper host; then read the account the keys open
-   and compare it with the configured account and binding. A mismatch stops the
-   service.
+3. The key pair is the free data account's (OA-20, OD-98). Paper or live comes from the
+   process name (alpaca-read-paper) and its configuration, which must agree (G41). At
+   start, read the account the keys open once and refuse to run unless it is a paper
+   account; never hold a live key.
 4. Licence and feed: every quote and chain field carries src, feed, event time, receipt
    time and the licence class `ALPACA_MSA` (G17, G19). Every record also carries
    `plumbing_only=true` and quality `indicative` (§4.3; AL-25). An indicative free-plan
-   quote is never labelled a firm quote or quality `ok` (DV-13). Account, position, order and activity data carry the class `OWN`.
-   `ALPACA_MSA` data may be used only to build a paper snapshot and to price a paper
-   order. It may not enter the tape, history, a backtest, an evaluation, a model
-   request, a training set or an off-site backup. Its raw bytes are stored only in the
-   local vendor_blob store, by the worker (Step 1c; this service holds no database role).
-5. Egress: the service talks only to Alpaca's paper trading host and its market-data
-   host. Write them into the zone's egress allowlist file under deploy/ (G29). The
-   proxy that enforces the list lands in a later phase; in this step the list is
-   checked by a guard test, and the service itself refuses any other host. The live
-   trading host is not on any paper zone's allowlist, so a misconfigured paper service
-   cannot reach live.
+   quote is never labelled a firm quote or quality `ok` (DV-13). `ALPACA_MSA` data may be
+   used only to build a paper snapshot; it never sets a limit price or a Validator check
+   (those come from the IBKR venue quote, D39), and it may not enter the tape, history, a
+   backtest, an evaluation, a model request, a training set or an off-site backup. Its raw
+   bytes are stored only in the local vendor_blob store, by the worker (Step 1c; this
+   service holds no database role). The market-hours answer is `ALPACA_MSA` too, used only
+   for Step 1g0's comparison.
+5. Egress: the service talks only to Alpaca's market-data host and its paper trading host
+   (for the account check of item 3). Write them into the zone's egress allowlist file
+   under deploy/ (G29), checked by a guard test until the proxy lands; the service itself
+   refuses any other host. The live trading host is on no paper zone's allowlist.
    Clients (§3.5): the Observer's chain and quote read (it stands in for the collector
-   until Step 2a, and reads no account, position or order data), the worker's
-   market-hours read (Step 1g0), the Validator and the Executor. A guard test lists every MCP client of alpaca-read; any other client, and
-   any model tool, fails CI.
+   until Step 2a) and the worker's market-hours read (Step 1g0). Since OD-97 neither the
+   Validator nor the Executor reads it. A guard test lists every MCP client of
+   alpaca-read; any other client, and any model tool, fails CI.
 6. Record/replay: CI runs every tool against recorded cassettes (copy alpaca-py's
-   recordings, keep the NOTICE) and against the fake broker. Live-paper probes run only
-   in a scheduled job, never in pull-request CI (G49).
-7. Paper probes, run by hand and recorded as facts under docs/facts/. Commit each probe
-   as a script under py/broker_alpaca/probes/ that reads the paper keys from the
-   secrets directory and refuses any host but Alpaca's paper host. The owner, or a
-   session on a machine that already holds the paper keys (OA-20), runs it and pastes the output (no key in it) into the fact file;
-   never paste a key into a prompt. If the keys are not available, stop and report:
-   the pull request does not merge until all three fact files exist. The probes:
-   (a) does Alpaca
-   offer a key that can read but cannot trade? (b) the real rate limit and how a 429
-   looks (AL-21). (c) which fields the free-plan option chain carries for SPY: bid, ask,
-   sizes, implied volatility, delta, and their event times. If delta is absent, record
-   it; Step 1c then stops and asks the owner how the skeleton selects (no default is
-   invented). If no read-only key exists, the read service holds a trading-capable
-   key; record it as the §14 weakness, and add a guard test that the read service's
-   code path contains no call to an order endpoint.
-8. The live brake in Python (G31). As built (Step 0e), the brake (`LIVE_NOT_ENABLED`) and
-   its guard (tests/guards/every-live-process-refuses.test.ts) cover only the TypeScript
-   registry processes; the 0e note leaves the Python services to 1b and 5a. Make every
-   Python service refuse to start at a live binding while `LIVE_BINDING_ENABLED` is
-   false, and extend the guard to the Python services.
-9. MK-29 is dated for this step: check the `alpaca-account-number` rule of the egress
-   scanner (both languages) against the account number in the recorded fixtures,
-   correct the rule and the fact, and remove its deferral marker.
-10. The paper account row. Every account-chain ledger record needs an `account` row,
-   and as built no application role may write `account` before Step 5f (G37). The
-   owner ruled on 2026-12-12 (Step 1R): add a one-off command under scripts/db/, beside
-   the bootstrap and migrate commands, that the owner runs as the paper database's
-   migrator (whose password file is mounted into no service, OD-91) to insert the paper
-   account row. No application role gains write on `account`.
+   recordings, keep the NOTICE) and against the fake broker. Probes run only by hand,
+   never in pull-request CI (G49).
+7. Hand probes, recorded as facts under docs/facts/. Commit each as a script under
+   py/broker_alpaca/probes/ that reads the key pair from the secrets directory. The
+   owner, or a session on a machine that already holds it (OA-20), runs it and pastes the
+   output (no key in it) into the fact file; never paste a key into a prompt. If the keys
+   are not available, stop and report: the pull request does not merge until the fact
+   files exist. The probes: (a) the real rate limit of the market-data calls and how a
+   429 looks (AL-21); (b) which fields the free-plan option chain carries for SPY: bid,
+   ask, sizes, implied volatility, delta, and their event times. If delta is absent,
+   record it; Step 1c then stops and asks the owner how the skeleton selects (no default
+   is invented). (c) Whether Alpaca offers a key that can read market data but cannot
+   trade; if not, record the §14 weakness, and add a guard test that the service's code
+   path contains no call to an order endpoint.
+8. MK-29 is dated for this step: read the account once in probe (c), check the
+   `alpaca-account-number` rule of the egress scanner (both languages) against the shape
+   it shows, correct the rule and the fact, and remove its deferral marker.
+9. The live brake in Python (G31), as Step 1b0 item 11 says, if this step merges before
+   Step 1b0.
 
-Tests: cassette tests for every read tool; a test that a timeout returns a failed read
-and not an empty list; a test that a library retry is impossible (a 429 cassette
-produces exactly one request); a test that the binding check stops the service on a
-mismatch; a guard test that no order endpoint is reachable from the read service.
+Tests: cassette tests for every tool served; a test that a timeout returns a failed read
+and not an empty list; a test that a library retry is impossible (a 429 cassette produces
+exactly one request); a test that a live account stops the service; a guard test that no
+order, account-history or activity endpoint is reachable from the service.
 
 Deliver per the Definition of done. This step is Significant (a new egress path and a
-broker credential). The pull request carries a rollback plan (stop the service, revert
-the merge; no state is written) and a risk note on the read key.
+vendor credential). The pull request carries a rollback plan (stop the service, revert the
+merge; no state is written) and a risk note on the key.
 ```
 
 **Hardening.**
 
 - [ ] alpaca-py is pinned exactly, `retry_attempts=0` is set, and a 429 cassette produces exactly one request.
-- [ ] A timeout or an error is a failed read; an empty list is returned only when the broker answered with one.
+- [ ] A timeout or an error is a failed read; an empty list is returned only when Alpaca answered with one.
 - [ ] Every quote field carries src, feed, event time, receipt time, `ALPACA_MSA` and `plumbing_only=true`.
-- [ ] Account, order, position and activity fields carry `OWN`.
-- [ ] A configured binding that disagrees with the account the keys open stops the service.
-- [ ] A paper binding configured with the live trading host refuses to start, and the live trading host is absent from the paper zone's egress allowlist, each proven by a test.
+- [ ] The service serves no account, position, order or activity tool, and a guard test proves no order endpoint is reachable.
+- [ ] A live account behind the keys stops the service, and no live host is on the paper zone's allowlist.
 - [ ] Every free-plan quote carries quality `indicative`, never `ok`.
-- [ ] The free-plan chain-field probe (delta, implied volatility) is recorded as a fact file.
-- [ ] A guard test proves the read service has no path to an order endpoint.
-- [ ] The read-only-key probe and the rate-limit probe are recorded as fact files.
+- [ ] The chain-field probe (delta, implied volatility) and the rate-limit probe are recorded as fact files.
 - [ ] The market-hours read is served, tagged `ALPACA_MSA`, and its Alpaca endpoint is recorded in a fact file.
+- [ ] A guard test lists alpaca-read's clients: the Observer and the worker's market-hours read, and no model tool.
 - [ ] No pull-request CI job calls Alpaca (G49).
 
-**Exit.** The read service serves every read tool of the contract on Alpaca paper, with
-no library retries, and its two probes are recorded as facts.
+**Exit.** The read service serves the chain, quotes and market hours of the free plan, with
+no library retries, and its probes are recorded as facts.
 
-### Step 1b2 — alpaca-orders service
+### Step 1b2 — ibkr-orders service (paper)
 
-**Goal.** Send, cancel and look up multi-leg limit orders on Alpaca paper through one
-Python MCP service that accepts exactly one client, the Executor.
+**Goal.** Send, cancel, replace and look up one combination per ticket on IBKR paper, as a
+guaranteed BAG at a limit, through one Python MCP service that accepts exactly one client,
+the Executor. This is the paper part of Phase 5's Step 5c, moved here by OD-97.
 
-**Depends on.** 1b. **Change class.** Significant. **Open decisions.** OD-57, OD-58 (both open; their defaults apply: Alpaca's official MCP server is not used, and no combination stop order exists).
+**Depends on.** 1b0. **Change class.** Significant. **Open decisions.** OD-58 (open; its
+default applies: no combination stop order exists).
 
 ```text
-You are implementing Step 1b2 of the granivan roadmap: alpaca-orders service.
+You are implementing Step 1b2 of the granivan roadmap: ibkr-orders service (paper).
 
-Read first: CLAUDE.md; py/broker_alpaca/CLAUDE.md; docs/roadmap/02-architecture.md
-(§3.1 bindings, §3.4 roles,
-§4.8 journal events, §6.4 order path, §11 G5, G6, G7, G8, G28, G32, G49); docs/roadmap/
-00-decisions.md (D30, OD-57, OD-58); docs/roadmap/phases/phase-01-walking-skeleton.md
-("Placements this phase fixes", "Step 1b2"); docs/roadmap/01-facts.md (AL-4, AL-5, AL-6, AL-9, AL-10, AL-11, AL-16,
-AL-18, AL-24, AL-27, AL-29, AL-30); port sources: alpaca-py (Apache-2.0), in
-particular alpaca/trading/requests.py and enums.py (the `mleg` leg and order shapes);
-jevbot (ideas only, no licence: the order protocol and the probe list of its
-docs/design/DESIGN.md section 11.11); gatekeeper (ideas only, no licence); canary (MIT)
-internal/mcp/tools.go (an order service reachable only by the executor, idea); inflect
-src/app-layer/integrations/config-schema.ts and allowed-host.ts (credential placement
-and host binding); code as
-built: the broker contract, the fake broker and its contract suite of Step 1a, the read
-service, its paper-host check and its probe scripts of Step 1b.
+Read first: CLAUDE.md; py/broker_ibkr/CLAUDE.md; docs/roadmap/02-architecture.md (§3.1
+bindings, §3.2 zones: ibkr-orders-paper, VAULT, one client, §3.4 roles, §4.8 journal
+events, §4.9 VenueQuote, §6.3.1 SEND_BLOCKED, GATEWAY_RESTART_WINDOW, QUOTE_STALE, §6.4
+order path, §11 G5, G6, G7, G8, G11, G28, G32, G49); docs/roadmap/00-decisions.md (D39,
+OD-58, OD-97); docs/roadmap/phases/phase-01-walking-skeleton.md ("Venue", "Step 1b2");
+docs/roadmap/phases/phase-05-ibkr.md (the prompt of Step 5c, of which this step builds the
+paper part for SPY, as listed below; not the WhatIf gate of Step 5c2); docs/roadmap/01-facts.md
+(IB-12, IB-13, IB-14, IB-16, IB-17, IB-32, IB-36, MK-7); port sources: jevbot (ideas only,
+no licence: the order protocol and the probe list of its docs/design/DESIGN.md section
+11.11); gatekeeper (ideas only, no licence); canary (MIT) internal/mcp/tools.go (an order
+service reachable only by the executor, idea); code as built: the broker contract, the
+fake broker (`ibkr` personality) and its contract suite, the TCP transport of Steps 1a and
+1a2, and ibgw-paper, its health check, its clientIds, the cassette harness and the probe
+scripts of Step 1b0.
 
-Before you change anything, check that the broker contract's order tools and the read
-service exist as this prompt assumes. If one differs, stop and report the difference.
-Do not build around it.
+Before you change anything, check that the broker contract's order tools, the Step 1b0
+gateway and health check and the TCP transport exist as this prompt assumes. If one
+differs, stop and report the difference. Do not build around it.
 
-1. Build the order service in py/broker_alpaca (binding alpaca-orders-paper) as an MCP
-   server implementing the order tools: preview (returns `unsupported`, OD-14), place,
-   cancel, replace, get.
-2. It accepts exactly one client connection, authenticated as the Executor. The
-   Executor does not exist yet (Step 1e): authenticate with a client token held in one
-   secret file, `alpaca-orders-client-token-paper`, declared by this service and by
-   executor-paper only (the Step 0e secret rules); tests use a throwaway token. A second
-   connection, or one without the token, is dropped and logged. Its write key is
-   mounted only into this service (G28).
-3. The `mleg` builder: 2 to 4 legs (the 4-leg maximum is unverified, AL-6, so the
-   builder enforces it itself); an explicit `position_intent` on every leg (an omitted
-   intent is silently inferred, AL-9); leg ratios reduced by their greatest common
-   divisor (AL-5); a signed net limit price; order type limit only; `time_in_force` taken
-   from the ticket or ExitIntent; `extended_hours` false (AL-24). A market order, a stop
-   or a leg sent alone is impossible to build (G5). The sign convention of the net limit
-   (credit against debit) is taken from a recorded Alpaca paper response, never assumed:
-   a wrong sign turns a credit entry into a debit paid.
+1. Build the order service in py/broker_ibkr (binding ibkr-orders-paper) as an MCP server
+   on the TCP transport implementing the order tools: preview (returns `unsupported` until
+   Step 5c2 builds WhatIf; the Validator applies the Phase 1 margin rule of Step 1d),
+   place, cancel, replace, get, and the venue quote the Executor prices from (each leg's
+   quote from this order session, class `IBKR`, a delayed or frozen quote refused).
+2. It accepts exactly one client connection, authenticated as the Executor. The Executor
+   does not exist yet (Step 1e): authenticate with a client token held in one secret
+   file, `ibkr-orders-client-token-paper`, declared by this service and by executor-paper
+   only (the Step 0e secret rules); tests use a throwaway token. A second connection, or
+   one without the token, is dropped and logged (the TCP transport already drops a second
+   one, §3.5). It uses the orders clientId of Step 1b0, which never changes: an API order
+   can be modified only by the clientId that placed it.
+3. The BAG builder (IB-12, IB-13): one guaranteed SMART combination per ticket, 2 to 4
+   legs (the skeleton sends 2); leg ratios reduced by their greatest common divisor; an
+   explicit action per leg; one net limit price; order type limit only; time in force
+   taken from the ticket or ExitIntent; the Executor's client order id carried as the
+   order reference. A market order, a stop or a leg sent alone is impossible to build
+   (G5). The sign convention of the net limit (credit against debit) is taken from a
+   recorded IBKR paper response, never assumed: a wrong sign turns a credit entry into a
+   debit paid.
 4. The service never retries a write. A write that times out returns a disposition the
-   Executor can classify, never a guess. It does not generate client order ids; it
-   uses the one it is given.
-5. `trade_updates` is a hint only. Any status the service reports comes from a REST read
-   (G8).
-6. Typed broker events: map OPASN, OPEXC and OPEXP activities, and orders whose source
-   is `alpaca::auto_liquidate` or `admin`, to typed events, each carrying its activity
-   or order id. A position change with no such event is a break; Step 1e2 and Step 1g
-   wire what a break does.
-7. Alpaca's official MCP server is never on this path and its test suite never runs
-   here: its conftest cancels all orders and closes all positions (AL-27, G32).
-8. Record/replay tests in CI against cassettes and the fake broker. Live-paper probes
-   only in a scheduled job or by hand, never in pull-request CI (G49).
-9. Paper probes, run by hand on Alpaca paper, one lot each, and recorded as fact files
-   before Step 1g2 relies on them. Commit each as a script under
-   py/broker_alpaca/probes/, run the way Step 1b's probes are run (the owner, or a
-   session on a machine that holds the paper keys; never a key in a prompt; never in
-   CI). The probes: (a) the sign convention of an `mleg` net
-   `limit_price` for a credit opening and a debit closing order, from the order Alpaca
-   accepted and echoed; (b) whether a 2-leg `mleg` order is accepted with
-   `time_in_force` `gtc` (AL-4 does not say). Each probe order is priced so far from the
-   market that it cannot fill, and is cancelled and confirmed cancelled by a REST read.
-   If GTC is refused, Step 1g2 stops and reports; it does not invent a fallback.
-10. The write key, the paper host check and the egress rule follow Step 1b: a paper
-    binding refuses to start on the live trading host, and the live trading host is not
-    on this zone's allowlist (AL-30).
-11. G7 in Python. The root CLAUDE.md index names this step for "the Python money path,
-    py/broker_*": the TypeScript rule `local/no-retrying-http` does not cover Python
-    (py/broker_alpaca/CLAUDE.md). Add a structural rule (a ruff ban or a guard over
-    py/broker_*, with a planted failure) that refuses a retrying HTTP client or a retry
-    decorator there, and update the index row.
+   Executor can classify, never a guess. It does not generate client order ids; it uses
+   the one it is given.
+5. Statuses come from reads (open and completed orders, executions), never from an
+   order-status event alone (G8). Executions and commissions are typed events, each with
+   its execution id; a position change with no execution is a break (Steps 1e2 and 1g
+   wire what a break does).
+6. The restart window: in the configured daily restart window of Step 1b0 every send is
+   refused with GATEWAY_RESTART_WINDOW before anything reaches the gateway. Order
+   precautions stay on (IB-16); record each preset value, because an exit must never wait
+   on a precaution warning (G11).
+7. Record/replay tests in CI against cassettes and the fake broker's `ibkr` personality;
+   hand probes only, never in pull-request CI (G49). No third-party test suite runs here
+   (G32).
+8. Hand probes on IBKR paper, one lot each, recorded as fact files before Step 1g2 relies
+   on them. Commit each as a script under py/broker_ibkr/probes/, run the way Step 1b0's
+   probes are run (the owner, or a session on a machine that holds the paper login; never
+   a password in a prompt; never in CI). The probes: (a) the sign convention of a BAG's
+   net limit for a credit opening and a debit closing order, from the order IBKR accepted
+   and echoed; (b) whether a 2-leg guaranteed BAG is accepted with time in force GTC
+   (IB-14 does not say). Each probe order is priced so far from the market that it cannot
+   fill, and is cancelled and confirmed cancelled by a read. If GTC is refused, Step 1g2
+   stops and reports; it does not invent a fallback.
+9. G7 in Python. The root CLAUDE.md index names this step for "the Python money path,
+   py/broker_*": the TypeScript rule `local/no-retrying-http` does not cover Python. Add a
+   structural rule (a ruff ban or a guard over py/broker_*, with a planted failure) that
+   refuses a retrying client or a retry decorator there, and update the index row.
 
-Order-path rules for this step: limit orders only (G5); one sender, the Executor,
-holding the lease; seal before send (G6); an UNKNOWN is never retried (G7); exits are
-never blocked by an entry gate, REDUCING or a model outage (G11); fail closed for new
-risk. The order service seals nothing and sends nothing on its own; only
-the Executor connects. It sets no trading state; its typed events and timeouts feed the
-Executor, which sets REDUCING and FROZEN for an UNKNOWN or a break (Steps 1e, 1e2).
+Order-path rules for this step: limit orders only (G5); one sender, the Executor, holding
+the lease; seal before send (G6); an UNKNOWN is never retried (G7); exits are never
+blocked by an entry gate, REDUCING or a model outage (G11); fail closed for new risk. The
+order service seals nothing and sends nothing on its own; only the Executor connects. It
+sets no trading state; its typed events and timeouts feed the Executor, which sets
+REDUCING and FROZEN for an UNKNOWN or a break (Steps 1e, 1e2).
 
-Tests: the contract suite against the `alpaca` personality; builder tests (ratios
-reduced, intents explicit, sign of the net limit, 1 and 5 legs refused, non-limit
-refused); a test that a second client is dropped; a test that a timeout on place
-produces no second request; a test per typed broker event.
+Tests: the contract suite against the `ibkr` personality; builder tests (ratios reduced,
+actions explicit, sign of the net limit, 1 and 5 legs refused, non-limit refused); a test
+that a second client is dropped; a test that a timeout on place produces no second
+request; a test that a send in the restart window never reaches the gateway; a test per
+typed event.
 
 Deliver per the Definition of done. This step is Significant (it holds the broker write
-credential and is the only path to Alpaca orders). The pull request carries a rollback
-plan (stop the service; revert the merge; no order can be sent without it) and a risk
-note.
+session and is the only path to IBKR orders). The pull request carries a rollback plan
+(stop the service; revert the merge; no order can be sent without it) and a risk note.
 ```
 
 **Hardening.**
 
 - [ ] A second client connection is dropped, proven by a test.
-- [ ] The builder cannot produce a non-limit order, a single leg, or more than 4 legs.
-- [ ] Every leg has an explicit `position_intent`; ratios are GCD-reduced.
-- [ ] The net-limit sign for a credit entry and a debit close matches the recorded Alpaca paper response; a test builds both from a ticket and compares with the cassette.
-- [ ] The GTC-on-`mleg` probe and the sign probe are recorded as fact files; each probe order was confirmed cancelled by a REST read.
-- [ ] A paper binding pointed at the live trading host refuses to start.
+- [ ] The builder cannot produce a non-limit order, a single leg, or more than 4 legs; every combination is one guaranteed BAG.
+- [ ] Leg ratios are GCD-reduced and every leg has an explicit action.
+- [ ] The net-limit sign for a credit entry and a debit close matches the recorded IBKR paper response; a test builds both from a ticket and compares with the cassette.
+- [ ] The GTC-on-BAG probe and the sign probe are recorded as fact files; each probe order was confirmed cancelled by a read.
+- [ ] A send inside the restart window is refused with `GATEWAY_RESTART_WINDOW` and never reaches the gateway.
 - [ ] A timed-out place produces exactly one request, and its disposition is returned unchanged.
-- [ ] No status is taken from `trade_updates` alone.
-- [ ] Each typed broker event carries its activity or order id.
-- [ ] The write key is mounted only into this service; a test in another zone cannot read it.
-- [ ] A guard test fails if Alpaca's official MCP server or its tests are referenced in this service or in CI.
+- [ ] No status is taken from an order-status event alone.
+- [ ] Each typed event carries its execution id.
+- [ ] The client token is mounted only into this service and executor-paper; a test in another zone cannot read it.
+- [ ] The Python no-retry rule over py/broker_* has a planted failure that turns it red.
 
-**Exit.** The Executor can place, cancel, replace and look up a 2-leg limit order on the
-fake broker and on Alpaca paper, through a service that serves no other client.
+**Exit.** The Executor can place, cancel, replace and look up a 2-leg limit BAG on the fake
+broker and on IBKR paper, through a service that serves no other client.
 
 ### Step 1c — Observer v0, Analyzer v0 and the skeleton strategy
 
@@ -968,7 +1146,8 @@ difference. Do not build around it.
    strings of Money, Price and ContractId, never the class instances (Step 0b). It never
    includes the snapshot id, so the same structure has the same id across cycles.
 5. Each candidate carries `cost_round_trip` and `half_spread_at_entry`, as Money in USD
-   with its currency (G1), from a v0 Alpaca fee row in configuration until Step 2d
+   with its currency (G1), from a v0 IBKR fee row in configuration (IB-36; the venue
+   since OD-97) until Step 2d
    replaces it. Its maximum loss is (strike width − credit per share) × multiplier ×
    quantity, read from ContractId (G2).
 6. The generator skips any structure whose short or long leg is already held or in a
@@ -1092,14 +1271,17 @@ differs, stop and report the difference. Do not build around it.
    are required policy keys; Step 1g supplies the window and the state). Order of checks
    as §6.3; checks of later steps (Mandate, cost drag, order meters, review verdicts)
    are not built here.
-3a. Margin at Alpaca (OD-14 default (a); AL-7): the preview tool returns `unsupported`,
-   so the Validator applies the documented rule in the preview slot of §6.3: required
+3a. Margin at IBKR paper (OD-97): until Step 5c2 builds the WhatIf gate, the preview tool
+   of ibkr-orders-paper returns `unsupported`, so the Validator applies the conservative
+   rule OD-14 describes in the preview slot of §6.3 (IB-5 adds IBKR's house requirement
+   on universal spreads, so the rule must not be looser than it): required
    buying power = the universal-spread maximum loss of the combined payoff + net price ×
    multiplier (a credit reduces it), compared with the buying power from its own fresh
    re-read. Not enough refuses `PREVIEW_REFUSED`; a failed buying-power read refuses
    `BROKER_READ_FAILED`. Margin is never read as zero.
 4. Broker re-read in the Validator's own zone: account, positions, open orders, and a
-   VenueQuote for each leg, from alpaca-read. Any difference in positions, orders or
+   VenueQuote for each leg, from ibkr-read-paper (Step 1b0; class `IBKR`, stored in
+   vendor_blob by the Validator, D39, G43). Any difference in positions, orders or
    legs from the snapshot, or a net liquidation value difference above 0.5%, refuses
    `SNAPSHOT_DISAGREES_WITH_BROKER`. A failed read refuses `BROKER_READ_FAILED`.
    Every envelope limit and the buying-power check are computed from these re-read
@@ -1236,7 +1418,8 @@ send_disposition.go; bitra (MIT) src/trading_research_agents/execution/unknown.p
 trading/dispatch.py (order lifecycle with an UNKNOWN window, idea); nautilus (ideas
 only, LGPL); code as built: the ticket and nonce
 table of Step 1d, the `trading_trigger` table and its reader of Step 1d, the order
-service and its client token of Step 1b2, the read service of Step 1b, the ledger and
+service and its client token of Step 1b2 (ibkr-orders-paper), the IBKR read service of
+Step 1b0, the ledger and
 its unwritable signal of Step 0d, the executor-paper skeleton of Step 0e, the fake
 broker and its Jest helper of Step 1a.
 
@@ -1267,8 +1450,8 @@ differs, stop and report the difference. Do not build around it.
 5. RECONCILED_PRESENT needs one broker record carrying the client order id.
    RECONCILED_ABSENT only when all hold: two lookups by client order id, the second at
    least 60 s after the attempt and after a fresh connection; positions unchanged
-   against the pre-send record; and the Alpaca status=all order list for the window
-   does not contain it.
+   against the pre-send record; and IBKR's open and completed orders and executions for
+   the window, read on the master API client id of Step 1b0, do not contain it.
 6. While any order is UNKNOWN, apply the OD-06 default behind a named setting
    (UNKNOWN_SCOPE): the account goes to REDUCING and the structure to FROZEN. Every
    trigger this step sets is a held row in the `trading_trigger` table of Step 1d,
@@ -1363,9 +1546,9 @@ note.
 - [ ] A `plumbing_only` ticket is refused at LIVE.
 - [ ] The stub signer's private key is in no container mount, no environment variable and no repository file; a guard test scans the compose files and the deploy/config files for it.
 - [ ] A missing or tampered hard-caps file refuses entries and still lets a due exit go.
-- [ ] Every sent order is one `mleg` limit order whose legs, intents and quantity equal the ticket's or the ExitIntent's checked legs; a test compares the order as sent with the ticket field by field.
+- [ ] Every sent order is one guaranteed limit BAG whose legs, actions and quantity equal the ticket's or the ExitIntent's checked legs; a test compares the order as sent with the ticket field by field.
 
-**Exit.** executor-paper sends a ticketed SPY vertical to the fake broker and to Alpaca
+**Exit.** executor-paper sends a ticketed SPY vertical to the fake broker and to IBKR
 paper, journals every state, and survives a kill at any journal state without a
 duplicate send.
 
@@ -1390,8 +1573,8 @@ write-reconcile.ts, src/app-layer/usecases/identity-disable-account.ts
 of agent/manage.py: close size from broker holdings, filled quantity and average price
 recorded beside the requested order, unknown P&L is null, never zero); code as built: the journal,
 the transition table and the exit path of Step 1e, the `trading_trigger` table of Step
-1d, the typed broker events and the two fact files (GTC on `mleg`, net-limit sign) of
-Step 1b2, the read service of Step 1b, the reconciled-records table and the skeleton
+1d, the typed events and the two fact files (GTC on a BAG, net-limit sign) of Step 1b2,
+the IBKR read service of Step 1b0, the reconciled-records table and the skeleton
 parameter file of Step 1c.
 
 Out of scope: the ADOPT_POSITION command and every lift (Step 1g and later), the exit
@@ -1433,10 +1616,10 @@ and report the difference. Do not build around it.
    ExitIntent from the reconciled entry fill and the skeleton parameter file of Step 1c
    (50% of the credit, rounded down to the 0.01 tick, MK-7; close intent on every leg;
    `time_in_force` GTC; the debit sign from the Step 1b2 fact file). Step 1g2 calls the
-   same function and writes no second one. If either Step 1b2 fact file (GTC on `mleg`,
+   same function and writes no second one. If either Step 1b2 fact file (GTC on a BAG,
    net-limit sign) is missing or says GTC is refused, stop and report.
 7a. An order at the broker that no journal row names (the `untracked_orders` read of
-   Step 1a, for example one placed by hand in Alpaca's app) is a break: REDUCING, FROZEN
+   Step 1a, for example one placed by hand in IBKR's app or TWS) is a break: REDUCING, FROZEN
    on every structure whose contracts it names, and a page. The Reconciler never
    cancels or adopts it.
 8. The Reconciler never adopts a position. An unexplained position stays FROZEN until
@@ -1523,8 +1706,9 @@ difference. Do not build around it.
    before it hands the ticket on, and the ticket names that record. The Executor's
    "is this cycle record sealed?" check of Step 1e reads it; change nothing in that
    check. Fills and outcomes are new records, never edits.
-3. Licence: the record refers to `ALPACA_MSA` bytes only through payload_refs to the
-   local vendor_blob store (G43). Those bytes never enter the ledger. The chain must
+3. Licence: the record refers to `ALPACA_MSA` bytes, and to the `IBKR` venue-quote bytes
+   the Validator and the Executor stored (D39), only through payload_refs to the local
+   vendor_blob store (G43). Those bytes never enter the ledger. The chain must
    verify with the blobs absent. `OWN` data (fills, positions, orders) may be stored in
    the record.
 4. A replay command in the `granivan` CLI of Step 1e (`granivan replay <cycle-id>`,
@@ -1557,7 +1741,7 @@ soak-frozen component). The pull request carries a rollback plan and a risk note
 
 - [ ] A trade, a refusal and a no-trade cycle each produce a complete sealed record.
 - [ ] The record is sealed before SEND_ATTEMPTED, proven by ledger and journal order.
-- [ ] No `ALPACA_MSA` byte is in the ledger; the chain verifies with every blob deleted.
+- [ ] No `ALPACA_MSA` or `IBKR` byte is in the ledger; the chain verifies with every blob deleted.
 - [ ] Replay of a recorded day matches 100% on the dev stack.
 - [ ] A replay with an absent blob says so and is not counted as a match.
 - [ ] Outcomes are new records; a test that edits a sealed record fails verification.
@@ -1619,7 +1803,8 @@ not build around it.
 5. A CI check regenerates the table and fails on drift.
 6. Daily check against the broker (02-architecture.md §17 and the §5.5 trigger table):
    once per trading day, before the first entry window, the worker reads today's open
-   and close from alpaca-read's market-hours tool (Step 1b) and compares them with
+   and close from alpaca-read's market-hours tool (Step 1b; Alpaca stays this phase's
+   market-data source, OD-98) and compares them with
    today's row. A disagreement, or a failed read, holds the account REDUCING with
    `CALENDAR_NOT_COVERED` until the owner signs the lift; the worker never adopts the
    broker's hours. In CI the answer comes from the fake broker (G49).
@@ -1817,7 +2002,7 @@ every trigger built so far sets its §5.5 state, which the Executor obeys.
 **Goal.** Close every open structure by rule, through ExitIntents that the Executor
 checks itself, with one working exit per structure and a bounded price ladder.
 
-**Depends on.** 1g, and the two Step 1b2 fact files (GTC on `mleg`, net-limit sign). **Change class.** Significant. **Open decisions.** OD-12, OD-58 (both open; their defaults apply: exercise is never automated, and no combination stop order exists).
+**Depends on.** 1g, and the two Step 1b2 fact files (GTC on a guaranteed BAG, net-limit sign). **Change class.** Significant. **Open decisions.** OD-12, OD-58 (both open; their defaults apply: exercise is never automated, and no combination stop order exists).
 
 ```text
 You are implementing Step 1g2 of the granivan roadmap: Exits v0 through ExitIntent.
@@ -1825,9 +2010,9 @@ You are implementing Step 1g2 of the granivan roadmap: Exits v0 through ExitInte
 Read first: CLAUDE.md; services/executor/CLAUDE.md; docs/roadmap/02-architecture.md
 (§4.7 ExitIntent, §4.9 VenueQuote, §5.4, §6.4.5 exits, §11 G5, G8, G11, G12, G38);
 docs/roadmap/00-decisions.md (D38, OD-12, OD-58); docs/roadmap/phases/phase-01-walking-
-skeleton.md ("Placements this phase fixes", "Step 1g2" and "Step 1c"); docs/roadmap/01-facts.md (AL-4, AL-5, AL-6, AL-10, AL-11,
-AL-12, AL-16, AL-20, MK-7, MK-13, MK-17, MK-18); the Step 1b2 fact files (GTC on
-`mleg`, net-limit sign); code as built: the ExitIntent checks of Step 1e, the Reconciler
+skeleton.md ("Placements this phase fixes", "Venue", "Step 1g2" and "Step 1c"); docs/roadmap/01-facts.md (IB-9, IB-12, IB-14,
+IB-17, IB-18, IB-19, IB-20, MK-7, MK-13, MK-17, MK-18); the Step 1b2 fact files (GTC on a
+guaranteed BAG, net-limit sign); code as built: the ExitIntent checks of Step 1e, the Reconciler
 and its profit-take ExitIntent function of Step 1e2, the scheduler and trading state of
 Step 1g, the skeleton exit parameters of Step 1c, the session table of Step 1g0.
 
@@ -1849,14 +2034,15 @@ and report the difference. Do not build around it.
    combination with close intent on every leg (D38; §6.4.5 point 2). Build its
    ExitIntent with the packages/core function of Step 1e2; do not write a second one.
    Its net-limit sign is the debit sign the Step 1b2 probe recorded. GTC rests only because the Step 1b2
-   probe showed Alpaca paper accepts it on an `mleg` order; if that fact file is
-   missing or says no, stop and report.
+   probe showed IBKR paper accepts it on a guaranteed BAG (IB-14 does not say); if that
+   fact file is missing or says no, stop and report.
 3. Time exits: 15:30 ET on the trading day before expiry, and 15:30 ET on the trading
    day before SPY's ex-dividend date, both from the session table and the skeleton
    parameters. On an early-close day each is 30 minutes before that day's close
-   (MK-17, MK-18). The time exit must finish before expiry day, when Alpaca rejects
-   opening orders after 15:30 ET and may auto-liquidate with a market order from about
-   15:30 / 15:45 ET (AL-11). A structure still open at the start of its expiry day
+   (MK-17, MK-18). The time exit must finish before expiry day: IBKR simulates expiration
+   exposure from three days ahead and may liquidate options or the delivered underlying
+   itself (IB-19), it may act before an ex-dividend date (IB-20), and SPY delivered by an
+   assignment is closing-only (IB-9). A structure still open at the start of its expiry day
    pages every 30 minutes until it is closed or the owner acknowledges (§6.4.5, §18).
 4. Position checks every 5 minutes evaluate the rules and emit an ExitIntent when one
    is due.
@@ -1867,13 +2053,15 @@ and report the difference. Do not build around it.
    structure needs an exit, never at the moment one is due. Never pay more than the
    width to close a credit spread, and never accept less than zero to close a debit
    spread (§6.4.5; the skeleton holds only credit spreads, but the ladder is shared). Never a market order (G5). Each reprice is a new
-   order or a replace and counts toward the 390 rule (AL-20); record the count per day.
+   order or a modification and counts toward IBKR's Order Efficiency Ratio (IB-17: a
+   modification counts once, a cancel plus a new order twice); record the count per day.
 6. No fresh VenueQuote: send nothing, page `EXIT_NO_VENUE_QUOTE`, and leave the
    profit-take resting.
 7. Exit quantity follows the reconciled fill, never the ticket.
-8. One working exit per structure (G38). At Alpaca a code exit first cancels the
-   resting profit-take and waits for the broker's cancel confirmation (G8), because an
-   in-place replace of an `mleg` order is unverified (AL-6; probed in 1H-review). A
+8. One working exit per structure (G38). At IBKR a code exit first cancels the resting
+   profit-take and waits for the broker's cancel confirmation (G8), because whether a
+   guaranteed BAG can be modified in place on paper is unverified (probed in 1H-review;
+   a modification would cost the Order Efficiency Ratio less, IB-17). A
    cancel refused because the order filled ends the exit. A partial fill before the
    cancel confirmation reduces the exit quantity to the reconciled open quantity (§6.4.5
    point 3). Never send a second exit while one works (`EXIT_WORKING_EXIT_EXISTS`).
@@ -1903,7 +2091,7 @@ DISABLED; resting profit-takes stay at the broker; revert) and a risk note.
 **Hardening.**
 
 - [ ] Every open structure has exactly one working exit or a recorded reason, checked after every test.
-- [ ] A code exit at Alpaca sends only after the cancel confirmation of the profit-take.
+- [ ] A code exit at IBKR sends only after the cancel confirmation of the profit-take.
 - [ ] A profit-take filled during the cancel ends the exit; the final position is flat, never reversed.
 - [ ] The ladder never pays more than the width and never sends a market order.
 - [ ] `exit_step_s` or `exit_max_min` missing stops executor-paper and the worker at start with a page; no default is used.
@@ -1989,10 +2177,11 @@ the difference. Do not build around it.
    narrowing command (HALT here); any other row is recorded and ignored, because a
    widening needs a signature the Executor verifies (G39), never one the desk vouches
    for. The desk session itself: Phase 0 builds no login and passkeys arrive in Step
-   4h. The owner's answer (2026-12-12, Step 1R): sign-in with Google or Microsoft
-   through Tailscale. The owner signs in to the tailnet with a Google or Microsoft
-   account, and the desk trusts only that tailnet identity: it makes no sign-in call of
-   its own, so DESK still reaches nothing beyond its database (§3.2). The desk reads the
+   4h. The owner's answer (2026-12-12, OD-99, which replaces the Step 1R wording): the
+   desk rests on the VPN alone. It trusts only the tailnet: tailnet membership plus one
+   allowed Tailscale login. It makes no sign-in call of its own and names no identity
+   provider (which account the owner uses to join the tailnet is a Tailscale setting,
+   not granivan's), so DESK still reaches nothing beyond its database (§3.2). The desk reads the
    identity from Tailscale Serve's identity headers (`Tailscale-User-Login`), listens
    only where Tailscale Serve alone can reach it, so that no other caller can set that
    header, and admits exactly one login, held in its configuration and never in the
@@ -2001,7 +2190,7 @@ the difference. Do not build around it.
    widening commands (D48). The cookie is HttpOnly, Secure and SameSite=Strict, and
    nothing is reachable outside the VPN.
 7. The TLS terminator is Tailscale Serve, because the desk session reads its identity
-   headers (item 6; the owner's answer of Step 1R settles the choice this item used to
+   headers (item 6; the owner's answers of Step 1R and OD-99 settle the choice this item used to
    leave open between Serve and a Caddy container with a tailnet certificate). If Serve
    cannot do what this step needs, stop and ask the owner. Note MH-21: a public HTTPS
    certificate publishes the host name in the certificate-transparency log. Nothing is
@@ -2041,20 +2230,21 @@ from the desk over the VPN and press HALT from any page.
 **Goal.** Make the owner's Mac run the paper stack unattended for 5 trading days: the
 runtime starts at login, the Mac does not sleep, and clock skew sets REDUCING.
 
-**Depends on.** 1h. **Change class.** Standard by content; the change-class path rule raises it to Significant (it writes under deploy/ and tests/guards/), so the pull request carries a rollback plan and a risk assessment. **Open decisions.** none. Needs OA-10 (hardware and heartbeat account; not done on 2026-12-12).
+**Depends on.** 1h. **Change class.** Standard by content; the change-class path rule raises it to Significant (it writes under deploy/ and tests/guards/), so the pull request carries a rollback plan and a risk assessment. **Open decisions.** none (OD-100 settled the heartbeat service). Needs OA-10 (hardware and a free Healthchecks.io account with a push app; not done on 2026-12-12).
 
 ```text
 You are implementing Step 1i of the granivan roadmap: Minimal host.
 
 Read first: CLAUDE.md; docs/roadmap/02-architecture.md (§5.5 clock-skew trigger, §5.6
 no failover, §14 what one host cannot isolate, §17 Time, §11 G3, G28, G30);
-docs/roadmap/00-decisions.md (D46, OD-32, OA-10); docs/roadmap/phases/phase-01-walking-
+docs/roadmap/00-decisions.md (D38, D46, OD-32, OD-100, OA-10); docs/roadmap/phases/phase-01-walking-
 skeleton.md ("Placements this phase fixes", "Step 1i"); docs/roadmap/01-facts.md (MH-3, MH-7, MH-14, MH-15, MH-18,
 MH-28); code as built: deploy/, the zone services and their health endpoints, the
 trading-state triggers of Step 1g.
 
-Before you change anything, check that OA-10 is done (the Mac exists, and a heartbeat
-service account exists that escalates to SMS or a call) and that the zone services and
+Before you change anything, check that OA-10 is done (the Mac exists, and a free
+Healthchecks.io account exists whose check reaches the owner's phone through a push app,
+OD-100) and that the zone services and
 the clock-skew trigger exist as this prompt assumes. If one differs, stop and report
 the difference. Do not build around it.
 
@@ -2069,7 +2259,8 @@ the difference. Do not build around it.
    and every 5 minutes, above 1 s holds REDUCING with its own trigger row) was built in
    Step 1g; here set its NTP reference setting for the Mac and drill it. Write no new
    trigger code in this step: it is Standard.
-5. Write deploy/compose.paper.yml, the paper stack on the Mac (the services of this
+5. Complete deploy/compose.paper.yml (Step 1b0 created it with ibgw-paper and the IBKR
+   services; OD-97) into the paper stack on the Mac (the services of this
    phase, images built on the Mac from the repository's Dockerfiles; add a command that
    prints the digest of every running paper image, which Step 1H-evidence records).
    There is no image registry or updater yet (Step 7d). Every paper service has `restart: unless-stopped`
@@ -2079,10 +2270,10 @@ the difference. Do not build around it.
    later work; do not build them here.
 6. The heartbeat: a process on the Mac pings the external service every minute, with
    the two checks of §18.1 (host alive; trading ready: journal writable, ledger
-   appending, clock in bounds). The service escalates to SMS or a call when pings stop
-   for 5 minutes. A free plan without SMS is not enough (MH-28). Use one service, either
-   healthchecks (BSD-3-Clause) or uptime-kuma (MIT), hosted off the Mac (04-port-github.md,
-   coverage critic list); pick one, not both, and record the choice. Its check URLs are a
+   appending, clock in bounds). The service is Healthchecks.io on its free plan, hosted
+   off the Mac (OD-100; MH-28), and it alerts the owner's phone through the push app the
+   owner chose (Pushover, ntfy or Telegram) when pings stop for 5 minutes; no SMS and no
+   call. Record which push app the owner chose. Its check URLs are a
    secret file declared for the `heartbeat` process only (as built `heartbeat` is a
    database role but has no registry entry, so this step adds one); never commit them.
 7. Mount secrets per zone at 0400. No container mounts the Docker socket (§14).
@@ -2105,7 +2296,7 @@ request carries a rollback plan and a risk assessment.
 - [ ] A skew above 1 s in any container sets REDUCING.
 - [ ] Every paper service restarts after a kill.
 - [ ] No container mounts the Docker socket, proven by a guard test.
-- [ ] A stopped heartbeat reaches the owner by SMS or call within 5 minutes, drilled once and recorded.
+- [ ] A stopped heartbeat reaches the owner's phone through the chosen push app within 5 minutes, drilled once and recorded.
 - [ ] The runbook covers start, stop, console HALT and power-cut recovery.
 
 **Exit.** The paper stack runs on the Mac without the owner, pages through the
@@ -2127,7 +2318,7 @@ Read first: CLAUDE.md; services/executor/CLAUDE.md; services/validator/CLAUDE.md
 docs/roadmap/02-architecture.md (§4.7, §4.8, §4.12, §5, §6.3, §6.4, §11 all G-rules,
 §13.1, §14); docs/roadmap/00-decisions.md (OD-06, OD-07, OD-08, OD-12, OD-58);
 docs/roadmap/phases/phase-01-walking-skeleton.md (all steps, and "Placements this phase fixes"); docs/roadmap/01-facts.md
-(AL-4, AL-6, AL-10, AL-11, AL-15, AL-16, AL-17, AL-18, AL-21, AL-30, MK-26); port sources: inflect
+(IB-12, IB-14, IB-17, IB-18, IB-19, IB-32, MH-10 to MH-12, AL-21, MK-26); port sources: inflect
 tests/stress/integration-dispatch-fanout.stress.test.ts, integration-sync-lock-contention.
 stress.test.ts and identity-sync-resume-reconcile.stress.test.ts (stress on dispatch,
 locks and resume-reconcile), tests/helpers/driver-conformance.ts (crash scenario tables:
@@ -2137,7 +2328,8 @@ tests/integration/run-lease-one-executor.test.ts and retried-segment-pauses.test
 drill that proves absence: after the kill, read the broker and the journal and show the
 order is not there twice); jevbot docs/design/DESIGN.md section 11.11 (probe list, ideas
 only); code as built: services/validator, services/executor,
-py/broker_alpaca, apps/worker, packages/core, packages/ledger, apps/desk, deploy/.
+py/broker_ibkr, py/broker_alpaca, apps/worker, packages/core, packages/ledger, apps/desk,
+deploy/.
 
 Before you change anything, check that every step of this phase is merged and that the
 code matches this file. If one differs, stop and report the difference. Do not build
@@ -2155,7 +2347,7 @@ the fix, then show the test passing. List every finding in the report, including
 ones you judged not to be defects and why.
 
 Part 2. Failure-injection drills. Run each on the dev stack with the fake broker, and
-the last group on Alpaca paper. For each drill record how you caused the failure, what
+the last group on IBKR paper. For each drill record how you caused the failure, what
 must happen, and what happened:
  a. kill -9 the Executor between broker accept and journal update, once per fault of
     Step 1a: the order is UNKNOWN after restart and is never sent again;
@@ -2178,23 +2370,23 @@ must happen, and what happened:
     order in flight is UNKNOWN; nothing is guessed;
  k. stress tests ported from inflect's tests/stress pattern on the journal and the
     lease;
- l. paper and live mixed: start alpaca-read-paper and alpaca-orders-paper with a live
-    host, and with keys that open a different account: each refuses to start;
- m. an assignment on the fake broker whose OPASN activity arrives the next day
-    (AL-16): a held break, then the explanation recorded, never lifted without the
-    owner;
+ l. paper and live mixed: start ibkr-read-paper and ibkr-orders-paper against a gateway
+    that opens a different account, and alpaca-read-paper with keys that open a live
+    account: each refuses to start;
+ m. an assignment on the fake broker that arrives as a position change before any
+    execution report explains it: a held break, then the explanation recorded, never
+    lifted without the owner;
  n. a time exit on a 13:00 close on the replay clock: it fires at 12:30 ET;
  o. a wrong net-limit sign planted in the builder: a test fails before any send.
- Paper probes on Alpaca paper, each one lot, committed as scripts under
- py/broker_alpaca/probes/, run by hand the way Step 1b's probes are run (never a key in
- a prompt), and recorded as a fact file:
- duplicate client order id (no fact yet); GTC on `mleg` (re-check of the Step 1b2
- probe; AL-4); replace of an `mleg` order in place (AL-6); per-leg fill events on
- `trade_updates` (AL-18); the do-not-exercise endpoint (AL-15); 429 behaviour and the
- real rate limit (AL-21); brackets and OCO on `mleg` (AL-10); whether account
- activities stream (AL-17). Each probe order is priced so it cannot fill unless the
- probe needs a fill, and every probe order is confirmed cancelled or closed by a REST
- read. A probe never runs in CI (G49).
+ Paper probes on IBKR paper, each one lot, committed as scripts under
+ py/broker_ibkr/probes/, run by hand the way Step 1b0's probes are run (never a password
+ in a prompt), and recorded as a fact file:
+ a reused order reference (no fact yet); GTC on a guaranteed BAG (re-check of the Step
+ 1b2 probe; IB-14); modification of a BAG in place against a cancel and a new order
+ (IB-17); the per-leg execution reports of a filled BAG (IB-12); the gateway's daily
+ restart as the services see it (MH-10 to MH-12); IBKR paper's combo fills (IB-32). Each
+ probe order is priced so it cannot fill unless the probe needs a fill, and every probe
+ order is confirmed cancelled or closed by a read. A probe never runs in CI (G49).
 
 Part 3. Write docs/hardening/phase-1.md: the findings with their tests and fixes, each
 drill with cause, expected outcome, observed outcome and pass or fail, the probes with
@@ -2224,10 +2416,10 @@ rollback plan per fix and a risk note.
 - [ ] Broker down mid-cycle: the §5.5 state is set and nothing is guessed.
 - [ ] Stress tests on the journal and the lease pass.
 - [ ] Paper and live mixed: a live host or another account's keys stop each paper broker service at start.
-- [ ] Assignment with a next-day activity (AL-16): held break, explanation recorded, no automatic lift.
+- [ ] Assignment seen as a position change before its explanation: held break, explanation recorded, no automatic lift.
 - [ ] Time exit at 12:30 ET on a 13:00 close.
 - [ ] A planted wrong net-limit sign fails a test before any send.
-- [ ] Paper probes recorded as facts: duplicate client order id, GTC on `mleg`, `mleg` replace in place, per-leg fills, do-not-exercise endpoint, 429 and rate limit, brackets and OCO, activities stream; every probe order confirmed cancelled or closed.
+- [ ] Paper probes recorded as facts: reused order reference, GTC on a BAG, BAG modification in place, per-leg execution reports, the daily restart seen from the services, paper combo fills; every probe order confirmed cancelled or closed.
 
 **Exit.** Every finding has a failing test and a fix merged, every drill passed, and
 `docs/hardening/phase-1.md` records them.
@@ -2235,7 +2427,7 @@ rollback plan per fix and a risk note.
 ### Step 1H-evidence — Operational evidence of Phase 1
 
 **Goal.** Show, on deployed digests and in real time, that the skeleton trades, exits,
-reconciles and replays on Alpaca paper for 5 trading days without the owner.
+reconciles and replays on IBKR paper for 5 trading days without the owner.
 
 **Depends on.** 1H-review. **Change class.** Standard. **Must close before.** the paper soak starts (Phase 7). It does not block Phase 2 steps.
 
@@ -2246,11 +2438,11 @@ Phase 1.
 Read first: CLAUDE.md; docs/roadmap/02-architecture.md (§5, §6.4, §6.5, §13.1
 operational evidence, §11 G26, G42); docs/roadmap/00-decisions.md (D27, D31, OD-12);
 docs/roadmap/phases/phase-01-walking-skeleton.md ("Step 1H-evidence");
-docs/roadmap/01-facts.md (AL-11, AL-12, AL-14, AL-16, AL-30, MK-5); docs/hardening/phase-1.md; code as built:
+docs/roadmap/01-facts.md (IB-9, IB-18, IB-19, IB-32, MH-10 to MH-12, MK-5); docs/hardening/phase-1.md; code as built:
 the deployed paper stack on the Mac, the replay CLI and day report of Step 1f.
 
 Before you change anything, check that 1H-review is closed, that the paper stack runs
-on the Mac from known image digests, and that the authority of SPY on Alpaca PAPER has
+on the Mac from known image digests, and that the authority of SPY on IBKR PAPER has
 reached AUTOMATIC through the ladder with its dwells. If one differs, stop and report
 the difference. Do not build around it.
 
@@ -2267,12 +2459,15 @@ signed lift counts as an action and restarts the window). Pass criteria, all req
  - zero UNKNOWN orders left unreconciled at the end of the window;
  - every open structure had exactly one working exit or a recorded reason at every
    position check;
- - every order in Alpaca's `status=all` list for the window carries a granivan client
-   order id with a journal row, is a limit `mleg` order, and has the quantity of its
-   ticket or ExitIntent; zero untracked orders;
+ - every order in IBKR's open and completed orders for the window, read on the master
+   API client id, carries a granivan client order id as its order reference with a
+   journal row, is a guaranteed limit BAG, and has the quantity of its ticket or
+   ExitIntent; zero untracked orders;
+ - the gateway's daily restart and any weekly login fell outside every entry and exit
+   window, and nothing was sent inside a restart window;
  - no structure was open at the start of its expiry day.
- A typed broker event in the window (for example an early assignment, which paper may
- or may not simulate, AL-30) needs a signed lift, which is an owner action: record it
+ A typed broker event in the window (for example an early assignment, which IBKR paper
+ may or may not simulate) needs a signed lift, which is an owner action: record it
  and restart the window. It is not counted as a code failure unless the Reconciler
  handled it wrongly.
 
@@ -2283,33 +2478,34 @@ window's result with pass or fail per criterion.
 
 Separately and outside the window: an owner-signed deliberate test holds one SPY spread
 through an in-the-money expiry to exercise assignment. Exercise is not automated
-(OD-12). Record what Alpaca did (AL-11, AL-12, AL-14), the typed broker events seen,
-when each activity appeared (AL-16 says the next day on paper), and the state the
+(OD-12). Record what IBKR paper did (IB-18, IB-19: its expiration simulation and any
+liquidation), the typed broker events seen, when each appeared, and the state the
 Reconciler set, as a fact file. Expected: REDUCING, FROZEN on the structure, a page, a
-held break until the activity arrives, and no automatic lift. SPY options deliver 100
-shares per contract (MK-5); the owner closes any resulting share position by hand in
-Alpaca's paper app and records it; code never trades shares. The test spread is one
+held break until the broker's explanation arrives, and no automatic lift. SPY options deliver 100
+shares per contract (MK-5), and delivered SPY is closing-only at IBKR (IB-9); the owner
+closes any resulting share position by hand in IBKR's paper account and records it; code never trades shares. The test spread is one
 lot, chosen by the owner, and runs wholly outside the window: settled and lifted
 before the window starts, or started after it ends.
 
-Also record, as a fact file, how Alpaca paper filled the window's orders
-(02-architecture.md §12 says its fill behaviour is unverified and is probed here): for
+Also record, as a fact file, how IBKR paper filled the window's orders (IB-32 says paper
+fills at the top of book with limited combo trading; 02-architecture.md §12 says paper
+fill behaviour is unverified and is probed here): for
 each fill, the net limit sent, the combination mid and natural from the VenueQuote at
 send, the fill price, and the time from send to fill. This is a plumbing observation
-only (AL-30): it is never used as fill calibration for the backtest or the simulator.
+only: it is never used as fill calibration for the backtest or the simulator.
 
 Part 3. On a fail. Write a failing test that reproduces the failure, fix it in its own
 pull request, and restart the window from day 1. A merge to any component the window
 observes (services/validator, services/executor, packages/core, packages/ledger,
-py/core, py/broker_alpaca, py/quant, apps/worker; py/core was added by Step 1R because
+py/core, py/broker_ibkr, py/broker_alpaca, py/quant, apps/worker; py/core was added by Step 1R because
 the change-class path rule treats it as soak-frozen) also restarts it. Whether packages/db and
 packages/runtime join that list is an open owner question (issue #27); if it settles
 yes, they restart the window too.
 
 Rules for the window: limit orders only; one sender; seal before send; UNKNOWN is never
 retried; exits are never blocked by entry gates; fail closed for new risk. Data is
-`ALPACA_MSA` and plumbing only: the window is evidence about the plumbing, never about
-edge.
+`ALPACA_MSA` and plumbing only for the snapshot, and `IBKR` for the venue quote only
+(D39): the window is evidence about the plumbing, never about edge.
 
 Deliver per the Definition of done. This step is Standard (it records evidence; any
 fix is its own pull request with its own class).
@@ -2324,10 +2520,11 @@ fix is its own pull request with its own class).
 - [ ] Replay matches 100% for every cycle of the window.
 - [ ] No UNKNOWN left unreconciled at the window's end.
 - [ ] One working exit or a recorded reason per open structure at every position check.
-- [ ] Every order in Alpaca's `status=all` list for the window has a journal row, is a limit `mleg` order with its ticket's quantity; zero untracked orders.
+- [ ] Every order in IBKR's open and completed orders for the window has a journal row, is a guaranteed limit BAG with its ticket's quantity; zero untracked orders.
+- [ ] The gateway's daily restart and any weekly login fell outside every entry and exit window, and nothing was sent inside a restart window.
 - [ ] No structure open at the start of its expiry day.
 - [ ] The assignment test (owner-signed, outside the window) is recorded as a fact.
-- [ ] Alpaca paper fill behaviour over the window (limit, mid and natural at send, fill price, time to fill) is recorded as a fact file and marked plumbing only.
+- [ ] IBKR paper fill behaviour over the window (limit, mid and natural at send, fill price, time to fill) is recorded as a fact file and marked plumbing only.
 
 **Exit.** `docs/hardening/phase-1.md` records a passing 5-day window on stated digests
 and the assignment fact.

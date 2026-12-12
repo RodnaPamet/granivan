@@ -27,6 +27,14 @@ unanswered, see 17a). OA-14 question A0 answered, or an owner-signed
 (13b); Phases 16, 17 and 18 are independent of each other (README, "After live
 stage 1").
 
+**Re-baseline note (OD-97, 2026-12-12).** Phase 1 no longer trades on Alpaca: it reads
+Alpaca's free plan for market data only (OD-98) and builds no Alpaca order service, no
+Alpaca account, position or activity reads, and no Alpaca typed broker events. This phase
+therefore builds them before its probes: alpaca-orders-<binding> (what Phase 1's Step 1b2
+used to describe: the `mleg` builder, one client, no retried write, typed events for
+OPASN, OPEXC, OPEXP and `alpaca::auto_liquidate`) and the account, position and activity
+reads of alpaca-read. Step 17R adds that step to this file before 17a starts.
+
 ## Before you start
 
 **Open decisions.**
@@ -529,7 +537,7 @@ Read first: docs/roadmap/02-architecture.md sections 5.5, 6.4.5 and 6.4.6;
 docs/roadmap/01-facts.md AL-10, AL-11, AL-12, AL-13, AL-14, AL-15, AL-16, AL-19,
 AL-23, MK-1, MK-7, MK-10, MK-12; the 4f exit safety code and its expiry calendar per
 broker (venue, product, expiry date, last safe close time); the 4c Mandate schema;
-the 1b activities polling; the 1b2 typed broker events; the 6d2 statement
+the Alpaca activities polling and typed broker events (built in this phase since OD-97); the 6d2 statement
 reconciliation;
 gatekeeper agent/manage.py and lumibot OPTIONS_EXPIRATION_ASSIGNMENT_POLICY.md as
 ideas only (no licence and GPL: copy nothing).
