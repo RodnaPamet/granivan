@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string",
+      "enum": [
+        "BROKER_REQUEST_INVALID",
+        "BROKER_CLIENT_ORDER_ID_REUSED",
+        "BROKER_ORDER_NOT_FOUND",
+        "BROKER_ORDER_REJECTED",
+        "BROKER_CALL_FAILED"
+      ]
+    },
+    "detail": {
+      "type": "string",
+      "maxLength": 512
+    }
+  },
+  "required": [
+    "code",
+    "detail"
+  ],
+  "additionalProperties": false,
+  "title": "BrokerToolError"
+}

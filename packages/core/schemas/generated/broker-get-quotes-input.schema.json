@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "contracts": {
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "broker_ids": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,31}$"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,64}$"
+            }
+          },
+          "expiry": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "multiplier": {
+            "type": "object",
+            "properties": {
+              "amount": {
+                "type": "string",
+                "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+                "x-granivan-kind": "money"
+              },
+              "currency": {
+                "type": "string",
+                "enum": [
+                  "USD",
+                  "EUR"
+                ]
+              }
+            },
+            "required": [
+              "amount",
+              "currency"
+            ],
+            "additionalProperties": false,
+            "title": "MoneyForm"
+          },
+          "right": {
+            "type": "string",
+            "enum": [
+              "CALL",
+              "PUT"
+            ]
+          },
+          "root": {
+            "type": "string",
+            "pattern": "^[A-Z0-9]{1,6}$"
+          },
+          "settlement": {
+            "type": "string",
+            "enum": [
+              "CASH",
+              "PHYSICAL"
+            ]
+          },
+          "settlement_time": {
+            "type": "string",
+            "enum": [
+              "AM",
+              "PM"
+            ]
+          },
+          "strike": {
+            "type": "object",
+            "properties": {
+              "currency": {
+                "type": "string",
+                "enum": [
+                  "USD",
+                  "EUR"
+                ]
+              },
+              "price": {
+                "type": "string",
+                "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+                "x-granivan-kind": "price"
+              }
+            },
+            "required": [
+              "currency",
+              "price"
+            ],
+            "additionalProperties": false,
+            "title": "PriceForm"
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "EUROPEAN",
+              "AMERICAN"
+            ]
+          },
+          "tick_table": {
+            "type": "object",
+            "properties": {
+              "effective_from": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+              }
+            },
+            "required": [
+              "effective_from",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "underlying": {
+            "type": "string",
+            "pattern": "^[A-Z0-9][A-Z0-9.]{0,15}$"
+          }
+        },
+        "required": [
+          "broker_ids",
+          "expiry",
+          "multiplier",
+          "right",
+          "root",
+          "settlement",
+          "settlement_time",
+          "strike",
+          "style",
+          "tick_table",
+          "underlying"
+        ],
+        "additionalProperties": false,
+        "title": "ContractIdForm"
+      }
+    },
+    "underlyings": {
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z0-9][A-Z0-9.]{0,15}$"
+      }
+    }
+  },
+  "required": [
+    "contracts",
+    "underlyings"
+  ],
+  "additionalProperties": false,
+  "title": "GetQuotesInput"
+}

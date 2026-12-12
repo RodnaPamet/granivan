@@ -9,28 +9,32 @@ Per call: build the line, redact ``fields``, ``job`` and ``job_id`` (a key that 
 secret -> "[REDACTED]"; a value a rule of .secret-patterns fires on ->
 "[REDACTED:<rule ids>]"; a value holding a known secret value -> "[REDACTED:known-value]"),
 serialise, and scan the whole line with ``egress_scan.scan``. A line that still fires is
-dropped, ``dropped_lines[rule]`` is counted once per rule id, and a fixed replacement
-line with the event name and the rule ids is written instead. Logging never raises;
-``Logger(...)`` raises CONFIG_REFUSED for a known value shorter than five characters.
+dropped, ``dropped_lines[rule]`` and the ``log.lines_dropped{rule}`` metric are counted
+once per rule id, and a fixed replacement line with the event name and the rule ids is
+written instead. Logging never raises; ``Logger(...)`` raises CONFIG_REFUSED for a known
+value shorter than five characters.
 
-Deferred: metrics, traces and a bridge from the standard ``logging`` module for
-third-party libraries arrive with the first Python process. DEFERRED-UNTIL: 2027-03-31
-(Step 1a or 1b, whichever starts the first Python process, wires them).
+Metrics and traces are ``metrics.py`` and ``trace.py`` (Step 1a). ``StdlibBridge`` is a
+``logging.Handler`` that routes the standard ``logging`` module's records (third-party
+libraries) through a ``Logger``, so they are redacted, scanned and written as log lines
+like any other; ``install_stdlib_bridge`` makes it the root logger's only handler.
 """
 
 from __future__ import annotations
 
 import json
+import logging
 import re
 from collections import Counter
 from collections.abc import Callable, Mapping
-from typing import Final, Literal, Protocol, get_args
+from typing import Final, Literal, Protocol, get_args, override
 
 from granivan_core.binding_token import Binding
 from granivan_core.clock import Clock
 from granivan_core.egress_scan import normalise_for_scan, scan
 from granivan_core.errors import ErrorCodeLiteral, GranivanError
 from granivan_core.generated.log_line import LogLine
+from granivan_core.metrics import NOOP_METRICS, MetricSink
 
 LogLevel = Literal["debug", "info", "warn", "error", "page"]
 FieldValue = str | int | bool | None
@@ -276,6 +280,7 @@ class _Shared:
         binding: Binding | None,
         level: LogLevel,
         redactor: Redactor,
+        metrics: MetricSink,
     ) -> None:
         self.clock = clock
         self.sink = sink
@@ -283,11 +288,15 @@ class _Shared:
         self.binding: Binding | None = binding
         self.threshold = _RANK[level]
         self.redactor = redactor
+        self.metrics = metrics
         self.dropped_lines: Counter[str] = Counter()
 
 
 class Logger:
-    """Write with ``info(event, **fields)``; ``error`` and ``page`` take a code first."""
+    """Write with ``info(event, **fields)``; ``error`` and ``page`` take a code first.
+
+    ``metrics`` receives ``log.lines_dropped{rule}``; it is the no-op sink when omitted,
+    and ``dropped_lines`` counts the drops either way."""
 
     def __init__(
         self,
@@ -299,6 +308,7 @@ class Logger:
         level: LogLevel,
         known_secret_values: tuple[str, ...] = (),
         redactor: Redactor | None = None,
+        metrics: MetricSink = NOOP_METRICS,
         _shared: _Shared | None = None,
         _bound: _Bound | None = None,
     ) -> None:
@@ -309,6 +319,7 @@ class Logger:
             binding,
             level,
             redactor if redactor is not None else create_redactor(known_secret_values),
+            metrics,
         )
         self._bound = _bound or _Bound()
 
@@ -423,6 +434,10 @@ class Logger:
                 return
             for rule in hits:
                 s.dropped_lines[rule] += 1
+                try:
+                    s.metrics.counter("log.lines_dropped", 1, {"rule": rule})
+                except Exception:  # noqa: S110 - a metric sink that raises does not stop the line
+                    pass
             self._write(
                 self._fixed_line(
                     DROPPED_EVENT, level, {"dropped_event": event_name, "rules": ",".join(hits)}
@@ -430,3 +445,74 @@ class Logger:
             )
         except Exception:
             self._write(self._fixed_line(FAILED_EVENT, level, {"dropped_event": event_name}))
+
+
+STDLIB_EVENT: Final = "log.stdlib"
+"""The event of every line the bridge writes; the library's logger name is a field."""
+
+_TO_STDLIB: Final[dict[LogLevel, int]] = {
+    "debug": logging.DEBUG,
+    "info": logging.INFO,
+    "warn": logging.WARNING,
+    "error": logging.ERROR,
+    "page": logging.CRITICAL,
+}
+
+
+def stdlib_level(levelno: int) -> LogLevel:
+    """A standard ``logging`` level as a log-line level. A library never pages and has no
+    granivan code: ERROR and CRITICAL are ``error`` with ``code`` null."""
+    if levelno >= logging.ERROR:
+        return "error"
+    if levelno >= logging.WARNING:
+        return "warn"
+    if levelno >= logging.INFO:
+        return "info"
+    return "debug"
+
+
+class StdlibBridge(logging.Handler):
+    """Routes a standard ``logging`` record through a ``Logger``: one line, event
+    ``log.stdlib``, fields ``logger`` (the record's logger name) and ``message`` (the
+    formatted message), plus ``error_class`` and ``sqlstate`` when it carries an
+    exception. The traceback, the exception's message, the stack and the record's
+    ``created`` (a wall-clock reading, G3) are never written; ``ts`` is the logger's clock.
+    The line is redacted and scanned like any other, so a hit is redacted, and a line that
+    still hits is dropped and counted. The bridge never raises and never writes to stderr."""
+
+    def __init__(self, logger: Logger) -> None:
+        super().__init__(logging.NOTSET)
+        self._logger = logger
+
+    @override
+    def emit(self, record: logging.LogRecord) -> None:
+        try:
+            try:
+                message: FieldValue = record.getMessage()
+            except Exception:
+                message = INVALID_VALUE
+            fields: dict[str, FieldValue] = {"logger": record.name, "message": message}
+            exc = record.exc_info[1] if record.exc_info else None
+            if exc is not None:
+                fields.update(error_fields(exc))
+            self._logger._emit(stdlib_level(record.levelno), STDLIB_EVENT, None, fields)  # pyright: ignore[reportPrivateUsage] - the bridge is the logger's own entry point
+        except Exception:  # noqa: S110 - logging never raises
+            pass
+
+    @override
+    def handleError(self, record: logging.LogRecord) -> None:
+        """The base class prints a traceback, which can carry a value, to stderr."""
+        del record
+
+
+def install_stdlib_bridge(logger: Logger, *, level: LogLevel) -> StdlibBridge:
+    """Make a bridge the root logger's only handler and the last-resort handler, so no
+    library record reaches stderr unredacted; set the root level to ``level``."""
+    bridge = StdlibBridge(logger)
+    root = logging.getLogger()
+    for handler in list(root.handlers):
+        root.removeHandler(handler)
+    root.addHandler(bridge)
+    root.setLevel(_TO_STDLIB[level])
+    logging.lastResort = bridge
+    return bridge

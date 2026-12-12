@@ -245,6 +245,7 @@ settled. OD-94 and OD-95 were added and settled on 2026-12-10.
 | OD-93 | Which live services mount the live broker account id file? 02-architecture §3.3 named `executor-live` and `ibkr-orders-live`; Step 5f item 3 named those and `validator-live` and `ibkr-read-live`. G37 lets the `validator` and `executor` roles see the account number, and Step 5f item 4 has each broker binding compare its account list with its own configured id. | (a) Step 5f's four services; (b) §3.3's two; (c) Step 5f reconciles them | (a). The file is mounted into `executor-live`, `validator-live`, `ibkr-orders-live` and `ibkr-read-live` only; §3.3 is corrected to match. | yes | Step 5f | Settled, see [OD-93](../decisions/OD-93.md) |
 | OD-94 | Which tool applies granivan's schema migrations? Step 0c names Prisma for the schema and forward-only migrations run by an explicit command, but not the runner. `prisma migrate deploy` hands the datasource URL, password included, to its schema engine's command line, against OD-91. Step 0c2 item 1 reads Prisma's history. | (a) Prisma Migrate everywhere; (b) granivan's own runner over `pg`, one transaction per file, recorded in `granivan_migration`; (c) (b) plus an attempt log | (b). Step 0c builds the runner; it reads the migrator's password from its secret file (OD-91). A failing file rolls back, leaves no row and stops the run. Prisma's CLI is used for `generate` and for drafting SQL only. Step 0c2's history checks read `granivan_migration`: a row whose SHA-256 differs from its file, or whose file is gone, fails. | yes | Step 0c | Settled, see [OD-94](../decisions/OD-94.md) |
 | OD-95 | Must each step run in a fresh session? G34 said one step, one pull request, one fresh session; Steps 0c2 and 0d ran in the session that built 0c, at the owner's request. | (a) keep it: a new session per step; (b) drop it: steps run in turn in one session, each still one branch and one pull request | (b). G34 becomes "one step, one pull request". Each step keeps its own branch and pull request, reads the code as built and stops on a difference. NH-review steps keep their reviewer, a session that did not build the phase. | yes | Step 0e | Settled, see [OD-95](../decisions/OD-95.md) |
+| OD-96 | May code from inflect-compliance (BUSL-1.1 at its root, owned by the owner) be copied into granivan? G33 copies only from a permissive licence, OA-18 asked for a relicence of `packages/ui` alone, and Step 0H-review had copied one test helper. | (a) write every port fresh, copy no text; (b) the owner allows copying | (b). The owner allows copying inflect-compliance code into granivan, `packages/ui` included; each copied file names its source path and commit in a header. Answers OA-18. G33 is unchanged for third-party sources. | yes | Step 1a | Settled, see [OD-96](../decisions/OD-96.md) |
 
 ### OD-50 default: licence classes and uses
 
@@ -660,6 +661,8 @@ Questions:
   reports record it as BUSL-1.1 with relicensing rights unknown.
 - **Why.** Step 8b1 forks the package as `@granivan/ui`.
 - **Needed by.** Step 8b1. **Wait.** Hours.
+- **Answered.** By OD-96 (2026-12-12): the owner owns inflect-compliance and allows its code,
+  `packages/ui` included, to be copied into granivan.
 
 ### OA-19 to OA-30 Owner tasks found while the phase files were written
 

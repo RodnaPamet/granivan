@@ -5,6 +5,7 @@ requires-python = "==3.12.*"
 [manifest]
 members = [
     "granivan-broker-alpaca",
+    "granivan-broker-fake",
     "granivan-broker-ibkr",
     "granivan-collector",
     "granivan-core",
@@ -254,6 +255,17 @@ wheels = [
 name = "granivan-broker-alpaca"
 version = "0.0.0"
 source = { editable = "py/broker_alpaca" }
+
+[[package]]
+name = "granivan-broker-fake"
+version = "0.0.0"
+source = { editable = "py/broker_fake" }
+dependencies = [
+    { name = "granivan-core" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "granivan-core", editable = "py/core" }]
 
 [[package]]
 name = "granivan-broker-ibkr"

@@ -53,6 +53,18 @@ describe('planted failures', () => {
     ]);
   });
 
+  test('a nullable decimal string passes; a nullable or listed non-string does not', () => {
+    expect(rules({ properties: { bid: { type: ['string', 'null'], 'x-granivan-kind': 'price' } } })).toEqual([]);
+    expect(rules({ properties: { x: { type: ['integer', 'null'], 'x-granivan-kind': 'money' } } })).toEqual([
+      'money-annotation-not-string /properties/x',
+      'money-field-number /properties/x',
+    ]);
+    expect(rules({ properties: { x: { type: ['string', 'integer'], 'x-granivan-kind': 'money' } } })).toEqual([
+      'money-annotation-not-string /properties/x',
+      'money-field-number /properties/x',
+    ]);
+  });
+
   test('an array of prices carries the field name to its items', () => {
     expect(rules({ properties: { price: { type: 'array', items: { type: 'integer' } } } })).toEqual([
       'money-field-number /properties/price/items',

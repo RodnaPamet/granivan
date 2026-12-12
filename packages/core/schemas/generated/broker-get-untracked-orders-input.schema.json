@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "known_client_order_ids": {
+      "maxItems": 10000,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_.:-]{1,64}$"
+      }
+    }
+  },
+  "required": [
+    "known_client_order_ids"
+  ],
+  "additionalProperties": false,
+  "title": "GetUntrackedOrdersInput"
+}

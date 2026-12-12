@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "client_order_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:-]{1,64}$"
+    },
+    "new_client_order_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:-]{1,64}$"
+    },
+    "quantity": {
+      "type": "string",
+      "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+      "x-granivan-kind": "quantity"
+    },
+    "net_limit": {
+      "type": "object",
+      "properties": {
+        "currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR"
+          ]
+        },
+        "price": {
+          "type": "string",
+          "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+          "x-granivan-kind": "price"
+        }
+      },
+      "required": [
+        "currency",
+        "price"
+      ],
+      "additionalProperties": false,
+      "title": "PriceForm"
+    }
+  },
+  "required": [
+    "client_order_id",
+    "new_client_order_id",
+    "quantity",
+    "net_limit"
+  ],
+  "additionalProperties": false,
+  "title": "ReplaceOrderInput"
+}
