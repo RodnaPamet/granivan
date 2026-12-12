@@ -1,0 +1,91 @@
+// Step 1a: the TypeScript broker client against the Python fake broker, a real child
+// process speaking MCP over stdio (tests/helpers/fake-broker.ts, used by Steps 1d to 1g2).
+// Both personalities pass the gate and answer the contract; a readOnlyHint flip and a
+// drifted definition stop the client before any call; `place_order` refuses anything but a
+// limit order; client order id reuse is refused; alpaca's preview is UNSUPPORTED.
+import { codeOf } from '../../src/errors.ts';
+import { startFakeBroker, type Personality } from '../../../../tests/helpers/fake-broker.ts';
+
+jest.setTimeout(60_000);
+
+const LEG_CONTRACT = (broker: Personality, strike: string) => ({
+  broker_ids: { [broker]: `SPY261218P00${strike.replace('.', '')}0` },
+  expiry: '2026-12-18',
+  multiplier: { amount: '100.00', currency: 'USD' },
+  right: 'PUT',
+  root: 'SPY',
+  settlement: 'PHYSICAL',
+  settlement_time: 'PM',
+  strike: { currency: 'USD', price: `${strike}.000` },
+  style: 'AMERICAN',
+  tick_table: { effective_from: '2026-11-16', name: 'test-spy' },
+  underlying: 'SPY',
+});
+
+const order = (broker: Personality, cid: string, over: Record<string, unknown> = {}) => ({
+  order: {
+    account_ref: 'FAKE-1',
+    client_order_id: cid,
+    order_type: 'LIMIT',
+    legs: [
+      { contract: LEG_CONTRACT(broker, '590'), side: 'SELL', ratio: 1, position_intent: 'OPEN' },
+      { contract: LEG_CONTRACT(broker, '585'), side: 'BUY', ratio: 1, position_intent: 'OPEN' },
+    ],
+    quantity: '1',
+    net_limit: { currency: 'USD', price: '0.85' },
+    price_effect: 'CREDIT',
+    time_in_force: 'DAY',
+    ...over,
+  },
+});
+
+describe.each<Personality>(['alpaca', 'ibkr'])('the %s personality', (personality) => {
+  test('passes the gate, answers reads, places once per client order id and gets the order back', async () => {
+    const fake = await startFakeBroker({ personality });
+    try {
+      const account = await fake.client.call('get_account', {});
+      expect(account.ok).toBe(true);
+      const placed = await fake.client.call('place_order', order(personality, 'cid-1'));
+      expect(placed).toMatchObject({ ok: true, value: { order: { client_order_id: 'cid-1' } } });
+      const again = await fake.client.call('place_order', order(personality, 'cid-1'));
+      expect(again).toMatchObject({ ok: false, code: 'BROKER_CLIENT_ORDER_ID_REUSED' });
+      const got = await fake.client.call('get_order', { client_order_id: 'cid-1' });
+      expect(got).toMatchObject({ ok: true, value: { order: { client_order_id: 'cid-1' } } });
+    } finally {
+      await fake.close();
+    }
+  });
+
+  test('a market order is refused by the client before it is sent', async () => {
+    const fake = await startFakeBroker({ personality });
+    try {
+      await expect(fake.client.call('place_order', order(personality, 'cid-2', { order_type: 'MARKET' }))).rejects.toThrow(/BROKER_REQUEST_INVALID/);
+    } finally {
+      await fake.close();
+    }
+  });
+});
+
+test("alpaca's preview is UNSUPPORTED, never a zero margin", async () => {
+  const fake = await startFakeBroker({ personality: 'alpaca' });
+  try {
+    const preview = await fake.client.call('preview_order', order('alpaca', 'cid-3'));
+    expect(preview).toMatchObject({ ok: true, value: { status: 'UNSUPPORTED' } });
+  } finally {
+    await fake.close();
+  }
+});
+
+test.each([
+  ['a readOnlyHint flip', { read_only_hint_flip: { tool: 'get_positions' } }],
+  ['a drifted definition', { tool_definition_drift: { tool: 'get_account' } }],
+])('%s stops the client before any call: BROKER_TOOL_DRIFT', async (_n, faults) => {
+  const refused = await startFakeBroker({ personality: 'alpaca', faults }).then(
+    async (f) => {
+      await f.close();
+      return 'connected';
+    },
+    (e: unknown) => codeOf(e),
+  );
+  expect(refused).toBe('BROKER_TOOL_DRIFT');
+});

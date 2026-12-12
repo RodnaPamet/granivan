@@ -33,7 +33,12 @@ that binds it goes here.
   `npm run secret-patterns:generate`, never by hand); keep the patterns in the subset
   JavaScript and Python `re` both accept. It passes the TypeScript scanner's vectors
   (`evals/egress-scan/vectors.json`). The logger (`log.py`) redacts, scans and drops a line
-  that still hits, with the field names of the shared `log-line` schema. No `print()` in
+  that still hits, with the field names of the shared `log-line` schema; a library's
+  standard `logging` records go through it too (`StdlibBridge`, `install_stdlib_bridge`),
+  never to stderr. Metrics (`metrics.py`, closed names and label values, no label carrying
+  an account id, alias or order id) and traces (`trace.py`) are the twins of
+  `packages/core/src/observability/`, with a no-op and an in-memory sink and no exporter;
+  `tests/test_metrics.py` compares the table with `metrics.ts`. No `print()` in
   application code (ruff `T20`).
 - **G33.** Every dependency is pinned exactly.
 

@@ -160,7 +160,7 @@ broker services hold no database role and store nothing.
   compact, root unpadded; its index-option symbols are unverified until Step 1b).
 - MK-29: the account-number shapes the log redaction and the egress scanner assume. Its
   Alpaca shape is assumed (low confidence) and dated: Step 1b checks it against the
-  recorded broker fixtures and corrects the rule (DEFERRED-UNTIL 2027-03-31).
+  recorded broker fixtures and corrects the rule (its deferral is dated 2027-03-31).
 
 Unknowns this phase measures, each recorded as a new file under `docs/facts/`:
 
@@ -527,7 +527,7 @@ difference. Do not build around it.
    tradememory-protocol as cases of it. Add a small TypeScript helper that starts the
    fake broker as a subprocess for Jest tests (Steps 1d to 1g2 use it).
 8. The fake broker is the first Python process. Finish what Step 0f dated for it in
-   py/core/src/granivan_core/log.py (DEFERRED-UNTIL 2027-03-31: the Python metrics,
+   py/core/src/granivan_core/log.py (a deferral dated 2027-03-31: the Python metrics,
    traces and stdlib-logging bridge, "Step 1a or 1b, whichever starts the first Python
    process"), and remove the marker.
 
@@ -738,7 +738,7 @@ difference. Do not build around it.
    false, and extend the guard to the Python services.
 9. MK-29 is dated for this step: check the `alpaca-account-number` rule of the egress
    scanner (both languages) against the account number in the recorded fixtures,
-   correct the rule and the fact, and remove its DEFERRED-UNTIL marker.
+   correct the rule and the fact, and remove its deferral marker.
 10. The paper account row. Every account-chain ledger record needs an `account` row,
    and as built no application role may write `account` before Step 5f (G37). The
    owner ruled on 2026-12-12 (Step 1R): add a one-off command under scripts/db/, beside
@@ -1630,8 +1630,9 @@ not build around it.
    same pull request (it expects 42501 today); the guard already allows exactly this
    grant (`AUTHORITY_GRANT_EXCEPTIONS`, tests/guards/lib/authority-grants.ts, OD-88).
 8. Rebind the worker's queue to the session table. As built (Step 0f),
-   apps/worker/src/queue/period.ts and schedules.ts carry "DEFERRED-UNTIL: 2027-03-31
-   Step 1g0 rebinds the period seam and the schedule evaluation to the session table";
+   apps/worker/src/queue/period.ts and schedules.ts carry a deferral marker dated
+   2027-03-31 ("Step 1g0 rebinds the period seam and the schedule evaluation to the session
+   table");
    tests/guards/deferrals.test.ts fails after that date. Do it here and remove the
    markers.
 

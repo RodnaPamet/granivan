@@ -5,6 +5,7 @@ this file does not match .secret-patterns itself."""
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from typing import Any
 
 import pytest
@@ -14,6 +15,7 @@ from granivan_core.errors import GranivanError
 from granivan_core.generated.log_line import LogLine
 from granivan_core.instant import Instant
 from granivan_core.log import Logger, LogLevel, Redactor, error_fields, is_sensitive_key
+from granivan_core.metrics import InMemoryMetrics, MetricName
 
 AT = Instant.parse("2026-12-10T16:00:00.000000Z")
 ALPACA_LINE = "".join(["APCA_API_K", "EY_ID=PKFAKE0KEYID0EXAMPLE"])
@@ -159,6 +161,43 @@ def test_a_redactor_that_passes_everything_through_still_drops_the_line() -> Non
         "rules": "alpaca-key-id,ed25519-private-key-hex",
     }
     assert log.dropped_lines == {"alpaca-key-id": 1, "ed25519-private-key-hex": 1}
+
+
+def test_a_dropped_line_counts_log_lines_dropped_per_rule_and_a_raising_sink_is_ignored() -> None:
+    metrics = InMemoryMetrics()
+    sink = _Sink()
+    log = Logger(
+        clock=FixedClock(AT),
+        sink=sink,
+        process="worker-paper",
+        binding="paper",
+        level="debug",
+        redactor=lambda line: line,
+        metrics=metrics,
+    )
+    log.child(job="x").warn("test.leak", note=ALPACA_LINE, private_key=HEX_KEY)
+    assert [(r.name, dict(r.labels), r.value) for r in metrics.records] == [
+        ("log.lines_dropped", {"rule": "alpaca-key-id"}, 1),
+        ("log.lines_dropped", {"rule": "ed25519-private-key-hex"}, 1),
+    ]
+
+    class _Raising:
+        def counter(self, name: MetricName, value: int, labels: Mapping[str, str]) -> None:
+            raise RuntimeError("store down")
+
+        histogram = gauge = counter
+
+    sink2 = _Sink()
+    Logger(
+        clock=FixedClock(AT),
+        sink=sink2,
+        process="p",
+        binding=None,
+        level="debug",
+        redactor=lambda line: line,
+        metrics=_Raising(),
+    ).warn("test.leak", note=ALPACA_LINE)
+    assert sink2.parsed()[0]["event"] == "log.line_dropped"
 
 
 def test_every_line_has_the_generated_logline_fields_in_order() -> None:
