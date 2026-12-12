@@ -2,9 +2,12 @@
 // profile; the live one is never opened while LIVE_BINDING_ENABLED is false. No binding
 // key: desk's bindings are its two connections.
 import { z } from 'zod';
-import { connection, probe, shutdownFor, type Profile, type ProfileSchemas } from './common.ts';
+import { connection, devOnlyShape, probe, shutdownFor, type Profile, type ProfileSchemas } from './common.ts';
 
-const desk = (profile: Profile) =>
-  z.strictObject({ profile: z.literal(profile), probe, shutdown: shutdownFor('desk'), connections: z.strictObject({ paper: connection, live: connection }) });
+const deskShape = (profile: Profile) => ({ profile: z.literal(profile), probe, shutdown: shutdownFor('desk'), connections: z.strictObject({ paper: connection, live: connection }) });
 
-export const deskSchemas: ProfileSchemas = { dev: desk('dev'), paper: desk('paper'), live: desk('live') };
+export const deskSchemas: ProfileSchemas = {
+  dev: z.strictObject({ ...deskShape('dev'), ...devOnlyShape }),
+  paper: z.strictObject(deskShape('paper')),
+  live: z.strictObject(deskShape('live')),
+};

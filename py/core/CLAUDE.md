@@ -21,7 +21,12 @@ that binds it goes here.
 - **G2.** A `ContractId` has no defaults; `contract_id.notional` is the only way from a
   price to money, and nothing builds a ContractId from an OCC symbol.
 - **G3.** No code reads the wall clock; a clock is injected (`clock.py`, the one module
-  TID251 allows to read it).
+  TID251 allows to read it). `ReplayClock` there and `replay_clock.py` (its reader) give a
+  dev-stack service the replayed day (Step 1a2), the twins of `packages/core/src/clock.ts`
+  and `packages/runtime/src/replay-clock-source.ts`.
+- **G7 (MCP).** `mcp/` speaks the broker contract over stdio and over TCP (`serve_tcp`,
+  `TcpTransport`, Step 1a2), one line per message both ways; a TCP server serves one client
+  at a time and closes a second unanswered (§3.5). No call is resent.
 - **G25.** The ledger client appends; it never edits or deletes a record. It is the twin of
   `packages/ledger` (Step 0d2), and its rules are in
   [packages/ledger/CLAUDE.md](../../packages/ledger/CLAUDE.md): the hash, the spool line, the

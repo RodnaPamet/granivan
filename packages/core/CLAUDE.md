@@ -28,7 +28,9 @@ that binds it goes here.
   (`src/occ-symbol.ts` does not import `src/contract-id.ts`). `src/money.type-test.ts`
   holds the type tests; `npm run typecheck` compiles it.
 - **G3.** No code reads the wall clock; a clock is injected (`src/clock.ts`, the one
-  file `local/no-wall-clock` allows). `src/clock.ts` and `src/instant.ts` import no
+  file `local/no-wall-clock` allows). `ReplayClock` there is the dev stack's replayed day
+  (Step 1a2): `now()` runs at the replay rate from its last reading and never steps back;
+  `monotonicNs()` stays the process's own. `src/clock.ts` and `src/instant.ts` import no
   npm package: `scripts/ci/ci-wall-time.ts` runs them with no install. Schedules come
   from the one session table.
 - **G7.** The lint rule `local/no-retrying-http` is on for this directory
@@ -69,6 +71,10 @@ that binds it goes here.
   `readOnlyHint` flip included (`BROKER_TOOL_DRIFT`). A tool is a read only when its
   `readOnlyHint` is literally `true`. A call is validated before sending and after
   answering, and never retried (G7). Its Python twin is `granivan_core.mcp`.
+- **Transports.** stdio (`src/mcp/json-rpc.ts`) and TCP (`src/mcp/tcp.ts`, Step 1a2), the
+  same line framing. A TCP server serves one client at a time and closes a second one
+  unanswered (§3.5); a connection that fails is `BROKER_CALL_FAILED` and is not reopened
+  here.
 - **Adding a tool** is a row of the table, its schemas, `npm run schemas:generate`, and the
   contract suite (`granivan_core.testing.broker_contract`) run against every broker service.
 

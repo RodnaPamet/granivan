@@ -184,6 +184,12 @@ describe('T-EXIT-1: one case per row of the exit table', () => {
     expect([r.code, r.status]).toEqual(['LEDGER_SPOOL_DIR_UNSAFE', 70]);
   });
 
+  test('70 REPLAY_CLOCK_UNREACHABLE: a dev file names a replay clock nothing answers for (Step 1a2)', async () => {
+    const doc = setPath(validConfig('validator-review', 'dev'), 'dev_replay_clock.port', await closedPort());
+    const r = refused(await start('validator-review', [...paperArgs(configFile(doc)), '--dev'], { files }));
+    expect([r.code, r.status]).toEqual(['REPLAY_CLOCK_UNREACHABLE', 70]);
+  });
+
   test('statusOf is total over the union, and only the table rows leave 70', () => {
     const not70 = ERROR_CODES.filter((c) => statusOf(c) !== 70);
     expect([...not70].sort()).toEqual(

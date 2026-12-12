@@ -49,6 +49,8 @@ const ORDER_PATH_CODES = [
   // Step 1a: the broker contract, raised by every broker service and broker client.
   'BROKER_TOOL_UNCLASSIFIED', 'BROKER_TOOL_DRIFT', 'BROKER_REQUEST_INVALID', 'BROKER_CLIENT_ORDER_ID_REUSED',
   'BROKER_ORDER_NOT_FOUND', 'BROKER_ORDER_REJECTED', 'BROKER_CALL_FAILED', 'BROKER_RESPONSE_INVALID',
+  // Step 1a2: the dev stack's replay clock (dev profile only).
+  'REPLAY_CLOCK_UNREACHABLE',
 ] as const;
 
 /** Codes of libraries and tools no order-path process raises (each listed in its package's CLAUDE.md). */

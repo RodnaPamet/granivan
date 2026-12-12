@@ -9,7 +9,9 @@ const problemsIn = (yaml: string): string[] => runnerProblems('w.yml', parseWork
 const job = (runsOn: string): string => `on: push\njobs:\n  build:\n    runs-on: ${runsOn}\n    steps:\n      - run: echo\n`;
 
 test('the allowlist is GitHub-hosted labels only', () => {
-  expect(GITHUB_HOSTED_LABELS).toEqual(['ubuntu-24.04']);
+  // ubuntu-24.04-arm: GitHub's hosted arm64 runner, for the dev stack's native arm64 images
+  // (MH-1; the owner's ruling for Step 1a2, 2026-12-12).
+  expect(GITHUB_HOSTED_LABELS).toEqual(['ubuntu-24.04', 'ubuntu-24.04-arm']);
 });
 
 describe('a runner that is not a listed GitHub-hosted label fails', () => {
@@ -17,9 +19,9 @@ describe('a runner that is not a listed GitHub-hosted label fails', () => {
     ['self-hosted', 'w.yml jobs.build.runs-on: runs-on names a self-hosted runner'],
     ['Self-Hosted', 'w.yml jobs.build.runs-on: runs-on names a self-hosted runner'],
     ['[ubuntu-24.04, self-hosted]', 'w.yml jobs.build.runs-on: runs-on names a self-hosted runner'],
-    ['ubuntu-latest', 'w.yml jobs.build.runs-on: runs-on "ubuntu-latest" is not on the allowlist of GitHub-hosted labels (ubuntu-24.04)'],
-    ['macos-15', 'w.yml jobs.build.runs-on: runs-on "macos-15" is not on the allowlist of GitHub-hosted labels (ubuntu-24.04)'],
-    ['[ubuntu-24.04, gpu]', 'w.yml jobs.build.runs-on: runs-on "gpu" is not on the allowlist of GitHub-hosted labels (ubuntu-24.04)'],
+    ['ubuntu-latest', 'w.yml jobs.build.runs-on: runs-on "ubuntu-latest" is not on the allowlist of GitHub-hosted labels (ubuntu-24.04, ubuntu-24.04-arm)'],
+    ['macos-15', 'w.yml jobs.build.runs-on: runs-on "macos-15" is not on the allowlist of GitHub-hosted labels (ubuntu-24.04, ubuntu-24.04-arm)'],
+    ['[ubuntu-24.04, gpu]', 'w.yml jobs.build.runs-on: runs-on "gpu" is not on the allowlist of GitHub-hosted labels (ubuntu-24.04, ubuntu-24.04-arm)'],
     ['${{ matrix.os }}', 'w.yml jobs.build.runs-on: runs-on "${{ matrix.os }}" is an expression, not a plain label'],
     ["${{ inputs.runner || 'ubuntu-24.04' }}", `w.yml jobs.build.runs-on: runs-on "\${{ inputs.runner || 'ubuntu-24.04' }}" is an expression, not a plain label`],
     ['\n      group: large-runners', 'w.yml jobs.build.runs-on: runs-on is a runner group or a labels object, not a GitHub-hosted label'],

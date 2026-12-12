@@ -946,6 +946,7 @@ reader", "the spool writer", "the sealer" and "the verifier" name both languages
 | `BROKER_ORDER_REJECTED` | every broker service | The venue rejected the order; the broker's reason is kept as received (Step 1a) |
 | `BROKER_CALL_FAILED` | every broker service and broker client | The broker did not answer, answered with an error the contract has no code for, or the call timed out; an outcome is not inferred from it (G7, G8; Step 1a) |
 | `BROKER_RESPONSE_INVALID` | every broker client | A tool result fails the contract's output schema; the result is not used (Step 1a) |
+| `REPLAY_CLOCK_UNREACHABLE` | start, dev profile only | The dev stack's replay clock service gave no reading at start; the process does not start on another clock (G3; Step 1a2) |
 
 Codes reserved for later phases; each is added with its step: `MODEL_PICK_NOT_IN_CANDIDATESET`
 (15c); `EXIT_SHAPE_NOT_PROVEN`, `ASSIGNMENT_MARGIN_SHORTFALL`, `WHEEL_SCOPE_UNDECIDED`

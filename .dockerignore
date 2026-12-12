@@ -1,0 +1,13 @@
+# The build context of the dev stack's images (deploy/dev/, Step 1a2) is the repository.
+# Nothing installed, generated or secret on the host goes into an image.
+.git
+**/node_modules
+.venv
+**/__pycache__
+**/.pytest_cache
+.ruff_cache
+coverage
+**/*.tsbuildinfo
+packages/db/src/generated
+.claude
+.dev

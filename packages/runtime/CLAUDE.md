@@ -29,6 +29,15 @@ rules that bind this directory. A new rule that binds it goes here.
   path the spool root resolves to (through any link; `checkSpoolRootBinding`) and the
   `database_binding` row must agree. Desk declares both connections and never opens
   the live one while the brake holds.
+- **G3 (Step 1a2).** A process's clock comes from the start sequence: `processClock` in
+  `src/start.ts` gives the dev stack's replay clock when a dev-profile file names one
+  (`dev_replay_clock`, a key only the dev schemas have), else the system clock. It reaches
+  the logger and, through `ExtendContext.clock`, the worker. No other source file under
+  apps/, services/, packages/runtime or packages/ledger names `systemClock` (the sealer
+  child names it for monotonic pacing only;
+  `tests/guards/processes-take-the-clock-from-the-start-sequence.test.ts`). A dev process that
+  cannot read the replay clock does not start (`REPLAY_CLOCK_UNREACHABLE`). The dev files
+  are `deploy/config/dev/<process>.yaml` (`src/config/dev-files.test.ts`).
 - **OD-91.** No configuration holds a password, a connection string or a path into the
   secrets directory. The role and the password file are derived from the registry.
 

@@ -12,6 +12,8 @@ from granivan_broker_fake import PACKAGE_NAME
 from granivan_broker_fake.broker import DEFAULT_START, PERSONALITIES, FakeBroker
 from granivan_broker_fake.faults import DEFAULTS, FAULTS
 from granivan_broker_fake.harness import FakeHarness, fake_contract
+from granivan_core.clock import FixedClock, ReplayClock
+from granivan_core.instant import Instant
 from granivan_core.mcp.errors import BrokerContractError
 from granivan_core.mcp.server import JsonObject
 from granivan_core.testing.broker_contract import (
@@ -79,6 +81,14 @@ def test_the_clock_starts_fixed_and_moves_only_when_advanced(harness: FakeHarnes
     assert client.get_positions().as_of == "2026-12-14T14:31:30.000000Z"
     raw = RawSession(harness.transport())
     assert rpc_error(raw.request("fake/advance_clock", {"seconds": -1})) == -32602
+
+
+def test_on_the_replay_clock_the_fake_reads_it_and_refuses_advance_clock() -> None:
+    at = Instant.parse("2026-12-14T15:00:00.000000Z")
+    fake = FakeBroker("alpaca", clock=ReplayClock(at, 60, monotonic=FixedClock(at)), control=True)
+    raw = RawSession(fake.transport())
+    assert rpc_error(raw.request("fake/advance_clock", {"seconds": 1})) == -32602
+    assert fake.clock.now() == at
 
 
 def test_replace_differs_by_personality(harness: FakeHarness) -> None:

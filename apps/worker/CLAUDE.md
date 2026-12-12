@@ -25,7 +25,10 @@ that binds it goes here.
 - **G3.** Schedules are crons in America/New_York (pg-boss evaluates them); a period is the
   New York calendar date (`src/queue/period.ts`). Step 1g0 rebinds both to the session
   table (a dated marker in `src/queue/schedules.ts`). No schedule runs within 30 minutes of
-  New York midnight (`src/queue/schedules.test.ts`).
+  New York midnight (`src/queue/schedules.test.ts`). The worker's clock is the one its
+  start gives it (`ExtendContext.clock`): the replay clock on the dev stack (Step 1a2).
+  pg-boss's schedules and the heartbeat stay on real time there, like every rule that reads
+  the database clock (deploy/README.md).
 - **G25, G26.** A job's writes, its ledger seal, its claim, its heartbeat and pg-boss's
   completion commit in one transaction (`src/queue/run-job.ts`).
 

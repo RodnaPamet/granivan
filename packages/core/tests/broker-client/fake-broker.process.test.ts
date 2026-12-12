@@ -1,9 +1,11 @@
 // Step 1a: the TypeScript broker client against the Python fake broker, a real child
-// process speaking MCP over stdio (tests/helpers/fake-broker.ts, used by Steps 1d to 1g2).
+// process speaking MCP over stdio, and over TCP (Step 1a2) (tests/helpers/fake-broker.ts).
 // Both personalities pass the gate and answer the contract; a readOnlyHint flip and a
 // drifted definition stop the client before any call; `place_order` refuses anything but a
 // limit order; client order id reuse is refused; alpaca's preview is UNSUPPORTED.
 import { codeOf } from '../../src/errors.ts';
+import { JsonRpcConnection } from '../../src/mcp/json-rpc.ts';
+import { tcpTransport } from '../../src/mcp/tcp.ts';
 import { startFakeBroker, type Personality } from '../../../../tests/helpers/fake-broker.ts';
 
 jest.setTimeout(60_000);
@@ -104,4 +106,25 @@ test.each([
     (e: unknown) => codeOf(e),
   );
   expect(refused).toBe('BROKER_TOOL_DRIFT');
+});
+
+// Step 1a2: the same client over TCP, as the dev stack reaches its fake brokers.
+test.each(['alpaca', 'ibkr'] as const)('over TCP, %s passes the gate and reads the account, and a second client is turned away', async (personality) => {
+  const fake = await startFakeBroker({ personality, tcp: true });
+  try {
+    const account = await fake.client.call('get_account', {});
+    expect(account.ok).toBe(true);
+    // §3.5: one client at a time. A second connection is closed unanswered.
+    const second = new JsonRpcConnection(await tcpTransport('127.0.0.1', fake.port as number, 2000));
+    const refused = await second.request('ping', {}, 5000).then(
+      () => null,
+      (e: unknown) => codeOf(e),
+    );
+    expect(refused).toBe('BROKER_CALL_FAILED');
+    await second.close();
+    const positions = await fake.client.call('get_positions', {});
+    expect(positions.ok).toBe(true);
+  } finally {
+    await fake.close();
+  }
 });

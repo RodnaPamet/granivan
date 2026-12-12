@@ -2,7 +2,7 @@
 // shortest gap between its occurrences, in every worker configuration whose binding schedules
 // it. A tighter limit pages on one slow or skipped run; the readiness check is for a worker that
 // has stopped working, not for one late run. The population is every deploy/config/worker-*.yaml
-// tracked by git; the cadence comes from pg-boss's own cron evaluation in New York time.
+// and the dev stack's deploy/config/dev/worker-*.yaml (Step 1a2) tracked by git; the cadence comes from pg-boss's own cron evaluation in New York time.
 import { parseStrictYaml, type YamlMap } from '../../packages/runtime/src/config/strict-yaml.ts';
 import { JOB_HANDLER_REGISTRY } from '../../apps/worker/src/queue/job-classes.ts';
 import { createQueueClient } from '../../apps/worker/src/queue/pgboss-adapter.ts';
@@ -44,10 +44,10 @@ function problems(file: string, config: YamlMap, rows: readonly ScheduleRow[]): 
   return out;
 }
 
-const workerConfigs = () => repoFiles().filter((f) => /^deploy\/config\/worker-[a-z]+\.yaml$/.test(f));
+const workerConfigs = () => repoFiles().filter((f) => /^deploy\/config\/(dev\/)?worker-[a-z]+\.yaml$/.test(f));
 
 test('the population: a worker configuration for each binding', () => {
-  expect(workerConfigs().sort()).toEqual(['deploy/config/worker-live.yaml', 'deploy/config/worker-paper.yaml']);
+  expect(workerConfigs().sort()).toEqual(['deploy/config/dev/worker-paper.yaml', 'deploy/config/worker-live.yaml', 'deploy/config/worker-paper.yaml']);
 });
 
 test('every watched class scheduled for a binding has a heartbeat limit of at least three cadences there', () => {

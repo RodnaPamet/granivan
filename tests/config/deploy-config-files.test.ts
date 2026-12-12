@@ -1,7 +1,8 @@
 // T-CFG-5 (Step 0e, spec 2.4.1): every committed deploy/config file passes the checker,
 // with a prepared temporary secrets root, and there is one per registry process. None is a
 // dev profile and none binds the probe to port 0. The live files are checked here, not
-// started: the loader does not read the brake.
+// started: the loader does not read the brake. The dev stack's files, deploy/config/dev/
+// (Step 1a2), are checked with --dev by packages/runtime/src/config/dev-files.test.ts.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { PROCESSES, type ProcessEntry } from '../../packages/core/src/index.ts';
@@ -10,7 +11,7 @@ import { readSecretsSnapshot } from '../../packages/runtime/src/config/read.ts';
 import { repoFiles, REPO_ROOT } from '../helpers/repo-files.ts';
 import { secretsDir } from '../helpers/runtime-config.ts';
 
-const files = repoFiles().filter((f) => f.startsWith('deploy/config/') && f.endsWith('.yaml'));
+const files = repoFiles().filter((f) => /^deploy\/config\/[^/]+\.yaml$/.test(f));
 
 test('one file per registry process, and no other', () => {
   expect(files.map((f) => path.basename(f, '.yaml')).sort()).toEqual(Object.keys(PROCESSES).sort());

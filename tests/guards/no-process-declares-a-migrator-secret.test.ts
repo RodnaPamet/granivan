@@ -12,7 +12,9 @@ const configFiles = repoFiles().filter((f) => f.startsWith('deploy/config/') && 
 const configs: Record<string, YamlMap> = Object.fromEntries(configFiles.map((f) => [f, parseStrictYaml(readFileSync(path.join(REPO_ROOT, f), 'latin1'), path.basename(f))]));
 
 test('the registry and every deploy/config file', () => {
-  expect(configFiles).toHaveLength(Object.keys(PROCESSES).length);
+  // One file per registry process, and one per dev-stack process (Step 1a2: desk and the paper ones).
+  const devStack = Object.values(PROCESSES).filter((e) => !e.orderPath || e.binding === 'paper').length;
+  expect(configFiles).toHaveLength(Object.keys(PROCESSES).length + devStack);
   expect(migratorProblems(PROCESSES, configs)).toEqual([]);
 });
 

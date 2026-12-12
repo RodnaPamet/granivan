@@ -3,7 +3,7 @@
 // schedules of its binding, a heartbeat readiness check per watched class, and its part of the
 // staged shutdown (stop fetching; let the job in flight finish, or abort it on the cut).
 import { randomBytes } from 'node:crypto';
-import { GranivanError, noopTracer, systemClock, type MetricSink } from '@granivan/core';
+import { GranivanError, noopTracer, type MetricSink } from '@granivan/core';
 import { readPasswordFile } from '@granivan/db';
 import type { ExtendContext, ProcessExtension } from '@granivan/runtime';
 import type { RunDeps } from './deps.ts';
@@ -78,7 +78,9 @@ export async function startWorkerQueue(ctx: ExtendContext): Promise<ProcessExten
     metrics: ctx.metrics,
     tracer: noopTracer,
     db: ctx.db,
-    clock: systemClock,
+    // The process clock (the replay clock on the dev stack, Step 1a2). pg-boss's schedules and
+    // the heartbeat stay on real time, like every rule that reads the database clock.
+    clock: ctx.clock,
     processName: ctx.entry.name,
     binding: ctx.binding,
     transactionTimeoutMs: o.transactionTimeoutMs,

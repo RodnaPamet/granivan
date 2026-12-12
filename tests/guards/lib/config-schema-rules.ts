@@ -26,6 +26,21 @@ function withKey(doc: Doc, keyPath: string, value: unknown): Doc {
   return out;
 }
 
+/** `p` is `keyPath` itself or an object key above it. */
+export function isPathOrParent(p: string, keyPath: string): boolean {
+  return keyPath === p || keyPath.startsWith(`${p}.`);
+}
+
+/** The shortest prefix of `keyPath` that is not a key (or an object above one) of `keys`. */
+export function firstUnknownPrefix(keyPath: string, keys: readonly string[]): string {
+  const parts = keyPath.split('.');
+  for (let n = 1; n <= parts.length; n++) {
+    const p = parts.slice(0, n).join('.');
+    if (!keys.some((k) => isPathOrParent(p, k))) return p;
+  }
+  return keyPath;
+}
+
 export interface ProfileSet {
   readonly dev: z.ZodType;
   readonly paper: z.ZodType;
@@ -45,7 +60,8 @@ export function devOnlyKeyProblems(kind: string, schemas: ProfileSet, valid: (pr
   for (const keyPath of devOnly) {
     for (const profile of ['paper', 'live'] as const) {
       const r = schemas[profile].safeParse(withKey(valid(profile), keyPath, sample(keyPath)));
-      const named = !r.success && r.error.issues.some((i) => i.code === 'unrecognized_keys' && [...i.path, ...i.keys].join('.').endsWith(keyPath.split('.').pop() as string));
+      // Refused as an unknown key at that path or at the object above it that only dev has.
+      const named = !r.success && r.error.issues.some((i) => i.code === 'unrecognized_keys' && i.keys.some((k) => isPathOrParent([...i.path.map(String), k].join('.'), keyPath)));
       if (!named) out.push(`${kind}: the dev-only key ${keyPath} is accepted by the ${profile} schema`);
     }
   }

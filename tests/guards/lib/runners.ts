@@ -5,7 +5,7 @@ import { parseWorkflow } from './workflows.ts';
 export { parseWorkflow };
 
 /** The GitHub-hosted runner labels a job may name. Keep it short. */
-export const GITHUB_HOSTED_LABELS: readonly string[] = ['ubuntu-24.04'];
+export const GITHUB_HOSTED_LABELS: readonly string[] = ['ubuntu-24.04', 'ubuntu-24.04-arm'];
 
 /** A workflow file or a composite action, as repo-relative paths. */
 export const isWorkflowOrAction = (rel: string): boolean => /^\.github\/(workflows|actions)\/.+\.ya?ml$/.test(rel);

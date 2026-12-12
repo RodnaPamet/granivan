@@ -2,7 +2,8 @@
 #
 # Required checks (OA-30 protects main with these names, after this workflow has run
 # once): lint, typecheck, test-ts, test-py, roadmap, audit, schema-drift,
-# migration-safety, required-checks.
+# migration-safety, dev-stack (Step 1a2), required-checks. dev-stack is gathered by
+# required-checks, which main's protection names, so it gates a merge from its first run.
 # tests/guards/required-checks.test.ts holds this list; a job removed from here fails it.
 # Also required, in its own workflow: change-class (change-class.yml), which must run
 # when a pull-request body is edited; that trigger here would cancel CI on every edit.
@@ -235,10 +236,37 @@ jobs:
       - name: The secret-rule tables match .secret-patterns
         run: npm run secret-patterns:check
 
+  dev-stack:
+    # Step 1a2: the dev stack (deploy/compose.dev.yml) from a clean checkout, against the fake
+    # brokers, the fake models and a recorded day, on one internal network with no route out
+    # (G49). It is brought up (make dev), seeded (make dev-seed), smoke-tested (make
+    # dev-smoke: no egress, readiness, the replay clock through the session open, account and
+    # positions, the fake models' fixtures and refusals) and taken down. Its images build
+    # native linux/arm64 (MH-1), so it runs on GitHub's hosted arm64 runner.
+    name: dev-stack
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - name: Bring the stack up
+        run: make dev
+      - name: Load the recorded day into the fake brokers
+        run: make dev-seed
+      - name: The smoke test
+        run: make dev-smoke
+      - name: The stack's state and logs, on failure
+        if: failure()
+        run: |
+          docker compose -f deploy/compose.dev.yml ps --all
+          docker compose -f deploy/compose.dev.yml logs --no-color --timestamps
+      - name: Take the stack down
+        if: always()
+        run: make dev-down
+
   required-checks:
     name: required-checks
     if: always()
-    needs: [lint, typecheck, test-ts, test-py, roadmap, audit, schema-drift, migration-safety]
+    needs: [lint, typecheck, test-ts, test-py, roadmap, audit, schema-drift, migration-safety, dev-stack]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

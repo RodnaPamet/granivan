@@ -49,9 +49,13 @@ export function connection(binding: 'paper' | 'live', applicationName: string, o
   } as Doc;
 }
 
+/** Step 1a2: the dev profile's replay clock section. */
+export const DEV_REPLAY_CLOCK_FIXTURE: Doc = { host: 'replay-clock', port: 7300, poll_interval_ms: 1000, timeout_ms: 2000 };
+
 /** A valid document for a kind and profile; order-path kinds take the profile's binding (dev: paper). */
 export function validConfig(kind: ProcessKind, profile: Profile): Doc {
   const common: Doc = { profile, probe: { host: '127.0.0.1', port: 0, check_timeout_ms: 2000 }, shutdown: shutdownFixture(kind) };
+  if (profile === 'dev') common['dev_replay_clock'] = DEV_REPLAY_CLOCK_FIXTURE;
   if (kind === 'desk') return { ...common, connections: { paper: connection('paper', 'desk'), live: connection('live', 'desk') } };
   const binding = profile === 'live' ? 'live' : 'paper';
   const doc: Doc = { ...common, binding, database: connection(binding, `${kind}-${binding}`) };
@@ -69,7 +73,6 @@ export function validConfig(kind: ProcessKind, profile: Profile): Doc {
     doc['queue'] = { pool_size: 2, polling_interval_s: 1 };
     doc['jobs'] = { sample_daily_seal: jobPolicyFixture() };
   }
-  if (kind === 'worker' && profile === 'dev') doc['dev_fake_broker'] = false;
   return doc;
 }
 

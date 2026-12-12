@@ -46,6 +46,8 @@ updates:
       - "/py/collector"
       - "/py/library"
       - "/deploy/postgres"
+      - "/deploy/dev/node"
+      - "/deploy/dev/python"
     schedule:
       interval: weekly
     open-pull-requests-limit: 5

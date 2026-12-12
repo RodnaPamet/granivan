@@ -1,0 +1,17 @@
+[project]
+name = "granivan-devstack"
+version = "0.0.0"
+description = "granivan: the dev stack's replay clock, fake model servers, seed command and smoke test (Step 1a2). Development only."
+requires-python = "==3.12.*"
+dependencies = [
+    "granivan-core",
+    "granivan-broker-fake",
+]
+
+[tool.uv.sources]
+granivan-core = { workspace = true }
+granivan-broker-fake = { workspace = true }
+
+[build-system]
+requires = ["uv_build==0.13.13"]
+build-backend = "uv_build"
