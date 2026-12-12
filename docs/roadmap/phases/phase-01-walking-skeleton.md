@@ -66,6 +66,11 @@ Step 0c guard matches it.
 | OA-14 A0 | Which terms govern Alpaca data on a paper-only account. Not needed by this phase; until it answers, this phase tags that data with the narrowest class (see below) | Step 2a | weeks |
 | (none) | An Alpaca paper account approved for options level 3 (AL-3), and its paper API keys. The keys go into the secrets directory of the machine that runs the hand probes and, from Step 1i, of the Mac. They are never pasted into a session, committed, or put in CI | Step 1b (first hand probe) | hours to days (options approval) |
 
+Status on 2026-12-12 (Step 1R): none of these is done or answered. The register entry for
+the Alpaca paper account is OA-20. Until OA-20 is done, Step 1b's hand probes and Step 1b2's
+probes cannot run, so neither pull request can merge (each waits for its probe fact files).
+Until OA-10 is done, Step 1i cannot start.
+
 ### Licence classes in this phase
 
 Every market-data field carries a licence class (G19, §16). The class of Alpaca
@@ -80,7 +85,13 @@ reads it the narrow way.
 | Exchange calendars and contract specifications | `PUBLIC` | every use in §16 | — |
 
 `ALPACA_MSA` bytes stay in the local `vendor_blob` store so that replay works. Step 2a
-changes the class when OA-14 A0 answers.
+changes the class when OA-14 A0 answers; as of 2026-12-12 it has not, so `ALPACA_MSA` is
+still the reading (Step 1R). As built, no role holds a privilege on `vendor_blob`, and
+§3.4 names only the Phase 2 `collector` as its writer. The owner ruled on 2026-12-12
+(Step 1R): Step 1c grants the `worker` role INSERT and SELECT on `vendor_blob` (a `put`
+needs both, `packages/ledger/CLAUDE.md`) in a migration with its GRANTS entry and §3.4
+row, and the worker writes and reads these bytes for plumbing and replay. The Python
+broker services hold no database role and store nothing.
 
 ### Facts this phase rests on
 
@@ -145,6 +156,11 @@ changes the class when OA-14 A0 answers.
 - MH-3, MH-7, MH-14, MH-15, MH-18, MH-21, MH-28: the Mac host, autostart, time sync,
   FileVault, certificate transparency and the heartbeat service.
 - UI-2, UI-3, UI-9, UI-11, UI-12: the API contract, streaming and the desk.
+- MK-27, MK-28: the OCC option symbol, and the form each broker sends (Alpaca's is
+  compact, root unpadded; its index-option symbols are unverified until Step 1b).
+- MK-29: the account-number shapes the log redaction and the egress scanner assume. Its
+  Alpaca shape is assumed (low confidence) and dated: Step 1b checks it against the
+  recorded broker fixtures and corrects the rule (DEFERRED-UNTIL 2027-03-31).
 
 Unknowns this phase measures, each recorded as a new file under `docs/facts/`:
 
@@ -223,9 +239,9 @@ Repositories with no licence or a copyleft licence are read for ideas only.
 | Risk envelope and caps; approval windows and expiry | inflect `src/lib/agentic/spending-authority.ts`, `run-caps.ts`, `approval-tiering.ts`, `approval-window.ts`, `proposal-expiry.ts` (patterns) | 1d |
 | Advisory lock before a count-then-write check | inflect `src/app-layer/usecases/tenant-owner-lock.ts` (pattern) | 1d |
 | Ticket statement and verification | inflect `src/lib/agentic/a2a/receipt.ts`, `signer-key.ts`, `src/lib/security/signature-suite.ts` (pattern) | 1d |
-| Spread arithmetic as the binding check | OptionStratLib (MIT) `bull_put_spread.rs` (idea; check every leg's quantity) | 1d |
-| Alpaca margin gate (universal-spread maximum loss against fresh options buying power) | clearfills (Apache-2.0) `clearfills_desk/mcp_server.py` (idea; gate before the ticket, never advisory after it) | 1d |
-| Order lifecycle with an UNKNOWN window | bitra (MIT) `execution/unknown.py`, `trading/dispatch.py` (idea) | 1e |
+| Spread arithmetic as the binding check | OptionStratLib (MIT) `crates/optionstratlib-strategies/src/strategies/bull_put_spread.rs` (idea; check every leg's quantity) | 1d |
+| Alpaca margin gate (universal-spread maximum loss against fresh options buying power) | clearfills (Apache-2.0) `packages/clearfills-desk/src/clearfills_desk/mcp_server.py` (idea; gate before the ticket, never advisory after it) | 1d |
+| Order lifecycle with an UNKNOWN window | bitra (MIT) `src/trading_research_agents/execution/unknown.py`, `src/trading_research_agents/trading/dispatch.py` (idea) | 1e |
 | Single ordered send gate; HALT and caps read before every broker write | inflect `src/lib/mcp/authorize.ts`, `src/lib/agentic/agent-authority.ts`, `src/lib/agentic/kill-switch.ts`, `src/lib/agentic/flue/execute.ts` (patterns) | 1e |
 | Banned capabilities as data plus an import ban | inflect `src/lib/agentic/flue/refused-capabilities.ts`, `runtime-tools.ts` (pattern) | 1e |
 | Egress allowlist and sink coverage guard | inflect `src/lib/security/egress-allowlist.ts`, `src/lib/ai/in-deployment-service.ts`, `tests/guards/ssrf-egress-coverage.test.ts` | 1e |
@@ -245,7 +261,7 @@ Repositories with no licence or a copyleft licence are read for ideas only.
 | Ladder arithmetic (ceiling) | inflect `src/lib/agentic/autonomy-ceiling.ts` | 1g |
 | Cycle admission, queued execution, pipeline as a static workflow | inflect `src/app-layer/usecases/workflow-runs.ts`, `src/lib/agentic/run-concurrency.ts`, `src/lib/agentic/drivers/static-driver.ts`, `drivers/types.ts` (patterns) | 1g |
 | Strategy run resolution (named trigger, hash recompute) | inflect `src/app-layer/usecases/agent-profile-runs.ts` (pattern) | 1g |
-| Halt model ACTIVE / REDUCING / HALTED, latching kill switch | nautilus (LGPL: ideas only); clearfills (Apache-2.0) `killswitch.py`, `heartbeat.py` (ideas) | 1g |
+| Halt model ACTIVE / REDUCING / HALTED, latching kill switch | nautilus (LGPL: ideas only); clearfills (Apache-2.0) `packages/risk-firewall/src/clearfills_firewall/killswitch.py`, `heartbeat.py` (ideas) | 1g |
 | CSP, security headers and safe URL; CSP nonce | inflect `src/lib/security/csp.ts`, `headers.ts`, `safe-url.ts`, `src/middleware.ts` | 1h |
 | Cursor pagination | inflect `src/lib/pagination.ts` | 1h |
 | Number, price and time formatters and their golden vectors | inflect `packages/ui/src/lib/number-format.ts`, `format-date.ts`, `tests/unit/lib/number-format.test.ts` | 1h |
@@ -261,7 +277,9 @@ Repositories with no licence or a copyleft licence are read for ideas only.
 | Crash scenario tables; crash and duplicate-delivery tests | inflect `tests/helpers/driver-conformance.ts`, `tests/integration/run-lease-one-executor.test.ts`, `retried-segment-pauses.test.ts` (patterns) | 1H-review |
 | Stress tests for dispatch, locks and resume-reconcile | inflect `tests/stress/integration-dispatch-fanout.stress.test.ts`, `integration-sync-lock-contention.stress.test.ts`, `identity-sync-resume-reconcile.stress.test.ts` | 1H-review |
 
-Each row above names a pattern or a file to adapt. Before copying, read the row's "Strip or
+Step 1R checked every path above on 2026-12-12 (inflect-compliance at 07749e8, each GitHub
+repository at its default branch): each exists; four GitHub paths were written short and
+now carry their full path. Each row above names a pattern or a file to adapt. Before copying, read the row's "Strip or
 change" column in `03-port-inflect.md` (part files) or `04-port-github.md`: tenant context,
 Prisma, `RequestContext`, model-agent vocabulary and every numeric threshold are stripped.
 
@@ -272,21 +290,24 @@ Not ported: inflect's `safeFetch`, trust-on-first-use pins, `mustRefuse` gating 
 ### Placements this phase fixes
 
 `02-architecture.md` §10 and Phase 0 leave four placements open that this phase needs
-first. Each step below builds on the default in this table. The defaults have no OD id;
-Step 1R asks the owner to confirm or change them and records the answer here before
-Step 1a starts. A step never picks a different placement on its own.
+first. Each step below builds on the default in this table. The defaults have no OD id.
+The owner confirmed all four on 2026-12-12 (Step 1R), and no Phase 0 code had chosen
+otherwise. A step never picks a different placement on its own.
 
-| What | Default | First used in |
+| What | Placement (owner-confirmed 2026-12-12) | First used in |
 | --- | --- | --- |
-| The fake broker | Python, in `py/broker_fake`, an MCP server like the other broker services (§3.2 makes broker services Python). Its contract suite is pytest over MCP, so the same suite later runs against `py/broker_alpaca` and `py/broker_ibkr`. TypeScript tests (Jest) start it as a subprocess and talk to it over MCP only | 1a |
+| The fake broker | Python, in `py/broker_fake`, an MCP server like the other broker services (§3.2 makes broker services Python). Its contract suite is pytest over MCP, so the same suite later runs against `py/broker_alpaca` and `py/broker_ibkr`. TypeScript tests (Jest) start it as a subprocess and talk to it over MCP only. The change-class path rule's `py/broker_*` makes it soak-frozen like the real broker services (G42) | 1a |
 | The `granivan` host-console CLI | TypeScript (§3.2), in `apps/console`. Commands added in this phase: the hard-caps stub signer (1e), `granivan replay` (1f), `granivan halt` and the ladder and lift stub signer (1g) | 1e |
 | How `apps/worker` calls `py/quant` | `py/quant` runs as the `quant` container and serves its pure functions over HTTP on the quant zone's private network, request and response bodies in canonical JSON. It opens no outbound connection and holds no database role (§3.2). Only the worker calls it. In tests the worker calls the same functions through the same HTTP interface | 1c |
-| The skeleton strategy's parameter file | One JSON file, `py/quant/skeleton/spy_skeleton.json`, marked "skeleton only" by a top-level field `"skeleton_only": true`. Python and TypeScript both read it as data (the Executor's Reconciler in 1e2 and the worker's exit rules in 1g2 need its exit parameters) | 1c |
+| The skeleton strategy's parameter file | One JSON file, `py/quant/skeleton/spy_skeleton.json`, marked "skeleton only" by a top-level field `"skeleton_only": true`. Python and TypeScript both read it as data (the Executor's Reconciler in 1e2 and the worker's exit rules in 1g2 need its exit parameters). `py/quant` uses the `src/` layout and its image installs the package, so this file sits outside the installed package: Step 1c makes sure the quant image and every reader find it | 1c |
 
 **What "page" means in this phase.** The PAGE tier of §18.2 is delivered by Step 7f
 (heartbeat, alerts and runbooks) and by the heartbeat of Step 1i. Until then, a prompt
-here that says "pages" means: write one structured log line at level `PAGE` with the
-refusal or trigger code, through the Step 0f logger. A test asserts the log line. Most
+here that says "pages" means: write one structured log line at level `page` with the
+refusal or trigger code, through the Step 0f logger (`packages/core/src/observability/log.ts`,
+`granivan_core.log`). The code is a member of the error union in
+`packages/core/src/errors.ts`; an order-path code also has its §6.3.1 row (the `roadmap`
+check runs `scripts/roadmap/check-refusal-codes.ts`). A test asserts the log line. Most
 paging conditions also set a held trigger, which the desk shows from Step 1h; that
 trigger, not the log line, is what stops new risk. No step here builds a delivery path
 to the owner's phone other than the 1i heartbeat.
@@ -354,15 +375,18 @@ what this phase file says about it:
 2. Money, Quantity, ContractId, the OCC parser, the injected Clock and the display
    vectors (Step 0b2) in packages/core and its Python twin. Confirm that ContractId
    carries the multiplier and broker ids.
-3. The ledger (Step 0d) in packages/ledger: the record envelope (type, schema version,
-   payload hash, previous hash, payload_refs[] with licence class), the spool, the
-   sealing API, the verify CLI, the vendor_blob interface, and the writable/unwritable
+3. The ledger (Step 0d) in packages/ledger: the record envelope (chain_id, seq,
+   prev_hash, record_hash over every other column, type, schema_version, payload as
+   canonical text, payload_refs[] with licence class, written_at, spool_id), the spool,
+   the sealing API, the verify CLI, the vendor_blob interface, and the writable/unwritable
    signal.
 4. The job queue (Step 0f): which library was chosen (pg-boss or graphile-worker), the
    job runner wrapper, and the guard that services/executor and services/validator
    import no queue client (G48).
-5. Zone skeletons and env modules (Step 0e): process names validator-paper,
-   executor-paper, worker, desk; the typed env modules; fail-fast on a missing key.
+5. Zone skeletons and configuration (Step 0e): process names desk, worker-paper,
+   validator-paper, validator-review-paper, executor-paper; the typed configuration files
+   (deploy/config/<process>.yaml, read by packages/runtime and granivan_core.settings; no
+   process reads environment variables); fail-fast on a missing key.
 6. Database roles and the test harness (Step 0c): the per-zone roles, the
    owner_command inbox table, the append-only trigger helper, the template-database
    harness for Jest and pytest.
@@ -412,8 +436,9 @@ If a difference would change a safety rule (a G-rule, a refusal code, which trad
 state a failure sets, the journal-before-send order, the UNKNOWN rule, the exit rule,
 or a licence class), do not edit it. Stop and ask the owner, quoting both versions.
 
-Tests: none; this step changes no code. Run the roadmap id check from Step 0-pre
-(scripts/roadmap/check-ids.mjs) and make sure it passes.
+Tests: none; this step changes no code. Run `npm run roadmap:check` (the required
+`roadmap` check, which includes the id check scripts/roadmap/check-ids.mjs) and make sure
+it passes.
 
 Deliver per the Definition of done. This step is Standard (documentation only).
 ```
@@ -441,7 +466,8 @@ vendor.
 ```text
 You are implementing Step 1a of the granivan roadmap: Broker contract and the fake broker.
 
-Read first: CLAUDE.md; docs/roadmap/02-architecture.md (§3.2 zones, §4.8 journal
+Read first: CLAUDE.md; packages/core/CLAUDE.md; py/core/CLAUDE.md;
+docs/roadmap/02-architecture.md (§3.2 zones, §4.8 journal
 events, §4.9 VenueQuote, §6.4 order path, §11 G5, G8, G28, G32, G33, G49, §13.6);
 docs/roadmap/00-decisions.md (D30, OD-14, OD-57, OD-58); docs/roadmap/phases/
 phase-01-walking-skeleton.md ("Placements this phase fixes", "Step 1a"); docs/roadmap/01-facts.md (AL-5, AL-16, AL-18,
@@ -462,7 +488,11 @@ difference. Do not build around it.
 
 1. Write the broker tool contract as Zod schemas in packages/core, generated to JSON
    Schema and pydantic. One contract for every broker. Every leg carries a full
-   ContractId, including the broker's own contract id.
+   ContractId, including the broker's own contract id. As built (Step 0b2), ContractId,
+   Money and Price are hand-written twin classes with `parse` and `toCanonical` and have
+   no Zod schema yet: add schemas for their canonical forms, matching `parse` and
+   `toCanonical` in both languages. ContractId accepts an empty `broker_ids`; the leg
+   schema requires the broker's entry.
 2. Read tools: account, positions, orders, completed orders, option chain, quotes,
    activities, an execution stream keyed by execution id with a correction field, and
    untracked_orders (orders at the broker that no journal row names). Add one read the
@@ -496,6 +526,10 @@ difference. Do not build around it.
    same suite against the real broker services. Port the 45 brake tests from
    tradememory-protocol as cases of it. Add a small TypeScript helper that starts the
    fake broker as a subprocess for Jest tests (Steps 1d to 1g2 use it).
+8. The fake broker is the first Python process. Finish what Step 0f dated for it in
+   py/core/src/granivan_core/log.py (DEFERRED-UNTIL 2027-03-31: the Python metrics,
+   traces and stdlib-logging bridge, "Step 1a or 1b, whichever starts the first Python
+   process"), and remove the marker.
 
 Out of scope: any real broker service (Steps 1b, 1b2, 5a), the dev stack (Step 1a2), the
 journal and the Executor (Step 1e).
@@ -540,20 +574,22 @@ personalities passes one contract suite with every listed fault.
 **Goal.** Give every developer and every CI integration job one command that brings up
 the whole system against fakes and a recorded market day.
 
-**Depends on.** 1a. **Change class.** Standard. **Open decisions.** none.
+**Depends on.** 1a. **Change class.** Standard by content; the change-class path rule
+raises it to Significant (it writes under deploy/ and .github/), so the pull request
+carries a rollback plan and a risk assessment. **Open decisions.** none.
 
 ```text
 You are implementing Step 1a2 of the granivan roadmap: Dev stack.
 
-Read first: CLAUDE.md; docs/roadmap/02-architecture.md (§3.1 bindings, §3.2 zones,
-§10 repository layout, §11 G3, G12, G49, G50, §13.6); docs/roadmap/00-decisions.md
-(D45, OD-32); docs/roadmap/phases/phase-01-walking-skeleton.md ("Placements this phase fixes", "Step 1a2");
+Read first: CLAUDE.md; packages/runtime/CLAUDE.md; docs/roadmap/02-architecture.md
+(§3.1 bindings, §3.2 zones, §10 repository layout, §11 G3, G12, G49, G50, §13.6);
+docs/roadmap/00-decisions.md (D45, OD-32); docs/roadmap/phases/phase-01-walking-skeleton.md ("Placements this phase fixes", "Step 1a2");
 docs/roadmap/01-facts.md (MH-3, MH-7); code as built: deploy/, the fake broker from
-Step 1a, the Clock in packages/core, the env modules of Step 0e, the database harness
-of Step 0c.
+Step 1a, the Clock in packages/core (granivan_core.clock in Python), the configuration
+loader of Step 0e (deploy/config, packages/runtime), the database harness of Step 0c.
 
 Before you change anything, check that the fake broker, the injected Clock and the
-zone env modules exist as this prompt assumes. If one differs, stop and report the
+configuration loader exist as this prompt assumes. If one differs, stop and report the
 difference. Do not build around it.
 
 1. Write deploy/compose.dev.yml with: Postgres (the paper database only); the fake
@@ -562,7 +598,10 @@ difference. Do not build around it.
    files and refuse any request they have no fixture for; a replay clock service.
 2. The replay clock runs a recorded trading day at 60 times real speed. Every service
    in the dev stack reads time from it through the injected Clock (G3). No service
-   reads the wall clock. Postgres keeps its own clock: the rules that read the database clock
+   reads the wall clock. As built (Step 0e, 0f), every main passes `systemClock` and the
+   worker's pg-boss schedules run in real time: no process can take another clock yet.
+   Add that seam here, behind a dev-only configuration key that is refused outside the
+   `dev` profile (packages/runtime/CLAUDE.md). Postgres keeps its own clock: the rules that read the database clock
    (ticket expiry, the sender lease) run in real time on the dev stack, not at 60
    times. Write that in deploy/README.md; their own tests use real
    Postgres with a skewed process clock (Steps 1d, 1e).
@@ -570,7 +609,9 @@ difference. Do not build around it.
    account) into the fakes. The recorded day is synthetic or `OWN` data; it contains no
    vendor-licensed bytes, so it may be committed.
 4. Add `make dev` (up), `make dev-down` and `make dev-seed`. Every zone service starts
-   with its real env module; missing configuration fails the start (G12).
+   with its dev configuration file (profile `dev`, started with `--dev`, paper only;
+   Step 0e commits no dev file, so this step writes them); missing configuration fails
+   the start (G12).
 5. Wire one CI integration job that runs the stack and a smoke test. The job must not
    reach the internet: give the compose network no egress and assert it in the smoke
    test (G49). The desk's Playwright tests (Step 1h) and Phase 8's end-to-end tests run
@@ -582,8 +623,10 @@ Tests: the smoke test brings the stack up, advances the replay clock through a s
 open, and reads account and positions from the fake broker. A test that the fake Claude
 refuses a request with no fixture.
 
-Deliver per the Definition of done. This step is Standard (development tooling only;
-no money path, no migration).
+Deliver per the Definition of done. This step is Standard by content (development
+tooling only; no money path, no migration) and Significant by path: the change-class
+rule raises deploy/ and .github/, so the pull request carries a rollback plan and a risk
+assessment.
 ```
 
 **Hardening.**
@@ -609,8 +652,9 @@ quote with its feed and licence class.
 ```text
 You are implementing Step 1b of the granivan roadmap: alpaca-read service.
 
-Read first: CLAUDE.md; docs/roadmap/02-architecture.md (§3.1 bindings, §3.2 zones,
-§4.3 Snapshot fields, §4.9 VenueQuote, §11 G8, G16, G17, G18, G19, G28, G29, G33, G49,
+Read first: CLAUDE.md; py/broker_alpaca/CLAUDE.md; py/core/CLAUDE.md;
+docs/roadmap/02-architecture.md (§3.1 bindings, §3.2 zones,
+§4.3 Snapshot fields, §4.9 VenueQuote, §11 G8, G16, G17, G18, G19, G28, G29, G31, G33, G49,
 §14 the Alpaca read key weakness, §16 licence classes); docs/roadmap/00-decisions.md
 (D30, OD-57); docs/roadmap/phases/phase-01-walking-skeleton.md ("Placements this phase fixes", "Step 1b" and "Licence
 classes in this phase"); docs/roadmap/01-facts.md (AL-3, AL-16, AL-17, AL-21, AL-25,
@@ -644,8 +688,11 @@ difference. Do not build around it.
    rest.py retries POST on 429 and 504; wrap every call so no request is retried by the
    library, and set your own deadline on each call. A timeout is a failed read, never
    an empty result (G18).
-3. Paper or live comes from configuration only (binding alpaca-read-paper). Paper and
-   live are separate hosts and keys (AL-30). At start, refuse to run unless the
+3. Paper or live comes from the process name (alpaca-read-paper) and its configuration,
+   which must agree: as built (Step 0e), a process's binding comes from its registry
+   name, and its profile, its `binding` key and every value's binding token must match it
+   (packages/runtime/CLAUDE.md, G41; `granivan_core.settings` does the same in Python).
+   Paper and live are separate hosts and keys (AL-30). At start, refuse to run unless the
    configured trading host is Alpaca's paper host; then read the account the keys open
    and compare it with the configured account and binding. A mismatch stops the
    service.
@@ -655,8 +702,8 @@ difference. Do not build around it.
    quote is never labelled a firm quote or quality `ok` (DV-13). Account, position, order and activity data carry the class `OWN`.
    `ALPACA_MSA` data may be used only to build a paper snapshot and to price a paper
    order. It may not enter the tape, history, a backtest, an evaluation, a model
-   request, a training set or an off-site backup. Store its raw bytes only in the local
-   vendor_blob store.
+   request, a training set or an off-site backup. Its raw bytes are stored only in the
+   local vendor_blob store, by the worker (Step 1c; this service holds no database role).
 5. Egress: the service talks only to Alpaca's paper trading host and its market-data
    host. Write them into the zone's egress allowlist file under deploy/ (G29). The
    proxy that enforces the list lands in a later phase; in this step the list is
@@ -684,6 +731,20 @@ difference. Do not build around it.
    invented). If no read-only key exists, the read service holds a trading-capable
    key; record it as the §14 weakness, and add a guard test that the read service's
    code path contains no call to an order endpoint.
+8. The live brake in Python (G31). As built (Step 0e), the brake (`LIVE_NOT_ENABLED`) and
+   its guard (tests/guards/every-live-process-refuses.test.ts) cover only the TypeScript
+   registry processes; the 0e note leaves the Python services to 1b and 5a. Make every
+   Python service refuse to start at a live binding while `LIVE_BINDING_ENABLED` is
+   false, and extend the guard to the Python services.
+9. MK-29 is dated for this step: check the `alpaca-account-number` rule of the egress
+   scanner (both languages) against the account number in the recorded fixtures,
+   correct the rule and the fact, and remove its DEFERRED-UNTIL marker.
+10. The paper account row. Every account-chain ledger record needs an `account` row,
+   and as built no application role may write `account` before Step 5f (G37). The
+   owner ruled on 2026-12-12 (Step 1R): add a one-off command under scripts/db/, beside
+   the bootstrap and migrate commands, that the owner runs as the paper database's
+   migrator (whose password file is mounted into no service, OD-91) to insert the paper
+   account row. No application role gains write on `account`.
 
 Tests: cassette tests for every read tool; a test that a timeout returns a failed read
 and not an empty list; a test that a library retry is impossible (a 429 cassette
@@ -723,7 +784,8 @@ Python MCP service that accepts exactly one client, the Executor.
 ```text
 You are implementing Step 1b2 of the granivan roadmap: alpaca-orders service.
 
-Read first: CLAUDE.md; docs/roadmap/02-architecture.md (§3.1 bindings, §3.4 roles,
+Read first: CLAUDE.md; py/broker_alpaca/CLAUDE.md; docs/roadmap/02-architecture.md
+(§3.1 bindings, §3.4 roles,
 §4.8 journal events, §6.4 order path, §11 G5, G6, G7, G8, G28, G32, G49); docs/roadmap/
 00-decisions.md (D30, OD-57, OD-58); docs/roadmap/phases/phase-01-walking-skeleton.md
 ("Placements this phase fixes", "Step 1b2"); docs/roadmap/01-facts.md (AL-4, AL-5, AL-6, AL-9, AL-10, AL-11, AL-16,
@@ -784,6 +846,11 @@ Do not build around it.
 10. The write key, the paper host check and the egress rule follow Step 1b: a paper
     binding refuses to start on the live trading host, and the live trading host is not
     on this zone's allowlist (AL-30).
+11. G7 in Python. The root CLAUDE.md index names this step for "the Python money path,
+    py/broker_*": the TypeScript rule `local/no-retrying-http` does not cover Python
+    (py/broker_alpaca/CLAUDE.md). Add a structural rule (a ruff ban or a guard over
+    py/broker_*, with a planted failure) that refuses a retrying HTTP client or a retry
+    decorator there, and update the index row.
 
 Order-path rules for this step: limit orders only (G5); one sender, the Executor,
 holding the lease; seal before send (G6); an UNKNOWN is never retried (G7); exits are
@@ -831,7 +898,8 @@ fixed rule, with every model slot present and returning "absent".
 You are implementing Step 1c of the granivan roadmap: Observer v0, Analyzer v0 and the
 skeleton strategy.
 
-Read first: CLAUDE.md; docs/roadmap/02-architecture.md (§4.3 Snapshot, §4.4
+Read first: CLAUDE.md; packages/core/CLAUDE.md; py/core/CLAUDE.md; apps/worker/CLAUDE.md;
+packages/db/CLAUDE.md; docs/roadmap/02-architecture.md (§4.3 Snapshot, §4.4
 CandidateSet, §4.5 Proposal, §11 G13, G16, G17, G18, G19, G45, G46, §16);
 docs/roadmap/00-decisions.md (D27, D31, D37); docs/roadmap/phases/phase-01-walking-
 skeleton.md ("Placements this phase fixes", "Step 1c" and "Licence classes in this phase"); docs/roadmap/01-facts.md
@@ -853,8 +921,9 @@ service's tools exist as this prompt assumes. If one differs, stop and report th
 difference. Do not build around it.
 
 1. Snapshot v0: account derived state, positions, open orders, the underlying quote,
-   one option chain slice, and the calendar. Content-addressed (its id is the hash of
-   its canonical JSON). Every field carries src, feed, event time, receipt time and a
+   one option chain slice, and the calendar. Content-addressed: its id is the Step 0b
+   content id of its canonical JSON (`contentId('granivan.snapshot/1', …)` in
+   packages/core, `content_id` in py/core; every content id carries a domain tag). Every field carries src, feed, event time, receipt time and a
    quality flag. Every snapshot built from free-plan data carries `plumbing_only=true`,
    quality `indicative` and licence class `ALPACA_MSA` on its market fields, so
    `decision_grade` is false (§4.3). A missing or empty field the source should have is
@@ -894,7 +963,9 @@ difference. Do not build around it.
    The profit-take limit is 50% of the entry credit, rounded down to the 0.01 tick
    (MK-7), so it never pays more than half the credit. The rules twin's minimum credit
    is therefore at least 0.02, so the profit-take is at least one tick.
-4. Candidate id = hash(strategy version, every leg's ContractId, ratio, sides). It never
+4. Candidate id = the content id (domain `granivan.candidate/1`) of {strategy version,
+   every leg's ContractId, ratio, side}; hashed objects carry the `toCanonical()` decimal
+   strings of Money, Price and ContractId, never the class instances (Step 0b). It never
    includes the snapshot id, so the same structure has the same id across cycles.
 5. Each candidate carries `cost_round_trip` and `half_spread_at_entry`, as Money in USD
    with its currency (G1), from a v0 Alpaca fee row in configuration until Step 2d
@@ -911,6 +982,13 @@ difference. Do not build around it.
 9. Model slots: each slot the architecture names exists as an interface. In this phase
    every slot is at OFF and returns "absent". No slot is created above SHADOW (G46).
    "Absent" never blocks the rules path and is never read as a "yes".
+10. The raw bytes of the free-plan data. The owner ruled on 2026-12-12 (Step 1R): grant
+   the `worker` role INSERT and SELECT on `vendor_blob` in this step's migration (a
+   `put` needs both, packages/ledger/CLAUDE.md), with its GRANTS entry in
+   packages/db/src/grants.ts and its §3.4 row, and store the `ALPACA_MSA` bytes the
+   Observer reads there, referenced by payload_refs. As built no role holds any privilege
+   on `vendor_blob` (grants.ts: "the first step that writes or reads a non-IBKR class"
+   adds them). Use stays limited by "Licence classes in this phase" (G19).
 
 Licence: market fields are `ALPACA_MSA`, plumbing only; no snapshot of this phase may
 be written to the tape or used for evaluation.
@@ -954,7 +1032,8 @@ and an envelope, and signs a short-lived, single-use ticket that binds one order
 ```text
 You are implementing Step 1d of the granivan roadmap: Validator v0 and the ticket.
 
-Read first: CLAUDE.md; services/validator/CLAUDE.md; docs/roadmap/02-architecture.md
+Read first: CLAUDE.md; services/validator/CLAUDE.md; packages/core/CLAUDE.md;
+packages/db/CLAUDE.md; packages/runtime/CLAUDE.md; docs/roadmap/02-architecture.md
 (§3.2 zones, §3.4 roles, §4.5 Proposal, §4.6 Verdict, §4.9 VenueQuote, §4.12 Ticket,
 §6.3 Validator and §6.3.1 refusal codes, §11 G1, G2, G9, G12, G13, G14, G16, G28, G39,
 G41, G48); docs/roadmap/00-decisions.md (D34, D37, OD-08, OD-14, OD-53); docs/roadmap/
@@ -1045,11 +1124,17 @@ differs, stop and report the difference. Do not build around it.
    database clock, cleared_at). Grants per §3.4: `validator` and `executor` insert holds
    they detect; only `executor` clears, after verifying (Step 1g builds the lift);
    `desk` and `worker` get nothing in this step. Step 1g0, the first step in which the
-   worker detects a hold, grants `worker` INSERT, never UPDATE (OD-88). Write one
-   reader in packages/core: no held row reads ACTIVE, the state is the highest held
-   (§5.3), and a read that fails reads HALTED. Step 1e adds the Executor's triggers;
+   worker detects a hold, grants `worker` INSERT, never UPDATE (OD-88). As built, the
+   test harness creates a stand-in `trading_trigger(id bigint)` before the migrations
+   (tests/fixtures/db/authority-fixtures.sql): remove that stand-in and update
+   tests/db/authority-grants.test.ts in this pull request (packages/db/CLAUDE.md,
+   "Writing a migration"). Write the read as a repository in packages/db (packages/core
+   has no database dependency), and the state rule as one pure function in
+   packages/core over its result: no held row reads ACTIVE, the state is the highest
+   held (§5.3), and a read that fails reads HALTED. Step 1e adds the Executor's triggers;
    Step 1g completes the §5 model. Tests pass the state in directly.
-7. The ticket, signed over the RFC 8785 hash of: account, venue, binding; every leg's
+7. The ticket, signed over the content id (Step 0b `contentId`, domain
+   `granivan.ticket/1`) of: account, venue, binding; every leg's
    ContractId, side, ratio and position intent (§4.12); quantity; net limit; worst
    acceptable price derived
    from the VenueQuote; time in force; strategy instance; the Proposal, Snapshot and
@@ -1062,6 +1147,13 @@ differs, stop and report the difference. Do not build around it.
 9. The Validator takes no work from a queue (G48). It polls its own table of sealed
    proposals and verifies each one.
 10. A refusal is recorded as fully as a pass (G26), through the ledger.
+11. What Step 0e left to this step (its implementation note): validator-paper's ledger
+    configuration, its spool and its ledger readiness check (as built its configuration
+    has no `ledger` key, so until then it can seal only with `sealInTransaction`);
+    executor-paper's public-key readiness check and its code; parsing both keys. The
+    signing key is the secret `ticket-signing-key-paper` (its readiness check reports
+    `SIGNING_KEY_ABSENT` until item 6 writes it); the public key is
+    `ticket-public-key-paper`.
 
 Order-path rules for this step: limit orders only (G5); one sender, the Executor,
 holding the lease; seal before send (G6); an UNKNOWN is never retried (G7); exits are
@@ -1117,7 +1209,8 @@ every exit itself.
 You are implementing Step 1e of the granivan roadmap: Executor v0: ticket, sender lease,
 journal, send, hard caps, exit checks.
 
-Read first: CLAUDE.md; services/executor/CLAUDE.md; docs/roadmap/02-architecture.md
+Read first: CLAUDE.md; services/executor/CLAUDE.md; packages/ledger/CLAUDE.md;
+packages/db/CLAUDE.md; docs/roadmap/02-architecture.md
 (§3.4 roles, §4.7 ExitIntent, §4.8 journal events, §4.9 VenueQuote, §4.12 Ticket, §5.1
 and §5.3 to §5.5 trading state, §6.4.1 to §6.4.5, §11 G5, G6, G7, G8, G11, G16, G25,
 G28, G38, G39, G41, G48); docs/roadmap/00-decisions.md (D38, OD-06, OD-08, OD-58);
@@ -1192,7 +1285,9 @@ differs, stop and report the difference. Do not build around it.
    Step 4h) keeps
    its private key in a file readable only by the operator account, outside every
    container mount, never in an environment variable, a prompt or the repository; only
-   its public half is mounted into executor-paper. A missing or unverifiable hard-caps
+   its public half is mounted into executor-paper and declared in its registry entry
+   (as built, a file the registry does not declare stops the start; `SecretKind` is a
+   closed union, so a new kind is a reviewed change). A missing or unverifiable hard-caps
    file refuses every entry (G12); it never blocks an exit.
 8. Before an entry, read a fresh VenueQuote and derive the limit inside the ticket's
    net limit and worst price; otherwise send nothing and record `QUOTE_STALE` or
@@ -1207,22 +1302,30 @@ differs, stop and report the difference. Do not build around it.
     REDUCING or by a model outage (G11); only HALTED, FROZEN and SEND_BLOCKED stop one.
 11. If the journal or the trading-state table cannot be written or read, the Executor
     sets SEND_BLOCKED and sends nothing. If the ledger is unwritable, entries stop
-    (REDUCING, G25) but a due exit is still sent and its record is spooled.
+    (REDUCING, G25) but a due exit is still sent and its record is spooled. As built,
+    the ledger signal is WRITABLE, UNWRITABLE or UNKNOWN per (chain, process), and every
+    consumer treats UNKNOWN as UNWRITABLE (packages/ledger/src/status.ts). When the spool
+    also refuses (`LEDGER_SPOOL_UNWRITABLE`: the record is held nowhere), the exit is
+    held, not sent: nothing reaches the broker unless its record is sealed in the ledger
+    or fsynced in the spool. The account is REDUCING, the condition pages, and the exit
+    goes out as soon as either one accepts the record (owner ruling, 2026-12-12, Step 1R).
 12. One transition table for journal states. Only broker evidence moves a state (G8).
     A settle that updates zero rows raises and stops; it is never only logged.
 13. On restart, any SEND_ATTEMPTED row with no broker evidence becomes UNKNOWN. A
     RESERVED row with no SEND_ATTEMPTED row is definitely_unsent: close it as never
     sent, keep its nonce used, and send nothing from it (section 4.8).
-14. A lint rule bans retrying HTTP helpers in services/executor. The Executor takes no
-    work from a queue (G48); it polls its own tables.
+14. The lint rule `local/no-retrying-http` (Step 0a2, G7) already covers
+    services/executor, services/validator and packages/core; keep it on. The Executor
+    takes no work from a queue (G48); it polls its own tables.
 
 Order-path rules for this step: limit orders only (G5); one sender, the Executor,
 holding the lease; seal before send (G6); an UNKNOWN is never retried (G7); exits are
 never blocked by an entry gate, REDUCING or a model outage (G11); fail closed for new
 risk. The cycle record is sealed before RESERVED. Step 1f builds the cycle record, so
 here define one interface the Executor asks before it reserves: "is the cycle record
-named by this ticket sealed in the ledger?" Answer it from the ledger through the Step
-0d API. In this step's tests, the test seals a stand-in record with the Step 0d sealing
+named by this ticket sealed in the ledger?" Answer it from the ledger with a read this
+step adds to packages/ledger (soak-frozen; as built Step 0d exports no lookup of one
+record), keyed by what the seal returned (`SealedRecord`: chain id, seq, record hash). In this step's tests, the test seals a stand-in record with the Step 0d sealing
 API; no answer, or a failed read, sends nothing. Step 1f makes the worker seal the real
 record; this check does not change.
 
@@ -1254,11 +1357,11 @@ note.
 - [ ] A ticket replayed, expired or tampered is refused with its code.
 - [ ] Each hard cap has a mutation test; a disagreement pages and sets REDUCING.
 - [ ] An exit for an UNKNOWN or FROZEN structure is refused with its `EXIT_*` code; an exit while REDUCING is sent.
-- [ ] Journal unwritable sets SEND_BLOCKED; ledger unwritable still lets a due exit go.
+- [ ] Journal unwritable sets SEND_BLOCKED; ledger unwritable still lets a due exit go; ledger and spool both refusing holds the exit until either accepts its record.
 - [ ] A zero-row settle raises.
-- [ ] The retry-helper lint rule and the no-queue guard are green.
+- [ ] `local/no-retrying-http` and tests/guards/order-path-takes-no-queue.test.ts are green.
 - [ ] A `plumbing_only` ticket is refused at LIVE.
-- [ ] The stub signer's private key is in no container mount, no environment variable and no repository file; a guard test scans the compose files and env modules for it.
+- [ ] The stub signer's private key is in no container mount, no environment variable and no repository file; a guard test scans the compose files and the deploy/config files for it.
 - [ ] A missing or tampered hard-caps file refuses entries and still lets a due exit go.
 - [ ] Every sent order is one `mleg` limit order whose legs, intents and quantity equal the ticket's or the ExitIntent's checked legs; a test compares the order as sent with the ticket field by field.
 
@@ -1388,8 +1491,8 @@ re-run and compare.
 ```text
 You are implementing Step 1f of the granivan roadmap: Recorder v0.
 
-Read first: CLAUDE.md; packages/ledger/CLAUDE.md; docs/roadmap/02-architecture.md
-(§4.3 to §4.8, §4.13 Ledger, §6.5 Recorder, §11 G19, G25, G26, G43, §16);
+Read first: CLAUDE.md; packages/ledger/CLAUDE.md; apps/worker/CLAUDE.md;
+docs/roadmap/02-architecture.md (§4.3 to §4.8, §4.13 Ledger, §6.5 Recorder, §11 G19, G25, G26, G43, §16);
 docs/roadmap/00-decisions.md (D27, D31); docs/roadmap/phases/phase-01-walking-
 skeleton.md ("Placements this phase fixes", "Step 1f" and "Licence classes in this phase"); docs/roadmap/01-facts.md
 (AL-30); port sources: inflect decision-log and run-ledger shape
@@ -1472,7 +1575,8 @@ no code computes market hours on its own.
 ```text
 You are implementing Step 1g0 of the granivan roadmap: Session table.
 
-Read first: CLAUDE.md; docs/roadmap/02-architecture.md (§11 G3, G12, G18, §16 PUBLIC,
+Read first: CLAUDE.md; packages/core/CLAUDE.md; py/core/CLAUDE.md; apps/worker/CLAUDE.md;
+packages/db/CLAUDE.md; docs/roadmap/02-architecture.md (§11 G3, G12, G18, §16 PUBLIC,
 §17 Time); docs/roadmap/00-decisions.md (OD-31, which the scheduler reads from this
 table; OD-88, the worker's hold grant); docs/roadmap/phases/phase-01-walking-skeleton.md
 ("Placements this phase fixes", "Step 1g0");
@@ -1522,7 +1626,14 @@ not build around it.
 7. Grant `worker` INSERT on the `trading_trigger` table of Step 1d, never UPDATE: the
    worker places the hold of item 6 and cannot clear it (OD-88, §3.4). This is the
    first step in which the worker detects a hold; Step 1g's stale-data hold uses the
-   same grant.
+   same grant. Change the worker-INSERT case of tests/db/authority-grants.test.ts in the
+   same pull request (it expects 42501 today); the guard already allows exactly this
+   grant (`AUTHORITY_GRANT_EXCEPTIONS`, tests/guards/lib/authority-grants.ts, OD-88).
+8. Rebind the worker's queue to the session table. As built (Step 0f),
+   apps/worker/src/queue/period.ts and schedules.ts carry "DEFERRED-UNTIL: 2027-03-31
+   Step 1g0 rebinds the period seam and the schedule evaluation to the session table";
+   tests/guards/deferrals.test.ts fails after that date. Do it here and remove the
+   markers.
 
 Tests: golden rows for a known early close, a known holiday and a known expiry day;
 "not covered" for a date outside the table; the drift check; a broker market-hours
@@ -1560,8 +1671,9 @@ defined state.
 The outline for this step names only the DISABLED and DRY_RUN rungs. The phase cannot
 end without real paper sends, so this step stores all four rungs and caps PAPER at
 AUTOMATIC and LIVE at DISABLED by source constant. APPROVE_EACH has no ApprovalRequest
-until Step 4h, so an entry at that rung waits and is never sent. This choice needs the
-owner's confirmation; Step 1R asks for it before this step starts.
+until Step 4h, so an entry at that rung waits and is never sent. The owner confirmed
+this choice on 2026-12-12 (Step 1R): all four rungs, PAPER capped at AUTOMATIC, LIVE at
+DISABLED.
 
 ```text
 You are implementing Step 1g of the granivan roadmap: Scheduler, ladders and trading
@@ -1623,7 +1735,8 @@ differs, stop and report the difference. Do not build around it.
    does. No agent, model slot or job can write a ladder row: the stored widening is the
    signed object itself, and a row without a valid signature reads as the lowest rung
    (G39); a guard test writes the row with the `desk` and `worker` roles and is refused
-   (§3.4).
+   (§3.4). Store the ladder in `ladder_state`, an authority table the Step 0c guard
+   already covers, and remove its stand-in from tests/fixtures/db/authority-fixtures.sql.
 5. Trading state v0, the whole §5 model: ACTIVE, REDUCING, HALTED per account and
    binding, sticky across restarts; FROZEN per structure; SEND_BLOCKED as the Executor's
    precondition. Extend the `trading_trigger` table and reader of Step 1d; do not build
@@ -1643,14 +1756,18 @@ differs, stop and report the difference. Do not build around it.
    CLI command that signs with the same stub key as the Step 1e hard-caps signer. The
    ladder widenings of item 4 use the same stub. Only the owner sets HALTED.
 8. HALT store per OD-07 behind a named setting (HALT_STORE): a database row plus a
-   sentinel file. The database row is a HALT row in owner_command (Step 0c). Add to
+   sentinel file. The database row is an owner_command row (Step 0c) whose `body` names
+   HALT; as built the table has no command-type column, and a signature travels in
+   `assertion`. As built no role holds SELECT on owner_command: grant executor-paper
+   SELECT in this step's migration (packages/db/src/grants.ts says so). Add to
    executor-paper a poll of owner_command: a HALT row sets HALTED; any other row with
    no owner signature the Executor verifies is recorded and ignored (G39), because
    only a narrowing may act without one (G40). The sentinel's presence sets HALTED;
    its absence means nothing. It lives in a host directory mounted read-only into
-   executor-paper only. `granivan halt` on the host console writes both the sentinel
-   and the HALT row. Step 1h's desk button writes the same row and needs nothing new
-   in the Executor.
+   executor-paper only. `granivan halt` on the host console writes the sentinel only,
+   which alone sets HALTED (owner ruling, 2026-12-12, Step 1R: as built only `desk` may
+   insert into owner_command, and no console role gains that grant). The database HALT
+   row comes from Step 1h's desk button, which needs nothing new in the Executor.
 9. Write §5.4 as one table in code and make the Executor and the exit path read it.
 
 Order-path rules for this step: limit orders only (G5); one sender, the Executor,
@@ -1854,8 +1971,11 @@ the difference. Do not build around it.
    reason, never 0; stale shows its age).
 3. Read endpoints: cycles (with refusal reasons), positions, orders, journal, trading
    state and held triggers.
-4. SSE ledger tail: the event id is the ledger sequence; a client resumes with
-   Last-Event-ID. Follow §9.2: a 2 KB preamble, `Cache-Control: no-transform`, a 15 s
+4. SSE ledger tail: the event id is the record's (chain_id, seq), since a ledger
+   sequence counts within one chain; a client resumes with Last-Event-ID. As built the
+   `desk` role holds no grant on ledger_record or ledger_status (§3.4 gives it read
+   projections only): serve the tail from a projection the desk may read, built in this
+   step with its GRANTS entry and §3.4 row, or stop and ask the owner. Follow §9.2: a 2 KB preamble, `Cache-Control: no-transform`, a 15 s
    heartbeat.
 5. Every desk page fetches `/api/v1` only. No page, server component or layout imports
    the database client or a repository (G44); add a lint rule.
@@ -1868,20 +1988,31 @@ the difference. Do not build around it.
    narrowing command (HALT here); any other row is recorded and ignored, because a
    widening needs a signature the Executor verifies (G39), never one the desk vouches
    for. The desk session itself: Phase 0 builds no login and passkeys arrive in Step
-   4h. Build what Step 1R recorded as the owner's answer on the Phase 1 desk session;
-   if this file records no answer, stop and ask. Whatever the answer, the cookie is
-   HttpOnly, Secure and SameSite=Strict, and nothing is reachable outside the VPN.
-7. Decide the TLS terminator: Tailscale Serve, or a Caddy container with a tailnet
-   certificate. Note MH-21: a public HTTPS certificate publishes the host name in the
-   certificate-transparency log. Record the choice in the implementation note. Nothing
-   is reachable from outside the VPN (G30).
+   4h. The owner's answer (2026-12-12, Step 1R): sign-in with Google or Microsoft
+   through Tailscale. The owner signs in to the tailnet with a Google or Microsoft
+   account, and the desk trusts only that tailnet identity: it makes no sign-in call of
+   its own, so DESK still reaches nothing beyond its database (§3.2). The desk reads the
+   identity from Tailscale Serve's identity headers (`Tailscale-User-Login`), listens
+   only where Tailscale Serve alone can reach it, so that no other caller can set that
+   header, and admits exactly one login, held in its configuration and never in the
+   repository (a missing key refuses every request, G12). A request without the header,
+   or with another login, gets no session. Passkeys still arrive in Step 4h, for signing
+   widening commands (D48). The cookie is HttpOnly, Secure and SameSite=Strict, and
+   nothing is reachable outside the VPN.
+7. The TLS terminator is Tailscale Serve, because the desk session reads its identity
+   headers (item 6; the owner's answer of Step 1R settles the choice this item used to
+   leave open between Serve and a Caddy container with a tailnet certificate). If Serve
+   cannot do what this step needs, stop and ask the owner. Note MH-21: a public HTTPS
+   certificate publishes the host name in the certificate-transparency log. Nothing is
+   reachable from outside the VPN (G30).
 8. Probe, run by hand and recorded as a fact: SSE from the Mac to Safari on macOS and on
    iOS through that terminator; time to first event and behaviour after a gap (UI-12).
 
 Tests: contract snapshots of every `/api/v1` response; the G44 lint rule fails on a
-planted import; SSE resume from a given ledger sequence; the HALT button writes one
+planted import; SSE resume from a given (chain_id, seq); the HALT button writes one
 owner_command row and the Executor sets HALTED; the desk role cannot write
-trading_state; display vectors render a missing value as "—".
+trading_trigger, the store of trading state (Step 1g; as built `trading_state` is only a
+test stand-in); a request without the allowed tailnet login gets no session; display vectors render a missing value as "—".
 
 Deliver per the Definition of done. This step is Significant (a new network-facing
 surface and a security boundary). The pull request carries a rollback plan (stop the
@@ -1895,7 +2026,7 @@ desk; HALT remains on the host console) and a risk note.
 - [ ] HALT is one tap from every page and writes only an owner_command row.
 - [ ] An unsigned owner_command row that is not HALT (for example a lift or a ladder move) is recorded and ignored by the Executor; a test plants one.
 - [ ] Every money figure the API returns is a decimal string with its currency; a contract test fails on a JSON number.
-- [ ] The desk role's write on trading_state is refused by the database, proven by a test.
+- [ ] The desk role's write on trading_trigger (the store of trading state) is refused by the database, proven by a test.
 - [ ] SSE resumes from Last-Event-ID without a gap or a duplicate.
 - [ ] Every figure renders through the display vectors; a missing value is "—" with a reason.
 - [ ] The desk is unreachable from outside the VPN.
@@ -1909,7 +2040,7 @@ from the desk over the VPN and press HALT from any page.
 **Goal.** Make the owner's Mac run the paper stack unattended for 5 trading days: the
 runtime starts at login, the Mac does not sleep, and clock skew sets REDUCING.
 
-**Depends on.** 1h. **Change class.** Standard. **Open decisions.** none. Needs OA-10 (hardware and heartbeat account).
+**Depends on.** 1h. **Change class.** Standard by content; the change-class path rule raises it to Significant (it writes under deploy/ and tests/guards/), so the pull request carries a rollback plan and a risk assessment. **Open decisions.** none. Needs OA-10 (hardware and heartbeat account; not done on 2026-12-12).
 
 ```text
 You are implementing Step 1i of the granivan roadmap: Minimal host.
@@ -1941,7 +2072,9 @@ the difference. Do not build around it.
    phase, images built on the Mac from the repository's Dockerfiles; add a command that
    prints the digest of every running paper image, which Step 1H-evidence records).
    There is no image registry or updater yet (Step 7d). Every paper service has `restart: unless-stopped`
-   and a health check (the Step 0e /readyz). Zone networks and the egress proxy are
+   and a health check (the Step 0e /readyz for the TypeScript processes; as built the
+   Python services have no start sequence or probe server, so the step that builds each
+   one adds its health check). Zone networks and the egress proxy are
    later work; do not build them here.
 6. The heartbeat: a process on the Mac pings the external service every minute, with
    the two checks of §18.1 (host alive; trading ready: journal writable, ledger
@@ -1949,7 +2082,8 @@ the difference. Do not build around it.
    for 5 minutes. A free plan without SMS is not enough (MH-28). Use one service, either
    healthchecks (BSD-3-Clause) or uptime-kuma (MIT), hosted off the Mac (04-port-github.md,
    coverage critic list); pick one, not both, and record the choice. Its check URLs are a
-   secret file of the `heartbeat` process only; never commit them.
+   secret file declared for the `heartbeat` process only (as built `heartbeat` is a
+   database role but has no registry entry, so this step adds one); never commit them.
 7. Mount secrets per zone at 0400. No container mounts the Docker socket (§14).
 8. Write a short runbook: how to start, stop, HALT from the console, and what to do
    after a power cut. Steps 7a1 and 7a2 harden all of this later.
@@ -1958,8 +2092,9 @@ Tests: a skew of 2 s injected into one container sets REDUCING; a stopped servic
 restarts; a guard test that no compose service mounts the Docker socket; the heartbeat
 alert fires within 5 minutes of a stopped ping in a manual drill, recorded.
 
-Deliver per the Definition of done. This step is Standard (host setup; no order-path
-code changes).
+Deliver per the Definition of done. This step is Standard by content (host setup; no
+order-path code changes) and Significant by path (deploy/ and tests/guards/), so the pull
+request carries a rollback plan and a risk assessment.
 ```
 
 **Hardening.**
@@ -2165,7 +2300,10 @@ only (AL-30): it is never used as fill calibration for the backtest or the simul
 Part 3. On a fail. Write a failing test that reproduces the failure, fix it in its own
 pull request, and restart the window from day 1. A merge to any component the window
 observes (services/validator, services/executor, packages/core, packages/ledger,
-py/broker_alpaca, py/quant, apps/worker) also restarts it.
+py/core, py/broker_alpaca, py/quant, apps/worker; py/core was added by Step 1R because
+the change-class path rule treats it as soak-frozen) also restarts it. Whether packages/db and
+packages/runtime join that list is an open owner question (issue #27); if it settles
+yes, they restart the window too.
 
 Rules for the window: limit orders only; one sender; seal before send; UNKNOWN is never
 retried; exits are never blocked by entry gates; fail closed for new risk. Data is
