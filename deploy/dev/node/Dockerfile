@@ -2,7 +2,7 @@
 # validator, validator-review, desk) and the one-shot database setup. Development only: the
 # images Step 7b builds for paper and live are separate. The base is pinned by its index
 # digest and built native linux/arm64 (MH-1); CI builds it on a GitHub-hosted arm64 runner.
-FROM --platform=linux/arm64 node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389
+FROM --platform=linux/arm64 node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818
 
 ENV CHECKPOINT_DISABLE=1 \
     PRISMA_HIDE_UPDATE_MESSAGE=1 \
