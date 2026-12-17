@@ -40,6 +40,9 @@ fractions 0, 0.25 and 0.5, and the ledger holds its edge verdict (`EDGE`,
 - 3f comes before 6f, because 6f's power table uses 3f's measured variance and
   correlation.
 - 3g and 3H-evidence gate live: Step 13a reads the verdict.
+- 3f2 (dealer gamma exposure, shadow) is off the critical path: nothing reads it, so
+  3g and Phase 4 never wait for it. It touches `py/quant`, so it too merges before the
+  final soak segment or after it as a new segment (G42).
 
 ## Before you start
 
@@ -55,6 +58,7 @@ fractions 0, 0.25 and 0.5, and the ledger holds its edge verdict (`EDGE`,
 | OD-03 | SPX history for XSP backtests | Parity forward, checked against the official SPX close ÷ 10 (`PUBLIC`); 0.05 index points marks a day unsettleable. Decide by Step 2c. May ship. | 3d (read only) |
 | OD-50 | Licence classes and uses | The §16 table of `02-architecture.md` (THETADATA: backtest yes, results tagged derived; IBKR and ALPACA_MSA: no). **May ship: no.** The backtest column first appears in 3d; the owner answers it, by a vendor answer or a signed `TERMS_READING_ACCEPTED` record, before 3f runs on any class. A class with no cleared row for "backtest" is refused (`LICENCE_NOT_CLEARED`). | 3d (loader), 3f (the run) |
 | OD-53 | A one-lot loss can exceed the daily-loss limit at a small account | Decide by Step 4b. **May ship: no.** 3c comes before 4b, so it neither reads nor decides it; 3d0 and 3d read the answer as Step 4b built it. | 3d0, 3d (read only) |
+| OD-103 | Does an estimate of dealer gamma exposure enter granivan? | (a) a shadow research feature: computed, recorded and evaluated, never read by a rule, a size or a model. May ship. | 3f2 |
 
 ### Owner actions
 
@@ -154,6 +158,7 @@ default where "default may ship" is yes, and record that in the pull request.
 | 3d2 | Fill model, fees and the parity contract test | 3d | Significant | in-soak |
 | 3e | Experiment ledger and statistics | 3d2 | Significant | in-soak |
 | 3f | Baselines and the first registered backtest | 3e | Significant | in-soak |
+| 3f2 | Dealer gamma exposure (shadow research feature) | 3f | Significant | in-soak |
 | 3g | Edge verdict | 3f | Significant | pre-live |
 | 3H-review | Hardening review of Phase 3 (two sittings) | 3c (sitting 2: 3g) | Significant | pre-soak (sitting 2: in-soak) |
 | 3H-evidence | Operational evidence of Phase 3 | 3g | Standard | pre-live |
@@ -251,8 +256,8 @@ Open one pull request with the diff and a short list of every contract that diff
 
 ### Step 3a — Pricing and Greeks (European)
 
-**Goal.** Price XSP options and compute implied volatility and first-order Greeks in
-`py/quant`, with every value carrying its source, model and as-of time.
+**Goal.** Price XSP options and compute implied volatility, first-order Greeks and
+gamma in `py/quant`, with every value carrying its source, model and as-of time.
 
 **Depends on.** 3R, 5a0.
 
@@ -329,8 +334,9 @@ Tests (§13.6 of 02-architecture.md):
 - Hypothesis property tests: call minus put equals discounted (F minus K);
   price is monotonic in volatility; delta is in [0, e^(-rT)] for calls and
   [-e^(-rT), 0] for puts.
-- Sign checks: vega positive; theta of a long near-the-money option negative away from
-  expiry. Do not assert a negative theta for a deep in-the-money European option: under
+- Sign checks: vega positive; gamma positive for every long option, equal for a call
+  and a put of the same strike and expiry, and largest near the forward; theta of a
+  long near-the-money option negative away from expiry. Do not assert a negative theta for a deep in-the-money European option: under
   Black-76 with a positive rate its theta can be positive.
 - Known worst cases: a deep in-the-money option, a quote below intrinsic, a quote above
   the no-arbitrage maximum, the last hour before PM settlement, a zero bid, an
@@ -363,7 +369,8 @@ Greek for it, G14).
   random quotes and finds no NaN, no infinity and no 0.0 sentinel.
 - [ ] Golden tests match published values within the stated tolerance (G15).
 - [ ] Put-call parity holds as a property over random inputs.
-- [ ] Sign checks pass for delta, vega and theta (G15).
+- [ ] Sign checks pass for delta, gamma, vega and theta (G15); call and put gamma agree
+  at one strike, a property test.
 - [ ] Time to expiry is computed from the session table and the injected clock; a
   test at 15:59 ET on expiry day gives a positive, tiny year fraction.
 - [ ] An early-close expiry ends at 13:00 ET and a holiday expiry moves to the prior
@@ -1377,6 +1384,102 @@ the recorded result stays in the ledger, which is append-only) and a risk assess
 
 **Exit.** The first registered backtest of the rules twin v1 and its baselines are in
 the experiment ledger at three fill fractions.
+
+### Step 3f2 — Dealer gamma exposure (shadow research feature)
+
+**Goal.** Estimate the options market's dealer gamma exposure (GEX) on the XSP
+underlying from open interest and granivan's own gamma, record it on every cycle, and
+register an evaluation of whether it tells anything about the next days' moves,
+around quarterly expiries above all. Nothing decides on it.
+
+**Depends on.** 3f.
+
+**Change class.** Significant (soak-frozen `py/quant`). The pull request carries a
+rollback plan and a risk assessment.
+
+**Open decisions.** OD-103 (default may ship: shadow only). OD-102 (default may
+ship). OD-50 (may ship: no): every licence class the evaluation reads needs a cleared
+"backtest" row before it runs.
+
+```text
+You are implementing Step 3f2 of the granivan roadmap: Dealer gamma exposure (shadow
+research feature).
+
+Read as built first. Read docs/roadmap/02-architecture.md §4.3 (Snapshot), §9 (what a
+model may see), §11 (G1, G3, G12, G13, G15, G17, G19, G20, G27, G43, G47, G49) and
+§16; docs/roadmap/00-decisions.md OD-50, OD-101, OD-102, OD-103; the gamma record of
+3a, the open-interest field of 2a and its fact file, the session table's
+quarterly-expiry flags (1g0), the QUARTERLY_EXPIRY flags of 2e, the history of 2c2,
+and the experiment ledger and runner of 3e and 3f. If any contract differs from what
+this prompt assumes, stop and report the difference.
+
+Before you change anything, check that 2a's chain records carry open interest with
+its date, and that 3a's gamma record exists. If either is missing, stop and report it.
+
+Build, in py/quant, pure functions as the rest of this phase:
+1. A dealer-positioning assumption, named and versioned in the code (for example
+   `customer_long_calls_short_puts/v1`: dealers are short the calls and long the puts
+   customers hold). The assumption is a parameter of every result and is recorded on
+   it, because GEX is an estimate, never a fact. Add a second assumption only with its
+   source.
+2. Per contract: gamma × open interest × multiplier × underlying² × 0.01, signed by the
+   assumption, as Money per 1% move with currency (G1, G2). Per expiry and in total:
+   the sum, the strike where the cumulative sum changes sign (the zero-gamma level, or
+   none with a reason), and the strikes with the largest absolute exposure. A contract
+   with a missing gamma or open interest is left out and counted, never filled with
+   zero; a total built from fewer than a configured share of the open interest is
+   unavailable with a reason (G12, G18).
+3. A bucket: NEGATIVE, NEUTRAL or POSITIVE, from thresholds that are config keys with
+   no code default (G12). No model reads the value or the bucket in this step (OD-103,
+   G47); offering the bucket to the Analyzer is a later decision.
+4. Known strikes. A committed PUBLIC table, deploy/known-strikes.yaml: underlying,
+   expiry, strike, what it is (for example a large published collar), source URL and
+   read date. A row without a source is refused. The owner keeps it by hand; no code
+   fetches it. Each cycle records the distance from the underlying to every live row.
+5. Record. The worker writes the GEX record beside each cycle's snapshot (its inputs'
+   snapshot id, the assumption, the totals, the bucket, the known-strike distances).
+   A guard test proves that no Validator rule, sizing call or model request reads it.
+6. History. If the 2c2 history carries no open interest, ingest ThetaData's
+   open-interest history under OD-102 (b) through the collector, with its licence class,
+   after its "backtest" row is cleared (OD-50). Derived values are purgeable with the
+   class (G43).
+7. Registered evaluation (G27). Before reading any result, register in the experiment
+   ledger: the questions (does the NEGATIVE bucket precede a larger realised move over
+   the next 1 and 5 trading days; does the move after a quarterly expiry differ by
+   bucket), the window, the metric, the trial count, and that the holdout stays sealed
+   (3e). Run it once with the 3f runner and record the result whatever it shows.
+
+Licence classes. The value inherits the classes of its inputs. THETADATA-derived
+history and results are tagged derived and purgeable (G43); no figure goes into git.
+IBKR open interest or Greeks are never read (D39).
+
+Tests: a hand-computed GEX for a three-strike fixture with a known sign and a known
+zero-gamma level (G15); the sign flips when the assumption flips; a missing gamma or
+open interest is left out and counted, never zero; too little covered open interest
+gives unavailable; a missing threshold key refuses (G12); a known-strike row without a
+source is refused; the guard test that nothing on the decision path reads the record;
+a quarterly expiry fixture records its flag beside the bucket. Recorded fixtures only
+(G49).
+
+Write an implementation note. Do not write the owner's name, email address or any
+account number. One branch, one pull request, with a rollback plan (revert the merge;
+nothing reads the record) and a risk assessment (a shadow value that a later change
+reads by mistake; the guard test is the defence).
+```
+
+**Hardening.**
+
+- [ ] Every GEX value names its dealer-positioning assumption; flipping it flips the sign (test).
+- [ ] A hand-computed fixture matches the total and the zero-gamma level (G15).
+- [ ] A contract with no gamma or no open interest is counted and left out, never zero; low coverage gives unavailable (G12, G18).
+- [ ] The bucket thresholds are config keys with no code default (G12).
+- [ ] A guard test proves no Validator rule, sizing call or model request reads the record (OD-103).
+- [ ] Every known-strike row has a source URL and a read date; a row without one is refused.
+- [ ] The evaluation was registered before it ran, with its trial count (G27); the holdout stayed sealed.
+- [ ] No figure derived from vendor data is in git (G43).
+
+**Exit.** Each cycle records a dealer gamma exposure estimate with its assumption, and
+one registered evaluation of it is in the experiment ledger; nothing decides on it.
 
 ### Step 3g — Edge verdict
 
