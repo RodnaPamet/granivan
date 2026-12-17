@@ -306,9 +306,9 @@ account's own reconciled records.
 | Account (`OWN`) | Net liquidation value, buying power, cash by currency, as last reconciled, with the reconciliation time |
 | Positions and open orders (`OWN`) | Per structure and per contract, from the reconciler |
 | Underlying | Level and its source. For XSP: the parity-implied forward (OD-03) or the ThetaData index plan (DV-6) |
-| Chain slices | Per contract: bid, ask, sizes, last, implied volatility, Greeks, as delivered |
+| Chain slices | Per contract: bid, ask, sizes, last, implied volatility, Greeks, open interest with its date (OD-102), as delivered |
 | Forward and volatility summary | Computed in `quant` from the chain; licence class inherited from its inputs |
-| Calendar and settlement facts | From the session table and the settlement table (`PUBLIC`) |
+| Calendar and settlement facts | From the session table and the settlement table (`PUBLIC`), including the quarterly-expiry flags (OD-101) |
 | Risk-event flags | Typed flags from the collector and the Observer's triage (§6.1) |
 | FX | `fx.base_per_usd` with source and time, present when the account's base currency is not USD |
 | Quality | `decision_grade`, `plumbing_only` |

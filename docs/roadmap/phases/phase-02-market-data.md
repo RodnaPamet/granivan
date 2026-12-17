@@ -44,6 +44,8 @@ Phase 5 file.
 | OD-31 | Session windows and blackouts | Windows at 10:15 and 14:30 ET (10:15 and 11:30 ET on a 13:00 close); no entry from 30 minutes before to 90 minutes after a scheduled FOMC statement, CPI release or jobs report | none: built in 1g; the blackout part lands in 2e; 2c uses the windows. |
 | OD-47 | The smallest account value at which stage 1 clears `COST_DRAG` (structure part decided by D41) | No entry is sent below the floor the 2c report computes | none in this phase. 2c computes the input; Step 3c needs the answer. |
 | OD-60 | Soak venue if IBKR paper refuses XSP combinations | (a) SPX at its complex ticks as a plumbing proxy | none in this phase. Step 5a0 runs during Phase 2; Step 3a decides. |
+| OD-101 | What a quarterly expiry day changes for entries | (a) the QUARTERLY_EXPIRY and POST_QUARTERLY_EXPIRY flags are recorded and refuse nothing | none: default ships (2e). |
+| OD-102 | Where per-contract open interest comes from | (a) the decision feed for snapshots, (b) ThetaData history for backtests, each under its licence row | none: default ships (2a). |
 
 ### Owner actions
 
@@ -262,7 +264,8 @@ the decision snapshot and the tape, and one rule decides which fields a tape row
 dataset, export or model request may carry. Every later phase depends on this contract.
 
 **Depends on.** 2R.  **Change class.** Significant  **Open decisions.** OD-13 (may not
-ship), OD-50 decision and tape rows (may not ship), OD-03 (default ships).
+ship), OD-50 decision and tape rows (may not ship), OD-03 (default ships), OD-102
+(default ships).
 
 ```text
 You are implementing Step 2a of the granivan roadmap: Feed adapters, Snapshot v1 and
@@ -274,7 +277,8 @@ A0 and A3) or an owner-signed TERMS_READING_ACCEPTED record.
 
 Read first: CLAUDE.md; docs/roadmap/02-architecture.md (3.2, 3.5, 4.1, 4.3, 4.9, 6.1,
 6.3.1, 16, 17; rules G1, G2, G3, G11, G12, G16 to G19, G29, G39, G41, G43, G49);
-docs/roadmap/00-decisions.md (D35, D39, D49; OD-03, OD-13, OD-50; OA-6, OA-12, OA-14);
+docs/roadmap/00-decisions.md (D35, D39, D49; OD-03, OD-13, OD-50, OD-102; OA-6, OA-12,
+OA-14);
 docs/roadmap/01-facts.md (AL-25, AL-26, AL-31, DV-1, DV-5, DV-6, DV-9, DV-10, DV-13,
 DT-1, DT-2, DT-4, DT-9); the OA-6 and OA-14 answers in docs/facts/; this file's "Step
 2a" and "Ported from"; and the code as built: packages/core (Snapshot v0, Money,
@@ -363,6 +367,13 @@ Step 2R recorded them. If one differs, stop and report the difference.
    forward is used.
 7. FX: fx.base_per_usd from account records (OWN), with its source and time; absent
    while USD-based.
+7a. Open interest (OD-102). Each chain record carries the contract's open interest as
+   the feed delivers it, an integer count or null with a reason, never zero for
+   "unknown". It is a once-a-day value: its event_time is the date the source states,
+   never the receipt time (G17), and a value older than the previous trading day on the
+   session table is stale. Record as a fact whether each adapter carries it. Open
+   interest is not a required field: its absence never makes a snapshot not
+   decision-grade, because no rule reads it (OD-103).
 8. Stale data: a snapshot that is stale or unavailable at an entry window raises the
    stale-data trigger: REDUCING, never HALTED, and exits price from the VenueQuote
    (G11). At PAPER a snapshot whose only non-ok quality is indicative may run with
@@ -411,6 +422,7 @@ request carries a rollback plan and a risk assessment.
 - [ ] A row set to cleared in `deploy/licences.yaml` without a verifying owner-signed ledger record reads as no row and its use is refused `LICENCE_NOT_CLEARED`; a test edits the file alone.
 - [ ] An `IBKR` row with any cleared value other than "no" stops the loader at start.
 - [ ] A re-delivered quote with an old vendor `event_time` and a fresh `receipt_time` reads `stale`.
+- [ ] Open interest carries the source's date as its `event_time`, is null with a reason when absent, and its absence leaves the snapshot decision-grade (OD-102); whether each adapter carries it is a fact file.
 - [ ] No price column or field is a float; prices are minor units with currency (G1).
 - [ ] A contract whose multiplier differs from its root's is `unavailable` with a reason.
 - [ ] A snapshot written by the paper worker is refused by the live validator, and the reverse.
@@ -1001,14 +1013,15 @@ reads.
 **Depends on.** 2a, 7H-evidence.  **Change class.** Significant  **Open decisions.**
 OD-30 (ships on its default: risk-event flags only); OD-31 (ships on its default: no
 entry from 30 minutes before to 90 minutes after); OD-57 (ships on its default:
-Alpaca's MCP server is not mounted).
+Alpaca's MCP server is not mounted); OD-101 (ships on its default: the quarterly
+expiry is a flag, not a gate).
 
 ```text
 You are implementing Step 2e of the granivan roadmap: Risk events and news flags.
 
 Read first: CLAUDE.md; docs/roadmap/02-architecture.md (4.3, 5.3, 5.5, 6, 7, 16, 17;
 rules G3, G5, G6, G7, G11, G12, G13, G16, G19, G21, G42, G49);
-docs/roadmap/00-decisions.md (OD-30, OD-31, OD-57; OA-14 A2);
+docs/roadmap/00-decisions.md (OD-30, OD-31, OD-57, OD-101; OA-14 A2);
 docs/roadmap/01-facts.md (MK-15, MK-16, MK-17, MK-18, AL-27, DT-10);
 docs/roadmap/phases/phase-02-market-data.md ("Step 2e"); and the code as built: the
 risk-event hook of 1g, the worker's entry window, services/validator and its refusal
@@ -1062,6 +1075,12 @@ request.
    local_only, passes the same sanitiser at write time, is never
    placed in a snapshot, a prompt or a log line, and never decides anything. No Alpaca
    news source is enabled until OA-14 A2 is answered.
+5a. Quarterly expiry (OD-101). Add the kinds QUARTERLY_EXPIRY and POST_QUARTERLY_EXPIRY,
+   written from the session table's flags (Step 1g0), never fetched and never derived
+   here (G3). Each is a typed flag on every snapshot and cycle record of its day. On the
+   OD-101 default it refuses nothing; if the owner chose (b) or (c), entries in that
+   window are refused with EVENT_BLACKOUT and a detail naming the kind, by the worker
+   and the validator alike, and exits are never blocked (G11).
 6. No Alpaca MCP server (OD-57, AL-27, DT-10). A guard test fails if any process
    configuration mounts alpacahq/alpaca-mcp-server or depends on its package.
 
@@ -1084,7 +1103,8 @@ snapshot or a log; the MCP guard test with a planted config; a risk-event row wi
 a source refused; a recorded publisher page that does not parse adds no row; a
 recorded page with encoded markup stored as plain text after the sanitiser; a missing
 blackout window key refuses entries (G12); no Alpaca news source enabled while OA-14
-A2 is open. Recorded fixtures only (G49).
+A2 is open; a quarterly expiry day and its next trading day carry their flags, and on
+the OD-101 default an entry on either is not refused. Recorded fixtures only (G49).
 
 Deliver per the Definition of done. This step is Significant (it changes
 services/validator and apps/worker, both soak-frozen, and adds a refusal on the entry
@@ -1106,6 +1126,7 @@ that merging restarts the soak segment.
 - [ ] No Alpaca news source is enabled while OA-14 A2 is open.
 - [ ] A planted mount of the Alpaca MCP server fails the guard test.
 - [ ] The pull request states that it restarts the soak segment.
+- [ ] QUARTERLY_EXPIRY and POST_QUARTERLY_EXPIRY flags come from the session table and appear on every snapshot of their day; what they refuse follows OD-101.
 
 **Exit.** Scheduled risk events and halts are typed, sourced records, entries are
 refused inside a blackout by both worker and validator, and exits are never blocked.
