@@ -52,6 +52,7 @@ behind a named constant or setting, so that a later decision is a one-line chang
 | OD-36 | How is the API contract written? | OpenAPI 3.1 generated from the Zod schemas | 1h |
 | OD-53 | How is daily loss marked, and may one one-lot loss exceed the daily limit? | Open; default may not ship. This phase does not decide it: envelope v0 marks every open structure at its maximum loss (the conservative mark, because no snapshot here is decision-grade) | 1d (daily-loss check, v0 mark only) |
 | OD-63 | How long is the widening hold? | 10 minutes. The hold lands in Step 4h; until then the host-console stub signs ladder moves and the hold is not enforced. LIVE stays DISABLED by source constant, so no unheld widening can reach live | 1g (recorded in the implementation note only) |
+| OD-101 | What does a quarterly expiry day change for entries? | (a) a typed flag only, never a gate. 1g0 writes the flag on the session table | 2e (behaviour); 1g0 writes the flag either way |
 
 Open decisions whose defaults bind this phase and that are decided later (each is still
 Open in `00-decisions.md`; this phase builds only on the default and never decides it):
@@ -1762,7 +1763,7 @@ You are implementing Step 1g0 of the granivan roadmap: Session table.
 Read first: CLAUDE.md; packages/core/CLAUDE.md; py/core/CLAUDE.md; apps/worker/CLAUDE.md;
 packages/db/CLAUDE.md; docs/roadmap/02-architecture.md (§11 G3, G12, G18, §16 PUBLIC,
 §17 Time); docs/roadmap/00-decisions.md (OD-31, which the scheduler reads from this
-table; OD-88, the worker's hold grant); docs/roadmap/phases/phase-01-walking-skeleton.md
+table; OD-88, the worker's hold grant; OD-101, the quarterly-expiry flag); docs/roadmap/phases/phase-01-walking-skeleton.md
 ("Placements this phase fixes", "Step 1g0");
 docs/roadmap/01-facts.md (MK-1, MK-8, MK-9, MK-13, MK-17, MK-18, MK-19, MK-24,
 AL-24); port sources: pandas_market_calendars (MIT), pinned exactly; code as built: py/quant, packages/core
@@ -1782,7 +1783,11 @@ not build around it.
    (MK-9, AL-24); non-expiring XSP to 16:15 ET and expiring XSP to 16:00 ET (MK-1). The
    close of an expiring SPY series has no fact yet: write 16:00 ET for it and record
    that it is unverified. Check the generated holidays and early closes against MK-17
-   and MK-18; a difference fails the generator.
+   and MK-18; a difference fails the generator. Each row also carries a
+   quarterly-expiry flag (OD-101): true on the day the standard monthly series of
+   March, June, September and December expire (the third Friday, or the business day
+   before it when that Friday is a holiday, MK-19), and a post-quarterly-expiry flag on
+   the next trading day. Both are derived by the generator, never by a reader (G3).
 1a. Add SPY's ex-dividend dates as a `PUBLIC` table (source: the fund issuer's published
    schedule; each row carries the source and the retrieval date), read through the same
    reader. Step 1c's ex-dividend time exit reads it. A date range the table does not
@@ -1821,7 +1826,8 @@ not build around it.
    tests/guards/deferrals.test.ts fails after that date. Do it here and remove the
    markers.
 
-Tests: golden rows for a known early close, a known holiday and a known expiry day;
+Tests: golden rows for a known early close, a known holiday, a known expiry day and a
+known quarterly expiry day with its next trading day;
 "not covered" for a date outside the table; the drift check; a broker market-hours
 answer that disagrees with today's row, and a failed market-hours read, each hold
 REDUCING with `CALENDAR_NOT_COVERED`; the `worker` role inserts a hold and is refused
@@ -1835,6 +1841,7 @@ are soak-frozen components). The pull request carries a rollback plan and a risk
 
 - [ ] The generated table is hashed and versioned; CI fails on drift.
 - [ ] Golden tests cover an early close, a holiday and an expiry day.
+- [ ] The quarterly-expiry and post-quarterly-expiry flags are set by the generator on the right rows, including a holiday-shifted quarterly expiry (OD-101, MK-19).
 - [ ] A date outside the table returns "not covered" and sets REDUCING with `CALENDAR_NOT_COVERED`.
 - [ ] A guard test finds no other calendar library or hand-written session time outside py/quant's generator.
 - [ ] The calendar library is pinned exactly and its MIT notice is kept.

@@ -57,6 +57,7 @@ is copied from the phase file.
 | [3](phases/phase-03-strategy-backtest.md) | 3d2 | Fill model, fees and the parity contract test | 3d | Significant | in-soak |
 | [3](phases/phase-03-strategy-backtest.md) | 3e | Experiment ledger and statistics | 3d2 | Significant | in-soak |
 | [3](phases/phase-03-strategy-backtest.md) | 3f | Baselines and the first registered backtest | 3e | Significant | in-soak |
+| [3](phases/phase-03-strategy-backtest.md) | 3f2 | Dealer gamma exposure (shadow research feature) | 3f | Significant | in-soak |
 | [3](phases/phase-03-strategy-backtest.md) | 3g | Edge verdict | 3f | Significant | pre-live |
 | [3](phases/phase-03-strategy-backtest.md) | 3H-review | Hardening review of Phase 3 (two sittings) | 3c (sitting 2: 3g) | Significant | pre-soak (sitting 2: in-soak) |
 | [3](phases/phase-03-strategy-backtest.md) | 3H-evidence | Operational evidence of Phase 3 | 3g | Standard | pre-live |
