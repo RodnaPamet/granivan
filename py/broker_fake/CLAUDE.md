@@ -32,6 +32,11 @@ goes here.
 
 ## Personalities
 
+Every market-data record carries its personality's tags (`MARKET_DATA_TAGS`, Step 1b):
+Alpaca's are `ALPACA_MSA`, quality `indicative` and plumbing-only (AL-25, DV-13), IBKR's
+`IBKR`, `ok` and not plumbing-only; a seed may override them, and the receipt time is
+stamped when the fake answers.
+
 They differ only where a fact row says the brokers differ, and each difference in
 `broker.py` names its fact id: Alpaca's preview is `UNSUPPORTED` (AL-7, OD-14), IBKR's states
 margin and commission (IB-15, IB-36); IBKR replaces in place (IB-17), Alpaca answers a new
