@@ -1,0 +1,16 @@
+{
+  "format": "granivan.alpaca-cassette/1",
+  "values": "synthetic",
+  "source": "Written by hand in the shape of Alpaca's API reference (docs.alpaca.markets/us/reference, read 2026-12-21). No value was recorded from Alpaca: alpaca-py's recordings could not be fetched (Step 1b note).",
+  "interactions": [
+    {
+      "request": {
+        "method": "GET",
+        "host": "paper-api.alpaca.markets",
+        "path": "/v2/account",
+        "query": {}
+      },
+      "error": "timeout"
+    }
+  ]
+}
