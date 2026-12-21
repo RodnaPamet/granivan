@@ -51,6 +51,9 @@ const ORDER_PATH_CODES = [
   'BROKER_ORDER_NOT_FOUND', 'BROKER_ORDER_REJECTED', 'BROKER_CALL_FAILED', 'BROKER_RESPONSE_INVALID',
   // Step 1a2: the dev stack's replay clock (dev profile only).
   'REPLAY_CLOCK_UNREACHABLE',
+  // Step 1b0: the IB Gateway health check, run by ibkr-read and ibkr-orders at start and on
+  // every reconnect.
+  'GATEWAY_NOT_STARTED', 'GATEWAY_UNHEALTHY',
 ] as const;
 
 /** Codes of libraries and tools no order-path process raises (each listed in its package's CLAUDE.md). */

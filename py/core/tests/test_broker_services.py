@@ -24,12 +24,39 @@ def _refused(argv: list[str], **kw: bool) -> GranivanError:
 
 
 def test_each_service_exists_once_per_binding_and_declares_only_its_bindings_secrets() -> None:
-    assert sorted(BROKER_SERVICES) == ["alpaca-read-live", "alpaca-read-paper"]
+    assert sorted(BROKER_SERVICES) == [
+        "alpaca-read-live",
+        "alpaca-read-paper",
+        "ibkr-read-live",
+        "ibkr-read-paper",
+    ]
     for s in BROKER_SERVICES.values():
         assert s.name == f"{s.kind}-{s.binding}"
         assert all(d.binding == s.binding and d.name.endswith(f"-{s.binding}") for d in s.secrets)
     doc = json.loads(registry_json())
-    assert [x["name"] for x in doc["services"]] == ["alpaca-read-paper", "alpaca-read-live"]
+    assert [x["name"] for x in doc["services"]] == [
+        "alpaca-read-paper",
+        "alpaca-read-live",
+        "ibkr-read-paper",
+        "ibkr-read-live",
+    ]
+    ibkr = BROKER_SERVICES["ibkr-read-paper"]
+    assert (ibkr.module, [d.name for d in ibkr.secrets]) == (
+        "granivan_broker_ibkr",
+        ["ibkr-account-id-paper"],
+    )
+
+
+def test_the_live_ibkr_read_refuses_live_not_enabled_while_the_brake_holds() -> None:
+    with pytest.raises(GranivanError) as caught:
+        begin_start("ibkr-read", ["--process", "ibkr-read-live", "--config", "/nonexistent/c.yaml"])
+    assert caught.value.code == "LIVE_NOT_ENABLED" and status_of(caught.value.code) == 64
+
+
+def test_a_service_of_another_kind_is_refused() -> None:
+    with pytest.raises(GranivanError) as caught:
+        begin_start("ibkr-read", ["--process", "alpaca-read-paper", "--config", "/c.yaml"])
+    assert caught.value.code == "BINDING_MISMATCH"
 
 
 def test_the_live_service_refuses_live_not_enabled_while_the_brake_holds() -> None:

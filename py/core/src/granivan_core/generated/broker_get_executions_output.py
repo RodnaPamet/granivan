@@ -89,6 +89,7 @@ class Execution(GeneratedModel):
         Field(pattern="^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"),
     ]
     corrects_execution_id: Annotated[StrictStr | None, Field(pattern="^[\\x21-\\x7e]{1,64}$")]
+    licence: Literal["OWN"]
 
 
 class GetExecutionsOutput(GeneratedModel):

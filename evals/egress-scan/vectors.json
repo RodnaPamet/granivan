@@ -303,6 +303,76 @@
       ]
     },
     {
+      "name": "the fake paper id of the ibkr-read cassettes under ManagedAccounts' accountsList, two joined by a comma (MK-29, Step 1b0)",
+      "value": {
+        "accountsList": "@V@,@W@"
+      },
+      "fill": {
+        "@V@": [
+          "DU123",
+          "4567"
+        ],
+        "@W@": [
+          "DU765",
+          "4321"
+        ]
+      },
+      "rules": [
+        "ibkr-account-number"
+      ]
+    },
+    {
+      "name": "the fake paper id under an execution's acctNumber (MK-29, Step 1b0)",
+      "value": {
+        "execution": {
+          "acctNumber": "@V@"
+        }
+      },
+      "fill": {
+        "@V@": [
+          "DU123",
+          "4567"
+        ]
+      },
+      "rules": [
+        "ibkr-account-number"
+      ]
+    },
+    {
+      "name": "the fake paper id under an order's account, clearingAccount and customerAccount (MK-29, Step 1b0)",
+      "value": {
+        "order": {
+          "account": "@V@",
+          "clearingAccount": "@V@",
+          "customerAccount": "@V@"
+        }
+      },
+      "fill": {
+        "@V@": [
+          "DU123",
+          "4567"
+        ]
+      },
+      "rules": [
+        "ibkr-account-number"
+      ]
+    },
+    {
+      "name": "the fake live id under an account value's accountName (MK-29, Step 1b0)",
+      "value": {
+        "accountName": "@V@"
+      },
+      "fill": {
+        "@V@": [
+          "U123",
+          "4567"
+        ]
+      },
+      "rules": [
+        "ibkr-account-number"
+      ]
+    },
+    {
       "name": "an Alpaca account number under alpacaAccountNumber",
       "value": {
         "alpacaAccountNumber": "@V@"
@@ -667,6 +737,17 @@
         "b": [],
         "c": null,
         "d": false
+      }
+    },
+    {
+      "name": "IBKR's account field names with no account number beside them (Step 1b0)",
+      "value": {
+        "accountsList": "",
+        "accountName": "All",
+        "clearingAccount": "",
+        "customerAccount": "",
+        "account_ref": "paper-main",
+        "acctNumber": "@fake-paper"
       }
     }
   ],

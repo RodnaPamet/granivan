@@ -80,6 +80,7 @@ class Position(GeneratedModel):
         ),
     ]
     average_price: Annotated[PriceForm, Field(title="PriceForm")]
+    licence: Literal["OWN"]
 
 
 class GetPositionsOutput(GeneratedModel):

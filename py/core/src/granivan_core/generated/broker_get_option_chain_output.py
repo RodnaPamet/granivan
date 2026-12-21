@@ -75,9 +75,27 @@ class ContractIdForm(GeneratedModel):
     underlying: Annotated[StrictStr, Field(pattern="^[A-Z0-9][A-Z0-9.]{0,15}$")]
 
 
-class MarketDataFeed(RootModel[Literal["alpaca_indicative", "alpaca_iex", "ibkr_realtime"]]):
+class MarketDataFeed(
+    RootModel[
+        Literal[
+            "alpaca_indicative",
+            "alpaca_iex",
+            "ibkr_realtime",
+            "ibkr_frozen",
+            "ibkr_delayed",
+            "ibkr_delayed_frozen",
+        ]
+    ]
+):
     root: Annotated[
-        Literal["alpaca_indicative", "alpaca_iex", "ibkr_realtime"],
+        Literal[
+            "alpaca_indicative",
+            "alpaca_iex",
+            "ibkr_realtime",
+            "ibkr_frozen",
+            "ibkr_delayed",
+            "ibkr_delayed_frozen",
+        ],
         Field(title="MarketDataFeed"),
     ]
 

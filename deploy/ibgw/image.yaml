@@ -1,0 +1,21 @@
+# The IB Gateway image (Step 1b0 item 1; Step 5a item 1; OD-09; IB-29, IB-37).
+# gnzsnz/ib-gateway-docker (MIT), on OD-09's channel: "latest", 10.51 or later (IB-29).
+# The deploy pulls the image by this digest only, and refuses to start it unless cosign
+# verifies its keyless signature against the publisher's workflow identity below
+# (scripts/deploy/verify-ibgw-image.ts). A new version is a reviewed change to this file:
+# a new digest, read from the registry, and its signature verified the same way.
+image: ghcr.io/gnzsnz/ib-gateway
+tag: "10.54.1b"
+# The multi-platform index's digest (linux/amd64 and linux/arm64), read from ghcr.io on
+# 2026-12-21: the tags latest, 10.54 and 10.54.1b named it.
+digest: sha256:f06d8f2d2ae13b869fe3797fbecb4b79aa0f628969e1480e406da5d4f4484cc5
+# The keyless signature's certificate, as the publisher's release workflow signs it
+# (the signature sha256-f06d8f2d...4cc5.sig, read from ghcr.io on 2026-12-21).
+cosign:
+  certificate_identity: https://github.com/gnzsnz/ib-gateway-docker/.github/workflows/publish.yml@refs/tags/v10.54.1b-latest
+  certificate_oidc_issuer: https://token.actions.githubusercontent.com
+# Where these were read.
+sources:
+  - https://github.com/gnzsnz/ib-gateway-docker (README: the image, its variables, MIT)
+  - https://github.com/gnzsnz/ib-gateway-docker/blob/master/.github/workflows/publish.yml
+  - https://ghcr.io/v2/gnzsnz/ib-gateway/manifests/10.54.1b

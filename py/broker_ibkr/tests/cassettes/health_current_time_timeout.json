@@ -1,0 +1,38 @@
+{
+  "header": {
+    "format": "granivan.ibkr-cassette/1",
+    "values": "synthetic",
+    "note": "The API starts but reqCurrentTime is never answered."
+  },
+  "server_version": 228,
+  "connect": "accept",
+  "steps": [
+    {
+      "expect": "handshake"
+    },
+    {
+      "reply": "handshake"
+    },
+    {
+      "expect": "StartApiRequest",
+      "match": {
+        "clientId": 11
+      }
+    },
+    {
+      "reply": "NextValidId",
+      "body": {
+        "orderId": 1
+      }
+    },
+    {
+      "reply": "ManagedAccounts",
+      "body": {
+        "accountsList": "@fake-paper"
+      }
+    },
+    {
+      "expect": "CurrentTimeRequest"
+    }
+  ]
+}

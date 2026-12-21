@@ -30,8 +30,8 @@ that binds it goes here.
 - **G31, G41 (broker services).** `live_binding.py` holds `LIVE_BINDING_ENABLED = False`,
   the twin of `packages/core/src/live-binding.ts`, defined once
   (`tests/py/test_live_binding_enabled_single_definition.py`); only Step 7d lifts it.
-  `broker_services.py` registers every Python broker service per binding (name, module,
-  secrets) and runs the first steps of its start: the arguments, the name, then the brake,
+  `broker_services.py` registers every Python broker service per binding (alpaca-read and
+  ibkr-read today: name, module, secrets) and runs the first steps of its start: the arguments, the name, then the brake,
   before any file is read, with the TypeScript exit table. A new py/broker_* main is
   registered there, or `tests/guards/every-live-process-refuses.test.ts` fails.
   `settings.read_start_secret` is the one reader of a secret's value after `load_settings`.

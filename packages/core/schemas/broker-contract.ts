@@ -21,6 +21,9 @@
  *   1b): `src` (the broker service that delivered it), `feed`, `licence`, `receipt_time`
  *   (when the service received it, from its injected clock) beside the event time
  *   `quote_time`, and for a quote `quality` and `plumbing_only`.
+ * - The account's own records (the account, a position, an order, an execution) carry
+ *   `licence: 'OWN'` (§16, Step 1b0 item 7): the class is fixed by what the record is, so
+ *   the schema states it as a literal and a record of any other class is refused.
  *
  * The value forms match `Money`, `Price`, `Quantity` and `ContractId`'s `toCanonical()`
  * (src/money.ts, price.ts, quantity.ts, contract-id.ts): the schema checks the shape, and
@@ -109,6 +112,14 @@ export const OrderSource = z.enum(['CLIENT', 'BROKER_LIQUIDATION', 'BROKER_ADMIN
 const CLIENT_ORDER_ID = z.string().regex(/^[A-Za-z0-9_.:-]{1,64}$/);
 const BROKER_ORDER_ID = z.string().regex(BROKER_ID);
 
+/**
+ * The licence class of the account's own records (§16: "The account's own orders, fills,
+ * positions, fees and cash", cleared for every use). A literal, not LicenceClass: an
+ * account, position, order or execution record is never another class (Step 1b0 item 7).
+ */
+export const OWN_LICENCE = 'OWN' as const;
+const ownLicence = { licence: z.literal(OWN_LICENCE) };
+
 export const Leg = z
   .object({
     contract: LegContract,
@@ -152,6 +163,7 @@ export const BrokerOrder = z
     source_raw: z.string().max(64).nullable(),
     submitted_at: InstantText,
     updated_at: InstantText,
+    ...ownLicence,
   })
   .strict()
   .meta({ title: 'BrokerOrder' });
@@ -172,12 +184,16 @@ export const GetAccountOutput = z
     options_buying_power: MoneyForm,
     /** The broker's options trading level (AL-3), or null where the broker has none. */
     options_level: z.int().min(0).max(9).nullable(),
+    ...ownLicence,
   })
   .strict()
   .meta({ title: 'GetAccountOutput' });
 
 /** A position: its signed quantity and the average price the broker states for it. */
-export const Position = z.object({ contract: ContractIdForm, quantity: QuantityText, average_price: PriceForm }).strict().meta({ title: 'Position' });
+export const Position = z
+  .object({ contract: ContractIdForm, quantity: QuantityText, average_price: PriceForm, ...ownLicence })
+  .strict()
+  .meta({ title: 'Position' });
 export const GetPositionsInput = empty.meta({ title: 'GetPositionsInput' });
 export const GetPositionsOutput = z.object({ ...readHeader, positions: z.array(Position) }).strict().meta({ title: 'GetPositionsOutput' });
 
@@ -194,11 +210,12 @@ export const GetCompletedOrdersOutput = OrdersOutput.meta({ title: 'GetCompleted
  * - `alpaca_indicative`: Alpaca's free options feed, "not actual OPRA quotes" (AL-25).
  * - `alpaca_iex`: Alpaca's free equity feed, one exchange's quote, not the consolidated
  *   NBBO (AL-25, DV-10).
- * - `ibkr_realtime`: IBKR's real-time market data through the API (the fake broker's
- *   `ibkr` personality; Step 1b0 reads and names IBKR's delayed or frozen types, if it
- *   reports them, before refusing them).
+ * - `ibkr_realtime`: IBKR's real-time market data through the API (market data type 1).
+ * - `ibkr_frozen`, `ibkr_delayed`, `ibkr_delayed_frozen`: IBKR's market data types 2, 3
+ *   and 4. ibkr-read names what IBKR sent and refuses it: such a record is quality `stale`
+ *   with null prices, and the Validator answers QUOTE_STALE (Step 1b0 item 3).
  */
-export const MARKET_DATA_FEEDS = ['alpaca_indicative', 'alpaca_iex', 'ibkr_realtime'] as const;
+export const MARKET_DATA_FEEDS = ['alpaca_indicative', 'alpaca_iex', 'ibkr_realtime', 'ibkr_frozen', 'ibkr_delayed', 'ibkr_delayed_frozen'] as const;
 export const MarketDataFeed = z.enum(MARKET_DATA_FEEDS).meta({ title: 'MarketDataFeed' });
 /**
  * A record's quality (§4.3). An indicative free-plan quote is `indicative`, never `ok`
@@ -291,6 +308,7 @@ export const Execution = z
     price: PriceForm,
     at: InstantText,
     corrects_execution_id: z.string().regex(BROKER_ID).nullable(),
+    ...ownLicence,
   })
   .strict()
   .meta({ title: 'Execution' });

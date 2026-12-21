@@ -122,6 +122,7 @@ class BrokerOrder(GeneratedModel):
         StrictStr,
         Field(pattern="^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"),
     ]
+    licence: Literal["OWN"]
 
 
 class CancelOrderOutput(GeneratedModel):

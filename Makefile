@@ -17,3 +17,31 @@ dev-smoke:
 
 dev-down:
 	$(COMPOSE) down --volumes --remove-orphans
+
+# The paper stack (Step 1b0; deploy/README.md "The paper stack"). Run on the machine that
+# holds the paper login, never in CI (G49). PAPER_CONFIG is ibkr-read-paper's configuration;
+# PAPER_ENV receives the two gateway settings derived from it (no secret is written there).
+PAPER_CONFIG ?= /etc/granivan/ibkr-read-paper.yaml
+PAPER_ENV ?= /tmp/granivan-paper.env
+PAPER_COMPOSE := docker compose -f deploy/compose.paper.yml --env-file $(PAPER_ENV)
+PAPER_IN_CONTAINER := /etc/granivan/ibkr-read-paper.yaml
+
+.PHONY: paper-up paper-check paper-read paper-down
+
+# Refuses unless the image digest and its cosign signature match deploy/ibgw/image.yaml.
+paper-up:
+	node scripts/deploy/verify-ibgw-image.ts
+	uv run python -m granivan_broker_ibkr.deploy env --process ibkr-read-paper --config $(PAPER_CONFIG) > $(PAPER_ENV)
+	$(PAPER_COMPOSE) up --detach ibgw-paper
+
+# Once the gateway has logged in: the health check, on the private network, on the health
+# clientId. Prints "healthy" or a refusal (GATEWAY_NOT_STARTED, GATEWAY_UNHEALTHY,
+# BINDING_MISMATCH) and exits non-zero.
+paper-check:
+	$(PAPER_COMPOSE) run --rm --no-deps --entrypoint python ibkr-read-paper -m granivan_broker_ibkr.deploy check --process ibkr-read-paper --config $(PAPER_IN_CONTAINER)
+
+paper-read: paper-check
+	$(PAPER_COMPOSE) up --detach --no-deps ibkr-read-paper
+
+paper-down:
+	$(PAPER_COMPOSE) down --remove-orphans

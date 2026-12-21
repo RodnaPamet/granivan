@@ -1,0 +1,14 @@
+{
+  "header": {
+    "format": "granivan.ibkr-cassette/1",
+    "values": "synthetic",
+    "note": "TCP comes up but the gateway never answers the API greeting (logging in, or waiting for a second factor)."
+  },
+  "server_version": 228,
+  "connect": "accept",
+  "steps": [
+    {
+      "expect": "handshake"
+    }
+  ]
+}

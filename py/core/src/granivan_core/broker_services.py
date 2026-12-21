@@ -35,7 +35,7 @@ from granivan_core.errors import ErrorCodeLiteral, GranivanError
 from granivan_core.live_binding import LIVE_BINDING_ENABLED
 from granivan_core.settings import SecretDecl
 
-type BrokerServiceKind = Literal["alpaca-read"]
+type BrokerServiceKind = Literal["alpaca-read", "ibkr-read"]
 type ExitStatus = Literal[64, 65, 66, 69, 70]
 
 _CONFIG_CODES: Final[frozenset[str]] = frozenset(
@@ -75,8 +75,21 @@ def _alpaca_read(binding: Binding) -> BrokerService:
     )
 
 
+def _ibkr_read(binding: Binding) -> BrokerService:
+    # Step 1b0: the account id the gateway must open (item 9; §3.3 keeps the account number
+    # in its zone, so it is a secret file, not configuration). The gateway's login is
+    # ibgw's alone: this service holds no IBKR credential.
+    return BrokerService(
+        name=f"ibkr-read-{binding}",
+        kind="ibkr-read",
+        binding=binding,
+        module="granivan_broker_ibkr",
+        secrets=(SecretDecl(f"ibkr-account-id-{binding}", "start-required", binding),),
+    )
+
+
 BROKER_SERVICES: Final[dict[str, BrokerService]] = {
-    s.name: s for s in (_alpaca_read(b) for b in BINDINGS)
+    s.name: s for s in (f(b) for f in (_alpaca_read, _ibkr_read) for b in BINDINGS)
 }
 
 

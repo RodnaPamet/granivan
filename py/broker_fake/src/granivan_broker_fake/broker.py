@@ -124,6 +124,10 @@ MARKET_DATA_TAGS: Final[Mapping[Personality, Mapping[str, JsonObject]]] = {
     },
 }
 
+# The account's own records (the account, positions, orders, executions) are class OWN
+# (§16, Step 1b0 item 7); the contract states it as a literal.
+OWN: Final = "OWN"
+
 # IB-36: IBKR Pro US option commission, USD 0.65 a contract at a premium of 0.10 or more,
 # at least USD 1.00 an order. The fake charges the 0.65 rate on every contract.
 _IBKR_COMMISSION_PER_CONTRACT: Final = Dec.parse("0.65")
@@ -199,6 +203,7 @@ class Order:
             "source_raw": self.source_raw,
             "submitted_at": self.submitted_at.to_canonical(),
             "updated_at": self.updated_at.to_canonical(),
+            "licence": OWN,
         }
 
 
@@ -214,6 +219,7 @@ class PositionRow:
             "contract": dict(self.contract),
             "quantity": self.quantity.to_string(),
             "average_price": {"currency": self.currency, "price": self.average_price.to_string()},
+            "licence": OWN,
         }
 
 
@@ -227,6 +233,7 @@ def _default_account() -> JsonObject:
         "options_buying_power": {"amount": "50000.00", "currency": usd},
         # Both brokers state an options level (AL-3, IB-2); 3 allows spreads at both.
         "options_level": 3,
+        "licence": OWN,
     }
 
 
@@ -442,6 +449,7 @@ class FakeBroker:
                 "price": {"currency": currency, "price": price.to_string()},
                 "at": now.to_canonical(),
                 "corrects_execution_id": None,
+                "licence": OWN,
             }
             self.executions.append(execution)
             order.leg_filled[i] = order.leg_filled[i].plus(combos)
@@ -886,7 +894,11 @@ class FakeBroker:
                 GetAccountOutput.model_validate({**self._header(), **account})
                 self.account = account
             if "positions" in params:
-                rows = [_checked(Position, p) for p in _list(params["positions"])]
+                # The class is the record's own (OWN); a seed need not repeat it.
+                rows = [
+                    _checked(Position, {"licence": OWN, **_params(p)})
+                    for p in _list(params["positions"])
+                ]
                 self.positions = {}
                 for p in rows:
                     price = _obj(p["average_price"])

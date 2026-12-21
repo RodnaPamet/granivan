@@ -47,6 +47,7 @@ ACCOUNT: JsonObject = {
     "net_liquidation": {"amount": "10", "currency": "USD"},
     "options_buying_power": {"amount": "10", "currency": "USD"},
     "options_level": 3,
+    "licence": "OWN",
 }
 
 

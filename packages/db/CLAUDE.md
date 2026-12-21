@@ -31,6 +31,11 @@ that bind this directory and the database tools beside it (`prisma/`, `scripts/d
   `granivan_migration`. Prisma's CLI only generates the client and drafts SQL; never
   `prisma migrate deploy|dev|reset|resolve` or `prisma db push|execute`
   (`tests/guards/migrations-run-only-through-the-runner.test.ts`). No process migrates on start.
+- **G37 (the paper account row).** No application role writes `account` before Step 5f.
+  The paper account's row is inserted once by `scripts/db/insert-paper-account.ts` (Step
+  1b0, the owner's ruling of 2026-12-12), run by the owner as `migrator_paper` after the
+  migrate command; it reads the account number from `ibkr-account-id-paper` and never
+  prints it (`tests/tamper/paper-account-row-inserted-by-the-migrator.test.ts`).
 - **OD-91.** A password is read from its secret file, never from a URL, an argv or a log.
   `createDbClient` checks the file before every transaction, so a bad file refuses before
   any socket opens, and its password callback never throws: a throw mid-handshake leaves a
@@ -189,6 +194,7 @@ The codes the database raises to a writer, and `LIVE_MIGRATION_NOT_ALLOWED`, are
 | `OWNER_COMMAND_NOT_WRITTEN` | `OwnerCommandRepository.append` | The insert wrote no row |
 | `MIGRATION_NAME_INVALID`, `MIGRATION_MISSING`, `MIGRATION_EDITED`, `MIGRATION_OUT_OF_ORDER`, `MIGRATION_FAILED` | the runner | A bad name; an applied file gone or changed; an unapplied file older than the newest applied; a file that failed and rolled back |
 | `MIGRATE_ARGS_INVALID`, `MIGRATE_DATABASE_NAME_REFUSED` | the migrate command | An unknown flag, a password or URL argument; a database outside its binding |
+| `PAPER_ACCOUNT_ARGS_INVALID`, `PAPER_ACCOUNT_DATABASE_REFUSED`, `PAPER_ACCOUNT_SECRET_INVALID`, `PAPER_ACCOUNT_CONFLICT` | the paper account command | An unknown flag, a password, URL or account-number argument, a bad alias; a database that is not paper's; an account-id file that is loose, empty or not an account number; another account row already there. Nothing is written when any is raised |
 | `BOOTSTRAP_REQUIRES_SUPERUSER`, `BOOTSTRAP_SECRETS_DIR_UNSAFE`, `BOOTSTRAP_ROLE_UNEXPECTED`, `BOOTSTRAP_SECRET_FILE_MISSING`, `BOOTSTRAP_PASSWORD_MISMATCH`, `BOOTSTRAP_DATABASE_UNEXPECTED` | the bootstrap | Nothing is changed when any is raised |
 | `REAPER_NAME_REFUSED` | the reaper | `granivan_paper` and `granivan_live` are never dropped |
 | `HARNESS_NOT_CONFIGURED`, `HARNESS_NOT_INITIALISED`, `HARNESS_PRIVILEGED_ROLE_REFUSED`, `HARNESS_TAMPER_OUTSIDE_TAMPER_DIR`, `HARNESS_CONNECTION_BUDGET_EXCEEDED`, `HARNESS_SETUP_FAILED` | the test harness | See above |

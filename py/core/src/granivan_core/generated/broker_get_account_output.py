@@ -37,3 +37,4 @@ class GetAccountOutput(GeneratedModel):
     net_liquidation: Annotated[MoneyForm, Field(title="MoneyForm")]
     options_buying_power: Annotated[MoneyForm, Field(title="MoneyForm")]
     options_level: Annotated[StrictInt | None, Field(ge=0, le=9)]
+    licence: Literal["OWN"]

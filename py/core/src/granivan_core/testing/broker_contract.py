@@ -291,6 +291,20 @@ class BrokerContractSuite:
             assert dumped["broker"] == harness.personality
             Instant.parse(dumped["as_of"])
 
+    def test_the_accounts_own_records_carry_the_licence_class_own(
+        self, harness: BrokerHarness
+    ) -> None:
+        # Step 1b0 item 7 (§16): the account, its positions, orders and executions are OWN.
+        client = connect(harness)
+        client.place_order(single(harness, "suite-own-1"))
+        records: list[JsonObject] = [client.get_account().model_dump(mode="json")]
+        records += [p.model_dump(mode="json") for p in client.get_positions().positions]
+        records += [o.model_dump(mode="json") for o in client.get_untracked_orders([]).orders]
+        records += [e.model_dump(mode="json") for e in client.get_executions(None).executions]
+        assert len(records) >= 2
+        for r in records:
+            assert r["licence"] == "OWN", r
+
     def test_a_limit_order_is_placed_and_found_by_its_client_order_id(
         self, harness: BrokerHarness
     ) -> None:

@@ -22,6 +22,7 @@ const ACCOUNT = {
   net_liquidation: { amount: '5000.00', currency: 'USD' },
   options_buying_power: { amount: '5000.00', currency: 'USD' },
   options_level: 3,
+  licence: 'OWN',
 };
 
 interface Script {

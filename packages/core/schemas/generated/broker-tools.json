@@ -6,7 +6,7 @@
       "name": "get_account",
       "kind": "read",
       "status": "APPROVED",
-      "definition_id": "6c1948a3401647cc1c27e9a0ee0581678026bc46b73fa582d0915bc380a30e66",
+      "definition_id": "5eac9507f21ff39001fb40520cd8791743b0def3031dc3f190b763e2b2e95b60",
       "definition": {
         "name": "get_account",
         "description": "The account the keys open: cash, net liquidation, options buying power and options level.",
@@ -120,6 +120,10 @@
               ],
               "minimum": 0,
               "maximum": 9
+            },
+            "licence": {
+              "type": "string",
+              "const": "OWN"
             }
           },
           "required": [
@@ -130,7 +134,8 @@
             "cash",
             "net_liquidation",
             "options_buying_power",
-            "options_level"
+            "options_level",
+            "licence"
           ],
           "additionalProperties": false,
           "title": "GetAccountOutput"
@@ -144,7 +149,7 @@
       "name": "get_positions",
       "kind": "read",
       "status": "APPROVED",
-      "definition_id": "21d590ce5db1254c04c53eddf498c042772ea18ddbeda511f4ba316b252de312",
+      "definition_id": "9cb49edd0c64bea905c457a60c6b7b5aa2f807ea186b4347ff52d33d00989e6e",
       "definition": {
         "name": "get_positions",
         "description": "Every open position, one row per contract, with its signed quantity.",
@@ -337,12 +342,17 @@
                     ],
                     "additionalProperties": false,
                     "title": "PriceForm"
+                  },
+                  "licence": {
+                    "type": "string",
+                    "const": "OWN"
                   }
                 },
                 "required": [
                   "contract",
                   "quantity",
-                  "average_price"
+                  "average_price",
+                  "licence"
                 ],
                 "additionalProperties": false,
                 "title": "Position"
@@ -366,7 +376,7 @@
       "name": "get_open_orders",
       "kind": "read",
       "status": "APPROVED",
-      "definition_id": "e6bcbbc5e5718c4ccfe83fe698087b38e5da23767776081013641d0a55ad4345",
+      "definition_id": "7e5d9dd5886fa0b7d060b57bab4f0f87d9cf6e4ffef194e7ae69153996686160",
       "definition": {
         "name": "get_open_orders",
         "description": "Every working order.",
@@ -665,6 +675,10 @@
                   "updated_at": {
                     "type": "string",
                     "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
+                  },
+                  "licence": {
+                    "type": "string",
+                    "const": "OWN"
                   }
                 },
                 "required": [
@@ -680,7 +694,8 @@
                   "source",
                   "source_raw",
                   "submitted_at",
-                  "updated_at"
+                  "updated_at",
+                  "licence"
                 ],
                 "additionalProperties": false,
                 "title": "BrokerOrder"
@@ -704,7 +719,7 @@
       "name": "get_completed_orders",
       "kind": "read",
       "status": "APPROVED",
-      "definition_id": "ddb402d20851a28a6f3bd26a67d8cd1deebba9c70bf417d39626b9a95881455f",
+      "definition_id": "f5285ebcfeb67a7d61ab4364930e5dc97dc16e1d766da30e171b1ac88200b0ea",
       "definition": {
         "name": "get_completed_orders",
         "description": "Orders that reached a final status since the given instant.",
@@ -1011,6 +1026,10 @@
                   "updated_at": {
                     "type": "string",
                     "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
+                  },
+                  "licence": {
+                    "type": "string",
+                    "const": "OWN"
                   }
                 },
                 "required": [
@@ -1026,7 +1045,8 @@
                   "source",
                   "source_raw",
                   "submitted_at",
-                  "updated_at"
+                  "updated_at",
+                  "licence"
                 ],
                 "additionalProperties": false,
                 "title": "BrokerOrder"
@@ -1050,7 +1070,7 @@
       "name": "get_option_chain",
       "kind": "read",
       "status": "APPROVED",
-      "definition_id": "0bfbbfc75591903801d040087495fec89596895a8043e7e82659157bcdc8c2fa",
+      "definition_id": "b518005780613a801868a0eb38bf53dc3ce3ef45028ee492f948be708f40680e",
       "definition": {
         "name": "get_option_chain",
         "description": "One option chain slice: every contract of one underlying and expiry, with its quote.",
@@ -1297,7 +1317,10 @@
                     "enum": [
                       "alpaca_indicative",
                       "alpaca_iex",
-                      "ibkr_realtime"
+                      "ibkr_realtime",
+                      "ibkr_frozen",
+                      "ibkr_delayed",
+                      "ibkr_delayed_frozen"
                     ],
                     "title": "MarketDataFeed"
                   },
@@ -1388,7 +1411,7 @@
       "name": "get_quotes",
       "kind": "read",
       "status": "APPROVED",
-      "definition_id": "f08b2f054976e4c41ae1a118b0ec4e2a21d451d2fd37a8672f6abf9306cd1861",
+      "definition_id": "9f18c5ea0c789431d3ba50dcd6cb95fde6299325a663eb3d2f5a5ea16ea02afe",
       "definition": {
         "name": "get_quotes",
         "description": "Quotes for the given contracts and underlyings.",
@@ -1764,7 +1787,10 @@
                     "enum": [
                       "alpaca_indicative",
                       "alpaca_iex",
-                      "ibkr_realtime"
+                      "ibkr_realtime",
+                      "ibkr_frozen",
+                      "ibkr_delayed",
+                      "ibkr_delayed_frozen"
                     ],
                     "title": "MarketDataFeed"
                   },
@@ -1885,7 +1911,10 @@
                     "enum": [
                       "alpaca_indicative",
                       "alpaca_iex",
-                      "ibkr_realtime"
+                      "ibkr_realtime",
+                      "ibkr_frozen",
+                      "ibkr_delayed",
+                      "ibkr_delayed_frozen"
                     ],
                     "title": "MarketDataFeed"
                   },
@@ -2189,7 +2218,7 @@
       "name": "get_executions",
       "kind": "read",
       "status": "APPROVED",
-      "definition_id": "2df930cd822ec30a2f80a9f669e8e62ab3b588806460af44f58e486f44512a5e",
+      "definition_id": "d1f2cc5f0fdde5936f73afc18ea8a032967b870c9e75f48a3d5448aa313fa2f2",
       "definition": {
         "name": "get_executions",
         "description": "The execution stream from a cursor, keyed by execution id; a correction names the execution it corrects.",
@@ -2423,6 +2452,10 @@
                       "null"
                     ],
                     "pattern": "^[\\x21-\\x7e]{1,64}$"
+                  },
+                  "licence": {
+                    "type": "string",
+                    "const": "OWN"
                   }
                 },
                 "required": [
@@ -2434,7 +2467,8 @@
                   "quantity",
                   "price",
                   "at",
-                  "corrects_execution_id"
+                  "corrects_execution_id",
+                  "licence"
                 ],
                 "additionalProperties": false,
                 "title": "Execution"
@@ -2463,7 +2497,7 @@
       "name": "get_untracked_orders",
       "kind": "read",
       "status": "APPROVED",
-      "definition_id": "a345320bce5be0f1cd727986dfaa64457d8676a974306d11d490ed0179820fde",
+      "definition_id": "05667ee6a9edeef2128a060608a5eb1a1c1d129baada4ba740205b507efd791e",
       "definition": {
         "name": "get_untracked_orders",
         "description": "Orders at the broker whose client order id is not in the given list.",
@@ -2774,6 +2808,10 @@
                   "updated_at": {
                     "type": "string",
                     "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
+                  },
+                  "licence": {
+                    "type": "string",
+                    "const": "OWN"
                   }
                 },
                 "required": [
@@ -2789,7 +2827,8 @@
                   "source",
                   "source_raw",
                   "submitted_at",
-                  "updated_at"
+                  "updated_at",
+                  "licence"
                 ],
                 "additionalProperties": false,
                 "title": "BrokerOrder"
@@ -2915,7 +2954,7 @@
       "name": "get_order",
       "kind": "read",
       "status": "APPROVED",
-      "definition_id": "8f2e7477d533b59687e8f3b9b236afd78517717479f26e7c2df54af22fb00b68",
+      "definition_id": "145cbc1d3b927255dccf288b6dd7d307f292fa08c2dd6e62dfc7858e0be75003",
       "definition": {
         "name": "get_order",
         "description": "One order by its client order id.",
@@ -3220,6 +3259,10 @@
                 "updated_at": {
                   "type": "string",
                   "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
+                },
+                "licence": {
+                  "type": "string",
+                  "const": "OWN"
                 }
               },
               "required": [
@@ -3235,7 +3278,8 @@
                 "source",
                 "source_raw",
                 "submitted_at",
-                "updated_at"
+                "updated_at",
+                "licence"
               ],
               "additionalProperties": false,
               "title": "BrokerOrder"
@@ -3639,7 +3683,7 @@
       "name": "place_order",
       "kind": "write",
       "status": "APPROVED",
-      "definition_id": "39110aabe5a5d05e70ceb8b0e6a083cefd4bd897e39d225cb6ec1f895b7982d2",
+      "definition_id": "35ef086e167dc84c47e1070e35a597be81bea10ec6cf80606799f4f867fe0b90",
       "definition": {
         "name": "place_order",
         "description": "Place one limit order (single or multi-leg) under a client order id never used before.",
@@ -4188,6 +4232,10 @@
                 "updated_at": {
                   "type": "string",
                   "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
+                },
+                "licence": {
+                  "type": "string",
+                  "const": "OWN"
                 }
               },
               "required": [
@@ -4203,7 +4251,8 @@
                 "source",
                 "source_raw",
                 "submitted_at",
-                "updated_at"
+                "updated_at",
+                "licence"
               ],
               "additionalProperties": false,
               "title": "BrokerOrder"
@@ -4226,7 +4275,7 @@
       "name": "cancel_order",
       "kind": "write",
       "status": "APPROVED",
-      "definition_id": "907e877c8b6cbdc2233e9cdc8f9b22c3f4c048616edfc47409854516ee88c4fa",
+      "definition_id": "26792c90c8cbdba488b7e7660970ff362185d4b5adf6c138e65b9843f63ebb15",
       "definition": {
         "name": "cancel_order",
         "description": "Cancel one working order by its client order id.",
@@ -4531,6 +4580,10 @@
                 "updated_at": {
                   "type": "string",
                   "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
+                },
+                "licence": {
+                  "type": "string",
+                  "const": "OWN"
                 }
               },
               "required": [
@@ -4546,7 +4599,8 @@
                 "source",
                 "source_raw",
                 "submitted_at",
-                "updated_at"
+                "updated_at",
+                "licence"
               ],
               "additionalProperties": false,
               "title": "BrokerOrder"
@@ -4569,7 +4623,7 @@
       "name": "replace_order",
       "kind": "write",
       "status": "APPROVED",
-      "definition_id": "6340afa778eb22002c000875a8204395952fa9df75c0c4f22d6f14e39e8bdba7",
+      "definition_id": "1ae976cee455e85dab700c17bd24dab3265951ab67fa565a25730b88020f9d92",
       "definition": {
         "name": "replace_order",
         "description": "Replace one working order's quantity and net limit under a new client order id.",
@@ -4909,6 +4963,10 @@
                 "updated_at": {
                   "type": "string",
                   "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
+                },
+                "licence": {
+                  "type": "string",
+                  "const": "OWN"
                 }
               },
               "required": [
@@ -4924,7 +4982,8 @@
                 "source",
                 "source_raw",
                 "submitted_at",
-                "updated_at"
+                "updated_at",
+                "licence"
               ],
               "additionalProperties": false,
               "title": "BrokerOrder"

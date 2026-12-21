@@ -52,7 +52,7 @@ SECRET_RULES: Final[tuple[SecretRule, ...]] = (
     ),
     SecretRule(
         id="ibkr-account-number",
-        source="(?<![A-Za-z0-9_$-])(?i:acc(?:oun)?t(?:[_.-]?(?:id|code|no|num|number))?)[\"']?[ \\t]*(?::[ \\t]*[A-Za-z_][A-Za-z0-9_.]{0,30}[ \\t]*)?(?::=|=>|[:=])[ \\t]*[\"'\\x60]?[A-Z]{1,4}[0-9]{5,12}(?![A-Za-z0-9_-])",
+        source="(?<![A-Za-z0-9_$-])(?i:(?:(?:clearing|customer)[_.-]?)?acc(?:oun)?t(?:s?[_.-]?list|[_.-]?(?:id|code|no|num|number|name))?)[\"']?[ \\t]*(?::[ \\t]*[A-Za-z_][A-Za-z0-9_.]{0,30}[ \\t]*)?(?::=|=>|[:=])[ \\t]*[\"'\\x60]?[A-Z]{1,4}[0-9]{5,12}(?![A-Za-z0-9_-])",
         flags="",
     ),
     SecretRule(

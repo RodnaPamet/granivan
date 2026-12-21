@@ -1,0 +1,10 @@
+{
+  "header": {
+    "format": "granivan.ibkr-cassette/1",
+    "values": "synthetic",
+    "note": "The TCP connect never completes (a host that drops the packets)."
+  },
+  "server_version": 228,
+  "connect": "hang",
+  "steps": []
+}
