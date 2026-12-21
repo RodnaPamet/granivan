@@ -23,6 +23,7 @@ from granivan_core.settings import (
     SecretDecl,
     is_connection_string,
     load_settings,
+    read_start_secret,
 )
 
 VECTORS: list[dict[str, Any]] = json.loads(
@@ -507,3 +508,34 @@ def test_a_relative_config_path_refuses(tmp_path: Path) -> None:
 )
 def test_connection_strings_match_t_cfg_2(value: str, refused: bool) -> None:
     assert is_connection_string(value) is refused
+
+
+# read_start_secret (Step 1b): the value of a declared start-required secret, re-checked.
+
+
+def test_a_declared_start_required_secret_is_read_after_the_check(tmp_path: Path) -> None:
+    root = _secrets_dir(
+        tmp_path / "s", [{"name": "db-worker-paper", "mode": "0400", "content": "a-value"}]
+    )
+    assert read_start_secret(root, WORKER_PAPER, "worker-paper", "db-worker-paper") == "a-value"
+
+
+def test_an_undeclared_or_unreadable_secret_is_refused(tmp_path: Path) -> None:
+    root = _secrets_dir(
+        tmp_path / "s",
+        [
+            {"name": "db-worker-paper", "mode": "0400", "content": "two\nlines"},
+            {"name": "other-paper", "mode": "0400", "content": "x-value"},
+        ],
+    )
+    for name, code in [
+        ("other-paper", "SECRET_NOT_IN_ZONE"),
+        ("db-worker-paper", "SECRET_FILE_INVALID"),
+    ]:
+        with pytest.raises(ConfigRefusalError) as caught:
+            read_start_secret(root, WORKER_PAPER, "worker-paper", name)
+        assert caught.value.code == code
+        assert "x-value" not in str(caught.value) and "two" not in str(caught.value)
+    with pytest.raises(ConfigRefusalError) as caught:
+        read_start_secret(tmp_path / "absent", WORKER_PAPER, "worker-paper", "db-worker-paper")
+    assert caught.value.code == "SECRET_FILE_INVALID"
