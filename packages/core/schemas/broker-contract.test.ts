@@ -2,6 +2,8 @@
 // write and refuse what their parse refuses by shape; an order is limit-only, with no stop
 // and no float anywhere; a leg carries a full ContractId with a broker id; every tool is in
 // the classification table, and every pin is the content id of its definition.
+// Step 1b: every market-data record carries src, feed, licence, quality, plumbing_only and
+// its receipt time beside its event time (G17, G19).
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { ContractId } from '../src/contract-id.ts';
@@ -11,16 +13,20 @@ import { Money } from '../src/money.ts';
 import { Price } from '../src/price.ts';
 import {
   BROKER_TOOL_ERROR_CODES,
+  ChainEntry,
   ContractIdForm,
+  GetMarketHoursOutput,
   LegContract,
   MoneyForm,
   OrderRequest,
   PreviewOrderOutput,
   PriceForm,
+  UnderlyingQuote,
 } from './broker-contract.ts';
 import { BROKER_TOOL_DEFINITION_DOMAIN, BROKER_TOOL_TABLE, BROKER_TOOLS_FORMAT } from './broker-tools.ts';
 import { emitJsonSchema } from './emit.ts';
 import { SCHEMAS } from './index.ts';
+import { LICENCE_CLASSES } from './licence-class.ts';
 
 const ROOT = path.resolve(__dirname, '..', '..', '..');
 const vectors = JSON.parse(readFileSync(path.join(ROOT, 'evals/money/vectors.json'), 'utf8')) as {
@@ -135,6 +141,42 @@ describe('an order request is limit-only, with no stop and no float (G1, G5, OD-
     const header = { broker: 'alpaca', as_of: '2026-12-12T15:00:00.000000Z' };
     expect(PreviewOrderOutput.safeParse({ status: 'UNSUPPORTED', ...header }).success).toBe(true);
     expect(PreviewOrderOutput.safeParse({ status: 'UNSUPPORTED', ...header, margin_delta: { amount: '0.00', currency: 'USD' } }).success).toBe(false);
+  });
+});
+
+describe('every market-data record says where it came from and what it may be used for (G17, G19)', () => {
+  const at = '2026-12-14T14:30:00.000000Z';
+  const tags = { src: 'alpaca', feed: 'alpaca_indicative', licence: 'ALPACA_MSA', quality: 'indicative', plumbing_only: true, receipt_time: at };
+  const quote = { currency: 'USD', bid: '1.10', ask: '1.20', bid_size: '5', ask_size: '7', quote_time: at };
+  const entry = { contract: withBroker(XSP), ...quote, ...tags, delta: '-0.31', implied_volatility: '0.18' };
+
+  test('a fully tagged chain entry and underlying quote are accepted', () => {
+    expect(ChainEntry.safeParse(entry).success).toBe(true);
+    expect(UnderlyingQuote.safeParse({ symbol: 'SPY', ...quote, ...tags, feed: 'alpaca_iex' }).success).toBe(true);
+  });
+
+  test.each(Object.keys(tags))('a chain entry without %s is refused', (key) => {
+    const rest = Object.fromEntries(Object.entries(entry).filter(([k]) => k !== key));
+    expect(ChainEntry.safeParse(rest).success).toBe(false);
+  });
+
+  test.each([
+    ['an unknown licence class', { licence: 'ALPACA' }],
+    ['an unknown feed', { feed: 'opra' }],
+    ['an unknown quality', { quality: 'firm' }],
+    ['a string plumbing flag', { plumbing_only: 'true' }],
+    ['a receipt time that is not an instant', { receipt_time: '2026-12-14' }],
+    ['a null receipt time', { receipt_time: null }],
+  ])('%s is refused', (_n, change) => {
+    expect(ChainEntry.safeParse({ ...entry, ...change }).success).toBe(false);
+  });
+
+  test('the licence enum is the closed list of licence-class.ts, and the market hours carry src, licence and receipt time', () => {
+    const schema = emitJsonSchema(ChainEntry) as { properties: { licence: unknown } };
+    expect(JSON.stringify(schema.properties.licence)).toContain(JSON.stringify([...LICENCE_CLASSES]));
+    const hours = { broker: 'alpaca', as_of: at, date: '2026-12-14', is_open: true, open: at, close: '2026-12-14T21:00:00.000000Z' };
+    expect(GetMarketHoursOutput.safeParse(hours).success).toBe(false);
+    expect(GetMarketHoursOutput.safeParse({ ...hours, src: 'alpaca', licence: 'ALPACA_MSA', receipt_time: at }).success).toBe(true);
   });
 });
 
