@@ -143,6 +143,55 @@ export const GRANTS: readonly TableGrants[] = [
       executor: { INSERT: ['account_id', 'code', 'scope', 'structure_id'], UPDATE: ['cleared_at'] },
     },
   },
+  // Step 1e: the Executor's tables. executor takes and renews the lease (holder, epoch,
+  // expires_at), reads the restore epoch and never writes it, inserts journal rows RESERVED
+  // and moves only their state, appends events and its final ticket refusals. No other role.
+  {
+    table: 'sender_lease',
+    testOnly: false,
+    tablePrivileges: { executor: ['SELECT'] },
+    columnPrivileges: { executor: { UPDATE: ['holder', 'epoch', 'expires_at'] } },
+  },
+  { table: 'restore_epoch', testOnly: false, tablePrivileges: { executor: ['SELECT'] }, columnPrivileges: {} },
+  {
+    table: 'order_journal',
+    testOnly: false,
+    tablePrivileges: { executor: ['SELECT'] },
+    columnPrivileges: {
+      executor: {
+        INSERT: [
+          'client_order_id',
+          'account_id',
+          'binding',
+          'venue',
+          'intent',
+          'ticket_id',
+          'exit_intent_hash',
+          'structure_id',
+          'origin',
+          'order_body',
+          'venue_quote_sha256',
+          'pre_send_positions',
+          'sender_epoch',
+          'restore_epoch',
+          'state',
+        ],
+        UPDATE: ['state'],
+      },
+    },
+  },
+  {
+    table: 'order_journal_event',
+    testOnly: false,
+    tablePrivileges: { executor: ['SELECT'] },
+    columnPrivileges: { executor: { INSERT: ['account_id', 'client_order_id', 'kind', 'from_state', 'to_state', 'evidence'] } },
+  },
+  {
+    table: 'executor_ticket_refusal',
+    testOnly: false,
+    tablePrivileges: { executor: ['SELECT'] },
+    columnPrivileges: { executor: { INSERT: ['ticket_id', 'account_id', 'code'] } },
+  },
   ...AUTHORITY_TABLES.filter((t) => !BUILT_AUTHORITY_TABLES.includes(t)).map((table) => ({ table, testOnly: true, tablePrivileges: {}, columnPrivileges: {} })),
 ];
 

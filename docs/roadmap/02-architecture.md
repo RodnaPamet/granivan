@@ -184,7 +184,7 @@ directory is never backed up.
 | `worker` | cycles, snapshots, proposals, candidate sets, exit intents, model-call records, trigger holds it detects (INSERT on `trading_trigger`, never UPDATE; OD-88), queue tables; `vendor_blob` rows of class `ALPACA_MSA` it read (Step 1c, the owner's ruling of 2026-12-12; it reads `reconciled_state`, never writes it) | the tables `desk` may not write, except a hold inserted into `trading_trigger`; clearing a hold (UPDATE on `trading_trigger`, OD-88); journal; tickets |
 | `validator` | verdicts, tickets, approval requests, nonces, `mandate` (after verifying), `slot_authority` (after verifying), trigger holds it detects; as built in Step 1d: INSERT on `verdict`, `ticket` and `trading_trigger` (a ticket row carries its nonce; `executor` inserts into `ticket_nonce` when it consumes one, Step 1e), its own `validator_account_lock` row (the count-then-write lock), `vendor_blob` rows of class `IBKR` it read; it reads the `ALPACA_MSA` blobs of the Proposal it checks (G16's PAPER exception) | journal; `review_verdict`; clearing a hold (UPDATE on `trading_trigger`) |
 | `validator_review` | `review_verdict`; its own model-call records and spend reservations (one row per call, under a per-path lock); a trigger hold for the outage of a slot it runs at VETO or SELECT (§5.5) | everything else |
-| `executor` | journal, sender lease, reconciliation (`reconciled_state`, the records the Observer reads, Step 1c; INSERT only, no SELECT), `trading_state` and trigger clears (after verifying), `ladder_state` (after verifying) | tickets; verdicts; `mandate` |
+| `executor` | journal, sender lease, reconciliation (`reconciled_state`, the records the Observer reads, Step 1c; INSERT only, no SELECT), `trading_state` and trigger clears (after verifying), `ladder_state` (after verifying); as built in Step 1e: UPDATE (holder, epoch, expires_at) on `sender_lease`, INSERT and UPDATE (state) on `order_journal` (a trigger admits only the transition table's moves), INSERT on `order_journal_event`, `executor_ticket_refusal`, `ticket_nonce` and `trading_trigger` (in the journal change's transaction), SELECT on `restore_epoch` (never written: only the restore procedure raises it), `vendor_blob` rows of class `IBKR` it read | tickets; verdicts; `mandate`; `restore_epoch` |
 | `model_read` | nothing | everything (read-only on cleared views) |
 | `notifier` | delivery status of `alert_outbox` rows | everything else |
 | `registrar` | `device_registry` | everything else; held only by the host-console CLI and the executors. An executor uses it only after verifying an enrolment or revocation signature (G39); no other application role holds it |
@@ -699,10 +699,10 @@ which may set a hold but never clear one (OD-88).
 | Stale or unavailable decision data; feed outage | worker | REDUCING. Exits price from the VenueQuote (G11) | account or venue | signed |
 | Outage of a slot at VETO or SELECT (D22, D43) | worker, validator-review | REDUCING | account | **itself**, when the canary passes and no other trigger is held |
 | Reconciliation break, including an order at the broker that the journal does not know (`untracked_orders`, §6.4.6) | reconciler | REDUCING; FROZEN on the structures it touches or whose contracts it names; every structure at that venue FROZEN if attribution fails; PAGE | account | signed; `ADOPT_POSITION` is a separate signed command |
-| UNKNOWN order | executor | REDUCING (scope per OD-06); FROZEN on its structure | account | when reconciled, then signed |
+| UNKNOWN order (as built Step 1e: code `ORDER_OUTCOME_UNKNOWN`, an account row and a structure row, held in the transaction that moves the order to UNKNOWN) | executor | REDUCING (scope per OD-06); FROZEN on its structure | account | when reconciled, then signed |
 | Broker event: assignment, exercise, expiry activity, auto-liquidation, an administrative order | reconciler | REDUCING; FROZEN on that structure; PAGE | account | signed |
-| Ledger unwritable while the journal is writable | any writer | REDUCING. Exits continue; their records are spooled and sealed on recovery | account | signed |
-| Journal or trading state unwritable or unreadable | executor | SEND_BLOCKED | binding | clears when both read and write |
+| Ledger unwritable while the journal is writable (as built Step 1e: the Executor holds code `LEDGER_UNWRITABLE`) | any writer | REDUCING. Exits continue; their records are spooled and sealed on recovery | account | signed |
+| Journal or trading state unwritable or unreadable (as built Step 1e: a flag in the Executor's process, not a row, since the table it would go in is the one that failed) | executor | SEND_BLOCKED | binding | clears when both read and write |
 | Clock skew above 1 s in any container | each process | REDUCING | account | signed |
 | IBKR username without a session, or a gateway down, outside the scheduled restart window | executor, worker | REDUCING | venue | signed |
 | Weekly IBKR login not done by the OD-11 deadline (default 19:45 ET on Sunday, 30 minutes before XSP Global Trading Hours open, MK-8) | worker | REDUCING; PAGE | venue | signed |
@@ -711,7 +711,7 @@ which may set a hold but never clear one (OD-88).
 | Session table not covering today, or disagreeing with the broker's own hours | worker | REDUCING (`CALENDAR_NOT_COVERED`) | account | signed |
 | Disk at 80% | heartbeat | REDUCING (at 90%: PAGE; a failed journal write then gives SEND_BLOCKED) | host | signed |
 | Mandate expired | validator signer | REDUCING | strategy | a new signed Mandate |
-| Executor hard cap disagrees with a signed ticket | executor | REDUCING; PAGE | account | signed |
+| Executor hard cap disagrees with a signed ticket (as built Step 1e: code `HARD_CAP_EXCEEDED`) | executor | REDUCING; PAGE | account | signed |
 | `AWAY(from, to)` owner command | owner | REDUCING, no ApprovalRequests issued | account | at `to`; leaving early is signed |
 | Measurement-stage loss budget used up (D42) | validator signer, executor | binding → PAPER | strategy | a new signed Mandate and ladder move |
 
@@ -964,6 +964,11 @@ reader", "the spool writer", "the sealer" and "the verifier" name both languages
 | `STRATEGY_VERSION_MISMATCH` | quant, to the worker | The strategy version or parameter-file hash the cycle pinned at admission is not the one quant loaded (Step 1c) |
 | `SNAPSHOT_ID_MISMATCH` | quant, to the worker | The snapshot id in the request is not the content id quant computes from the snapshot it was sent (Step 1c) |
 | `MODEL_SLOT_ABOVE_SHADOW` | worker, validator-review, at start | A model slot would be created above SHADOW (G46; Step 1c) |
+| `CYCLE_RECORD_NOT_SEALED` | executor | The cycle record a ticket names is not sealed in the ledger, or its seal could not be read; nothing is reserved or sent. Until Step 1f the record is the ticket's sealed Proposal, found by its record hash on the account's chain (Step 1e) |
+| `JOURNAL_STATE_CONFLICT` | executor | A journal settle updated zero rows: the entry was not in the state the settle expected. It raises and the Executor stops sending; it is never only logged (Step 1e) |
+| `JOURNAL_TRANSITION_INVALID` | the database, to the executor | A journal state change outside the one transition table, or an UPDATE of any other column of an `order_journal` row (Step 1e; 23514) |
+| `HARD_CAPS_UNVERIFIED` | executor | The hard-caps file or its public key is missing, unreadable or malformed, or the signature does not verify; every entry is refused and pages, every exit continues (G11, G12; Step 1e) |
+| `ORDER_OUTCOME_UNKNOWN` | executor | A send whose outcome is not known (no broker record carrying its client order id answered it): the journal row goes UNKNOWN, never retried and never aged out (G7); the account is REDUCING and its structure FROZEN by held triggers of this code (OD-06's default, `UNKNOWN_SCOPE`), and it pages (Step 1e) |
 
 Codes reserved for later phases; each is added with its step: `MODEL_PICK_NOT_IN_CANDIDATESET`
 (15c); `EXIT_SHAPE_NOT_PROVEN`, `ASSIGNMENT_MARGIN_SHORTFALL`, `WHEEL_SCOPE_UNDECIDED`

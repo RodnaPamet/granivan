@@ -39,7 +39,31 @@ rules that bind this directory. A new rule that binds it goes here.
   one Ed25519 SPKI PEM: absent is TICKET_PUBLIC_KEY_ABSENT, unparsable TICKET_KEY_INVALID.
   Verifying a ticket and consuming its nonce (`ticket_nonce`) are Step 1e's.
 
+- Step 1e: the sender (`src/run.ts` one pass at a time: the lease on the database clock,
+  recovery, held exits, pending tickets). An entry (`src/entry.ts`) is checked in a fixed
+  order (ticket, trading state, hard caps, the ledger's writable signal, the restart
+  window, expiry, a fresh IBKR VenueQuote and the limit in the ticket's band), then
+  reserved in one transaction (lease epoch, expiry again, the cycle record sealed, the
+  nonce consumed, the journal row RESERVED), then sent by `src/send.ts`: SEND_ATTEMPTED and
+  the `executor.order` record commit before `place_order`, which is called once. An exit
+  (`src/exit.ts`) needs no ticket and is stopped only by HALTED, FROZEN, UNKNOWN,
+  SEND_BLOCKED, the restart window and its own §6.4.5 checks. `src/journal.ts` holds the
+  one transition table (the database trigger holds the same one); a settle that moves zero
+  rows raises JOURNAL_STATE_CONFLICT and stops the sender. `src/recovery.ts` closes a
+  RESERVED row NEVER_SENT, turns a SEND_ATTEMPTED row without broker evidence into
+  UNKNOWN, and resolves an UNKNOWN only on broker evidence (the absent rule: two lookups on
+  distinct connections, 60 s, positions unchanged, no broker list carrying the id).
+  Until Step 1e2 no structure is broker-reconciled (`src/reconciled.ts`), so in
+  production every exit is refused EXIT_RECON_STALE.
+- Named constants: `UNKNOWN_SCOPE` (OD-06's default) and the trigger codes in
+  `src/send.ts` and `src/entry.ts`; `ABSENT_MIN_WAIT_S`, `ABSENT_MIN_LOOKUPS` in
+  `src/recovery.ts`; `CYCLE_RECORD_TYPE` (`analyzer.proposal` until Step 1f).
+
 ## Tests here (§13.6)
 
 Real Postgres and the fake broker in both personalities; crash tests that kill at each
-journal state; no journal mocks; a mutation test per hard cap.
+journal state; no journal mocks; a mutation test per hard cap. Each DB test file holds
+triggers on its own seeded account (`sender-1` to `sender-6`, seed-paper.sql), so files
+running in parallel never read each other's trading state. `tests/fixture.ts` reaches the
+fake over TCP through the production connector; `tests/crash-child.ts` is the process the
+crash test kills.

@@ -265,3 +265,21 @@ describe('the Validator envelope and policy cross-key checks', () => {
     expect(() => run(entry, renderYaml(setPath(base, 'validator.envelope.per_trade_max_loss_fraction', '0.019999')), files)).not.toThrow();
   });
 });
+
+describe('the Executor cross-key checks (Step 1e)', () => {
+  const entry = entryOf('executor-paper');
+  const files = requiredFiles(entry);
+  const base = validConfig('executor', 'paper');
+
+  test('a limit tick of zero refuses naming it', () => {
+    const r = refusal(() => run(entry, renderYaml(setPath(base, 'executor.limit_tick', '0.00')), files));
+    expect([r.code, r.fields.keyPath]).toEqual(['CONFIG_REFUSED', 'executor.limit_tick']);
+  });
+
+  test('a lease that does not outlive two polls refuses naming it; one millisecond more passes', () => {
+    const poll = 1000; // EXECUTOR_FIXTURE's poll_interval_ms
+    const r = refusal(() => run(entry, renderYaml(setPath(base, 'executor.lease_ttl_ms', 2 * poll)), files));
+    expect([r.code, r.fields.keyPath]).toEqual(['CONFIG_REFUSED', 'executor.lease_ttl_ms']);
+    expect(() => run(entry, renderYaml(setPath(base, 'executor.lease_ttl_ms', 2 * poll + 1)), files)).not.toThrow();
+  });
+});

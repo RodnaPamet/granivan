@@ -129,3 +129,17 @@ decimal formatting; display vectors.
 - **Trading state** (`src/trading-state.ts`): no held trigger reads ACTIVE, else the
   highest held (`HALT` sets HALTED, any other REDUCING), and a failed read reads HALTED
   (§5.3); the signer passes a truncated read as a failed one.
+
+## The Executor's objects (Step 1e)
+
+- **Schemas** (`schemas/executor.ts`): ExitIntent (§4.7; closing legs, EXIT_LADDER or
+  FLATTEN, origin rules, reconciler or owner), ExecutorOrderRecord (the order as about to
+  be sent, sealed as `executor.order` v1 with SEND_ATTEMPTED, or spooled for an exit while
+  the ledger is unwritable; its VenueQuote named by hash in payload_refs), HardCapsBody and
+  SignedHardCaps.
+- **Hard caps** (`src/hard-caps.ts`): `hardCapsId` is the body's content id under
+  `granivan.hard-caps/1`; `signHardCaps` signs it with Ed25519 (the ticket's suite);
+  `verifyHardCaps` never throws (SCHEMA or SIGNATURE). `exitIntentHash` is the ExitIntent's
+  content id under `granivan.exit-intent/1`. The host console signs (`apps/console`); the
+  Executor verifies with `hard-caps-public-key-<binding>` (`SecretKind`
+  `hard-caps-public-key`, checked-if-present: absent, every entry is refused).

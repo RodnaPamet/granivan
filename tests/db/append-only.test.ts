@@ -18,8 +18,8 @@ const tagged = repoSchemaModels()
   .map((m) => m.tableName)
   .sort();
 
-test('the append-only tables of Steps 0c, 0d, 1c and 1d are tagged', () => {
-  expect(tagged).toEqual(['database_binding', 'ledger_record', 'owner_command', 'reconciled_state', 'ticket', 'ticket_nonce', 'verdict']);
+test('the append-only tables of Steps 0c, 0d, 1c, 1d and 1e are tagged', () => {
+  expect(tagged).toEqual(['database_binding', 'executor_ticket_refusal', 'ledger_record', 'order_journal_event', 'owner_command', 'reconciled_state', 'ticket', 'ticket_nonce', 'verdict']);
   expect(appendOnlySql('owner_command')).toBe("SELECT granivan_make_append_only('owner_command');");
   expect(() => appendOnlySql("x'); DROP TABLE y; --")).toThrow();
 });

@@ -140,6 +140,13 @@ corrects. Event time goes in the payload; `written_at` is the seal time.
   `put`'s `ON CONFLICT` reads the conflict target (`tests/tamper/vendor-blob-select.test.ts`).
   The step that first writes or reads a non-IBKR class adds its grants.
 
+## Reading one sealed record (Step 1e)
+
+`src/lookup.ts`: `findSealedRecord(tx, chainId, type, recordHash)` answers the one sealed
+record of that chain, type and hash, or null; `sealedRecordIsPresent` is its yes or no. It
+reads `ledger_record` through the caller's transaction and never writes. The Executor asks
+it before it reserves: no answer, or a failed read, sends nothing (CYCLE_RECORD_NOT_SEALED).
+
 ## Codes off the order path
 
 The codes an order-path process can meet are rows of §6.3.1. These belong to the tools:

@@ -77,8 +77,23 @@ export function validConfig(kind: ProcessKind, profile: Profile): Doc {
     if (profile === 'dev') doc['dev_session_table'] = { day_file: path.join(REPO_ROOT, 'deploy/dev/days/2026-12-14.json') };
   }
   if (kind === 'validator') doc['validator'] = VALIDATOR_FIXTURE(binding);
+  if (kind === 'executor') doc['executor'] = EXECUTOR_FIXTURE(binding);
   return doc;
 }
+
+/** Step 1e: the executor's section (its hard-caps file path is never read by a config test). */
+export const EXECUTOR_FIXTURE = (binding: 'paper' | 'live'): Doc => ({
+  account_alias: `${binding}-main`,
+  poll_interval_ms: 1000,
+  batch_limit: 10,
+  lease_ttl_ms: 10_000,
+  ibkr_orders: { host: '127.0.0.1', port: 7103, connect_timeout_ms: 1000, call_timeout_ms: 5000 },
+  hard_caps_file: `/etc/granivan/hard-caps/hard-caps-${binding}.json`,
+  quote_max_age_ms: 10_000,
+  limit_tick: '0.01',
+  exit_recon_max_age_s: 300,
+  gateway_restart: { time_et: '23:45', window_before_minutes: 5, window_after_minutes: 20 },
+});
 
 /** Step 1d: the validator's section, D34's envelope and OD-08's 120 s ticket. */
 export const VALIDATOR_FIXTURE = (binding: 'paper' | 'live'): Doc => ({
@@ -124,7 +139,7 @@ export const ANALYZER_FIXTURE: Doc = {
 /** Step 0f: the stage budgets each kind runs, within a 20 s grace ceiling. */
 export const STAGE_FIXTURE: Readonly<Record<ProcessKind, Readonly<Record<string, number>>>> = {
   worker: { stop_taking_work_ms: 1000, finish_or_release_job_ms: 4000, stop_sealer_ms: 2000, close_database_ms: 1000, flush_logs_ms: 500 },
-  executor: { stop_taking_work_ms: 1000, stop_sealer_ms: 2000, close_database_ms: 1000, flush_logs_ms: 500 },
+  executor: { stop_taking_work_ms: 1000, finish_or_release_job_ms: 4000, stop_sealer_ms: 2000, close_database_ms: 1000, flush_logs_ms: 500 },
   validator: { stop_taking_work_ms: 1000, finish_or_release_job_ms: 4000, stop_sealer_ms: 2000, close_database_ms: 1000, flush_logs_ms: 500 },
   'validator-review': { stop_taking_work_ms: 1000, close_database_ms: 1000, flush_logs_ms: 500 },
   desk: { stop_taking_work_ms: 1000, close_database_ms: 1000, flush_logs_ms: 500 },

@@ -10,6 +10,7 @@ shutdown:
   grace_ms: 20000
   stages:
     stop_taking_work_ms: 1000
+    finish_or_release_job_ms: 4000
     stop_sealer_ms: 4000
     close_database_ms: 2000
     flush_logs_ms: 1000
@@ -29,3 +30,25 @@ ledger:
   pass_interval_ms: 500
   sealer_seen_limit_ms: 5000
   oldest_unsealed_limit_ms: 60000
+# Step 1e: the Executor's own section. Every key is required (G12): exit_recon_max_age_s is
+# section 6.4.5's policy key (a missing one stops the start), the hard-caps file is signed at the
+# host console (`granivan hard-caps sign`) and verified with the declared public key, and the
+# gateway's restart window is ibkr-orders' own (IB-14), so no send is reserved inside it.
+executor:
+  account_alias: "paper-main"
+  poll_interval_ms: 2000
+  batch_limit: 10
+  lease_ttl_ms: 10000
+  ibkr_orders:
+    host: "ibkr-orders-paper"
+    port: 7103
+    connect_timeout_ms: 1000
+    call_timeout_ms: 15000
+  hard_caps_file: "/etc/granivan/hard-caps/hard-caps-paper.json"
+  quote_max_age_ms: 10000
+  limit_tick: "0.01"
+  exit_recon_max_age_s: 300
+  gateway_restart:
+    time_et: "23:45"
+    window_before_minutes: 5
+    window_after_minutes: 20

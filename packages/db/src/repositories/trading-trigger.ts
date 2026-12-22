@@ -5,6 +5,7 @@
 // failed: a HALT past the bound is never missed.
 import type { Tx } from '../client.ts';
 import type { AccountId } from '../account-id.ts';
+import { DbError } from '../errors.ts';
 
 /** The most held triggers one read returns; more is read as a failed read. */
 export const HELD_TRIGGER_LIMIT = 500;
@@ -24,6 +25,26 @@ export interface HeldTriggers {
 }
 
 export const TradingTriggerRepository = {
+  /**
+   * Holds a trigger (Step 1e: the Executor's UNKNOWN, hard-cap and ledger triggers), on the
+   * caller's transaction so it commits with the journal change that caused it. With
+   * `once`, a trigger already held with the same code, scope and structure is not held
+   * again; returns whether a row was written.
+   */
+  async hold(tx: Tx, accountId: AccountId, t: { readonly code: string; readonly scope: 'ACCOUNT' | 'STRUCTURE'; readonly structureId: string | null; readonly once: boolean }): Promise<boolean> {
+    if (t.once) {
+      const held = await tx.$queryRaw<{ n: number }[]>`SELECT count(*)::int AS n FROM public.trading_trigger
+         WHERE account_id = ${accountId} AND code = ${t.code} AND scope = ${t.scope}
+           AND structure_id IS NOT DISTINCT FROM ${t.structureId} AND cleared_at IS NULL`;
+      if ((held[0]?.n ?? 0) > 0) return false;
+    }
+    const n = await tx.$executeRaw`INSERT INTO public.trading_trigger (account_id, code, scope, structure_id)
+      VALUES (${accountId}, ${t.code}, ${t.scope}, ${t.structureId})`;
+    if (n !== 1) throw new DbError('JOURNAL_NOT_WRITTEN', `the trigger insert wrote ${n} rows`);
+    return true;
+  },
+
+
   async held(tx: Tx, accountId: AccountId): Promise<HeldTriggers> {
     const rows = await tx.tradingTrigger.findMany({
       where: { accountId, clearedAt: null },

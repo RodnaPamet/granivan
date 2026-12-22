@@ -21,7 +21,7 @@ export const probe = z.strictObject({
 /** The shutdown stages each process kind runs, in order (Step 0f, spec 2.7.3). */
 export const STAGE_KEYS = {
   worker: ['stop_taking_work_ms', 'finish_or_release_job_ms', 'stop_sealer_ms', 'close_database_ms', 'flush_logs_ms'],
-  executor: ['stop_taking_work_ms', 'stop_sealer_ms', 'close_database_ms', 'flush_logs_ms'],
+  executor: ['stop_taking_work_ms', 'finish_or_release_job_ms', 'stop_sealer_ms', 'close_database_ms', 'flush_logs_ms'],
   validator: ['stop_taking_work_ms', 'finish_or_release_job_ms', 'stop_sealer_ms', 'close_database_ms', 'flush_logs_ms'],
   'validator-review': ['stop_taking_work_ms', 'close_database_ms', 'flush_logs_ms'],
   desk: ['stop_taking_work_ms', 'close_database_ms', 'flush_logs_ms'],

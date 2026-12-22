@@ -40,3 +40,5 @@ export * from './model-slots.ts';
 export * from './ticket.ts';
 export * from './ed25519-pem.ts';
 export * from './trading-state.ts';
+// Step 1e: the v0 hard caps and the ExitIntent's id.
+export * from './hard-caps.ts';

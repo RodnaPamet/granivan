@@ -14,7 +14,7 @@ export type Zone = 'DESK' | 'BRAIN' | 'GATE' | 'VAULT';
 export type ProcessKind = 'desk' | 'worker' | 'validator' | 'validator-review' | 'executor';
 export type OrderPathKind = Exclude<ProcessKind, 'desk'>;
 export type RoleBase = 'desk' | 'worker' | 'validator' | 'validator_review' | 'executor';
-export type SecretKind = 'db-password' | 'signing-key' | 'ticket-public-key' | 'broker-client-token';
+export type SecretKind = 'db-password' | 'signing-key' | 'ticket-public-key' | 'broker-client-token' | 'hard-caps-public-key';
 export type SecretPolicy = 'start-required' | 'readiness-checked' | 'checked-if-present' | 'live-connection';
 
 export interface SecretDecl {
@@ -75,6 +75,12 @@ function orderPath(kind: OrderPathKind, binding: Binding): OrderPathProcess {
   // comes in Step 1e, so until then a present file is checked, an absent one is fine.
   // tests/guards/order-service-client-token-is-held-by-its-executor-only.test.ts holds this.
   if (kind === 'executor') secrets.push({ name: `ibkr-orders-client-token-${binding}`, kind: 'broker-client-token', policy: 'checked-if-present', binding });
+  // Step 1e (§6.4.4): the public half of the host console's hard-caps stub signer. Its private
+  // half is the operator's file, never declared by any process
+  // (tests/guards/hard-caps-signing-key-stays-with-the-operator.test.ts). Absent, every entry
+  // is refused HARD_CAPS_UNVERIFIED and exits still go (G11, G12), so a present file is
+  // checked and an absent one does not stop the start.
+  if (kind === 'executor') secrets.push({ name: `hard-caps-public-key-${binding}`, kind: 'hard-caps-public-key', policy: 'checked-if-present', binding });
   return { name: `${kind}-${binding}`, kind, zone: ZONE[kind], binding, roleBase: ROLE_BASE[kind], secrets, orderPath: true };
 }
 

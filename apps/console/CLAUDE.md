@@ -1,0 +1,34 @@
+# apps/console
+
+The `granivan` host-console CLI (TypeScript, the Phase 1 "Placements this phase fixes"
+table). The owner runs it on the host; no process of the stack runs it. The root
+[CLAUDE.md](../../CLAUDE.md) holds the index of every G rule, what enforces each one, the
+working agreements and the commands; §11 holds the full text. This file names the rules
+that bind this directory.
+
+## Rules that bind this directory
+
+- **G28.** A key it signs with lives in a file readable by the operator only, outside every
+  repository and every container mount; it is read from the path an argument names, never
+  from an environment variable or a prompt, and no output carries a byte of it
+  (`apps/console/src/hard-caps.test.ts`,
+  `tests/guards/hard-caps-signing-key-stays-with-the-operator.test.ts`).
+- **G12.** What it signs is checked against its schema first; a hard-caps file that does
+  not verify refuses every entry at the Executor.
+- **G3.** It reads no clock for anything it signs.
+- **G41.** It draws paper keys only in this phase: the public half must carry the name
+  executor-paper declares.
+
+## As built
+
+- Step 1e: `granivan hard-caps keygen|sign|verify` (`src/hard-caps.ts`), the v0 hard-caps
+  stub signer (§6.4.4). It signs the body's content id (`granivan.hard-caps/1`) with
+  Ed25519, the ticket's suite. Every file is written exclusively; nothing is overwritten.
+  Step 4c renames it `granivan mandate sign`; Step 4h retires it.
+
+## Its codes (tool codes of packages/core/src/errors.ts)
+
+| Code | Raised by | When |
+| --- | --- | --- |
+| `CONSOLE_ARGS_INVALID` | `src/granivan.ts`, `src/hard-caps.ts` | An unknown command or option, a missing argument, or an output file that exists (exit 2) |
+| `HARD_CAPS_KEY_UNSAFE` | `src/hard-caps.ts` | The private key file is inside a git work tree, is not a regular file, has a group or other permission bit, or is not one Ed25519 key (exit 1) |

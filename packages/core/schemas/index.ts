@@ -43,6 +43,7 @@ import {
 } from './broker-contract.ts';
 import { CandidateSet, Proposal, QuantError, QuantSkeletonRequest, QuantSkeletonResponse, SkeletonParameters } from './analyzer.ts';
 import { ErrorCodeSchema } from './error-code.ts';
+import { ExecutorOrderRecord, ExitIntent, HardCapsBody, SignedHardCaps } from './executor.ts';
 import { LedgerSynthetic } from './ledger-synthetic.ts';
 import { LicenceClass } from './licence-class.ts';
 import { LogLine } from './log-line.ts';
@@ -106,4 +107,9 @@ export const SCHEMAS = {
   'venue-quote': VenueQuote,
   verdict: Verdict,
   'signed-ticket': SignedTicket,
+  // Step 1e: the Executor's send record, the ExitIntent and the v0 hard caps.
+  'executor-order': ExecutorOrderRecord,
+  'exit-intent': ExitIntent,
+  'hard-caps-body': HardCapsBody,
+  'signed-hard-caps': SignedHardCaps,
 } as const satisfies Readonly<Record<string, z.ZodType>>;

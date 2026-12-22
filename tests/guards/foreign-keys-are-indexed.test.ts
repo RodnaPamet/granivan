@@ -17,6 +17,12 @@ test('the repository: every foreign key is indexed', () => {
   const models = repoSchemaModels();
   const fks = foreignKeys(models);
   expect(fks.map((f) => f.key)).toEqual([
+    'OrderJournal.account',
+    'OrderJournal.ticket',
+    'OrderJournalEvent.account',
+    'OrderJournalEvent.order',
+    'ExecutorTicketRefusal.ticket',
+    'ExecutorTicketRefusal.account',
     'OwnerCommand.account',
     'ReconciledState.account',
     'TradingTrigger.account',

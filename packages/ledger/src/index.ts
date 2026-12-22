@@ -11,6 +11,7 @@ export * from './record-types.ts';
 export * from './record.ts';
 export { sealInTransaction, type AppendOptions, type SealedRecord } from './append.ts';
 export * from './status.ts';
+export { findSealedRecord, sealedRecordIsPresent, type FoundSealedRecord, type SealedRecordKey } from './lookup.ts';
 export * from './vendor-blob.ts';
 export { openSpool, ROTATE_AT_BYTES, ROTATE_AT_LINES, type SealAccepted, type SpoolHealth, type SpoolOptions, type SpoolWriter } from './spool/writer.ts';
 export type { SpoolFs } from './spool/fs.ts';
