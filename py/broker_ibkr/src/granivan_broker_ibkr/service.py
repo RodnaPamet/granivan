@@ -1,8 +1,11 @@
 """ibkr-read: the broker contract's read tools the Validator needs, over IB Gateway
 (Step 1b0 items 5 to 9; §3.5, §4.9, §6.3).
 
-Six tools and nothing else: ``get_account``, ``get_positions``, ``get_open_orders``,
-``get_completed_orders``, ``get_executions`` and ``get_quotes``. The server is built with
+Seven tools and nothing else: ``get_account``, ``get_positions``, ``get_open_orders``,
+``get_completed_orders``, ``get_executions``, ``get_quotes`` and ``resolve_contracts``
+(the owner's ruling on Step 1d, 2026-12-22: a leg the Observer picked from Alpaca's chain
+carries no IBKR conId, so the Validator asks for it here before it quotes the leg). The
+server is built with
 ``broker_server`` from exactly those handlers, so ``tools/list`` names no write tool, and a
 call of one is -32602 (unknown tool). Its one client is the Validator signer (§3.5;
 tests/guards/ibkr-read-clients-are-declared.test.ts).
@@ -38,6 +41,12 @@ Records (item 7; G17, G19, §16):
   alias), never the account id: the account id stays in the gateway's zone and this
   service's memory, and is compared, never answered.
 
+``resolve_contracts`` asks IBKR's contract details for each contract by its OCC symbol
+(IBKR's ``localSymbol`` of an option, MK-28's padded form), never by a float strike, and
+holds the one answer to the requested terms (``same_terms``): no answer, more than one, or
+an answer with other terms fails the read (G18), and nothing is retried (G7). A conId once
+found is kept for the session, so a second lookup of the contract sends nothing.
+
 What IBKR states that the contract cannot hold is refused, never guessed (a failed read):
 a position in anything but an option of the contract table (a stock after assignment, for
 one), an order that is not a limit order, a time in force other than DAY or GTC, an order
@@ -68,6 +77,7 @@ from granivan_broker_ibkr.contracts import (
     con_id_of,
     contract_from_ib,
     option_by_con_id,
+    option_by_local_symbol,
     same_terms,
     stock_of,
 )
@@ -83,10 +93,12 @@ from granivan_core.decimals import Dec, RoundingMode
 from granivan_core.generated.broker_get_completed_orders_input import GetCompletedOrdersInput
 from granivan_core.generated.broker_get_executions_input import GetExecutionsInput
 from granivan_core.generated.broker_get_quotes_input import GetQuotesInput
+from granivan_core.generated.broker_resolve_contracts_input import ResolveContractsInput
 from granivan_core.instant import Instant
 from granivan_core.mcp.broker import broker_server
 from granivan_core.mcp.errors import ToolFailure
 from granivan_core.mcp.server import JsonObject, McpServer, ToolAnswer, ToolHandler
+from granivan_core.occ_symbol import format_occ_symbol
 
 SERVICE_VERSION: Final = "1b0.0"
 BROKER: Final = "ibkr"
@@ -101,6 +113,7 @@ TOOLS: Final[tuple[str, ...]] = (
     "get_completed_orders",
     "get_executions",
     "get_quotes",
+    "resolve_contracts",
 )
 
 # IBKR's market data types (reqMarketDataType): 1 live, 2 frozen, 3 delayed, 4 delayed frozen.
@@ -203,7 +216,7 @@ class _Fault:
 
 
 class IbkrReadService:
-    """The six read tools over one gateway session."""
+    """The seven read tools over one gateway session."""
 
     def __init__(
         self,
@@ -227,6 +240,8 @@ class IbkrReadService:
         self._on_stop = on_stop
         self._fault = _Fault()
         self._details: dict[int, ContractId] = {}
+        # Each OCC symbol's conId, as IBKR's contract details stated it (resolve_contracts).
+        self._resolved: dict[str, int] = {}
 
     @property
     def stopped(self) -> Health | None:
@@ -240,6 +255,7 @@ class IbkrReadService:
             "get_completed_orders": self._guarded("get_completed_orders", self._completed),
             "get_executions": self._guarded("get_executions", self._executions),
             "get_quotes": self._guarded("get_quotes", self._quotes),
+            "resolve_contracts": self._guarded("resolve_contracts", self._resolve),
         }
 
     def server(self) -> McpServer:
@@ -618,6 +634,61 @@ class IbkrReadService:
             "option_quotes": options,
             "underlying_quotes": unders,
         }
+
+    # ---- resolve_contracts -----------------------------------------------------------
+
+    def _resolve(self, args: BaseModel) -> JsonObject:
+        a = cast(ResolveContractsInput, args)
+        asked: list[tuple[ContractId, str]] = []
+        for form in a.contracts:
+            try:
+                cid = ContractId.parse(form.model_dump(mode="json"))
+                spec = CONTRACT_SPECS.get(cid.underlying)
+                if spec is None or cid.root != spec.root:
+                    raise ContractRefusedError("an underlying outside the contract table")
+                symbol = format_occ_symbol(cid.to_occ_symbol(), "PADDED")
+            except (ContractIdError, ContractRefusedError, ValueError):
+                _request_invalid("a contract outside ibkr-read's contract table")
+            asked.append((cid, symbol))
+        unknown: list[str] = []
+        for _cid, symbol in asked:
+            if symbol not in self._resolved and symbol not in unknown:
+                unknown.append(symbol)
+        if unknown:
+            self._pacing.admit(len(unknown))
+
+        async def read(ib: IB) -> dict[str, ContractId]:
+            found: dict[str, ContractId] = {}
+            for symbol in unknown:
+                contract = option_by_local_symbol(symbol)
+                details: list[ContractDetails] = await ib.reqContractDetailsAsync(contract)
+                if len(details) != 1 or details[0].contract is None:
+                    raise ShapeError("an OCC symbol that is not one contract at IBKR")
+                found[symbol] = contract_from_ib(details[0].contract)
+            return found
+
+        found = self._run("resolve_contracts", read) if unknown else {}
+        receipt = self._clock.now()
+        for cid, symbol in asked:
+            ibkr = found.get(symbol)
+            if ibkr is not None:
+                if not same_terms(cid, ibkr):
+                    raise ShapeError("IBKR's contract for the symbol has other terms")
+                con_id = int(ibkr.broker_ids[IBKR_BROKER_ID])
+                self._resolved[symbol] = con_id
+                self._details.setdefault(con_id, ibkr)
+        out: list[object] = []
+        for cid, symbol in asked:
+            con_id = self._resolved[symbol]
+            named = cid.broker_ids.get(IBKR_BROKER_ID)
+            if named is not None and named != str(con_id):
+                _request_invalid("a contract names another IBKR conId than IBKR's for its terms")
+            contract = cid.to_canonical()
+            contract["broker_ids"] = dict(
+                sorted({**cid.broker_ids, IBKR_BROKER_ID: str(con_id)}.items())
+            )
+            out.append(contract)
+        return {**self._header(receipt), "contracts": out}
 
 
 class _TermsDifferError(Exception):

@@ -49,6 +49,10 @@ is Step 1b2.
   refuses CI, takes the account id from the secrets directory, stops on any other account,
   never takes a configured role's clientId, and prints only what is safe to paste into a
   fact file. A probe's output is a fact file; a result is never invented.
+- **G18, G7 (conIds).** `resolve_contracts` finds a leg's IBKR conId by its OCC symbol
+  (IBKR's `localSymbol`), never by a float strike, and holds IBKR's one answer to the
+  requested terms; no answer, two, or other terms is a failed read, never a guess
+  (`tests/test_service.py`). It was added on the owner's ruling of 2026-12-22 on Step 1d.
 - **§3.5.** ibkr-read's one client is the Validator signer, and no model tool reaches it
   (`tests/guards/ibkr-read-clients-are-declared.test.ts`).
 - **MH-12.** The gateway's username is never logged in to Client Portal or a second

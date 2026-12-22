@@ -31,6 +31,7 @@ from granivan_core.generated.broker_get_untracked_orders_output import GetUntrac
 from granivan_core.generated.broker_place_order_output import PlaceOrderOutput
 from granivan_core.generated.broker_preview_order_output import PreviewOrderOutput
 from granivan_core.generated.broker_replace_order_output import ReplaceOrderOutput
+from granivan_core.generated.broker_resolve_contracts_output import ResolveContractsOutput
 from granivan_core.generated.broker_tools import BROKER_TOOL_TABLE
 from granivan_core.mcp.client import DEFAULT_TIMEOUT_MS, McpClient
 from granivan_core.mcp.errors import BrokerContractError
@@ -158,6 +159,12 @@ class BrokerClient:
     ) -> GetQuotesOutput:
         args = {"contracts": [dict(c) for c in contracts], "underlyings": list(underlyings)}
         return self._call("get_quotes", cast(dict[str, object], args), GetQuotesOutput)
+
+    def resolve_contracts(
+        self, contracts: Sequence[Mapping[str, object]]
+    ) -> ResolveContractsOutput:
+        args: dict[str, object] = {"contracts": [dict(c) for c in contracts]}
+        return self._call("resolve_contracts", args, ResolveContractsOutput)
 
     def get_activities(self, since: str) -> GetActivitiesOutput:
         return self._call("get_activities", {"since": since}, GetActivitiesOutput)
