@@ -24,7 +24,7 @@ test('the repository\'s generated client is fresh', () => {
 });
 
 test('a field made optional, every name unchanged, makes the client stale', () => {
-  const schema = plantedSchema((s) => s.replace('  alias               String         @unique', '  alias               String?        @unique'));
+  const schema = plantedSchema((s) => s.replace(/^( {2}alias +)String( +)@unique/m, '$1String?$2@unique'));
   const r = runDbCli('check-prisma-client-fresh.ts', ['--schema', schema]);
   expect(r.status).toBe(1);
   expect(r.stdout).toMatch(/PRISMA_CLIENT_STALE: differs models\/Account.ts/);

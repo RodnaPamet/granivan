@@ -192,6 +192,34 @@ export const GRANTS: readonly TableGrants[] = [
     tablePrivileges: { executor: ['SELECT'] },
     columnPrivileges: { executor: { INSERT: ['ticket_id', 'account_id', 'code'] } },
   },
+  // Step 1e2: the Reconciler's tables, written and read by executor alone (it runs in the
+  // Executor). Each is append-only; the times are the database's.
+  {
+    table: 'order_execution',
+    testOnly: false,
+    tablePrivileges: { executor: ['SELECT'] },
+    columnPrivileges: { executor: { INSERT: ['execution_id', 'account_id', 'client_order_id', 'body'] } },
+  },
+  {
+    table: 'order_fill',
+    testOnly: false,
+    tablePrivileges: { executor: ['SELECT'] },
+    columnPrivileges: { executor: { INSERT: ['account_id', 'client_order_id', 'body'] } },
+  },
+  {
+    table: 'reconciliation',
+    testOnly: false,
+    tablePrivileges: { executor: ['SELECT'] },
+    columnPrivileges: { executor: { INSERT: ['account_id', 'reason', 'outcome', 'body'] } },
+  },
+  {
+    table: 'reconciler_finding',
+    testOnly: false,
+    tablePrivileges: { executor: ['SELECT'] },
+    columnPrivileges: {
+      executor: { INSERT: ['account_id', 'kind', 'subject', 'contract_key', 'activity_id', 'explains_finding_id', 'structures', 'body'] },
+    },
+  },
   ...AUTHORITY_TABLES.filter((t) => !BUILT_AUTHORITY_TABLES.includes(t)).map((table) => ({ table, testOnly: true, tablePrivileges: {}, columnPrivileges: {} })),
 ];
 

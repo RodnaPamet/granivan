@@ -12,7 +12,9 @@ switched off. Every parameter is an integer, a string or a tool name; there is n
 - reject: place records the order REJECTED and answers BROKER_ORDER_REJECTED.
 - late_fill_after_cancel (after_seconds: 1): cancel answers PENDING_CANCEL; the order then
   fills when the clock reaches it.
-- assignment (after_seconds: 0): every short position is assigned when the clock reaches it.
+- assignment (after_seconds: 0, activity_after_seconds: 0): every short position is assigned
+  when the clock reaches it; its ASSIGNMENT activity posts activity_after_seconds later
+  (AL-16: the position changes before the activity is seen; Step 1e2).
 - leg_fill_delay (seconds: 8): a multi-leg order fills leg A at once and the other legs later.
 - order_not_found_window (seconds: 20): get_order answers BROKER_ORDER_NOT_FOUND for an
   order placed while it is on, for that long.
@@ -65,7 +67,7 @@ DEFAULTS: Final[dict[str, dict[str, object]]] = {
     "partial_fill": {"quantity": "1"},
     "reject": {},
     "late_fill_after_cancel": {"after_seconds": 1},
-    "assignment": {"after_seconds": 0},
+    "assignment": {"after_seconds": 0, "activity_after_seconds": 0},
     "leg_fill_delay": {"seconds": 8},
     "order_not_found_window": {"seconds": 20},
     "auto_liquidation": {"after_seconds": 0},

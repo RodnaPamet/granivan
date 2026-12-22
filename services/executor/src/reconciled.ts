@@ -1,10 +1,12 @@
-// The reconciled structures an exit is checked against (Step 1e item 10; §6.4.5 point 1 to 3).
-// The Reconciler is Step 1e2's: until it runs, no structure is broker-reconciled, so the
-// production port answers none and every exit is refused EXIT_RECON_STALE (the check is
-// built; its input arrives with 1e2). Tests give the port the structures they reconcile.
-import type { Instant } from '@granivan/core';
+// The reconciled structures an exit is checked against (Step 1e item 10; §6.4.5 points 1 to 3).
+// From Step 1e2 the production port reads the Reconciler's latest run of the account
+// (`reconciliation`, reconciler.ts): a structure it attributed OPEN is reconciled at that
+// run's database time, with its open legs and open quantity. A structure the run found
+// IN_FLIGHT, skewed, uneven after a broker event or unattributable, or that the run did not
+// name, is not reconciled (EXIT_RECON_STALE). Tests may still give the port their own answer.
+import { Instant } from '@granivan/core';
 import type { Leg } from '@granivan/core/schemas/broker-contract.ts';
-import type { AccountId } from '@granivan/db';
+import { ReconcilerRepository, type AccountId, type DbClient } from '@granivan/db';
 import type { z } from 'zod';
 
 export interface ReconciledStructure {
@@ -20,5 +22,31 @@ export interface ReconciledStructures {
   of(accountId: AccountId, structureId: string): Promise<ReconciledStructure | null>;
 }
 
-/** Before Step 1e2: nothing is reconciled. */
+/** Nothing is reconciled (a test's port). */
 export const NO_RECONCILER: ReconciledStructures = { of: async () => null };
+
+interface StoredStructure {
+  structure_id?: unknown;
+  status?: unknown;
+  open_legs?: unknown;
+  open_quantity?: unknown;
+}
+
+/** The Reconciler's latest run, read from the database. */
+export function reconciledFromJournal(db: DbClient): ReconciledStructures {
+  return {
+    async of(accountId, structureId) {
+      const row = await db.transaction((tx) => ReconcilerRepository.latestReconciliation(tx, accountId));
+      if (row === null) return null;
+      const body = JSON.parse(row.body) as { structures?: unknown };
+      if (!Array.isArray(body.structures)) return null;
+      const s = (body.structures as StoredStructure[]).find((x) => x.structure_id === structureId);
+      if (s?.status !== 'OPEN' || !Array.isArray(s.open_legs) || typeof s.open_quantity !== 'string') return null;
+      return {
+        reconciledAt: Instant.fromEpochMillis(row.reconciledAt.getTime()),
+        openLegs: s.open_legs as ReconciledStructure['openLegs'],
+        openQuantity: s.open_quantity,
+      };
+    },
+  };
+}

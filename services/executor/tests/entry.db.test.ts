@@ -454,7 +454,7 @@ test('two Executors on one database: the second reserves and sends nothing (LEAS
     const issued = await issueTicket(ALIAS, accountId, await sealStandIn(accountId));
     const before = (await fakeState(f)).placed_count;
     const rb = await b.pass();
-    expect(rb).toEqual({ leaseHeld: false, entries: [], exits: [] });
+    expect(rb).toEqual({ leaseHeld: false, entries: [], exits: [], reconciled: null });
     // Asked directly, with no epoch or with the holder's epoch under its own name, it reserves nothing.
     const row = await pendingRow(issued.ticketId);
     for (const epoch of [null, a.state.epoch]) {

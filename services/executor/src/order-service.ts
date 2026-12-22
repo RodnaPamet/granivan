@@ -31,7 +31,14 @@ export const EXECUTOR_ORDER_TOOLS = [
   'get_positions',
   'get_quotes',
 ] as const satisfies readonly BrokerToolName[];
-export type ExecutorTool = (typeof EXECUTOR_ORDER_TOOLS)[number];
+/**
+ * The Reconciler's reads a service may lack (Step 1e2): the typed activities (AL-16) and the
+ * account. ibkr-orders serves neither (Step 1b2's default-deny table), so without them every
+ * position change is a break (never guessed to be an assignment, G8) and no reconciled_state
+ * row is written. The fake broker serves both.
+ */
+export const EXECUTOR_OPTIONAL_TOOLS = ['get_activities', 'get_account'] as const satisfies readonly BrokerToolName[];
+export type ExecutorTool = (typeof EXECUTOR_ORDER_TOOLS)[number] | (typeof EXECUTOR_OPTIONAL_TOOLS)[number];
 
 export interface OrderServiceEndpoint {
   readonly host: string;
@@ -46,6 +53,8 @@ export type CallOutcome<T = unknown> = BrokerResult<T> | { readonly ok: false; r
 export interface OrderSession {
   /** This connection's id, random at each open: a fresh connection has a new one. */
   readonly connection: string;
+  /** Whether the service listed this tool (an optional one may be absent). */
+  lists(name: ExecutorTool): boolean;
   call<T = unknown>(name: ExecutorTool, args: unknown): Promise<CallOutcome<T>>;
   close(): Promise<void>;
 }
@@ -79,6 +88,7 @@ export function clientTokenReader(secretsRoot: string, entry: OrderPathProcess):
 export function sessionOf(client: BrokerClient, connection: string = randomUUID()): OrderSession {
   return {
     connection,
+    lists: (name) => client.lists(name),
     async call<T>(name: ExecutorTool, args: unknown): Promise<CallOutcome<T>> {
       try {
         return (await client.call(name, args)) as CallOutcome<T>;
@@ -101,6 +111,7 @@ export function tcpOrderService(endpoint: OrderServiceEndpoint, pins: ReadonlyMa
         const client = await BrokerClient.connect(conn, {
           pins,
           needed: EXECUTOR_ORDER_TOOLS,
+          optional: EXECUTOR_OPTIONAL_TOOLS,
           timeoutMs: endpoint.callTimeoutMs,
           clientName,
           ...(token === undefined ? {} : { clientToken: token }),

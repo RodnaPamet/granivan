@@ -36,6 +36,9 @@ ledger:
 # section 6.4.5's policy key (a missing one stops the start), the hard-caps file is signed at the
 # host console (`granivan hard-caps sign`) and verified with the declared public key, and the
 # gateway's restart window is ibkr-orders' own (IB-14), so no send is reserved inside it.
+# Step 1e2: the Reconciler runs on connect, on restart and every recon_interval_s; leg_skew_s
+# is section 6.4.6's policy key (10 s to start); the skeleton parameter file gives the
+# profit-take's exit parameters.
 executor:
   account_alias: "paper-main"
   poll_interval_ms: 2000
@@ -50,10 +53,18 @@ executor:
   quote_max_age_ms: 10000
   limit_tick: "0.01"
   exit_recon_max_age_s: 300
+  recon_interval_s: 60
+  leg_skew_s: 10
+  skeleton_parameters_file: "/app/py/quant/skeleton/spy_skeleton.json"
   gateway_restart:
     time_et: "23:45"
     window_before_minutes: 5
     window_after_minutes: 20
+# Dev only (Step 1e2): the Reconciler is off on the dev stack. The dev day's fake account holds
+# positions no journal row explains, and the fake broker serves one client at a time, which the
+# Validator shares; paper and live refuse this key and always reconcile.
+dev_reconciler:
+  run: false
 dev_replay_clock:
   host: "replay-clock"
   port: 7300

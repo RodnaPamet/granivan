@@ -78,6 +78,14 @@ class Leg(GeneratedModel):
     position_intent: Literal["OPEN", "CLOSE"]
 
 
+class Limit(GeneratedModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    net_limit: Annotated[PriceForm, Field(title="PriceForm")]
+    price_effect: Literal["CREDIT", "DEBIT"]
+
+
 class ExitIntent(GeneratedModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -102,7 +110,8 @@ class ExitIntent(GeneratedModel):
             pattern="^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$"
         ),
     ]
-    price_policy: Literal["EXIT_LADDER", "FLATTEN"]
+    price_policy: Literal["EXIT_LADDER", "FLATTEN", "PROFIT_TAKE"]
+    limit: Limit | None = None
     time_in_force: Literal["DAY", "GTC"]
     origin: Literal["rules", "reconciler", "owner"]
     owner_command_hash: Annotated[StrictStr | None, Field(pattern="^[0-9a-f]{64}$")]

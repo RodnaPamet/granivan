@@ -73,7 +73,10 @@ rules that bind this directory. A new rule that binds it goes here.
   1e the Executor has an `executor` section (account alias, poll, batch, `lease_ttl_ms`,
   its ibkr-orders endpoint, `hard_caps_file`, `quote_max_age_ms`, `limit_tick`,
   `exit_recon_max_age_s`, the gateway's restart window; cross-key: a tick above zero and a
-  lease longer than two polls) and the `finish_or_release_job_ms` stage, and
+  lease longer than two polls; since Step 1e2 the Reconciler's `recon_interval_s`, 5 to
+  3600, `leg_skew_s`, 1 to 300, and `skeleton_parameters_file`, and the dev-only
+  `dev_reconciler.run`, false on the dev stack, refused in paper and live) and the
+  `finish_or_release_job_ms` stage, and
   `ExtendContext.spool` hands an extension the process's spool writer (null without one).
 - The process logger writes JSON lines to stderr at `warn` and above; its metrics sink is
   the no-op one until Step 7f.

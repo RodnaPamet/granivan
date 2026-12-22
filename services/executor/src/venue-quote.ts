@@ -15,7 +15,9 @@
 //   ticket's band: above the ticket's net limit it is the net limit; below its worst price it
 //   is LIMIT_OUTSIDE_BAND and nothing is sent.
 // - Exit limit (the v0 start of §6.4.5's ladder; Step 1g2 builds the steps): EXIT_LADDER starts
-//   at the mid rounded the same way, FLATTEN at the natural. The policy: never pay more than
+//   at the mid rounded the same way, FLATTEN at the natural, PROFIT_TAKE (Step 1e2) is the
+//   intent's own limit, which must sit on the tick; each still needs a fresh VenueQuote with a
+//   mid. The policy: never pay more than
 //   the width to close a credit entry, never accept less than zero to close a debit entry.
 import { Dec, Instant, Price, canonicalJsonText } from '@granivan/core';
 import type { GetQuotesOutput, Leg } from '@granivan/core/schemas/broker-contract.ts';
@@ -139,10 +141,20 @@ export type ExitLimit = { readonly ok: true; readonly credit: Price<Usd> } | { r
  * The exit limit in credit terms. `entryEffect` is the entry's price effect: closing a credit
  * entry may pay at most `width` (credit ≥ −width); closing a debit entry may not go below zero.
  */
-export function exitLimit(q: VenueQuote, policy: 'EXIT_LADDER' | 'FLATTEN', entryEffect: 'CREDIT' | 'DEBIT', width: Price<Usd>, tick: Price<Usd>): ExitLimit {
-  const start = policy === 'FLATTEN' ? q.combination.natural : q.combination.mid;
-  if (start === null) return { ok: false, code: 'EXIT_NO_VENUE_QUOTE', detail: 'no price to start from' };
-  const credit = toTick(usd(start), tick, 'FLOOR');
+export function exitLimit(
+  q: VenueQuote,
+  policy: 'EXIT_LADDER' | 'FLATTEN' | 'PROFIT_TAKE',
+  entryEffect: 'CREDIT' | 'DEBIT',
+  width: Price<Usd>,
+  tick: Price<Usd>,
+  given?: { readonly net_limit: { readonly price: string }; readonly price_effect: 'CREDIT' | 'DEBIT' },
+): ExitLimit {
+  if (q.combination.mid === null) return { ok: false, code: 'EXIT_NO_VENUE_QUOTE', detail: 'no price to start from' };
+  if (policy === 'PROFIT_TAKE' && given === undefined) return { ok: false, code: 'EXIT_PRICE_OUTSIDE_POLICY', detail: 'a profit-take carries its own limit' };
+  const start = policy === 'PROFIT_TAKE' && given !== undefined ? creditOf(given.net_limit, given.price_effect) : usd((policy === 'FLATTEN' ? q.combination.natural : q.combination.mid) ?? '0');
+  if (policy === 'FLATTEN' && q.combination.natural === null) return { ok: false, code: 'EXIT_NO_VENUE_QUOTE', detail: 'no price to start from' };
+  const credit = toTick(start, tick, 'FLOOR');
+  if (policy === 'PROFIT_TAKE' && credit.compare(start) !== 0) return { ok: false, code: 'EXIT_PRICE_OUTSIDE_POLICY', detail: `the profit-take ${start.text()} is not on the tick` };
   const floor = entryEffect === 'CREDIT' ? width.negated() : usd('0.00');
   if (credit.compare(floor) < 0) return { ok: false, code: 'EXIT_PRICE_OUTSIDE_POLICY', detail: `${credit.text()} is below ${floor.text()}` };
   return { ok: true, credit };

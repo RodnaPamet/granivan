@@ -53,8 +53,23 @@ rules that bind this directory. A new rule that binds it goes here.
   RESERVED row NEVER_SENT, turns a SEND_ATTEMPTED row without broker evidence into
   UNKNOWN, and resolves an UNKNOWN only on broker evidence (the absent rule: two lookups on
   distinct connections, 60 s, positions unchanged, no broker list carrying the id).
-  Until Step 1e2 no structure is broker-reconciled (`src/reconciled.ts`), so in
-  production every exit is refused EXIT_RECON_STALE.
+- Step 1e2: the Reconciler (`src/reconciler.ts`, its arithmetic pure in
+  `src/contract-net.ts`) runs in the pass after recovery: after a restart, after a connect
+  that follows a failed one, and every `recon_interval_s` on the database clock. It holds
+  RECONCILIATION_BREAK and BROKER_EVENT triggers (REDUCING on the account, FROZEN on the
+  structures a finding touches, every live structure at the venue when none can carry it),
+  records each finding once (`reconciler_finding`), never clears a trigger, never calls a
+  write tool itself, never cancels or adopts (`adoptPosition` refuses,
+  ADOPT_POSITION_UNAVAILABLE), and moves an UNKNOWN only on exactly one broker record
+  (`tests/guards/the-reconciler-never-clears-a-trigger-cancels-an-order-or-adopts.test.ts`).
+  A missing profit-take goes through `exitOne` once per structure (`origin` reconciler),
+  priced by `profitTakeExitIntent`; while Step 1b2's facts are missing it is recorded as
+  PROFIT_TAKE_MISSING and nothing is sent. `src/reconciled.ts` reads the latest
+  `reconciliation` row: only a structure that run attributed OPEN passes the exit's
+  reconciliation check. The order service's `get_activities` and `get_account` are
+  optional tools (`EXECUTOR_OPTIONAL_TOOLS`): without activities every position change is a
+  break; without the account no `reconciled_state` row is written. The dev stack runs no
+  Reconciler (`dev_reconciler.run: false`).
 - Named constants: `UNKNOWN_SCOPE` (OD-06's default) and the trigger codes in
   `src/send.ts` and `src/entry.ts`; `ABSENT_MIN_WAIT_S`, `ABSENT_MIN_LOOKUPS` in
   `src/recovery.ts`; `CYCLE_RECORD_TYPE` (`analyzer.proposal` until Step 1f).
@@ -64,6 +79,8 @@ rules that bind this directory. A new rule that binds it goes here.
 Real Postgres and the fake broker in both personalities; crash tests that kill at each
 journal state; no journal mocks; a mutation test per hard cap. Each DB test file holds
 triggers on its own seeded account (`sender-1` to `sender-6`, seed-paper.sql), so files
-running in parallel never read each other's trading state. `tests/fixture.ts` reaches the
+running in parallel never read each other's trading state; the Reconciler's tests
+(`tests/reconcile.db.test.ts`) take one account each (`recon-01` to `recon-13`) and one
+fake broker each, since a run compares the whole account with everything the broker holds. `tests/fixture.ts` reaches the
 fake over TCP through the production connector; `tests/crash-child.ts` is the process the
 crash test kills.

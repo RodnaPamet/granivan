@@ -88,7 +88,8 @@ export interface JournalEventRow {
   readonly recordedAt: Date;
 }
 
-interface RawJournal {
+/** A journal row as the database returns it (Step 1e2's repository reads the same rows). */
+export interface RawJournalRow {
   client_order_id: string;
   account_id: string;
   binding: string;
@@ -109,7 +110,8 @@ interface RawJournal {
   updated_at: Date;
 }
 
-function journalOf(r: RawJournal): JournalRow {
+/** A raw journal row in its typed form; an unknown state is JOURNAL_NOT_WRITTEN. */
+export function journalRowOf(r: RawJournalRow): JournalRow {
   if (!(JOURNAL_STATES as readonly string[]).includes(r.state)) throw new DbError('JOURNAL_NOT_WRITTEN', 'a journal row holds an unknown state');
   return {
     clientOrderId: r.client_order_id,
@@ -267,27 +269,27 @@ export const ExecutorRepository = {
   },
 
   async journalRow(tx: Tx, accountId: AccountId, clientOrderId: string): Promise<JournalRow | null> {
-    const rows = await tx.$queryRaw<RawJournal[]>`SELECT * FROM public.order_journal WHERE account_id = ${accountId} AND client_order_id = ${clientOrderId}`;
+    const rows = await tx.$queryRaw<RawJournalRow[]>`SELECT * FROM public.order_journal WHERE account_id = ${accountId} AND client_order_id = ${clientOrderId}`;
     const r = rows[0];
-    return r === undefined ? null : journalOf(r);
+    return r === undefined ? null : journalRowOf(r);
   },
 
   /** The account's journal rows in the given states, oldest first, at most JOURNAL_READ_LIMIT. */
   async journalInStates(tx: Tx, accountId: AccountId, states: readonly JournalState[]): Promise<{ readonly rows: readonly JournalRow[]; readonly truncated: boolean }> {
-    const rows = await tx.$queryRaw<RawJournal[]>`SELECT * FROM public.order_journal
+    const rows = await tx.$queryRaw<RawJournalRow[]>`SELECT * FROM public.order_journal
        WHERE account_id = ${accountId} AND state = ANY(${[...states]}::text[])
        ORDER BY reserved_at, client_order_id
        LIMIT ${JOURNAL_READ_LIMIT + 1}`;
-    return { rows: rows.slice(0, JOURNAL_READ_LIMIT).map(journalOf), truncated: rows.length > JOURNAL_READ_LIMIT };
+    return { rows: rows.slice(0, JOURNAL_READ_LIMIT).map(journalRowOf), truncated: rows.length > JOURNAL_READ_LIMIT };
   },
 
   /** The journal rows of one structure (its entry and its exits), oldest first. */
   async journalOfStructure(tx: Tx, accountId: AccountId, structureId: string): Promise<JournalRow[]> {
-    const rows = await tx.$queryRaw<RawJournal[]>`SELECT * FROM public.order_journal
+    const rows = await tx.$queryRaw<RawJournalRow[]>`SELECT * FROM public.order_journal
        WHERE account_id = ${accountId} AND structure_id = ${structureId}
        ORDER BY reserved_at, client_order_id
        LIMIT ${JOURNAL_READ_LIMIT}`;
-    return rows.map(journalOf);
+    return rows.map(journalRowOf);
   },
 
   /** One order's events, oldest first. */

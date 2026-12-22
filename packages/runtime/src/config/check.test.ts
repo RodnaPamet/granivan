@@ -283,3 +283,35 @@ describe('the Executor cross-key checks (Step 1e)', () => {
     expect(() => run(entry, renderYaml(setPath(base, 'executor.lease_ttl_ms', 2 * poll + 1)), files)).not.toThrow();
   });
 });
+
+describe("the Reconciler's keys (Step 1e2)", () => {
+  const entry = entryOf('executor-paper');
+  const files = requiredFiles(entry);
+  const base = validConfig('executor', 'paper');
+  const executorOf = (c: ProcessConfig) => ('executor' in c ? c.executor : null);
+
+  test('recon_interval_s and leg_skew_s are read in seconds; paper and live always reconcile', () => {
+    const c = executorOf(run(entry, renderYaml(base), files));
+    expect([c?.reconIntervalSeconds, c?.legSkewSeconds, c?.skeletonParametersFile, c?.reconcilerRuns]).toEqual([60, 10, '/app/py/quant/skeleton/spy_skeleton.json', true]);
+  });
+
+  test.each<[string, string | number]>([
+    ['executor.recon_interval_s', 0],
+    ['executor.recon_interval_s', 4],
+    ['executor.recon_interval_s', 3601],
+    ['executor.leg_skew_s', 0],
+    ['executor.leg_skew_s', 301],
+    ['executor.skeleton_parameters_file', 'relative/path.json'],
+  ])('%s = %p refuses naming it', (keyPath, value) => {
+    const r = refusal(() => run(entry, renderYaml(setPath(base, keyPath, value)), files));
+    expect([r.code, r.fields.keyPath]).toEqual(['CONFIG_REFUSED', keyPath]);
+  });
+
+  test('the dev stack may turn the Reconciler off; dev_reconciler is refused in paper', () => {
+    const dev = validConfig('executor', 'dev');
+    expect(executorOf(run(entry, renderYaml(dev), files, true))?.reconcilerRuns).toBe(false);
+    expect(executorOf(run(entry, renderYaml(setPath(dev, 'dev_reconciler.run', true)), files, true))?.reconcilerRuns).toBe(true);
+    const r = refusal(() => run(entry, renderYaml(setPath(base, 'dev_reconciler.run', false)), files));
+    expect([r.code, r.fields.keyPath]).toEqual(['CONFIG_REFUSED', 'dev_reconciler']);
+  });
+});

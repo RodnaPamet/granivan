@@ -184,7 +184,7 @@ directory is never backed up.
 | `worker` | cycles, snapshots, proposals, candidate sets, exit intents, model-call records, trigger holds it detects (INSERT on `trading_trigger`, never UPDATE; OD-88), queue tables; `vendor_blob` rows of class `ALPACA_MSA` it read (Step 1c, the owner's ruling of 2026-12-12; it reads `reconciled_state`, never writes it) | the tables `desk` may not write, except a hold inserted into `trading_trigger`; clearing a hold (UPDATE on `trading_trigger`, OD-88); journal; tickets |
 | `validator` | verdicts, tickets, approval requests, nonces, `mandate` (after verifying), `slot_authority` (after verifying), trigger holds it detects; as built in Step 1d: INSERT on `verdict`, `ticket` and `trading_trigger` (a ticket row carries its nonce; `executor` inserts into `ticket_nonce` when it consumes one, Step 1e), its own `validator_account_lock` row (the count-then-write lock), `vendor_blob` rows of class `IBKR` it read; it reads the `ALPACA_MSA` blobs of the Proposal it checks (G16's PAPER exception) | journal; `review_verdict`; clearing a hold (UPDATE on `trading_trigger`) |
 | `validator_review` | `review_verdict`; its own model-call records and spend reservations (one row per call, under a per-path lock); a trigger hold for the outage of a slot it runs at VETO or SELECT (§5.5) | everything else |
-| `executor` | journal, sender lease, reconciliation (`reconciled_state`, the records the Observer reads, Step 1c; INSERT only, no SELECT), `trading_state` and trigger clears (after verifying), `ladder_state` (after verifying); as built in Step 1e: UPDATE (holder, epoch, expires_at) on `sender_lease`, INSERT and UPDATE (state) on `order_journal` (a trigger admits only the transition table's moves), INSERT on `order_journal_event`, `executor_ticket_refusal`, `ticket_nonce` and `trading_trigger` (in the journal change's transaction), SELECT on `restore_epoch` (never written: only the restore procedure raises it), `vendor_blob` rows of class `IBKR` it read | tickets; verdicts; `mandate`; `restore_epoch` |
+| `executor` | journal, sender lease, reconciliation (`reconciled_state`, the records the Observer reads, Step 1c; INSERT only, no SELECT), `trading_state` and trigger clears (after verifying), `ladder_state` (after verifying); as built in Step 1e: UPDATE (holder, epoch, expires_at) on `sender_lease`, INSERT and UPDATE (state) on `order_journal` (a trigger admits only the transition table's moves), INSERT on `order_journal_event`, `executor_ticket_refusal`, `ticket_nonce` and `trading_trigger` (in the journal change's transaction), SELECT on `restore_epoch` (never written: only the restore procedure raises it), `vendor_blob` rows of class `IBKR` it read; as built in Step 1e2 (the Reconciler): SELECT and INSERT only on `order_execution`, `order_fill`, `reconciliation` and `reconciler_finding`, each append-only, and it never clears a trigger it holds | tickets; verdicts; `mandate`; `restore_epoch` |
 | `model_read` | nothing | everything (read-only on cleared views) |
 | `notifier` | delivery status of `alert_outbox` rows | everything else |
 | `registrar` | `device_registry` | everything else; held only by the host-console CLI and the executors. An executor uses it only after verifying an enrolment or revocation signature (G39); no other application role holds it |
@@ -698,9 +698,9 @@ which may set a hold but never clear one (OD-88).
 | Envelope limit breached by the account's actual state: daily loss (OD-53), 10% drawdown from peak, open risk or structure count as reconciled. A Proposal refused because it would breach a limit is only a refusal and sets nothing | validator signer, reconciler | REDUCING | account | signed |
 | Stale or unavailable decision data; feed outage | worker | REDUCING. Exits price from the VenueQuote (G11) | account or venue | signed |
 | Outage of a slot at VETO or SELECT (D22, D43) | worker, validator-review | REDUCING | account | **itself**, when the canary passes and no other trigger is held |
-| Reconciliation break, including an order at the broker that the journal does not know (`untracked_orders`, §6.4.6) | reconciler | REDUCING; FROZEN on the structures it touches or whose contracts it names; every structure at that venue FROZEN if attribution fails; PAGE | account | signed; `ADOPT_POSITION` is a separate signed command |
+| Reconciliation break, including an order at the broker that the journal does not know (`untracked_orders`, §6.4.6) (as built Step 1e2: code `RECONCILIATION_BREAK`, an account row and a row per structure; the break recorded in `reconciler_finding`) | reconciler | REDUCING; FROZEN on the structures it touches or whose contracts it names; every structure at that venue FROZEN if attribution fails; PAGE | account | signed; `ADOPT_POSITION` is a separate signed command |
 | UNKNOWN order (as built Step 1e: code `ORDER_OUTCOME_UNKNOWN`, an account row and a structure row, held in the transaction that moves the order to UNKNOWN) | executor | REDUCING (scope per OD-06); FROZEN on its structure | account | when reconciled, then signed |
-| Broker event: assignment, exercise, expiry activity, auto-liquidation, an administrative order | reconciler | REDUCING; FROZEN on that structure; PAGE | account | signed |
+| Broker event: assignment, exercise, expiry activity, auto-liquidation, an administrative order (as built Step 1e2: code `BROKER_EVENT`, recorded once with its activity id; an activity that posts after the position changed, AL-16, is recorded as the explanation of the held break and lifts nothing) | reconciler | REDUCING; FROZEN on that structure; PAGE | account | signed |
 | Ledger unwritable while the journal is writable (as built Step 1e: the Executor holds code `LEDGER_UNWRITABLE`) | any writer | REDUCING. Exits continue; their records are spooled and sealed on recovery | account | signed |
 | Journal or trading state unwritable or unreadable (as built Step 1e: a flag in the Executor's process, not a row, since the table it would go in is the one that failed) | executor | SEND_BLOCKED | binding | clears when both read and write |
 | Clock skew above 1 s in any container | each process | REDUCING | account | signed |
@@ -969,6 +969,10 @@ reader", "the spool writer", "the sealer" and "the verifier" name both languages
 | `JOURNAL_TRANSITION_INVALID` | the database, to the executor | A journal state change outside the one transition table, or an UPDATE of any other column of an `order_journal` row (Step 1e; 23514) |
 | `HARD_CAPS_UNVERIFIED` | executor | The hard-caps file or its public key is missing, unreadable or malformed, or the signature does not verify; every entry is refused and pages, every exit continues (G11, G12; Step 1e) |
 | `ORDER_OUTCOME_UNKNOWN` | executor | A send whose outcome is not known (no broker record carrying its client order id answered it): the journal row goes UNKNOWN, never retried and never aged out (G7); the account is REDUCING and its structure FROZEN by held triggers of this code (OD-06's default, `UNKNOWN_SCOPE`), and it pages (Step 1e) |
+| `RECONCILIATION_BREAK` | executor (the Reconciler) | A reconciliation break: a contract whose broker net differs from the journalled fills and the explained broker events, a leg skew older than `leg_skew_s`, an execution of an order the journal says never filled, an attribution that fails, or an order at the broker the journal does not know (7a). The account is REDUCING and the structures it touches FROZEN (every structure at the venue when no structure can carry it, G10) by held triggers of this code; it pages; it lifts only by a signed command (Step 1e2) |
+| `BROKER_EVENT` | executor (the Reconciler) | A typed broker event, recorded once with its activity id (the broker order id for an auto-liquidation or an administrative order): an assignment, exercise or expiry activity, an auto-liquidation or an administrative order. The account is REDUCING and the structures it touches FROZEN by held triggers of this code; it pages; it lifts only by a signed command; an exercise is never automated (Step 1e2) |
+| `PROFIT_TAKE_MISSING` | executor (the Reconciler) | An OPEN structure without a working exit whose profit-take was not placed, recorded once with its reason (Step 1b2's facts missing, the entry still working, the structure FROZEN, the repair already spent, the entry price missing, the exit refused with its code); it pages the first time (G38; Step 1e2) |
+| `ADOPT_POSITION_UNAVAILABLE` | executor | ADOPT_POSITION is an owner-signed command that Step 1g builds; until then no code path adopts a broker position, and an unexplained one stays FROZEN (G10; Step 1e2) |
 
 Codes reserved for later phases; each is added with its step: `MODEL_PICK_NOT_IN_CANDIDATESET`
 (15c); `EXIT_SHAPE_NOT_PROVEN`, `ASSIGNMENT_MARGIN_SHORTFALL`, `WHEEL_SCOPE_UNDECIDED`
@@ -1090,6 +1094,22 @@ exercise, expiry activity (AL-16), auto-liquidation and administrative orders ar
 broker events: each is reconciled as an explained change with its activity id and is a
 trigger (§5.5). A position change with no such event is a break. A break is never
 adopted except by the owner's signed `ADOPT_POSITION` (G10).
+
+As built in Step 1e2 (`services/executor/src/reconciler.ts`, `contract-net.ts`): the
+Reconciler runs inside the Executor's pass, under its lease, after a restart, after a
+connect that follows a failed one, and every `recon_interval_s` on the database clock.
+It reads positions twice and skips a run whose two reads differ; a read that fails pages
+`BROKER_READ_FAILED` and holds nothing. In one transaction it keeps every execution once
+(`order_execution`, since IBKR reports a day's executions only), compares contract-net,
+attributes to structures, records each break and event once in `reconciler_finding` and
+holds its triggers, records the fill beside each order (`order_fill`; a missing figure is
+null), moves an UNKNOWN row RECONCILED_PRESENT only when exactly one broker record carries
+its client order id, and writes `reconciliation` and, where the order service lists
+`get_account`, `reconciled_state`. A journal it cannot read or write sets SEND_BLOCKED.
+After the commit an OPEN structure without a working exit gets its profit-take through
+the exit path, once (D38, G38), or a `PROFIT_TAKE_MISSING` reason; while Step 1b2's two
+fact files are missing it records the reason and sends nothing. The order services that
+do not list `get_activities` leave every position change a break.
 
 ### 6.5 Recorder
 

@@ -3,7 +3,8 @@
 // lifetime, its one broker service (ibkr-orders of its binding), the signed v0 hard-caps file,
 // the entry limit's tick and the venue quote's age, the exit policy key `exit_recon_max_age_s`
 // and the gateway's daily restart window. Every key is required and no schema supplies a value
-// (G12): a missing `exit_recon_max_age_s` stops the start (Step 1e Hardening).
+// (G12): a missing `exit_recon_max_age_s` stops the start (Step 1e Hardening). Step 1e2 adds the
+// Reconciler's interval, the leg-skew policy key and the skeleton parameter file.
 import { z } from 'zod';
 import { devOnlyShape, int, ledger, orderPathShape, text, type ProfileSchemas } from './common.ts';
 
@@ -29,6 +30,12 @@ export const executorSection = z.strictObject({
   limit_tick: usdPrice,
   /** §6.4.5 point 1: an exit for a structure not broker-reconciled within this is EXIT_RECON_STALE. */
   exit_recon_max_age_s: int(1, 3600),
+  /** Step 1e2 (RECON_INTERVAL_S): the Reconciler runs at least this often, besides on connect and restart. */
+  recon_interval_s: int(5, 3600),
+  /** §6.4.6's policy key: a combination whose legs filled apart is IN_FLIGHT this long, then a break. */
+  leg_skew_s: int(1, 300),
+  /** The skeleton parameter file (Step 1c), read for the profit-take's exit parameters (Step 1e2). */
+  skeleton_parameters_file: z.string().regex(/^\/[A-Za-z0-9._/-]{1,254}$/),
   /** The gateway's daily restart (IB-14, Step 1b2): no send is reserved inside its window. */
   gateway_restart: z.strictObject({
     time_et: z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/),
@@ -39,8 +46,16 @@ export const executorSection = z.strictObject({
 
 const sender = { ledger, executor: executorSection };
 
+/**
+ * Dev only (Step 1e2): whether the Reconciler runs on the dev stack. The dev day's fake account
+ * holds positions no journal row explains and its fake broker serves one client at a time,
+ * which the Validator shares; the dev files set it false so the stack's smoke stays the
+ * Validator's refusal. Paper and live refuse the key: there the Reconciler always runs.
+ */
+const devReconciler = z.strictObject({ run: z.boolean() });
+
 export const executorSchemas: ProfileSchemas = {
-  dev: z.strictObject({ ...orderPathShape('dev', 'executor'), ...sender, ...devOnlyShape }),
+  dev: z.strictObject({ ...orderPathShape('dev', 'executor'), ...sender, ...devOnlyShape, dev_reconciler: devReconciler }),
   paper: z.strictObject({ ...orderPathShape('paper', 'executor'), ...sender }),
   live: z.strictObject({ ...orderPathShape('live', 'executor'), ...sender }),
 };

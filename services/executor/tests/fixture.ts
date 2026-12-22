@@ -28,13 +28,18 @@ import { hardCapsReader } from '../src/hard-caps.ts';
 import { brokerToolPins, tcpOrderService } from '../src/order-service.ts';
 import { NO_RECONCILER } from '../src/reconciled.ts';
 import { usd } from '../src/venue-quote.ts';
-import { PROCESSES, type OrderPathProcess } from '@granivan/core';
+import { PROCESSES, PROFIT_TAKE_FACTS, type OrderPathProcess, type ProfitTakeFacts, type ProfitTakeParameters } from '@granivan/core';
 
 export type Personality = 'alpaca' | 'ibkr';
 type Json = Record<string, unknown>;
 
 /** The fake's clock at start (granivan_broker_fake DEFAULT_START), 09:30 New York time. */
 export const FAKE_START = Instant.parse('2026-12-14T14:30:00.000000Z');
+/** The skeleton file's `exits` group (py/quant/skeleton/spy_skeleton.json). */
+export const SKELETON_EXITS: ProfitTakeParameters = { profit_take_fraction: '0.5', profit_take_tick: { currency: 'USD', price: '0.01' }, profit_take_time_in_force: 'GTC' };
+/** Step 1b2's two facts as a test records them (the repository records neither yet). */
+export const RECORDED_FACTS: ProfitTakeFacts = { gtcOnBag: 'test-recorded', netLimitSign: 'test-recorded' };
+
 export const fixedClock = (at: Instant): Clock => ({ now: () => at, monotonicNs: () => systemClock.monotonicNs() });
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const utf8 = (t: string) => new TextEncoder().encode(t);
@@ -320,6 +325,7 @@ export function depsFor(db: DbClient, alias: string, port: number, over: Partial
     ledgerWritable: async () => true,
     spool: null,
     reconciled: NO_RECONCILER,
+    reconciler: { runs: false, intervalMicros: 60_000_000n, legSkewMicros: 10_000_000n, profitTakeParameters: async () => SKELETON_EXITS, profitTakeFacts: PROFIT_TAKE_FACTS },
     ...over,
   };
   return { db, deps, logged };

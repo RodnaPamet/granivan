@@ -174,6 +174,13 @@ export interface ExecutorConfig {
   readonly limitTick: string;
   /** §6.4.5 point 1's policy key: no code default. */
   readonly exitReconMaxAgeSeconds: number;
+  /** Step 1e2: RECON_INTERVAL_S, the Reconciler's timer. */
+  readonly reconIntervalSeconds: number;
+  /** §6.4.6's `leg_skew_s`. */
+  readonly legSkewSeconds: number;
+  readonly skeletonParametersFile: string;
+  /** Dev only: whether the Reconciler runs (paper and live: always true). */
+  readonly reconcilerRuns: boolean;
   readonly gatewayRestart: { readonly timeEt: string; readonly windowBeforeMinutes: number; readonly windowAfterMinutes: number };
 }
 
@@ -381,6 +388,10 @@ function executorOf(d: Record<string, unknown>): ExecutorConfig | null {
     quoteMaxAgeMs: x['quote_max_age_ms'] as number,
     limitTick: x['limit_tick'] as string,
     exitReconMaxAgeSeconds: x['exit_recon_max_age_s'] as number,
+    reconIntervalSeconds: x['recon_interval_s'] as number,
+    legSkewSeconds: x['leg_skew_s'] as number,
+    skeletonParametersFile: x['skeleton_parameters_file'] as string,
+    reconcilerRuns: (d['dev_reconciler'] as { run?: boolean } | undefined)?.run ?? true,
     gatewayRestart: { timeEt: r['time_et'] as string, windowBeforeMinutes: r['window_before_minutes'] as number, windowAfterMinutes: r['window_after_minutes'] as number },
   };
 }

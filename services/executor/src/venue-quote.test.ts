@@ -110,4 +110,17 @@ describe('the exit limit', () => {
   test('closing a debit entry never accepts less than zero', () => {
     expect(exitLimit(built.quote, 'EXIT_LADDER', 'DEBIT', usd('5.00'), TICK)).toMatchObject({ ok: false, code: 'EXIT_PRICE_OUTSIDE_POLICY' });
   });
+  test("PROFIT_TAKE (Step 1e2) sends the intent's own limit, not the quote's, still inside the width and on the tick", () => {
+    const debit = { net_limit: { currency: 'USD', price: '0.09' }, price_effect: 'DEBIT' as const };
+    const pt = exitLimit(built.quote, 'PROFIT_TAKE', 'CREDIT', usd('5.00'), TICK, debit);
+    expect(pt.ok && pt.credit.text()).toBe('-0.09');
+    expect(pt.ok && asOrderPrice(pt.credit)).toEqual({ net_limit: { currency: 'USD', price: '0.09' }, price_effect: 'DEBIT' });
+    expect(exitLimit(built.quote, 'PROFIT_TAKE', 'CREDIT', usd('0.08'), TICK, debit)).toMatchObject({ ok: false, code: 'EXIT_PRICE_OUTSIDE_POLICY' });
+    expect(exitLimit(built.quote, 'PROFIT_TAKE', 'CREDIT', usd('5.00'), TICK, { ...debit, net_limit: { price: '0.095' } })).toMatchObject({ ok: false, code: 'EXIT_PRICE_OUTSIDE_POLICY' });
+    expect(exitLimit(built.quote, 'PROFIT_TAKE', 'CREDIT', usd('5.00'), TICK)).toMatchObject({ ok: false, code: 'EXIT_PRICE_OUTSIDE_POLICY' });
+    // Still no limit without a fresh quote's mid.
+    const noMid = venueQuoteOf(EXIT, answer([q(SHORT, null, '0.72'), q(LONG, '0.49', '0.53')]), NOW);
+    if (!noMid.ok) throw new Error('not built');
+    expect(exitLimit(noMid.quote, 'PROFIT_TAKE', 'CREDIT', usd('5.00'), TICK, debit)).toMatchObject({ ok: false, code: 'EXIT_NO_VENUE_QUOTE' });
+  });
 });
