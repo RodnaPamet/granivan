@@ -18,8 +18,9 @@ const I = (t: string) => Instant.parse(t);
 const SKELETON_FILE = loadSkeleton(path.join(REPO_ROOT, 'py/quant/skeleton/spy_skeleton.json'));
 const SKELETON: TimeExitParameters = { minutesBeforeClose: SKELETON_FILE.timeExitMinutesBeforeClose, rules: SKELETON_FILE.timeExitRules };
 const EXPIRY_ONLY: TimeExitParameters = { minutesBeforeClose: 30, rules: ['BEFORE_EXPIRY'] };
+const EX_DIVIDEND_ONLY: TimeExitParameters = { minutesBeforeClose: 30, rules: ['BEFORE_EX_DIVIDEND'] };
 
-/** The table with an SPY ex-dividend table over [from, to] holding `dates` (the generated one holds 2026's four). */
+/** The table with an SPY ex-dividend table over [from, to] holding `dates` (the generated one holds 2026's five). */
 function withExDividend(from: string, to: string, dates: string[]): SessionTableReader {
   return {
     ...table,
@@ -80,7 +81,17 @@ describe('which rule is due', () => {
       notCovered: null,
     });
     // A life inside 2026 with no ex-date in it: nothing due until the day before the expiry.
+    expect(exitDue(table, spy('2026-12-30'), I('2026-12-21T14:35:00.000000Z'), D('2026-12-21'), SKELETON).due).toBeNull();
+    // The potential excise distribution, ex-date 2026-12-31 (the owner's ruling of 2026-12-22),
+    // in the life of a structure expiring that day: due from 15:30 ET on 2026-12-30.
     expect(exitDue(table, spy('2026-12-31'), I('2026-12-21T14:35:00.000000Z'), D('2026-12-21'), SKELETON).due).toBeNull();
+    expect(exitDue(table, spy('2026-12-31'), I('2026-12-30T20:29:59.999999Z'), D('2026-12-30'), EX_DIVIDEND_ONLY).due).toBeNull();
+    expect(exitDue(table, spy('2026-12-31'), I('2026-12-30T20:30:00.000000Z'), D('2026-12-30'), EX_DIVIDEND_ONLY)).toEqual({
+      due: 'BEFORE_EX_DIVIDEND',
+      dueAt: I('2026-12-30T20:30:00.000000Z'),
+      expiryDay: false,
+      notCovered: null,
+    });
   });
   test('a structure whose life reaches past 2026-12-31 reads RULE_NOT_COVERED, due now: 2027 has no ex-dividend row (the conservative reading)', () => {
     const out = exitDue(table, spy('2027-01-15'), I('2026-12-21T14:35:00.000000Z'), D('2026-12-21'), SKELETON);
