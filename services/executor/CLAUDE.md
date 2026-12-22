@@ -71,8 +71,11 @@ rules that bind this directory. A new rule that binds it goes here.
   owner's ruling of 2026-12-22. `get_activities` is the one optional tool
   (`EXECUTOR_OPTIONAL_TOOLS`): ibkr-orders does not serve it (IBKR's API has no activity
   feed), and without it every position change no execution explains is a held break,
-  never read as an event (G8; `tests/reconcile.db.test.ts`). The dev stack runs no
-  Reconciler (`dev_reconciler.run: false`).
+  never read as an event (G8; `tests/reconcile.db.test.ts`). A tool goes into
+  `EXECUTOR_ORDER_TOOLS` only if ibkr-orders' `ORDER_TOOLS` lists it, or the Executor never
+  opens its session at IBKR
+  (`tests/guards/the-executor-needs-only-tools-the-order-service-serves.test.ts`). The dev
+  stack runs no Reconciler (`dev_reconciler.run: false`).
 - Named constants: `UNKNOWN_SCOPE` (OD-06's default) and the trigger codes in
   `src/send.ts` and `src/entry.ts`; `ABSENT_MIN_WAIT_S`, `ABSENT_MIN_LOOKUPS` in
   `src/recovery.ts`; `CYCLE_RECORD_TYPE` (`analyzer.proposal`: the record the ticket names;
