@@ -58,6 +58,9 @@ that binds it goes here.
   `tests/test_metrics.py` compares the table with `metrics.ts`. No `print()` in
   application code (ruff `T20`).
 - **G33.** Every dependency is pinned exactly.
+- **G3 (Step 1c).** `session_table.py` is the twin of packages/core's session-table reader:
+  the one interface to sessions, early closes, expiry days and ex-dividend dates, with a
+  typed NOT_COVERED, passing the same vectors (`evals/analyzer/session-table.json`).
 
 ## Layout
 
