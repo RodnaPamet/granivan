@@ -30,6 +30,7 @@ from granivan_core.mcp.classify import classify
 from granivan_core.mcp.errors import BrokerContractError, ToolFailure
 from granivan_core.mcp.server import JsonObject, McpServer, ToolAnswer, UncheckedResult
 from granivan_core.mcp.transport import (
+    DropConnectionError,
     InProcessTransport,
     TcpServer,
     TcpTransport,
@@ -533,6 +534,58 @@ def test_after_the_client_goes_the_next_one_is_served_and_must_initialize_again(
     else:
         pytest.fail("the server never served a second client")
     assert srv.initialized is False
+
+
+def test_a_connection_the_server_closed_has_freed_the_slot_before_its_client_sees_the_close(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A client that saw the server close its connection connects again and is served,
+    even while the thread that served the first connection has not ended yet.
+
+    The race the order service's client gate met under load (Step 1b2): the slot was freed
+    only when the serving thread ended, after the socket closed, so a reconnect in between
+    was refused as a second connection. Here the serving thread is held after the close
+    until the reconnect has been answered, so the race is taken every time."""
+    first_closed = threading.Event()
+    reconnect_done = threading.Event()
+    real_exit = socket.socket.__exit__
+
+    def exit_then_hold(self: socket.socket, *args: object) -> None:
+        real_exit(self, *args)
+        if not first_closed.is_set():
+            first_closed.set()
+            reconnect_done.wait(TCP_TIMEOUT_MS / 1000)
+
+    monkeypatch.setattr(socket.socket, "__exit__", exit_then_hold)
+    srv = server(get_account=account_handler, get_order=order_handler)
+    drops: list[bytes] = []
+
+    def handle(line: bytes) -> list[bytes]:
+        if not drops:
+            drops.append(line)
+            raise DropConnectionError("the first connection is dropped")
+        return srv.handle_line(line)
+
+    tcp = TcpServer("127.0.0.1", 0)
+    thread = threading.Thread(target=tcp.serve, args=(handle, srv.new_session), daemon=True)
+    thread.start()
+    try:
+        dropped = TcpTransport("127.0.0.1", tcp.port, connect_timeout_ms=TCP_TIMEOUT_MS)
+        dropped.send(b'{"jsonrpc":"2.0","id":1,"method":"ping"}\n')
+        with pytest.raises(TransportClosedError):
+            dropped.receive(TCP_TIMEOUT_MS)
+        dropped.close()
+        assert first_closed.wait(TCP_TIMEOUT_MS / 1000)  # its thread is held after the close
+        c = tcp_client(tcp)
+        try:
+            assert c.get_account().account_ref == "paper-1"
+        finally:
+            c.close()
+        assert tcp.refused == 0
+    finally:
+        reconnect_done.set()
+        tcp.close()
+        thread.join(timeout=5)
 
 
 def test_a_client_that_cannot_connect_is_a_closed_transport() -> None:
