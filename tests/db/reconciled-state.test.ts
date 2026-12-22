@@ -56,9 +56,12 @@ describe.each(['paper'] as const)('reconciled_state in the %s clone', (binding) 
       expect(latest?.body).toBe(canonicalJsonText(second));
       expect(latest?.bodyHash).toBe(contentId('granivan.reconciled-state/1', second));
       expect(latest?.reconciledAt).toBeInstanceOf(Date);
-      // Another account's rows are never served.
+      // Another account's rows are never served. The clone is shared by the files of one Jest
+      // worker, and the skeleton-cycle test may have seeded fixture-4 first: whatever it holds
+      // is its own, never this account's row.
       const other = await fixtureAccount(binding, 'fixture-4');
-      expect(await worker.transaction((tx) => ReconciledStateRepository.latest(tx, other))).toBeNull();
+      const otherLatest = await worker.transaction((tx) => ReconciledStateRepository.latest(tx, other));
+      expect(otherLatest === null || (otherLatest.accountId === other && otherLatest.body !== canonicalJsonText(second))).toBe(true);
     } finally {
       await executor.close();
       await worker.close();

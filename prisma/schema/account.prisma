@@ -7,6 +7,11 @@ model Account {
   createdAt           DateTime       @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
   ownerCommands       OwnerCommand[]
   reconciledStates    ReconciledState[]
+  tradingTriggers     TradingTrigger[]
+  verdicts            Verdict[]
+  tickets             Ticket[]
+  ticketNonces        TicketNonce[]
+  validatorLock       ValidatorAccountLock?
 
   @@map("account")
 }

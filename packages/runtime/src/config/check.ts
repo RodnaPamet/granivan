@@ -128,16 +128,49 @@ export interface WorkerCycleConfig {
   readonly devSessionTableDayFile: string | null;
 }
 
+/**
+ * The Validator signer's section (Step 1d). The envelope and policy figures stay decimal
+ * strings here; services/validator parses them into its own decimals (G1).
+ */
+export interface ValidatorConfig {
+  readonly accountAlias: string;
+  readonly pollIntervalMs: number;
+  readonly batchLimit: number;
+  /** OD-08's TICKET_TTL_S. */
+  readonly ticketTtlSeconds: number;
+  readonly ibkrRead: { readonly host: string; readonly port: number; readonly connectTimeoutMs: number; readonly callTimeoutMs: number };
+  readonly envelope: {
+    readonly perTradeMaxLossFraction: string;
+    readonly oneLotFloorFraction: string;
+    readonly dailyLossFraction: string;
+    readonly openRiskFraction: string;
+    readonly drawdownFraction: string;
+    readonly maxStructures: number;
+  };
+  readonly policy: {
+    readonly nlvToleranceFraction: string;
+    readonly snapshotMaxAgeSeconds: number;
+    readonly quoteMaxAgeMs: number;
+    readonly spreadMax: string;
+    readonly limitBand: string;
+    readonly limitTick: string;
+    readonly marginHouseFactor: string;
+    readonly entryWindow: { readonly afterOpenMinutes: number; readonly beforeCloseMinutes: number };
+  };
+}
+
 export interface OrderPathConfig extends CommonConfig {
   readonly kind: 'order-path';
   readonly binding: Binding;
   readonly database: ConnectionConfig;
-  /** Present for the worker and the executor. */
+  /** Present for the worker, the executor and the validator (Step 1d). */
   readonly ledger: LedgerConfig | null;
   /** Present for the worker. */
   readonly queue: WorkerQueueConfig | null;
   /** Present for the worker (Step 1c). */
   readonly cycle: WorkerCycleConfig | null;
+  /** Present for the validator (Step 1d). */
+  readonly validator: ValidatorConfig | null;
 }
 
 export interface DeskConfig extends CommonConfig {
@@ -280,6 +313,42 @@ function cycleOf(d: Record<string, unknown>): WorkerCycleConfig | null {
   };
 }
 
+function validatorOf(d: Record<string, unknown>): ValidatorConfig | null {
+  const v = d['validator'] as Record<string, unknown> | undefined;
+  if (v === undefined) return null;
+  const r = v['ibkr_read'] as Record<string, string | number>;
+  const e = v['envelope'] as Record<string, string | number>;
+  const p = v['policy'] as Record<string, unknown>;
+  return {
+    accountAlias: v['account_alias'] as string,
+    pollIntervalMs: v['poll_interval_ms'] as number,
+    batchLimit: v['batch_limit'] as number,
+    ticketTtlSeconds: v['ticket_ttl_s'] as number,
+    ibkrRead: { host: r['host'] as string, port: r['port'] as number, connectTimeoutMs: r['connect_timeout_ms'] as number, callTimeoutMs: r['call_timeout_ms'] as number },
+    envelope: {
+      perTradeMaxLossFraction: e['per_trade_max_loss_fraction'] as string,
+      oneLotFloorFraction: e['one_lot_floor_fraction'] as string,
+      dailyLossFraction: e['daily_loss_fraction'] as string,
+      openRiskFraction: e['open_risk_fraction'] as string,
+      drawdownFraction: e['drawdown_fraction'] as string,
+      maxStructures: e['max_structures'] as number,
+    },
+    policy: {
+      nlvToleranceFraction: p['nlv_tolerance_fraction'] as string,
+      snapshotMaxAgeSeconds: p['snapshot_max_age_s'] as number,
+      quoteMaxAgeMs: p['quote_max_age_ms'] as number,
+      spreadMax: p['spread_max'] as string,
+      limitBand: p['limit_band'] as string,
+      limitTick: p['limit_tick'] as string,
+      marginHouseFactor: p['margin_house_factor'] as string,
+      entryWindow: { afterOpenMinutes: p['entry_after_open_minutes'] as number, beforeCloseMinutes: p['entry_before_close_minutes'] as number },
+    },
+  };
+}
+
+/** A fraction or price key written as all zeros ("0.000"). */
+const isZeroText = (t: string): boolean => /^0(\.0+)?$/.test(t);
+
 const sha256 = (b: Uint8Array | string): string => createHash('sha256').update(b).digest('hex');
 
 /** Step 9's checks over the snapshot; returns nothing but refuses on the first fault. */
@@ -417,6 +486,25 @@ export function checkProcessConfig(i: ConfigInputs, opts: CheckOptions = {}): Pr
       });
     }
   }
+  // Step 1d: every envelope fraction and price threshold is above zero (a zero would refuse
+  // every entry or pass every spread silently), and the per-trade limit sits below the
+  // one-lot floor (D37 widens the per-trade limit, never narrows it).
+  const val = d['validator'] as { envelope: Record<string, string | number>; policy: Record<string, unknown> } | undefined;
+  if (val !== undefined) {
+    for (const k of ['per_trade_max_loss_fraction', 'one_lot_floor_fraction', 'daily_loss_fraction', 'open_risk_fraction', 'drawdown_fraction']) {
+      if (isZeroText(val.envelope[k] as string)) refuse('CONFIG_REFUSED', `validator.envelope.${k} must be above zero`, { keyPath: `validator.envelope.${k}` });
+    }
+    for (const k of ['nlv_tolerance_fraction', 'spread_max', 'limit_tick']) {
+      if (isZeroText(val.policy[k] as string)) refuse('CONFIG_REFUSED', `validator.policy.${k} must be above zero`, { keyPath: `validator.policy.${k}` });
+    }
+    const per = val.envelope['per_trade_max_loss_fraction'] as string;
+    const floor = val.envelope['one_lot_floor_fraction'] as string;
+    if (BigInt(per.slice(2).padEnd(6, '0')) >= BigInt(floor.slice(2).padEnd(6, '0'))) {
+      refuse('CONFIG_REFUSED', 'validator.envelope.per_trade_max_loss_fraction must be below validator.envelope.one_lot_floor_fraction', {
+        keyPath: 'validator.envelope.one_lot_floor_fraction',
+      });
+    }
+  }
   const ledgerRaw = d['ledger'] as Record<string, number | string> | undefined;
   if (ledgerRaw !== undefined) {
     const db = d['database'] as Record<string, number>;
@@ -468,6 +556,7 @@ export function checkProcessConfig(i: ConfigInputs, opts: CheckOptions = {}): Pr
     database: connectionOf(d['database'] as Record<string, unknown>),
     queue: queueOf(d),
     cycle: cycleOf(d),
+    validator: validatorOf(d),
     ledger:
       ledgerRaw === undefined
         ? null

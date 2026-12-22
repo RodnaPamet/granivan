@@ -20,6 +20,10 @@ rules that bind this directory. A new rule that binds it goes here.
   root). The checks run in a fixed order: a foreign binding token, an undeclared file, a
   non-regular file, a mode other than 0400, a missing file. Only the validator signers
   declare the signing key (`tests/guards/signing-key-declared-only-by-signers.test.ts`).
+  Step 1d: `src/signing-key.ts` holds the two key readiness checks: `signing_key` (the
+  validator; SIGNING_KEY_ABSENT) and `ticket_public_key` (the executor;
+  TICKET_PUBLIC_KEY_ABSENT). Each lstats the file, wants a regular file at mode 0400, and
+  parses one Ed25519 PEM of its kind, else TICKET_KEY_INVALID; neither prints a byte.
 - **G31 (until Step 7d).** `LIVE_BINDING_ENABLED` is false, and every live process refuses
   `LIVE_NOT_ENABLED` before it reads any file (`tests/guards/every-live-process-refuses.test.ts`,
   `tests/guards/every-main-runs-the-start-sequence.test.ts`). Step 7d replaces the
@@ -61,7 +65,11 @@ rules that bind this directory. A new rule that binds it goes here.
   job (worker), stop the sealer (killed when its budget runs out; the spool keeps every
   unsealed line), close the database, flush the logs. The stage budgets plus 1000 ms fit
   in `shutdown.grace_ms` (a cross-key rule with loader vectors). A process's own start and
-  stop go through `StartOptions.extend` (step 13b): the worker's queue is the one user.
+  stop go through `StartOptions.extend` (step 13b): the worker's queue and, since Step 1d,
+  the Validator's signer loop (`services/validator/src/extension.ts`) use it. The
+  Validator has a `ledger` section and a `validator` section (account alias, poll,
+  `ticket_ttl_s`, its ibkr-read endpoint, the D34 envelope and the check policy; every key
+  required, cross-key rules: no zero limit, per-trade below the one-lot floor).
 - The process logger writes JSON lines to stderr at `warn` and above; its metrics sink is
   the no-op one until Step 7f.
 

@@ -1,5 +1,6 @@
-# validator-paper (Step 0e). The profile and the binding are named here; the database role and
-# the password file are derived from the process registry, never written in this file.
+# validator-paper (Step 0e; its ledger and validator sections, Step 1d). The profile and the
+# binding are named here; the database role and the password file are derived from the
+# process registry, never written in this file.
 profile: "paper"
 binding: "paper"
 probe:
@@ -10,6 +11,8 @@ shutdown:
   grace_ms: 20000
   stages:
     stop_taking_work_ms: 1000
+    finish_or_release_job_ms: 4000
+    stop_sealer_ms: 4000
     close_database_ms: 2000
     flush_logs_ms: 1000
 database:
@@ -19,5 +22,42 @@ database:
   pool_size: 4
   connect_timeout_ms: 5000
   lock_wait_timeout_ms: 2000
-  transaction_timeout_ms: 10000
+  transaction_timeout_ms: 7000
   application_name: "validator-paper"
+ledger:
+  spool_root: "/var/lib/granivan/spool"
+  sealer_child_entry: "/app/packages/ledger/src/sealer/child-main.ts"
+  lock_timeout_ms: 2000
+  pass_interval_ms: 500
+  sealer_seen_limit_ms: 5000
+  oldest_unsealed_limit_ms: 60000
+# Step 1d: the signer's own section. Every key is required (G12): the envelope is D34's,
+# the one-lot floor D37's, the ticket's lifetime OD-08's default (TICKET_TTL_S, 120 s on
+# the database clock), the margin rule OD-14's default (a) with IB-5's house factor.
+validator:
+  account_alias: "paper-main"
+  poll_interval_ms: 2000
+  batch_limit: 10
+  ticket_ttl_s: 120
+  ibkr_read:
+    host: "ibkr-read-paper"
+    port: 7102
+    connect_timeout_ms: 1000
+    call_timeout_ms: 5000
+  envelope:
+    per_trade_max_loss_fraction: "0.005"
+    one_lot_floor_fraction: "0.02"
+    daily_loss_fraction: "0.015"
+    open_risk_fraction: "0.06"
+    drawdown_fraction: "0.10"
+    max_structures: 4
+  policy:
+    nlv_tolerance_fraction: "0.005"
+    snapshot_max_age_s: 300
+    quote_max_age_ms: 10000
+    spread_max: "0.20"
+    limit_band: "0.05"
+    limit_tick: "0.01"
+    margin_house_factor: "1.02"
+    entry_after_open_minutes: 15
+    entry_before_close_minutes: 30

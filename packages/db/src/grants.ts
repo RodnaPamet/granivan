@@ -49,6 +49,9 @@ export const AUTHORITY_TABLES = [
   'promotion',
 ] as const;
 
+/** The authority tables a step has built in a trading database (the rest are test-only stand-ins). */
+export const BUILT_AUTHORITY_TABLES: readonly string[] = ['trading_trigger'];
+
 /** The five roles that seal into the ledger (Step 0d, item 1): EXECUTE on its two write functions. */
 export const LEDGER_ROLES = ['worker', 'validator', 'executor', 'registrar', 'updater'] as const satisfies readonly RoleBase[];
 const ledgerRead: Partial<Record<RoleBase, readonly TablePrivilege[]>> = Object.fromEntries(
@@ -92,14 +95,55 @@ export const GRANTS: readonly TableGrants[] = [
   // 2026-12-12); a put needs SELECT as well as INSERT.
   { table: 'ledger_record', testOnly: false, tablePrivileges: ledgerRead, columnPrivileges: {} },
   { table: 'ledger_status', testOnly: false, tablePrivileges: ledgerRead, columnPrivileges: {} },
-  { table: 'vendor_blob', testOnly: false, tablePrivileges: { worker: ['SELECT', 'INSERT'] }, columnPrivileges: {} },
+  // Step 1d: the validator also reads vendor_blob, for the snapshot and candidate set a
+  // Proposal names (ALPACA_MSA, plumbing only, PAPER); it writes IBKR bytes to vendor_blob_ibkr only.
+  { table: 'vendor_blob', testOnly: false, tablePrivileges: { worker: ['SELECT', 'INSERT'], validator: ['SELECT'] }, columnPrivileges: {} },
   {
     table: 'vendor_blob_ibkr',
     testOnly: false,
     tablePrivileges: { validator: ['SELECT', 'INSERT'], executor: ['SELECT', 'INSERT'] },
     columnPrivileges: {},
   },
-  ...AUTHORITY_TABLES.map((table) => ({ table, testOnly: true, tablePrivileges: {}, columnPrivileges: {} })),
+  // Step 1d: the signer's tables. validator writes verdicts and tickets (the columns it
+  // supplies; the database stamps the times) and reads both; executor reads tickets and
+  // consumes nonces (Step 1e). The account lock is the validator's row lock before its
+  // count-then-write check.
+  {
+    table: 'verdict',
+    testOnly: false,
+    tablePrivileges: { validator: ['SELECT'] },
+    columnPrivileges: { validator: { INSERT: ['verdict_id', 'account_id', 'proposal_record_hash', 'decision', 'broker_nlv_minor', 'body'] } },
+  },
+  {
+    table: 'ticket',
+    testOnly: false,
+    tablePrivileges: { validator: ['SELECT'], executor: ['SELECT'] },
+    columnPrivileges: { validator: { INSERT: ['ticket_id', 'account_id', 'verdict_id', 'nonce', 'body', 'signature', 'expires_at', 'max_loss_minor'] } },
+  },
+  {
+    table: 'ticket_nonce',
+    testOnly: false,
+    tablePrivileges: { validator: ['SELECT'], executor: ['SELECT'] },
+    columnPrivileges: { executor: { INSERT: ['nonce', 'account_id'] } },
+  },
+  {
+    table: 'validator_account_lock',
+    testOnly: false,
+    tablePrivileges: { validator: ['SELECT'] },
+    columnPrivileges: { validator: { INSERT: ['account_id'], UPDATE: ['locked_at'] } },
+  },
+  // Step 1d (item 6a, §3.4, OD-88): validator and executor insert the holds they detect;
+  // only executor clears one (UPDATE of cleared_at). desk and worker hold nothing yet.
+  {
+    table: 'trading_trigger',
+    testOnly: false,
+    tablePrivileges: { validator: ['SELECT'], executor: ['SELECT'] },
+    columnPrivileges: {
+      validator: { INSERT: ['account_id', 'code', 'scope', 'structure_id'] },
+      executor: { INSERT: ['account_id', 'code', 'scope', 'structure_id'], UPDATE: ['cleared_at'] },
+    },
+  },
+  ...AUTHORITY_TABLES.filter((t) => !BUILT_AUTHORITY_TABLES.includes(t)).map((table) => ({ table, testOnly: true, tablePrivileges: {}, columnPrivileges: {} })),
 ];
 
 /** The group roles with USAGE on schema public: the nine bases of the prompt's list. */

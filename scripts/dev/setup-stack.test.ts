@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { REPO_ROOT } from '../../tests/helpers/repo-files.ts';
-import { DEV_ACCOUNT_ALIAS, DEV_PROCESSES, devAccountNumber, devSecretFiles } from './setup-stack.ts';
+import { DEV_ACCOUNT_ALIAS, DEV_PROCESSES, devAccountNumber, devKeyFiles, devSecretFiles } from './setup-stack.ts';
 
 test('the dev stack runs desk and every paper process, and no live one', () => {
   expect(DEV_PROCESSES.map((e) => e.name).sort()).toEqual(['desk', 'executor-paper', 'validator-paper', 'validator-review-paper', 'worker-paper']);
@@ -29,4 +29,16 @@ test('the dev account number is drawn fresh, in the shape of a paper account num
 test("the dev account's alias is the one the worker's dev configuration reads", () => {
   const yaml = readFileSync(path.join(REPO_ROOT, 'deploy/config/dev/worker-paper.yaml'), 'utf8');
   expect(yaml).toContain(`account_alias: "${DEV_ACCOUNT_ALIAS}"`);
+});
+
+// Step 1d: the ticket keys. The signing key reaches validator-paper alone (G28); the public
+// key reaches executor-paper alone; no live key exists.
+test('the signing key goes to validator-paper alone and the public key to executor-paper alone', () => {
+  expect(Object.fromEntries(DEV_PROCESSES.map((e) => [e.name, devKeyFiles(e)]))).toEqual({
+    desk: [],
+    'executor-paper': ['ticket-public-key-paper'],
+    'validator-paper': ['ticket-signing-key-paper'],
+    'validator-review-paper': [],
+    'worker-paper': [],
+  });
 });

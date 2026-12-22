@@ -111,3 +111,21 @@ decimal formatting; display vectors.
   multiplier × quantity through `notional()`; the profit-take is rounded DOWN to the tick.
 - **Model slots** (`src/model-slots.ts`, G46): §6's ten slots, each at OFF; `createSlot`
   refuses one above SHADOW (MODEL_SLOT_ABOVE_SHADOW).
+
+## The Validator's objects (Step 1d)
+
+- **Schemas** (`schemas/validator.ts`): VenueQuote (class `IBKR`, its bytes only in
+  `vendor_blob_ibkr`), CheckResult (PASS, FAIL or UNTESTABLE with `blocked_by`), Verdict
+  (every check of `VALIDATOR_CHECK_CODES` in order, `refusal_codes` every FAIL), TicketBody
+  and SignedTicket. Ledger types `validator.verdict` and `validator.ticket`.
+- **The ticket** (`src/ticket.ts`): `ticketId` is the content id of the body under
+  `granivan.ticket/1`; `signTicket` signs its 32 bytes with Ed25519; `verifyTicket` never
+  throws and answers SCHEMA, ID_MISMATCH or SIGNATURE. Every leg's ContractId (its
+  multiplier), side, ratio and position intent are in the body.
+- **Key files** (`src/ed25519-pem.ts`): PKCS#8 and SPKI PEM to raw keys and back; a file
+  that is not one key of its kind is TICKET_KEY_INVALID, naming no byte.
+  `generateKeyPairPem` serves the one-off generator (`deploy/keys/ticket-keys.ts`) and
+  tests' throwaway keys; no key is committed.
+- **Trading state** (`src/trading-state.ts`): no held trigger reads ACTIVE, else the
+  highest held (`HALT` sets HALTED, any other REDUCING), and a failed read reads HALTED
+  (§5.3); the signer passes a truncated read as a failed one.

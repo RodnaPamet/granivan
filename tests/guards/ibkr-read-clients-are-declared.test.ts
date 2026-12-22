@@ -1,7 +1,7 @@
 // Step 1b0 item 8 (§3.5, OD-97): ibkr-read has exactly the MCP clients declared here, and
 // no model tool is one of them. Its one client is the Validator signer, reading the paper
-// account, its positions, orders and executions, each leg's IBKR conId and each leg's venue
-// quote (Step 1d builds the call). The Executor prices from its own order session (Step 1b2), and nothing in a
+// account, its positions, its open orders, each leg's IBKR conId and each leg's venue quote
+// (Step 1d built the call, in services/validator/src/broker-reread.ts). The Executor prices from its own order session (Step 1b2), and nothing in a
 // model slot or in validator-review may read it (G4, G20).
 //
 // The population is every source, configuration and data file git lists outside docs/. A
@@ -11,6 +11,7 @@
 // the Validator calling only ibkr-read's read tools, and none of its files may sit in a
 // model-tool location or in the Executor.
 import { repoFiles, readRepoFile } from '../helpers/repo-files.ts';
+import { VALIDATOR_IBKR_READ_TOOLS } from '../../services/validator/src/broker-reread.ts';
 
 export interface ReadServiceClient {
   readonly name: string;
@@ -25,9 +26,9 @@ export const IBKR_READ_CLIENTS: readonly ReadServiceClient[] = [
   {
     name: 'validator-signer-account-and-venue-quotes',
     process: 'validator',
-    tools: ['get_account', 'get_positions', 'get_open_orders', 'get_completed_orders', 'get_executions', 'get_quotes', 'resolve_contracts'],
+    tools: ['get_account', 'get_positions', 'get_open_orders', 'get_quotes', 'resolve_contracts'],
     step: '1d',
-    files: [],
+    files: ['services/validator/src/broker-reread.ts'],
   },
 ];
 
@@ -39,6 +40,16 @@ export const NOT_CLIENTS: Readonly<Record<string, string>> = {
   'py/broker_alpaca/tests/test_main.py': "names ibkr-read-paper as a process the Alpaca read service's start refuses",
   'packages/core/src/errors.ts': 'names it in the comment on the gateway health codes',
   'packages/core/schemas/broker-contract.ts': 'names it in the comment on the IBKR feeds',
+  'packages/core/schemas/validator.ts': 'the VenueQuote schema, whose comments say ibkr-read answered the quote',
+  'services/validator/src/evaluate.ts': "the pure evaluator over the client's answer, which it is handed",
+  'services/validator/src/venue-quote.ts': "builds the VenueQuote from the client's get_quotes answer, which it is handed",
+  'services/validator/tests/scenario.ts': "the Validator's test scenario, which sets the ibkr_read endpoint of its configuration",
+  'packages/runtime/src/config/schemas/validator.ts': "the Validator's configuration schema: the client's endpoint",
+  'packages/runtime/src/config/check.ts': "maps the Validator's ibkr_read endpoint into its configuration",
+  'tests/helpers/runtime-config.ts': "the test configuration's Validator endpoint",
+  'deploy/config/validator-paper.yaml': "the paper Validator's endpoint (host ibkr-read-paper)",
+  'deploy/config/validator-live.yaml': "the live Validator's endpoint (host ibkr-read-live)",
+  'deploy/config/dev/validator-paper.yaml': "the dev Validator's endpoint key (the fake broker stands in)",
   'evals/egress-scan/vectors.json': "names its cassettes' fake ids in the MK-29 vectors",
   'deploy/compose.paper.yml': 'defines the service and its private network',
   'deploy/egress/vault.yaml': "names it beside the gateway's egress block",
@@ -52,6 +63,7 @@ export const NOT_CLIENTS: Readonly<Record<string, string>> = {
   'tests/guards/ibkr-orders-clients-are-declared.test.ts': "names this guard among ibkr-orders' non-clients",
   'tests/guards/order-service-client-token-is-held-by-its-executor-only.test.ts': "plants ibkr-orders' client token into ibkr-read's declarations",
   'tests/guards/ibkr-read-clients-are-declared.test.ts': 'this guard',
+  'services/validator/tests/broker-reread.test.ts': "tests the Validator's declared client against a scripted ibkr-read",
   'tests/guards/every-live-process-refuses.test.ts': 'starts the live entry and expects LIVE_NOT_ENABLED',
   'tests/guards/no-console.test.ts': 'names the Python broker packages it scans',
   'tests/guards/paper-gateway-keeps-order-precautions-and-publishes-no-port.test.ts': 'the guard over its compose file',
@@ -107,6 +119,10 @@ test('the declared client is the Validator signer, calling only read tools', () 
   expect(IBKR_READ_CLIENTS.map((c) => [c.name, c.process, c.step])).toEqual([['validator-signer-account-and-venue-quotes', 'validator', '1d']]);
 });
 
+test("the declared tools are exactly the ones the client file calls", () => {
+  expect([...VALIDATOR_IBKR_READ_TOOLS].sort()).toEqual([...(IBKR_READ_CLIENTS[0]?.tools ?? [])].sort());
+});
+
 test('every declared non-client exists', () => {
   const all = repoFiles();
   for (const p of Object.keys(NOT_CLIENTS)) expect(all.some((f) => covered(f, p))).toBe(true);
@@ -116,7 +132,7 @@ describe('planted failures', () => {
   const files = (extra: Record<string, string>) => new Map(Object.entries(extra));
 
   test('an undeclared client is reported', () => {
-    const planted = files({ 'apps/worker/src/observer/account.ts': "connect('ibkr-read-paper', 7421)" });
+    const planted = files({ 'apps/worker/src/observer/account.ts': "connect('ibkr-read-paper', 7421)", 'services/validator/src/broker-reread.ts': "// ibkr-read's client" });
     expect(clientProblems(planted, IBKR_READ_CLIENTS, NOT_CLIENTS)).toEqual(['apps/worker/src/observer/account.ts: names ibkr-read but is not a declared client']);
   });
 

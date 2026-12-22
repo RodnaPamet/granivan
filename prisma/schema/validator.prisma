@@ -1,0 +1,63 @@
+// Step 1d: the Validator signer's tables (§4.6, §4.12; OD-08).
+
+/// @scope account
+/// @append-only
+model Verdict {
+  verdictId          String   @id @map("verdict_id")
+  accountId          String   @map("account_id")
+  account            Account  @relation(fields: [accountId], references: [accountId], onDelete: Restrict, onUpdate: Restrict)
+  proposalRecordHash String   @unique(map: "verdict_proposal_once") @map("proposal_record_hash")
+  decision           String
+  brokerNlvMinor     BigInt?  @map("broker_nlv_minor")
+  body               String
+  recordedAt         DateTime @map("recorded_at") @db.Timestamptz(6)
+  ticket             Ticket?
+
+  @@index([accountId, recordedAt], map: "verdict_account_recorded")
+  @@map("verdict")
+}
+
+/// @scope account
+/// @append-only
+model Ticket {
+  ticketId     String       @id @map("ticket_id")
+  accountId    String       @map("account_id")
+  account      Account      @relation(fields: [accountId], references: [accountId], onDelete: Restrict, onUpdate: Restrict)
+  verdictId    String       @unique(map: "ticket_verdict_once") @map("verdict_id")
+  verdict      Verdict      @relation(fields: [verdictId], references: [verdictId], onDelete: Restrict, onUpdate: Restrict)
+  nonce        String       @unique(map: "ticket_nonce_once")
+  body         String
+  signature    String
+  expiresAt    DateTime     @map("expires_at") @db.Timestamptz(6)
+  maxLossMinor BigInt       @map("max_loss_minor")
+  issuedAt     DateTime     @map("issued_at") @db.Timestamptz(6)
+  consumed     TicketNonce[]
+
+  @@unique([nonce, accountId], map: "ticket_nonce_account")
+  @@index([accountId, expiresAt], map: "ticket_account_expires")
+  @@map("ticket")
+}
+
+/// @scope account
+/// @append-only
+model TicketNonce {
+  nonce      String
+  accountId  String   @map("account_id")
+  account    Account  @relation(fields: [accountId], references: [accountId], onDelete: Restrict, onUpdate: Restrict)
+  ticket     Ticket   @relation(fields: [nonce, accountId], references: [nonce, accountId], onDelete: Restrict, onUpdate: Restrict, map: "ticket_nonce_ticket")
+  consumedAt DateTime @map("consumed_at") @db.Timestamptz(6)
+  consumedBy String   @map("consumed_by")
+
+  @@id([nonce, accountId])
+  @@index([accountId, consumedAt], map: "ticket_nonce_account_consumed")
+  @@map("ticket_nonce")
+}
+
+/// @scope account
+model ValidatorAccountLock {
+  accountId String   @id @map("account_id")
+  account   Account  @relation(fields: [accountId], references: [accountId], onDelete: Restrict, onUpdate: Restrict)
+  lockedAt  DateTime @default(dbgenerated("clock_timestamp()")) @map("locked_at") @db.Timestamptz(6)
+
+  @@map("validator_account_lock")
+}

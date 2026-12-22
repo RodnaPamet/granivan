@@ -24,7 +24,7 @@ jest.setTimeout(120_000);
 const ORDER_PATH = Object.values(PROCESSES).filter((p): p is OrderPathProcess => p.orderPath);
 const PAPER = ORDER_PATH.filter((p) => p.binding === 'paper');
 const LIVE = ORDER_PATH.filter((p) => p.binding === 'live');
-const SEALS = (p: OrderPathProcess) => p.kind === 'worker' || p.kind === 'executor';
+const SEALS = (p: OrderPathProcess) => p.kind === 'worker' || p.kind === 'executor' || p.kind === 'validator';
 
 /** A value no refusal line may hold: the content of every planted secret. */
 const PLANTED = 'planted-live-value-c41e7a';

@@ -12,15 +12,20 @@
 //    rules (G45), a selected candidate (the recorded day has one), every model slot OFF and
 //    ABSENT (G46), plumbing_only, and every payload_ref an ALPACA_MSA blob present in
 //    vendor_blob (item 10);
-// 4. verifies the whole account chain (G25).
+// 4. Step 1d: waits for validator-paper's `validator.verdict` record answering that Proposal
+//    and checks it: a SIGN has every check PASS and its `validator.ticket` record follows,
+//    bound to the Proposal; a REFUSE lists every FAIL among its refusal codes (G13, G26);
+// 5. verifies the whole account chain (G25).
 //
-// Prints one JSON line naming the record (never a price or an account number) and exits 0;
+// Prints one JSON line naming the records, the decision and any refusal codes (never a price
+// or an account number) and exits 0;
 // on any failure one line on stderr and exit 1. Dev profile and paper binding only.
 import { randomBytes, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { InMemoryMetrics, createLogger, noopTracer, parseJson, systemClock } from '@granivan/core';
 import { Proposal } from '@granivan/core/schemas/analyzer.ts';
+import { SignedTicket, Verdict } from '@granivan/core/schemas/validator.ts';
 import { AccountRepository, JobIdempotencyRepository, createDbClient, readPasswordFile, type DbClient } from '@granivan/db';
 import { createVendorBlobStore, postgresChainSource, verifyChain } from '@granivan/ledger';
 import { parseStrictYaml, type YamlMap } from '@granivan/runtime';
@@ -30,6 +35,8 @@ import { createQueueClient, type JobClassPolicy } from '../../apps/worker/src/qu
 
 export const CYCLE_JOB = 'skeleton-cycle';
 const PROPOSAL_TYPE = 'analyzer.proposal';
+const VERDICT_TYPE = 'validator.verdict';
+const TICKET_TYPE = 'validator.ticket';
 
 export class CycleCheckFailed extends Error {}
 
@@ -56,6 +63,27 @@ export function checkProposalRecord(payload: string, payloadRefs: string, jobId:
     return o.sha256;
   });
   return { candidateId: p.selected.candidate_id as string, refs: shas };
+}
+
+/** The checks of step 4 over the Verdict answering one Proposal, and its ticket when it signs. */
+export function checkVerdictRecord(payload: string, proposalHash: string, ticketPayload: string | null): { decision: 'SIGN' | 'REFUSE'; refusalCodes: string[] } {
+  const parsed = Verdict.safeParse(parseJson(payload));
+  if (!parsed.success) return fail('the verdict record fails the Verdict schema');
+  const v = parsed.data;
+  if (v.proposal.record_hash !== proposalHash) fail('the verdict answers another proposal');
+  const failed = v.checks.filter((c) => c.outcome === 'FAIL').map((c) => c.code);
+  if (failed.join(',') !== v.refusal_codes.join(',')) fail('the refusal codes are not every failed check (G13)');
+  if (v.decision === 'SIGN') {
+    if (v.checks.some((c) => c.outcome !== 'PASS')) fail('a SIGN verdict has a check that did not pass');
+    if (ticketPayload === null) return fail('a SIGN verdict has no ticket record');
+    const t = SignedTicket.safeParse(parseJson(ticketPayload));
+    if (!t.success) return fail('the ticket record fails the SignedTicket schema');
+    if (t.data.body.proposal_hash !== proposalHash) fail('the ticket binds another proposal');
+    if (!t.data.body.plumbing_only) fail('a ticket from a plumbing-only snapshot does not say so (G16)');
+  } else if (v.refusal_codes.length === 0 && !v.checks.some((c) => c.outcome === 'UNTESTABLE')) {
+    fail('a REFUSE verdict names no reason');
+  }
+  return { decision: v.decision, refusalCodes: [...v.refusal_codes] };
 }
 
 const map = (v: unknown, key: string): YamlMap => {
@@ -162,10 +190,27 @@ async function main(): Promise<void> {
     const checked = checkProposalRecord(record.payload, record.payloadRefs, jobId);
     const blobs = createVendorBlobStore(db);
     for (const sha of checked.refs) if (!(await blobs.has('ALPACA_MSA', sha))) fail(`the blob ${sha} is not in vendor_blob`);
+
+    const answers = (r: { type: string; payload: string }, type: string, field: (o: Record<string, unknown>) => unknown): boolean => {
+      if (r.type !== type) return false;
+      const o = parseJson(r.payload);
+      return o !== null && typeof o === 'object' && field(o as Record<string, unknown>) === record.recordHash;
+    };
+    let verdictRecord = null;
+    let ticketRecord = null;
+    for (let i = 0; i < attempts && verdictRecord === null; i++) {
+      const top = await source.maxSeq(account.accountId);
+      const tail = top === null ? [] : await source.readPage(account.accountId, BigInt(record.seq), Math.min(500, Number(top - BigInt(record.seq))));
+      verdictRecord = tail.find((r) => answers(r, VERDICT_TYPE, (o) => (o['proposal'] as { record_hash?: unknown } | undefined)?.record_hash)) ?? null;
+      ticketRecord = tail.find((r) => answers(r, TICKET_TYPE, (o) => (o['body'] as { proposal_hash?: unknown } | undefined)?.proposal_hash)) ?? null;
+      if (verdictRecord === null) await pause(1000);
+    }
+    if (verdictRecord === null) return fail(`no ${VERDICT_TYPE} record answers the proposal within ${String(attempts)} polls`);
+    const verdict = checkVerdictRecord(verdictRecord.payload, record.recordHash, ticketRecord?.payload ?? null);
     const verified = await verifyChain(source, account.accountId);
     if (!verified.ok) fail(`the account chain does not verify: ${verified.code}`);
     process.stdout.write(
-      `${JSON.stringify({ ok: true, job_id: jobId, seq: record.seq, record_hash: record.recordHash, origin: 'rules', selected: checked.candidateId, blobs: checked.refs.length, chain_records: String(verified.ok ? verified.records : 0n) })}\n`,
+      `${JSON.stringify({ ok: true, job_id: jobId, seq: record.seq, record_hash: record.recordHash, origin: 'rules', selected: checked.candidateId, blobs: checked.refs.length, verdict_seq: verdictRecord.seq, decision: verdict.decision, refusal_codes: verdict.refusalCodes, ticket_seq: ticketRecord?.seq ?? null, chain_records: String(verified.ok ? verified.records : 0n) })}\n`,
     );
   } finally {
     await queue.stop(1000).catch(() => undefined);

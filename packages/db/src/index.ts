@@ -13,3 +13,5 @@ export * from './repositories/job-idempotency.ts';
 export * from './repositories/worker-heartbeat.ts';
 export * from './repositories/queue-tx-port.ts';
 export * from './repositories/reconciled-state.ts';
+export * from './repositories/trading-trigger.ts';
+export * from './repositories/validator.ts';

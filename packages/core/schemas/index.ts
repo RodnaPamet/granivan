@@ -49,6 +49,7 @@ import { LogLine } from './log-line.ts';
 import { PipelineSample } from './pipeline-sample.ts';
 import { QueueSample } from './queue-sample.ts';
 import { ReconciledStateBody, SessionTableDocument, Snapshot } from './snapshot.ts';
+import { SignedTicket, Verdict, VenueQuote } from './validator.ts';
 
 // Literal keys (Step 0d2): ledger-record-types.ts names a schema by `keyof typeof SCHEMAS`.
 export const SCHEMAS = {
@@ -101,4 +102,8 @@ export const SCHEMAS = {
   'quant-skeleton-response': QuantSkeletonResponse,
   'quant-error': QuantError,
   proposal: Proposal,
+  // Step 1d: the Validator signer's objects.
+  'venue-quote': VenueQuote,
+  verdict: Verdict,
+  'signed-ticket': SignedTicket,
 } as const satisfies Readonly<Record<string, z.ZodType>>;

@@ -84,6 +84,12 @@ filters by `account_id` (`tests/guards/repositories-filter-by-account-and-never-
 A read names its columns: Prisma's default select names every column and the alias-only
 roles hold three.
 
+Step 1d's repositories: `TradingTriggerRepository.held` (the held rows, at most
+`HELD_TRIGGER_LIMIT`, `truncated` past it; the state rule is `tradingStateOf` in
+packages/core) and `ValidatorRepository` (the pending Proposals, the account's row lock
+`validator_account_lock` taken FOR UPDATE before the count-then-write reads, the database
+clock, the in-flight tickets, the peak NLV, and the verdict and ticket inserts).
+
 ## Roles and secret files
 
 Group roles are NOLOGIN, named by the bare base (`desk`, `worker`, …); migrations grant
@@ -137,9 +143,11 @@ files, and remove this line. Step 7c changes it for `deploy/secrets.yaml`: a
    `@default(dbgenerated("…"))`, except `now()`, which Prisma requires as `@default(now())`
    (`tests/tamper/prisma-schema-matches-migrations.test.ts`).
 4. A later step that builds one of the authority tables (`device_registry`, `mandate`,
-   `ladder_state`, `slot_authority`, `trading_state`, `trading_trigger`, `promotion`)
-   removes its line from `tests/fixtures/db/authority-fixtures.sql` in the same pull
-   request. The step that adds `granivan_authority` to `TRADING_DATABASES`'s list (4c or
+   `ladder_state`, `slot_authority`, `trading_state`, `promotion`) removes its line from
+   `tests/fixtures/db/authority-fixtures.sql` in the same pull request. Step 1d built
+   `trading_trigger` (`BUILT_AUTHORITY_TABLES` in `src/grants.ts`): `validator` and
+   `executor` insert holds, only `executor` clears, `desk` and `worker` hold nothing
+   (`tests/db/authority-grants.test.ts`). The step that adds `granivan_authority` to `TRADING_DATABASES`'s list (4c or
    4h) extends the authority-grant guard to that database.
 5. `pg_restore` of `account` needs `--disable-triggers`: its trigger refuses a supplied id.
 
@@ -193,6 +201,7 @@ The codes the database raises to a writer, and `LIVE_MIGRATION_NOT_ALLOWED`, are
 | `OWNER_COMMAND_TEXT_NOT_CANONICAL` | `OwnerCommandRepository.append` | The assertion text is not canonical JSON |
 | `OWNER_COMMAND_NOT_WRITTEN` | `OwnerCommandRepository.append` | The insert wrote no row |
 | `RECONCILED_STATE_NOT_WRITTEN` | `ReconciledStateRepository.append` | The insert wrote no row (Step 1c) |
+| `VERDICT_NOT_WRITTEN`, `TICKET_NOT_WRITTEN` | `ValidatorRepository` | The insert wrote no row, or the account lock row or the database clock did not answer (Step 1d) |
 | `MIGRATION_NAME_INVALID`, `MIGRATION_MISSING`, `MIGRATION_EDITED`, `MIGRATION_OUT_OF_ORDER`, `MIGRATION_FAILED` | the runner | A bad name; an applied file gone or changed; an unapplied file older than the newest applied; a file that failed and rolled back |
 | `MIGRATE_ARGS_INVALID`, `MIGRATE_DATABASE_NAME_REFUSED` | the migrate command | An unknown flag, a password or URL argument; a database outside its binding |
 | `PAPER_ACCOUNT_ARGS_INVALID`, `PAPER_ACCOUNT_DATABASE_REFUSED`, `PAPER_ACCOUNT_SECRET_INVALID`, `PAPER_ACCOUNT_CONFLICT` | the paper account command | An unknown flag, a password, URL or account-number argument, a bad alias; a database that is not paper's; an account-id file that is loose, empty or not an account number; another account row already there. Nothing is written when any is raised |
