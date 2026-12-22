@@ -29,6 +29,7 @@ export const IBKR_ORDERS_TOOLS = [
   'get_executions',
   'get_positions',
   'get_quotes',
+  'get_account',
 ];
 
 /** ibkr-orders' MCP clients. A new client is a reviewed change to this list. */

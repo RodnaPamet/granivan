@@ -80,5 +80,11 @@ builder (`bag.py`) and the client gate (`client_gate.py`).
   other connection, and a second one, is dropped unanswered and logged
   (`tests/test_client_gate.py`). Its tool table is default-deny (`orders.ORDER_TOOLS`): a
   handler outside it stops the start.
+- **§6.4.1 (the master client).** On paper ibkr-orders' clientId is the gateway's master
+  API client id, so its order and execution reads show every clientId's orders; a paper
+  configuration whose `client_ids.master` is not `client_ids.orders` is refused
+  (`tests/test_main.py`, `tests/test_orders_main.py`; the owner's ruling of 2026-12-22).
+  ibkr-orders serves `get_account` for the reconciler; it serves no `get_activities`,
+  because IBKR's API has no activity feed and an activity is never inferred (G8).
 - **MH-12.** The gateway's username is never logged in to Client Portal or a second
   trading application while the gateway runs.
