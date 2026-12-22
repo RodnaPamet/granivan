@@ -358,8 +358,9 @@ export interface PgbossRelationGrants {
  * 2026-12-10-step-0f): the job tables are read, written and pruned; the queue and schedule
  * rows are kept by createQueue, updateQueue and schedule; the version row's four
  * maintenance stamps are claimed by the supervisor and the cron monitor; the instance table
- * is read and cleared. Nobody else holds USAGE on the schema. No role holds CREATE on it,
- * TRUNCATE, REFERENCES, TRIGGER or MAINTAIN on its relations, or owns any of them.
+ * is read and cleared, its dead rows locked first (a row lock needs UPDATE on one column).
+ * Nobody else holds USAGE on the schema. No role holds CREATE on it, TRUNCATE, REFERENCES,
+ * TRIGGER or MAINTAIN on its relations, or owns any of them.
  */
 export const PGBOSS_RELATION_GRANTS: readonly PgbossRelationGrants[] = [
   ...['job', 'job_common', 'queue', 'schedule', 'subscription', 'job_dependency'].map((relation) => ({
@@ -369,5 +370,6 @@ export const PGBOSS_RELATION_GRANTS: readonly PgbossRelationGrants[] = [
   })),
   { relation: 'version', worker: ['SELECT'], workerColumns: { UPDATE: ['cron_on', 'flow_on', 'reindex_on', 'monitor_backoff_on'] } },
   { relation: 'bam', worker: ['SELECT'], workerColumns: {} },
-  { relation: 'instance', worker: ['SELECT', 'DELETE'], workerColumns: {} },
+  // The prune's FOR UPDATE SKIP LOCKED needs UPDATE on one column (20261222110000_worker_pgboss_instance_lock).
+  { relation: 'instance', worker: ['SELECT', 'DELETE'], workerColumns: { UPDATE: ['stopped_on'] } },
 ];
