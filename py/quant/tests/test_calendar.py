@@ -133,21 +133,27 @@ SSGA_2026: Final = (
 def test_spy_2026_ex_dividend_dates_are_entered_with_their_source_and_2027_is_not() -> None:
     # The owner's ruling of 2026-12-22: Claude transcribes State Street's 2026 schedule (the
     # quarterly table, SPY's row) and the owner checks each row; 2027 is not yet published.
+    # A second ruling that day counts the schedule's potential excise distribution, ex-date
+    # 2026-12-31, as an ex-dividend date.
     got = TABLE.ex_dividend_dates(
         "SPY", CalendarDate.parse("2026-01-01"), CalendarDate.parse("2026-12-31")
     )
     assert (got.kind, [str(d) for d in got.dates]) == (
         "COVERED",
-        ["2026-03-20", "2026-06-18", "2026-09-18", "2026-12-18"],
+        ["2026-03-20", "2026-06-18", "2026-09-18", "2026-12-18", "2026-12-31"],
     )
     window = TABLE.ex_dividend_dates(
         "SPY", CalendarDate.parse("2026-12-14"), CalendarDate.parse("2026-12-18")
     )
     assert (window.kind, [str(d) for d in window.dates]) == ("COVERED", ["2026-12-18"])
     quiet = TABLE.ex_dividend_dates(
-        "SPY", CalendarDate.parse("2026-12-21"), CalendarDate.parse("2026-12-31")
+        "SPY", CalendarDate.parse("2026-12-21"), CalendarDate.parse("2026-12-30")
     )
     assert (quiet.kind, quiet.dates) == ("COVERED", ())
+    excise = TABLE.ex_dividend_dates(
+        "SPY", CalendarDate.parse("2026-12-21"), CalendarDate.parse("2026-12-31")
+    )
+    assert (excise.kind, [str(d) for d in excise.dates]) == ("COVERED", ["2026-12-31"])
     # A range whose end passes 2026-12-31 is not covered: no 2027 row is entered.
     past = TABLE.ex_dividend_dates(
         "SPY", CalendarDate.parse("2026-12-28"), CalendarDate.parse("2027-01-04")
