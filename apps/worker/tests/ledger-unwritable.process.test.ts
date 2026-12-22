@@ -1,7 +1,9 @@
 // T-RUN-6 (Step 0e, spec 3.3): worker-paper with its sealer child killed after start
 // reports /readyz 503 with failed ["LEDGER_UNWRITABLE"] and detail SEALER_EXITED. The
 // process stays up so readyz can say why (0e does not restart the child), writes the
-// child's exit to stderr, and still stops on SIGTERM with 0.
+// child's exit to stderr, and still stops on SIGTERM with 0. withRunSecrets holds pg-boss's
+// cron pass for the run, so no scheduled job writes to that stderr whatever the hour (PR 55's
+// CI ran the market tick at 11:15 New York; tests/helpers/process-harness.test.ts).
 import { reserveConnections } from '../../../tests/helpers/db/harness.ts';
 import { childrenOf, processConfig, readyz, spawnMain, terminate, withRunSecrets } from '../../../tests/helpers/process-harness.ts';
 
