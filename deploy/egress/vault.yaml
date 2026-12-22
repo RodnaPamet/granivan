@@ -37,4 +37,7 @@ ibgw-paper:
 # ibkr-read-paper reaches only ibgw-paper, on the stack's private network: no host outside.
 ibkr-read-paper: []
 
+# ibkr-orders-paper (Step 1b2) reaches only ibgw-paper, the same way: no host outside.
+ibkr-orders-paper: []
+
 # No live gateway exists before Phase 5 (OD-10, G31).

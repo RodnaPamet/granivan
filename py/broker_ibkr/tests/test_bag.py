@@ -264,3 +264,19 @@ def test_a_limit_whose_wire_float_does_not_read_back_is_refused() -> None:
     assert bag.wire_limit_problem(b.contract, b.order, Dec.parse("1.25"), Dec.parse("2")) is None
     # The same order held to another decimal: the wire's 1.25 is not 1.2500001.
     assert bag.wire_limit_problem(b.contract, b.order, Dec.parse("1.2500001"), Dec.parse("2"))
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [("orderType", "MKT"), ("orderType", "STP LMT"), ("orderType", "STP"), ("whatIf", True)],
+)
+def test_the_last_check_before_the_wire_refuses_any_order_but_a_limit(
+    field: str, value: object
+) -> None:
+    # The builder only writes LMT; this is the check that would catch an edit that did not.
+    b = build_bag(request(), account=ACCOUNT)
+    setattr(b.order, field, value)
+    assert (
+        bag.wire_limit_problem(b.contract, b.order, Dec.parse("1.25"), Dec.parse("2"))
+        == "an order that is not a limit, or a preview"
+    )

@@ -17,6 +17,7 @@ import pytest
 from ib_async import IB
 from repo_files import read_repo_file, repo_files
 
+from granivan_broker_ibkr.bag import PriceForm
 from granivan_broker_ibkr.cassette import FAKE_ACCOUNTS
 from granivan_broker_ibkr.health import Health
 from granivan_broker_ibkr.testing import CONFIG
@@ -178,3 +179,141 @@ def test_no_workflow_and_no_test_runner_starts_a_probe() -> None:
     assert not any(Path(f).name.startswith("test_") for f in probes)
     workflows = [f for f in repo_files() if f.startswith(".github/")]
     assert workflows and not any("broker_ibkr/probes" in read_repo_file(f) for f in workflows)
+
+
+# ---- Step 1b2's order probes (item 8): the sign convention and GTC on a BAG ----------------
+
+
+@pytest.fixture
+def bag_probe(monkeypatch: pytest.MonkeyPatch) -> Any:
+    for name in ("CI", "GITHUB_ACTIONS"):
+        monkeypatch.delenv(name, raising=False)
+    _module(monkeypatch, "_common")
+    return _module(monkeypatch, "_bag_probe")
+
+
+@pytest.mark.parametrize("probe", ["combo_price_sign", "bag_gtc"])
+def test_an_order_probe_does_nothing_without_its_flag(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], probe: str
+) -> None:
+    for name in ("CI", "GITHUB_ACTIONS"):
+        monkeypatch.delenv(name, raising=False)
+    module = _module(monkeypatch, probe)
+    argv = [f"{probe}.py", "--expiry", "20270115", "--short-strike", "600", "--long-strike", "595"]
+    if probe == "bag_gtc":
+        argv += ["--form", "SELL_POSITIVE"]
+    monkeypatch.setattr("sys.argv", argv)
+    with pytest.raises(SystemExit) as caught:
+        module.main()
+    assert caught.value.code == 2
+    assert "--place-paper-orders" in capsys.readouterr().err
+
+
+def test_the_gtc_probe_never_assumes_the_price_form(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    module = _module(monkeypatch, "bag_gtc")
+    argv = ["bag_gtc.py", "--place-paper-orders", "--expiry", "20270115"]
+    monkeypatch.setattr("sys.argv", [*argv, "--short-strike", "600", "--long-strike", "595"])
+    with pytest.raises(SystemExit) as caught:
+        module.main()
+    assert caught.value.code == 2 and "--form" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("variable", ["CI", "GITHUB_ACTIONS"])
+def test_an_order_probe_refuses_ci_and_a_live_account_before_it_connects(
+    bag_probe: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    variable: str,
+) -> None:
+    async def never(*_args: object, **_kwargs: object) -> None:
+        raise AssertionError("connected")
+
+    monkeypatch.setattr(bag_probe, "connect", never)
+    files = _paper_files(tmp_path, account=LIVE)
+    with pytest.raises(SystemExit):
+        asyncio.run(bag_probe.open_session(*files, 93, title="t"))
+    err = capsys.readouterr().err
+    assert "not taken for a paper account" in err and LIVE not in err
+    monkeypatch.setenv(variable, "true")
+    with pytest.raises(SystemExit):
+        asyncio.run(bag_probe.open_session(*files, 93, title="t"))
+    assert "a probe runs by hand only" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("utc", "refused"),
+    [
+        ("2026-12-22T14:30:00+00:00", True),  # Tuesday 09:30 New York
+        ("2026-12-22T14:26:00+00:00", True),  # 09:26, inside the guard before the open
+        ("2026-12-22T21:04:00+00:00", True),  # 16:04, inside the guard after the close
+        ("2026-12-22T21:10:00+00:00", False),  # 16:10
+        ("2026-12-22T12:00:00+00:00", False),  # 07:00
+        ("2026-12-26T15:00:00+00:00", False),  # Saturday
+        ("2026-07-07T13:30:00+00:00", True),  # 09:30 EDT
+    ],
+)
+def test_an_order_probe_runs_only_outside_the_regular_session_by_ibkrs_clock(
+    bag_probe: Any, utc: str, refused: bool
+) -> None:
+    from datetime import datetime
+
+    problem = bag_probe.session_problem(datetime.fromisoformat(utc))
+    assert (problem is not None) == refused
+
+
+def test_the_probe_prices_sit_where_a_near_the_money_spread_cannot_fill(bag_probe: Any) -> None:
+    from granivan_core.decimals import Dec
+
+    credit, debit = bag_probe.limits_for(Dec.parse("600"), Dec.parse("595"))
+    assert (credit.to_fixed(2), debit.to_fixed(2)) == ("4.95", "0.05")
+    with pytest.raises(SystemExit):
+        bag_probe.limits_for(Dec.parse("600"), Dec.parse("599"))
+
+
+def _probe_vertical(bag_probe: Any) -> Any:
+    from ib_async import Contract
+
+    from granivan_broker_ibkr.contracts import contract_from_ib
+    from granivan_core.decimals import Dec
+
+    def put(con_id: int, strike: float) -> dict[str, object]:
+        c = Contract(
+            secType="OPT",
+            conId=con_id,
+            symbol="SPY",
+            lastTradeDateOrContractMonth="20270115",
+            strike=strike,
+            right="P",
+            multiplier="100",
+            exchange="SMART",
+            currency="USD",
+            tradingClass="SPY",
+        )
+        return contract_from_ib(c).to_canonical()
+
+    return bag_probe.Vertical(
+        short=put(700001, 600),
+        long=put(700002, 595),
+        credit=Dec.parse("4.95"),
+        debit=Dec.parse("0.05"),
+    )
+
+
+@pytest.mark.parametrize("form", ["SELL_POSITIVE", "BUY_NEGATIVE"])
+def test_the_probe_orders_are_built_by_the_services_own_builder(
+    bag_probe: Any, form: PriceForm
+) -> None:
+    from granivan_broker_ibkr import bag
+
+    v = _probe_vertical(bag_probe)
+    credit = bag.build_bag(bag_probe.credit_open(v, "r1", "DAY"), account=PAPER, form=form)
+    debit = bag.build_bag(bag_probe.debit_close(v, "r2", "GTC"), account=PAPER, form=form)
+    assert (credit.price_effect, credit.quantity.to_string()) == ("CREDIT", "1")
+    assert (debit.price_effect, debit.order.tif) == ("DEBIT", "GTC")
+    assert [leg.openClose for leg in credit.contract.comboLegs] == [1, 1]
+    assert [leg.openClose for leg in debit.contract.comboLegs] == [2, 2]
+    assert credit.order.orderType == debit.order.orderType == "LMT"
+    assert not credit.order.outsideRth and not debit.order.outsideRth
