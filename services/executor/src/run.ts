@@ -15,6 +15,10 @@
 // the database clock). A run that could not compare (a broker read failed) is tried again one
 // interval later by the process clock, or at the next connect, so it pages once per interval.
 //
+// Step 1f: at the end of a pass that held the lease, the Recorder step (recorder.ts) seals the
+// account's unsealed journal events, ticket refusals and fills as new ledger records; it never
+// throws into the pass, and a failure pages once (OUTCOME_RECORD_NOT_SEALED).
+//
 // A settle that updated zero rows (JOURNAL_STATE_CONFLICT) stops the Executor: no further
 // pass runs until a restart, and it pages. A failure to read or write the journal or the
 // trading state sets SEND_BLOCKED and pages; the next pass tries again.
@@ -24,6 +28,7 @@ import { accountOf, instantOf, type ExecutorDeps, type SenderState } from './dep
 import { enterOne, type EntryOutcome } from './entry.ts';
 import { exitOne, type ExitOutcome } from './exit.ts';
 import { reconcile, type ReconcileOutcome, type ReconcileReason } from './reconciler.ts';
+import { recordOutcomes } from './recorder.ts';
 import { recover } from './recovery.ts';
 import { VENUE } from './send.ts';
 import { passSession, type PassSession } from './session.ts';
@@ -34,6 +39,8 @@ export interface PassReport {
   readonly exits: readonly ExitOutcome[];
   /** The Reconciler's run in this pass, or null when none was due. */
   readonly reconciled: ReconcileOutcome | null;
+  /** Step 1f: the outcome rows the Recorder step sealed at the end of the pass (absent when it did not run). */
+  readonly recorded?: number;
 }
 
 export interface Executor {
@@ -55,6 +62,8 @@ export function createExecutor(deps: ExecutorDeps): Executor {
   let connectPending = false;
   let lastOpenFailed = false;
   let retryAfter: Instant | null = null;
+  // The Recorder step pages once when it cannot seal, and again only after it has sealed.
+  let recorderPaged = false;
   const onOpen = (ok: boolean) => {
     if (ok && lastOpenFailed) {
       connectPending = true;
@@ -104,6 +113,19 @@ export function createExecutor(deps: ExecutorDeps): Executor {
       return true;
     } catch {
       return false;
+    }
+  }
+
+  /** The Recorder step (recorder.ts): never throws; a failure pages once and the rows wait. */
+  async function record(accountId: AccountId): Promise<number | undefined> {
+    try {
+      const n = await recordOutcomes(deps, accountId);
+      recorderPaged = false;
+      return n;
+    } catch (err) {
+      if (!recorderPaged) deps.log.page('executor.outcomes_not_sealed', 'OUTCOME_RECORD_NOT_SEALED', { cause: codeOf(err) ?? 'UNKNOWN' });
+      recorderPaged = true;
+      return undefined;
     }
   }
 
@@ -187,7 +209,9 @@ export function createExecutor(deps: ExecutorDeps): Executor {
         } finally {
           await session.close();
         }
-        return { leaseHeld, entries, exits, reconciled };
+        // Step 1f: the pass's outcomes (and any left by an earlier pass) become ledger records.
+        const recorded = await record(accountId);
+        return recorded === undefined ? { leaseHeld, entries, exits, reconciled } : { leaseHeld, entries, exits, reconciled, recorded };
       }),
     exit: (intent) =>
       serial(async (): Promise<ExitOutcome> => {

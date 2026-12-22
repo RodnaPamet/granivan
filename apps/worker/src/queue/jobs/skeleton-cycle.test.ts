@@ -3,14 +3,17 @@
 // recorded day and py/quant running on loopback:
 // - one cycle seals one `analyzer.proposal` of origin rules on the account chain, with every
 //   model slot OFF and ABSENT, and payload_refs naming the ALPACA_MSA bytes it stored;
-// - a missing input (reconciled records, chain, session table) fails the job for good with
-//   its reason code, and nothing of it is written: no record, no blob.
+// - Step 1f: every cycle seals a `recorder.cycle` record (PROPOSED, NO_TRADE or REFUSED, G26);
+//   a refusal of the cycle (reconciled records, chain, session table, parameter file) is
+//   recorded with its code, its stage and the inputs read up to it, and seals no Proposal;
+//   a failure that is not a refusal still rolls the whole job back.
 import { randomUUID } from 'node:crypto';
 import { GranivanError, InMemoryMetrics, InMemoryTracer, canonicalJsonText, createLogger, parseJson, systemClock, type Clock } from '@granivan/core';
 import { Proposal } from '@granivan/core/schemas/analyzer.ts';
+import { CycleRecord } from '@granivan/core/schemas/recorder.ts';
 import { AccountRepository, ReconciledStateRepository, type AccountId, type DbClient } from '@granivan/db';
 import { connectAs, dbClientAs } from '../../../../../tests/helpers/db/harness.ts';
-import { IN_SESSION, SKELETON_PARAMETERS_FILE, devReconciledBody, devDay, devSessionTable, startQuant, stubMarketData, type QuantChild } from '../../../../../tests/helpers/cycle.ts';
+import { IN_SESSION, SKELETON_PARAMETERS_FILE, devChain, devReconciledBody, devDay, devSessionTable, startQuant, stubMarketData, type QuantChild } from '../../../../../tests/helpers/cycle.ts';
 import { startFakeBroker, type FakeBroker } from '../../../../../tests/helpers/fake-broker.ts';
 import { queueAs, TEST_POLICY, type TestQueue } from '../../../../../tests/helpers/queue.ts';
 import { httpQuant } from '../../analyzer/quant-client.ts';
@@ -162,35 +165,115 @@ test('one cycle seals one Proposal of origin rules, every slot OFF and ABSENT, n
   expect(stored).toHaveLength(4);
 });
 
-test('an account with no reconciled records fails the cycle SNAPSHOT_INPUT_MISSING and writes nothing', async () => {
-  const account = await accountOf('fixture-2');
-  const before = await blobCount();
-  expect(await runCycle(services('fixture-2'))).toEqual({ error: 'SNAPSHOT_INPUT_MISSING' });
-  expect(await proposalsOn(account)).toEqual([]);
-  expect(await blobCount()).toBe(before);
+const cyclesOn = (chain: string) =>
+  sql<{ seq: string; payload: string; payload_refs: string }>(`SELECT seq::text AS seq, payload, payload_refs FROM public.ledger_record WHERE chain_id = $1 AND type = 'recorder.cycle' ORDER BY seq`, [chain]);
+const cycleOf = (row: { payload: string } | undefined): CycleRecord => CycleRecord.parse(parseJson((row as { payload: string }).payload));
+
+test('the cycle record follows its Proposal in the same transaction: PROPOSED, its inputs by hash, the reconciled records inline (Step 1f)', async () => {
+  const account = await accountOf('record-01');
+  await seedReconciled(account);
+  expect(await runCycle(services('record-01'))).toEqual({ outcome: 'done' });
+  const [proposal] = await sql<{ seq: string; record_hash: string; payload: string }>(
+    `SELECT seq::text AS seq, record_hash, payload FROM public.ledger_record WHERE chain_id = $1 AND type = 'analyzer.proposal'`,
+    [account],
+  );
+  const rows = await cyclesOn(account);
+  expect(rows).toHaveLength(1);
+  const c = cycleOf(rows[0]);
+  expect(BigInt((rows[0] as { seq: string }).seq)).toBe(BigInt((proposal as { seq: string }).seq) + 1n);
+  expect(c.outcome).toBe('PROPOSED');
+  expect(c.refusal).toEqual({ status: 'ABSENT' });
+  expect(c.origin).toBe('rules');
+  expect(c.proposal).toEqual({ status: 'PRESENT', seq: (proposal as { seq: string }).seq, record_hash: (proposal as { record_hash: string }).record_hash });
+  const p = Proposal.parse(parseJson((proposal as { payload: string }).payload));
+  expect(c.cycle_id).toBe(p.cycle.job_id);
+  expect(c.admitted_at).toBe(IN_SESSION.toString());
+  expect(c.snapshot_id).toBe(p.references.snapshot_id);
+  expect(c.candidate_set_id).toBe(p.references.candidate_set_id);
+  expect(c.market_reads.map((r) => [r.tool, r.expiry])).toEqual([
+    ['get_option_chain', '2026-12-18'],
+    ['get_quotes', null],
+  ]);
+  expect(c.reconciled.status === 'PRESENT' ? c.reconciled.body : null).toEqual(devReconciledBody());
+  expect(c.quant_answer.status === 'PRESENT' ? c.quant_answer.http_status : null).toBe(200);
+  // Every byte string by hash: the session table PUBLIC, the rest ALPACA_MSA; none inline.
+  const refs = parseJson((rows[0] as { payload_refs: string }).payload_refs) as { sha256: string; licence: string }[];
+  expect(refs.filter((r) => r.licence === 'PUBLIC').map((r) => r.sha256)).toEqual([c.session_table.status === 'PRESENT' ? c.session_table.sha256 : null]);
+  expect(refs.filter((r) => r.licence === 'ALPACA_MSA').map((r) => r.sha256).sort()).toEqual(
+    [...c.market_reads.map((r) => r.sha256), c.snapshot_sha256, c.quant_answer.status === 'PRESENT' ? c.quant_answer.sha256 : null].sort(),
+  );
+  expect(refs.every((r) => r.licence === 'PUBLIC' || r.licence === 'ALPACA_MSA')).toBe(true);
 });
 
-test('a missing chain fails the cycle SNAPSHOT_INPUT_MISSING and writes nothing', async () => {
+test('a NO_TRADE cycle (every candidate DELTA_MISSING) seals its Proposal and a NO_TRADE cycle record (G26)', async () => {
+  const account = await accountOf('record-02');
+  await seedReconciled(account);
+  const noDelta = stubMarketData({
+    chain: (_u, expiry) => {
+      const c = devChain(expiry);
+      const v = { ...c, entries: c.entries.map((e) => ({ ...e, delta: null })) } as typeof c;
+      return Promise.resolve({ value: v, bytes: new TextEncoder().encode(canonicalJsonText(v)) });
+    },
+  });
+  expect(await runCycle(services('record-02', { marketData: () => Promise.resolve(noDelta.session) }))).toEqual({ outcome: 'done' });
+  const p = Proposal.parse(parseJson(((await proposalsOn(account))[0] as { payload: string }).payload));
+  expect(p.selected).toEqual({ candidate_id: null, no_trade_reason: 'NO_CANDIDATE' });
+  const c = cycleOf((await cyclesOn(account))[0]);
+  expect([c.outcome, c.origin, c.refusal]).toEqual(['NO_TRADE', 'rules', { status: 'ABSENT' }]);
+  expect(c.proposal.status).toBe('PRESENT');
+});
+
+test('an account with no reconciled records is a recorded refusal: no Proposal, a REFUSED cycle record at RECORDS (G26)', async () => {
+  const account = await accountOf('fixture-2');
+  expect(await runCycle(services('fixture-2'))).toEqual({ outcome: 'refused_recorded' });
+  expect(await proposalsOn(account)).toEqual([]);
+  const c = cycleOf((await cyclesOn(account))[0]);
+  expect([c.outcome, c.refusal, c.origin, c.proposal]).toEqual(['REFUSED', { status: 'PRESENT', code: 'SNAPSHOT_INPUT_MISSING', stage: 'RECORDS' }, null, { status: 'ABSENT' }]);
+  expect(c.strategy.status).toBe('PRESENT');
+  expect(c.session_table.status).toBe('PRESENT');
+  expect([c.reconciled, c.snapshot_id, c.market_reads]).toEqual([{ status: 'ABSENT' }, null, []]);
+});
+
+test('a missing chain is a recorded refusal at MARKET_DATA, with the records read before it', async () => {
   const account = await accountOf('fixture-3');
   await seedReconciled(account);
-  const before = await blobCount();
   const missing = stubMarketData({ chain: () => Promise.reject(new GranivanError('SNAPSHOT_INPUT_MISSING', 'the 2026-12-18 chain: the service answered no entry')) });
-  expect(await runCycle(services('fixture-3', { marketData: () => Promise.resolve(missing.session) }))).toEqual({ error: 'SNAPSHOT_INPUT_MISSING' });
+  expect(await runCycle(services('fixture-3', { marketData: () => Promise.resolve(missing.session) }))).toEqual({ outcome: 'refused_recorded' });
   expect(await proposalsOn(account)).toEqual([]);
-  expect(await blobCount()).toBe(before);
+  const c = cycleOf((await cyclesOn(account))[0]);
+  expect(c.refusal).toEqual({ status: 'PRESENT', code: 'SNAPSHOT_INPUT_MISSING', stage: 'MARKET_DATA' });
+  expect(c.reconciled.status === 'PRESENT' ? c.reconciled.body : null).toEqual(devReconciledBody());
 });
 
-test('no session table (paper and live until Step 1g0) fails the cycle SNAPSHOT_INPUT_MISSING', async () => {
+test('no session table (paper and live until Step 1g0) is a recorded refusal at SESSION', async () => {
   const account = await accountOf('fixture-4');
   await seedReconciled(account);
-  expect(await runCycle(services('fixture-4', { sessionTable: () => null }))).toEqual({ error: 'SNAPSHOT_INPUT_MISSING' });
+  expect(await runCycle(services('fixture-4', { sessionTable: () => null }))).toEqual({ outcome: 'refused_recorded' });
   expect(await proposalsOn(account)).toEqual([]);
+  const c = cycleOf((await cyclesOn(account))[0]);
+  expect([c.refusal, c.session_table]).toEqual([{ status: 'PRESENT', code: 'SNAPSHOT_INPUT_MISSING', stage: 'SESSION' }, { status: 'ABSENT' }]);
 });
 
-test('a parameter file that cannot be read fails the cycle at admission, STRATEGY_PARAMETERS_INVALID', async () => {
+test('a parameter file that cannot be read is a recorded refusal at admission, STRATEGY_PARAMETERS_INVALID', async () => {
   const account = await accountOf('fixture-5');
   await seedReconciled(account);
   const other = SKELETON_PARAMETERS_FILE.replace('spy_skeleton.json', 'absent.json');
-  expect(await runCycle(services('fixture-5', { parametersFile: other }))).toEqual({ error: 'STRATEGY_PARAMETERS_INVALID' });
+  expect(await runCycle(services('fixture-5', { parametersFile: other }))).toEqual({ outcome: 'refused_recorded' });
   expect(await proposalsOn(account)).toEqual([]);
+  // Refused before the account was looked up: the binding's system chain carries it.
+  const rows = await sql<{ payload: string }>(`SELECT payload FROM public.ledger_record WHERE chain_id = 'system' AND type = 'recorder.cycle' ORDER BY seq`);
+  const mine = rows.map((r) => cycleOf(r)).filter((c) => c.account_alias === 'fixture-5');
+  expect(mine).toHaveLength(1);
+  expect([mine[0]?.refusal, mine[0]?.strategy]).toEqual([{ status: 'PRESENT', code: 'STRATEGY_PARAMETERS_INVALID', stage: 'ADMISSION' }, { status: 'ABSENT' }]);
+});
+
+test('a failure that is not a refusal of the cycle (an uncoded error) still fails the job and writes nothing', async () => {
+  const account = await accountOf('record-03');
+  await seedReconciled(account);
+  const before = await blobCount();
+  const broken = stubMarketData({ chain: () => Promise.reject(new Error('a bug')) });
+  expect(await runCycle(services('record-03', { marketData: () => Promise.resolve(broken.session) }))).toEqual({ error: 'JOB_HANDLER_FAILED' });
+  expect(await proposalsOn(account)).toEqual([]);
+  expect(await cyclesOn(account)).toEqual([]);
+  expect(await blobCount()).toBe(before);
 });

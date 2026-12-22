@@ -12,10 +12,12 @@ dev:
 dev-seed:
 	$(COMPOSE) run --rm seed
 
-# The smoke test, then one skeleton cycle to its sealed Proposal (Step 1c).
+# The smoke test, then one skeleton cycle to its sealed Proposal (Step 1c), then the replay of
+# the recorded day (Step 1f: `granivan replay --day`, 100% or it fails).
 dev-smoke:
 	$(COMPOSE) run --rm smoke
 	$(COMPOSE) run --rm cycle
+	$(COMPOSE) run --rm replay
 
 dev-down:
 	$(COMPOSE) down --volumes --remove-orphans

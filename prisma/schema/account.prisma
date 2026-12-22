@@ -19,6 +19,7 @@ model Account {
   orderFills          OrderFill[]
   reconciliations     Reconciliation[]
   reconcilerFindings  ReconcilerFinding[]
+  recorderSeals       RecorderSeal[]
 
   @@map("account")
 }

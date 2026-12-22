@@ -17,8 +17,12 @@ import type { ProcessEntry } from '../../packages/core/src/process-registry.ts';
 const SECRETS_VOLUME = 'secrets';
 /** The one-shot tools that write the volume: secrets-init draws the passwords, db-setup the rest. */
 const WHOLE_VOLUME_TOOLS = new Set(['secrets-init', 'db-setup']);
-/** Subpaths other than proc/<service>, by service: the cycle check runs as the worker. */
-const OTHER_SUBPATHS: Readonly<Record<string, string>> = { postgres: 'postgres', cycle: 'proc/worker-paper' };
+/**
+ * Subpaths other than proc/<service>, by service: the cycle check runs as the worker; the
+ * replay console (Step 1f) reads only the copy of validator_paper's database password the
+ * setup puts in console/, never validator-paper's own directory (which holds the signing key).
+ */
+const OTHER_SUBPATHS: Readonly<Record<string, string>> = { postgres: 'postgres', cycle: 'proc/worker-paper', replay: 'console' };
 const SIGNING_KEY = /^ticket-signing-key-(paper|live)$/;
 
 type Service = Record<string, unknown>;

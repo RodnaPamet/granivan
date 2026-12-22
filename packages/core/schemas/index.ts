@@ -47,6 +47,7 @@ import { LicenceClass } from './licence-class.ts';
 import { LogLine } from './log-line.ts';
 import { PipelineSample } from './pipeline-sample.ts';
 import { QueueSample } from './queue-sample.ts';
+import { CycleRecord, FillRecord, JournalEventRecord, TicketRefusalRecord, ValidatorInputs } from './recorder.ts';
 import { ReconciledStateBody, SessionTableDocument, Snapshot } from './snapshot.ts';
 import { SignedTicket, Verdict, VenueQuote } from './validator.ts';
 
@@ -108,4 +109,11 @@ export const SCHEMAS = {
   'exit-intent': ExitIntent,
   'hard-caps-body': HardCapsBody,
   'signed-hard-caps': SignedHardCaps,
+  // Step 1f: the Recorder's records (the cycle, the Validator's evaluation inputs, the
+  // Executor's journal events, ticket refusals and fills).
+  'cycle-record': CycleRecord,
+  'validator-inputs': ValidatorInputs,
+  'journal-event-record': JournalEventRecord,
+  'ticket-refusal-record': TicketRefusalRecord,
+  'fill-record': FillRecord,
 } as const satisfies Readonly<Record<string, z.ZodType>>;

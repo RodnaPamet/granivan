@@ -19,14 +19,12 @@ import { BrokerClient, parseBrokerToolPins, type BrokerToolPin } from '@granivan
 import { JsonRpcConnection } from '@granivan/core/src/mcp/json-rpc.ts';
 import { tcpTransport } from '@granivan/core/src/mcp/tcp.ts';
 import type { BrokerToolName } from '@granivan/core/schemas/broker-tools.ts';
-import type { GetOptionChainOutput, GetQuotesOutput } from '@granivan/core/schemas/broker-contract.ts';
-import type { z } from 'zod';
+import { chainOfAnswer, underlyingOfAnswer, type ChainAnswer, type UnderlyingAnswer } from './market-answers.ts';
 
 /** The tools this client calls; the start gate refuses a service without them. */
 export const OBSERVER_MARKET_DATA_TOOLS = ['get_option_chain', 'get_quotes'] as const satisfies readonly BrokerToolName[];
 
-export type ChainAnswer = z.infer<typeof GetOptionChainOutput>;
-export type UnderlyingAnswer = z.infer<typeof GetQuotesOutput>['underlying_quotes'][number];
+export type { ChainAnswer, UnderlyingAnswer } from './market-answers.ts';
 
 /** An answer and the bytes it arrived as. */
 export interface MarketDataRead<T> {
@@ -72,9 +70,7 @@ export function marketDataSession(client: BrokerClient): MarketDataSession {
         throw missing(`the ${expiry} chain: ${codeOf(err) ?? 'BROKER_CALL_FAILED'}`);
       }
       if (!r.ok) throw missing(`the ${expiry} chain: the service answered ${r.code}`);
-      if (r.value.entries.length === 0) throw missing(`the ${expiry} chain: the service answered no entry`);
-      if (r.value.underlying !== underlying || r.value.expiry !== expiry) throw missing(`the ${expiry} chain: the answer is for another slice`);
-      return { value: r.value, bytes: bytesOf(r.value) };
+      return { value: chainOfAnswer(r.value, underlying, expiry), bytes: bytesOf(r.value) };
     },
     async underlying(symbol) {
       let r;
@@ -84,12 +80,8 @@ export function marketDataSession(client: BrokerClient): MarketDataSession {
         throw missing(`the ${symbol} quote: ${codeOf(err) ?? 'BROKER_CALL_FAILED'}`);
       }
       if (!r.ok) throw missing(`the ${symbol} quote: the service answered ${r.code}`);
-      const quotes = r.value.underlying_quotes.filter((q) => q.symbol === symbol);
-      const q = quotes[0];
-      if (quotes.length !== 1 || q === undefined) throw missing(`the ${symbol} quote: the service answered ${String(quotes.length)} quotes`);
-      if (q.bid === null || q.ask === null) throw missing(`the ${symbol} quote: its bid or ask is missing`);
       // The stored bytes are the whole answer as delivered; the record is its one quote.
-      return { value: q, bytes: bytesOf(r.value) };
+      return { value: underlyingOfAnswer(r.value, symbol), bytes: bytesOf(r.value) };
     },
     close: () => client.close(),
   };

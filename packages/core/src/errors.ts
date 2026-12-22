@@ -67,6 +67,8 @@ const ORDER_PATH_CODES = [
   // Step 1e2: the Reconciler (a break, a typed broker event, a missing profit-take with its
   // recorded reason, and ADOPT_POSITION refused until Step 1g builds the command).
   'RECONCILIATION_BREAK', 'BROKER_EVENT', 'PROFIT_TAKE_MISSING', 'ADOPT_POSITION_UNAVAILABLE',
+  // Step 1f: the Executor's Recorder step could not seal its outcomes (it pages; the rows wait).
+  'OUTCOME_RECORD_NOT_SEALED',
 ] as const;
 
 /** Codes of libraries and tools no order-path process raises (each listed in its package's CLAUDE.md). */
@@ -94,8 +96,12 @@ const TOOL_CODES = [
   'QUEUE_SCHEMA_MISMATCH', 'QUEUE_START_FAILED', 'SHUTDOWN_STAGE_TIMEOUT', 'WORKER_STALE',
   // packages/db (Step 1e): the Executor's journal and lease writes.
   'JOURNAL_NOT_WRITTEN', 'LEASE_NOT_WRITTEN',
+  // packages/db (Step 1f): the Recorder's mark.
+  'RECORD_NOT_MARKED',
   // apps/console (Step 1e): the host-console CLI, run by the owner, never a process.
   'CONSOLE_ARGS_INVALID', 'HARD_CAPS_KEY_UNSAFE',
+  // apps/console (Step 1f): `granivan replay`.
+  'REPLAY_CYCLE_NOT_FOUND',
 ] as const;
 
 export type ErrorCode = (typeof ORDER_PATH_CODES)[number] | (typeof TOOL_CODES)[number];

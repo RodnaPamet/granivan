@@ -3,7 +3,9 @@
 // runs, and no heartbeat is written: a duplicate did no work). Otherwise the handler runs, and
 // the claim's completion, the heartbeat and pg-boss's completion commit with the handler's own
 // writes (a ledger seal included). A failure rolls all of it back; pg-boss retries per the
-// class policy, and the last failing attempt records the failure so the key is not stuck.
+// class policy, and the last failing attempt records the failure so the key is not stuck. A
+// handler that refuses and records its refusal itself (`refused-recorded`, Step 1f) commits
+// like a success, then pages with the refusal's code.
 //
 // What the queue cannot guarantee: delivery is at least once (an expired or failed-over job runs
 // again; only writes inside the claim transaction are made once); an effect outside the
@@ -18,10 +20,10 @@ import { parseEnvelope } from './envelope.ts';
 import type { ClaimedJob } from './pgboss-adapter.ts';
 import { nyCalendarDate, periodKey } from './period.ts';
 
-export type RunOutcome = 'done' | 'duplicate' | 'refused' | 'failed' | 'failed_final';
+export type RunOutcome = 'done' | 'duplicate' | 'refused' | 'refused_recorded' | 'failed' | 'failed_final';
 
 /** The closed outcome set of job.runs and of a span (packages/core metrics): a final failure is a failure; the page tells it apart. */
-const METRIC_OUTCOME = { done: 'ok', duplicate: 'duplicate', refused: 'refused', failed: 'failed', failed_final: 'failed' } as const satisfies Record<RunOutcome, SpanOutcome>;
+const METRIC_OUTCOME = { done: 'ok', duplicate: 'duplicate', refused: 'refused', refused_recorded: 'refused', failed: 'failed', failed_final: 'failed' } as const satisfies Record<RunOutcome, SpanOutcome>;
 
 /** An error pg-boss stores as the code alone: no message text, no stack. */
 export function jobError(code: ErrorCode): Error {
@@ -74,6 +76,7 @@ export async function runJob(deps: RunDeps, job: ClaimedJob): Promise<RunOutcome
   const span = deps.tracer.startSpan('job.run', parent ?? undefined);
   log.info('job.started', {});
   try {
+    let recordedCode: ErrorCode | null = null;
     const outcome = await deps.db.transaction(async (tx: Tx) => {
       await JobIdempotencyRepository.boundTransaction(tx, deps.transactionTimeoutMs);
       const claim = await JobIdempotencyRepository.lockForRun(tx, job.name, key);
@@ -103,8 +106,14 @@ export async function runJob(deps: RunDeps, job: ClaimedJob): Promise<RunOutcome
       await JobIdempotencyRepository.markCompleted(tx, job.name, key, job.id);
       await WorkerHeartbeatRepository.record(tx, job.name, job.id);
       await deps.client.completeIn(port, job.name, job.id);
+      if (result.kind === 'refused-recorded') {
+        recordedCode = result.code;
+        return 'refused_recorded' as const;
+      }
       return 'done' as const;
     });
+    // A refusal the handler recorded (Step 1f, G26) committed with the claim; it still pages.
+    if (recordedCode !== null) log.page('job.refused_recorded', recordedCode, {});
     span.end(METRIC_OUTCOME[outcome]);
     log.info('job.finished', { outcome, duration_ms: Number((deps.clock.monotonicNs() - started) / 1_000_000n) });
     count(outcome);

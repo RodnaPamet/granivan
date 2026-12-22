@@ -48,6 +48,8 @@ export interface SessionTableReader {
   readonly coveredTo: CalendarDate;
   /** The table's generation time (its event time). */
   readonly generatedAt: Instant;
+  /** The document the reader was built from (Step 1f: the cycle records its bytes for replay). */
+  readonly document: SessionTableDocumentType;
   /** The day's session, CLOSED for a covered day it does not list, NOT_COVERED outside the table. */
   session(date: CalendarDate): SessionLookup;
   /** The ex-dividend dates of `underlying` in [from, to], or NOT_COVERED unless the table covers the whole range for it. */
@@ -98,6 +100,7 @@ export function sessionTableFromDocument(json: unknown): SessionTableReader {
     coveredFrom,
     coveredTo,
     generatedAt: Instant.parse(doc.generated_at),
+    document: doc,
     session(date) {
       if (!within(date, coveredFrom, coveredTo)) return { kind: NOT_COVERED };
       const day = days.get(date.epochDay());
