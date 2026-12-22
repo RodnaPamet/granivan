@@ -31,3 +31,8 @@ export * from './observability/redact.ts';
 export * from './observability/metrics.ts';
 export * from './observability/trace.ts';
 export * from './shutdown.ts';
+// Step 1c: the Analyzer's ids, the session-table reader, the spread risk and the model slots.
+export * from './analyzer-ids.ts';
+export * from './session-table.ts';
+export * from './spread-risk.ts';
+export * from './model-slots.ts';

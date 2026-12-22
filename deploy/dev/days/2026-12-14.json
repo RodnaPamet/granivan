@@ -3,7 +3,7 @@
   "source": "synthetic: written for the dev stack (Step 1a2) from no market data; prices are a smooth made-up curve, not a model",
   "licence_class": "OWN",
   "vendor_bytes": false,
-  "note": "The calendar row is the regular 2026-12-14 session (09:30 to 16:00 ET); the account, positions, chain slices and quotes are invented."
+  "note": "The calendar row is the regular 2026-12-14 session (09:30 to 16:00 ET); the account, positions, chain slices and quotes are invented. session_table is the dev stack's stand-in for the session and ex-dividend tables of Step 1g0 (Step 1c): it lists only the SPY expiry the chain holds (2026-12-18), an early close on 2026-12-24 and an invented SPY ex-dividend date of 2026-12-18."
  },
  "day": "2026-12-14",
  "start": "2026-12-14T14:00:00.000000Z",
@@ -35,7 +35,7 @@
      },
      "expiry": "2026-12-18",
      "multiplier": {
-      "amount": "100",
+      "amount": "100.00",
       "currency": "USD"
      },
      "right": "PUT",
@@ -44,12 +44,12 @@
      "settlement_time": "PM",
      "strike": {
       "currency": "USD",
-      "price": "590"
+      "price": "590.000"
      },
      "style": "AMERICAN",
      "tick_table": {
-      "effective_from": "2026-01-01",
-      "name": "penny-nickel"
+      "effective_from": "2026-11-16",
+      "name": "penny-all-prices"
      },
      "underlying": "SPY"
     },
@@ -67,7 +67,7 @@
      },
      "expiry": "2026-12-18",
      "multiplier": {
-      "amount": "100",
+      "amount": "100.00",
       "currency": "USD"
      },
      "right": "PUT",
@@ -76,12 +76,12 @@
      "settlement_time": "PM",
      "strike": {
       "currency": "USD",
-      "price": "585"
+      "price": "585.000"
      },
      "style": "AMERICAN",
      "tick_table": {
-      "effective_from": "2026-01-01",
-      "name": "penny-nickel"
+      "effective_from": "2026-11-16",
+      "name": "penny-all-prices"
      },
      "underlying": "SPY"
     },
@@ -101,7 +101,7 @@
      },
      "expiry": "2026-12-18",
      "multiplier": {
-      "amount": "100",
+      "amount": "100.00",
       "currency": "USD"
      },
      "right": "PUT",
@@ -110,12 +110,12 @@
      "settlement_time": "PM",
      "strike": {
       "currency": "USD",
-      "price": "570"
+      "price": "570.000"
      },
      "style": "AMERICAN",
      "tick_table": {
-      "effective_from": "2026-01-01",
-      "name": "penny-nickel"
+      "effective_from": "2026-11-16",
+      "name": "penny-all-prices"
      },
      "underlying": "SPY"
     },
@@ -136,7 +136,7 @@
      },
      "expiry": "2026-12-18",
      "multiplier": {
-      "amount": "100",
+      "amount": "100.00",
       "currency": "USD"
      },
      "right": "PUT",
@@ -145,12 +145,12 @@
      "settlement_time": "PM",
      "strike": {
       "currency": "USD",
-      "price": "575"
+      "price": "575.000"
      },
      "style": "AMERICAN",
      "tick_table": {
-      "effective_from": "2026-01-01",
-      "name": "penny-nickel"
+      "effective_from": "2026-11-16",
+      "name": "penny-all-prices"
      },
      "underlying": "SPY"
     },
@@ -171,7 +171,7 @@
      },
      "expiry": "2026-12-18",
      "multiplier": {
-      "amount": "100",
+      "amount": "100.00",
       "currency": "USD"
      },
      "right": "PUT",
@@ -180,12 +180,12 @@
      "settlement_time": "PM",
      "strike": {
       "currency": "USD",
-      "price": "580"
+      "price": "580.000"
      },
      "style": "AMERICAN",
      "tick_table": {
-      "effective_from": "2026-01-01",
-      "name": "penny-nickel"
+      "effective_from": "2026-11-16",
+      "name": "penny-all-prices"
      },
      "underlying": "SPY"
     },
@@ -206,7 +206,7 @@
      },
      "expiry": "2026-12-18",
      "multiplier": {
-      "amount": "100",
+      "amount": "100.00",
       "currency": "USD"
      },
      "right": "PUT",
@@ -215,12 +215,12 @@
      "settlement_time": "PM",
      "strike": {
       "currency": "USD",
-      "price": "585"
+      "price": "585.000"
      },
      "style": "AMERICAN",
      "tick_table": {
-      "effective_from": "2026-01-01",
-      "name": "penny-nickel"
+      "effective_from": "2026-11-16",
+      "name": "penny-all-prices"
      },
      "underlying": "SPY"
     },
@@ -241,7 +241,7 @@
      },
      "expiry": "2026-12-18",
      "multiplier": {
-      "amount": "100",
+      "amount": "100.00",
       "currency": "USD"
      },
      "right": "PUT",
@@ -250,12 +250,12 @@
      "settlement_time": "PM",
      "strike": {
       "currency": "USD",
-      "price": "590"
+      "price": "590.000"
      },
      "style": "AMERICAN",
      "tick_table": {
-      "effective_from": "2026-01-01",
-      "name": "penny-nickel"
+      "effective_from": "2026-11-16",
+      "name": "penny-all-prices"
      },
      "underlying": "SPY"
     },
@@ -276,7 +276,7 @@
      },
      "expiry": "2026-12-18",
      "multiplier": {
-      "amount": "100",
+      "amount": "100.00",
       "currency": "USD"
      },
      "right": "PUT",
@@ -285,12 +285,12 @@
      "settlement_time": "PM",
      "strike": {
       "currency": "USD",
-      "price": "595"
+      "price": "595.000"
      },
      "style": "AMERICAN",
      "tick_table": {
-      "effective_from": "2026-01-01",
-      "name": "penny-nickel"
+      "effective_from": "2026-11-16",
+      "name": "penny-all-prices"
      },
      "underlying": "SPY"
     },
@@ -311,7 +311,7 @@
      },
      "expiry": "2026-12-18",
      "multiplier": {
-      "amount": "100",
+      "amount": "100.00",
       "currency": "USD"
      },
      "right": "PUT",
@@ -320,12 +320,12 @@
      "settlement_time": "PM",
      "strike": {
       "currency": "USD",
-      "price": "600"
+      "price": "600.000"
      },
      "style": "AMERICAN",
      "tick_table": {
-      "effective_from": "2026-01-01",
-      "name": "penny-nickel"
+      "effective_from": "2026-11-16",
+      "name": "penny-all-prices"
      },
      "underlying": "SPY"
     },
@@ -346,7 +346,7 @@
      },
      "expiry": "2026-12-18",
      "multiplier": {
-      "amount": "100",
+      "amount": "100.00",
       "currency": "USD"
      },
      "right": "PUT",
@@ -355,12 +355,12 @@
      "settlement_time": "PM",
      "strike": {
       "currency": "USD",
-      "price": "605"
+      "price": "605.000"
      },
      "style": "AMERICAN",
      "tick_table": {
-      "effective_from": "2026-01-01",
-      "name": "penny-nickel"
+      "effective_from": "2026-11-16",
+      "name": "penny-all-prices"
      },
      "underlying": "SPY"
     },
@@ -381,7 +381,7 @@
      },
      "expiry": "2027-01-15",
      "multiplier": {
-      "amount": "100",
+      "amount": "100.00",
       "currency": "USD"
      },
      "right": "PUT",
@@ -390,12 +390,12 @@
      "settlement_time": "PM",
      "strike": {
       "currency": "USD",
-      "price": "570"
+      "price": "570.000"
      },
      "style": "AMERICAN",
      "tick_table": {
-      "effective_from": "2026-01-01",
-      "name": "penny-nickel"
+      "effective_from": "2026-11-16",
+      "name": "penny-all-prices"
      },
      "underlying": "SPY"
     },
@@ -416,7 +416,7 @@
      },
      "expiry": "2027-01-15",
      "multiplier": {
-      "amount": "100",
+      "amount": "100.00",
       "currency": "USD"
      },
      "right": "PUT",
@@ -425,12 +425,12 @@
      "settlement_time": "PM",
      "strike": {
       "currency": "USD",
-      "price": "575"
+      "price": "575.000"
      },
      "style": "AMERICAN",
      "tick_table": {
-      "effective_from": "2026-01-01",
-      "name": "penny-nickel"
+      "effective_from": "2026-11-16",
+      "name": "penny-all-prices"
      },
      "underlying": "SPY"
     },
@@ -451,7 +451,7 @@
      },
      "expiry": "2027-01-15",
      "multiplier": {
-      "amount": "100",
+      "amount": "100.00",
       "currency": "USD"
      },
      "right": "PUT",
@@ -460,12 +460,12 @@
      "settlement_time": "PM",
      "strike": {
       "currency": "USD",
-      "price": "580"
+      "price": "580.000"
      },
      "style": "AMERICAN",
      "tick_table": {
-      "effective_from": "2026-01-01",
-      "name": "penny-nickel"
+      "effective_from": "2026-11-16",
+      "name": "penny-all-prices"
      },
      "underlying": "SPY"
     },
@@ -486,7 +486,7 @@
      },
      "expiry": "2027-01-15",
      "multiplier": {
-      "amount": "100",
+      "amount": "100.00",
       "currency": "USD"
      },
      "right": "PUT",
@@ -495,12 +495,12 @@
      "settlement_time": "PM",
      "strike": {
       "currency": "USD",
-      "price": "585"
+      "price": "585.000"
      },
      "style": "AMERICAN",
      "tick_table": {
-      "effective_from": "2026-01-01",
-      "name": "penny-nickel"
+      "effective_from": "2026-11-16",
+      "name": "penny-all-prices"
      },
      "underlying": "SPY"
     },
@@ -521,7 +521,7 @@
      },
      "expiry": "2027-01-15",
      "multiplier": {
-      "amount": "100",
+      "amount": "100.00",
       "currency": "USD"
      },
      "right": "PUT",
@@ -530,12 +530,12 @@
      "settlement_time": "PM",
      "strike": {
       "currency": "USD",
-      "price": "590"
+      "price": "590.000"
      },
      "style": "AMERICAN",
      "tick_table": {
-      "effective_from": "2026-01-01",
-      "name": "penny-nickel"
+      "effective_from": "2026-11-16",
+      "name": "penny-all-prices"
      },
      "underlying": "SPY"
     },
@@ -556,7 +556,7 @@
      },
      "expiry": "2027-01-15",
      "multiplier": {
-      "amount": "100",
+      "amount": "100.00",
       "currency": "USD"
      },
      "right": "PUT",
@@ -565,12 +565,12 @@
      "settlement_time": "PM",
      "strike": {
       "currency": "USD",
-      "price": "595"
+      "price": "595.000"
      },
      "style": "AMERICAN",
      "tick_table": {
-      "effective_from": "2026-01-01",
-      "name": "penny-nickel"
+      "effective_from": "2026-11-16",
+      "name": "penny-all-prices"
      },
      "underlying": "SPY"
     },
@@ -591,7 +591,7 @@
      },
      "expiry": "2027-01-15",
      "multiplier": {
-      "amount": "100",
+      "amount": "100.00",
       "currency": "USD"
      },
      "right": "PUT",
@@ -600,12 +600,12 @@
      "settlement_time": "PM",
      "strike": {
       "currency": "USD",
-      "price": "600"
+      "price": "600.000"
      },
      "style": "AMERICAN",
      "tick_table": {
-      "effective_from": "2026-01-01",
-      "name": "penny-nickel"
+      "effective_from": "2026-11-16",
+      "name": "penny-all-prices"
      },
      "underlying": "SPY"
     },
@@ -626,7 +626,7 @@
      },
      "expiry": "2027-01-15",
      "multiplier": {
-      "amount": "100",
+      "amount": "100.00",
       "currency": "USD"
      },
      "right": "PUT",
@@ -635,12 +635,12 @@
      "settlement_time": "PM",
      "strike": {
       "currency": "USD",
-      "price": "605"
+      "price": "605.000"
      },
      "style": "AMERICAN",
      "tick_table": {
-      "effective_from": "2026-01-01",
-      "name": "penny-nickel"
+      "effective_from": "2026-11-16",
+      "name": "penny-all-prices"
      },
      "underlying": "SPY"
     },
@@ -664,7 +664,7 @@
       },
       "expiry": "2026-12-18",
       "multiplier": {
-       "amount": "100",
+       "amount": "100.00",
        "currency": "USD"
       },
       "right": "PUT",
@@ -673,12 +673,12 @@
       "settlement_time": "PM",
       "strike": {
        "currency": "USD",
-       "price": "570"
+       "price": "570.000"
       },
       "style": "AMERICAN",
       "tick_table": {
-       "effective_from": "2026-01-01",
-       "name": "penny-nickel"
+       "effective_from": "2026-11-16",
+       "name": "penny-all-prices"
       },
       "underlying": "SPY"
      },
@@ -697,7 +697,7 @@
       },
       "expiry": "2026-12-18",
       "multiplier": {
-       "amount": "100",
+       "amount": "100.00",
        "currency": "USD"
       },
       "right": "PUT",
@@ -706,12 +706,12 @@
       "settlement_time": "PM",
       "strike": {
        "currency": "USD",
-       "price": "575"
+       "price": "575.000"
       },
       "style": "AMERICAN",
       "tick_table": {
-       "effective_from": "2026-01-01",
-       "name": "penny-nickel"
+       "effective_from": "2026-11-16",
+       "name": "penny-all-prices"
       },
       "underlying": "SPY"
      },
@@ -730,7 +730,7 @@
       },
       "expiry": "2026-12-18",
       "multiplier": {
-       "amount": "100",
+       "amount": "100.00",
        "currency": "USD"
       },
       "right": "PUT",
@@ -739,12 +739,12 @@
       "settlement_time": "PM",
       "strike": {
        "currency": "USD",
-       "price": "580"
+       "price": "580.000"
       },
       "style": "AMERICAN",
       "tick_table": {
-       "effective_from": "2026-01-01",
-       "name": "penny-nickel"
+       "effective_from": "2026-11-16",
+       "name": "penny-all-prices"
       },
       "underlying": "SPY"
      },
@@ -763,7 +763,7 @@
       },
       "expiry": "2026-12-18",
       "multiplier": {
-       "amount": "100",
+       "amount": "100.00",
        "currency": "USD"
       },
       "right": "PUT",
@@ -772,12 +772,12 @@
       "settlement_time": "PM",
       "strike": {
        "currency": "USD",
-       "price": "585"
+       "price": "585.000"
       },
       "style": "AMERICAN",
       "tick_table": {
-       "effective_from": "2026-01-01",
-       "name": "penny-nickel"
+       "effective_from": "2026-11-16",
+       "name": "penny-all-prices"
       },
       "underlying": "SPY"
      },
@@ -796,7 +796,7 @@
       },
       "expiry": "2026-12-18",
       "multiplier": {
-       "amount": "100",
+       "amount": "100.00",
        "currency": "USD"
       },
       "right": "PUT",
@@ -805,12 +805,12 @@
       "settlement_time": "PM",
       "strike": {
        "currency": "USD",
-       "price": "590"
+       "price": "590.000"
       },
       "style": "AMERICAN",
       "tick_table": {
-       "effective_from": "2026-01-01",
-       "name": "penny-nickel"
+       "effective_from": "2026-11-16",
+       "name": "penny-all-prices"
       },
       "underlying": "SPY"
      },
@@ -829,7 +829,7 @@
       },
       "expiry": "2026-12-18",
       "multiplier": {
-       "amount": "100",
+       "amount": "100.00",
        "currency": "USD"
       },
       "right": "PUT",
@@ -838,12 +838,12 @@
       "settlement_time": "PM",
       "strike": {
        "currency": "USD",
-       "price": "595"
+       "price": "595.000"
       },
       "style": "AMERICAN",
       "tick_table": {
-       "effective_from": "2026-01-01",
-       "name": "penny-nickel"
+       "effective_from": "2026-11-16",
+       "name": "penny-all-prices"
       },
       "underlying": "SPY"
      },
@@ -862,7 +862,7 @@
       },
       "expiry": "2026-12-18",
       "multiplier": {
-       "amount": "100",
+       "amount": "100.00",
        "currency": "USD"
       },
       "right": "PUT",
@@ -871,12 +871,12 @@
       "settlement_time": "PM",
       "strike": {
        "currency": "USD",
-       "price": "600"
+       "price": "600.000"
       },
       "style": "AMERICAN",
       "tick_table": {
-       "effective_from": "2026-01-01",
-       "name": "penny-nickel"
+       "effective_from": "2026-11-16",
+       "name": "penny-all-prices"
       },
       "underlying": "SPY"
      },
@@ -895,7 +895,7 @@
       },
       "expiry": "2026-12-18",
       "multiplier": {
-       "amount": "100",
+       "amount": "100.00",
        "currency": "USD"
       },
       "right": "PUT",
@@ -904,12 +904,12 @@
       "settlement_time": "PM",
       "strike": {
        "currency": "USD",
-       "price": "605"
+       "price": "605.000"
       },
       "style": "AMERICAN",
       "tick_table": {
-       "effective_from": "2026-01-01",
-       "name": "penny-nickel"
+       "effective_from": "2026-11-16",
+       "name": "penny-all-prices"
       },
       "underlying": "SPY"
      },
@@ -928,7 +928,7 @@
       },
       "expiry": "2027-01-15",
       "multiplier": {
-       "amount": "100",
+       "amount": "100.00",
        "currency": "USD"
       },
       "right": "PUT",
@@ -937,12 +937,12 @@
       "settlement_time": "PM",
       "strike": {
        "currency": "USD",
-       "price": "570"
+       "price": "570.000"
       },
       "style": "AMERICAN",
       "tick_table": {
-       "effective_from": "2026-01-01",
-       "name": "penny-nickel"
+       "effective_from": "2026-11-16",
+       "name": "penny-all-prices"
       },
       "underlying": "SPY"
      },
@@ -961,7 +961,7 @@
       },
       "expiry": "2027-01-15",
       "multiplier": {
-       "amount": "100",
+       "amount": "100.00",
        "currency": "USD"
       },
       "right": "PUT",
@@ -970,12 +970,12 @@
       "settlement_time": "PM",
       "strike": {
        "currency": "USD",
-       "price": "575"
+       "price": "575.000"
       },
       "style": "AMERICAN",
       "tick_table": {
-       "effective_from": "2026-01-01",
-       "name": "penny-nickel"
+       "effective_from": "2026-11-16",
+       "name": "penny-all-prices"
       },
       "underlying": "SPY"
      },
@@ -994,7 +994,7 @@
       },
       "expiry": "2027-01-15",
       "multiplier": {
-       "amount": "100",
+       "amount": "100.00",
        "currency": "USD"
       },
       "right": "PUT",
@@ -1003,12 +1003,12 @@
       "settlement_time": "PM",
       "strike": {
        "currency": "USD",
-       "price": "580"
+       "price": "580.000"
       },
       "style": "AMERICAN",
       "tick_table": {
-       "effective_from": "2026-01-01",
-       "name": "penny-nickel"
+       "effective_from": "2026-11-16",
+       "name": "penny-all-prices"
       },
       "underlying": "SPY"
      },
@@ -1027,7 +1027,7 @@
       },
       "expiry": "2027-01-15",
       "multiplier": {
-       "amount": "100",
+       "amount": "100.00",
        "currency": "USD"
       },
       "right": "PUT",
@@ -1036,12 +1036,12 @@
       "settlement_time": "PM",
       "strike": {
        "currency": "USD",
-       "price": "585"
+       "price": "585.000"
       },
       "style": "AMERICAN",
       "tick_table": {
-       "effective_from": "2026-01-01",
-       "name": "penny-nickel"
+       "effective_from": "2026-11-16",
+       "name": "penny-all-prices"
       },
       "underlying": "SPY"
      },
@@ -1060,7 +1060,7 @@
       },
       "expiry": "2027-01-15",
       "multiplier": {
-       "amount": "100",
+       "amount": "100.00",
        "currency": "USD"
       },
       "right": "PUT",
@@ -1069,12 +1069,12 @@
       "settlement_time": "PM",
       "strike": {
        "currency": "USD",
-       "price": "590"
+       "price": "590.000"
       },
       "style": "AMERICAN",
       "tick_table": {
-       "effective_from": "2026-01-01",
-       "name": "penny-nickel"
+       "effective_from": "2026-11-16",
+       "name": "penny-all-prices"
       },
       "underlying": "SPY"
      },
@@ -1093,7 +1093,7 @@
       },
       "expiry": "2027-01-15",
       "multiplier": {
-       "amount": "100",
+       "amount": "100.00",
        "currency": "USD"
       },
       "right": "PUT",
@@ -1102,12 +1102,12 @@
       "settlement_time": "PM",
       "strike": {
        "currency": "USD",
-       "price": "595"
+       "price": "595.000"
       },
       "style": "AMERICAN",
       "tick_table": {
-       "effective_from": "2026-01-01",
-       "name": "penny-nickel"
+       "effective_from": "2026-11-16",
+       "name": "penny-all-prices"
       },
       "underlying": "SPY"
      },
@@ -1126,7 +1126,7 @@
       },
       "expiry": "2027-01-15",
       "multiplier": {
-       "amount": "100",
+       "amount": "100.00",
        "currency": "USD"
       },
       "right": "PUT",
@@ -1135,12 +1135,12 @@
       "settlement_time": "PM",
       "strike": {
        "currency": "USD",
-       "price": "600"
+       "price": "600.000"
       },
       "style": "AMERICAN",
       "tick_table": {
-       "effective_from": "2026-01-01",
-       "name": "penny-nickel"
+       "effective_from": "2026-11-16",
+       "name": "penny-all-prices"
       },
       "underlying": "SPY"
      },
@@ -1159,7 +1159,7 @@
       },
       "expiry": "2027-01-15",
       "multiplier": {
-       "amount": "100",
+       "amount": "100.00",
        "currency": "USD"
       },
       "right": "PUT",
@@ -1168,12 +1168,12 @@
       "settlement_time": "PM",
       "strike": {
        "currency": "USD",
-       "price": "605"
+       "price": "605.000"
       },
       "style": "AMERICAN",
       "tick_table": {
-       "effective_from": "2026-01-01",
-       "name": "penny-nickel"
+       "effective_from": "2026-11-16",
+       "name": "penny-all-prices"
       },
       "underlying": "SPY"
      },
@@ -1203,6 +1203,146 @@
     "is_open": true,
     "open": "2026-12-14T14:30:00.000000Z",
     "close": "2026-12-14T21:00:00.000000Z"
+   }
+  ]
+ },
+ "session_table": {
+  "schema_version": 1,
+  "label": "dev stack only: synthetic, not a session table (Step 1g0 builds the real one)",
+  "source": "synthetic: written for the dev stack (Step 1c); the hours are the exchange calendar's regular and early-close shape, the expiry and ex-dividend dates are invented",
+  "licence": "PUBLIC",
+  "generated_at": "2026-12-12T00:00:00.000000Z",
+  "covered_from": "2026-12-14",
+  "covered_to": "2026-12-24",
+  "sessions": [
+   {
+    "date": "2026-12-14",
+    "open": "2026-12-14T14:30:00.000000Z",
+    "close": "2026-12-14T21:00:00.000000Z",
+    "early_close": false,
+    "option_close": [
+     {
+      "root": "SPY",
+      "close": "2026-12-14T21:15:00.000000Z"
+     }
+    ],
+    "expiries": []
+   },
+   {
+    "date": "2026-12-15",
+    "open": "2026-12-15T14:30:00.000000Z",
+    "close": "2026-12-15T21:00:00.000000Z",
+    "early_close": false,
+    "option_close": [
+     {
+      "root": "SPY",
+      "close": "2026-12-15T21:15:00.000000Z"
+     }
+    ],
+    "expiries": []
+   },
+   {
+    "date": "2026-12-16",
+    "open": "2026-12-16T14:30:00.000000Z",
+    "close": "2026-12-16T21:00:00.000000Z",
+    "early_close": false,
+    "option_close": [
+     {
+      "root": "SPY",
+      "close": "2026-12-16T21:15:00.000000Z"
+     }
+    ],
+    "expiries": []
+   },
+   {
+    "date": "2026-12-17",
+    "open": "2026-12-17T14:30:00.000000Z",
+    "close": "2026-12-17T21:00:00.000000Z",
+    "early_close": false,
+    "option_close": [
+     {
+      "root": "SPY",
+      "close": "2026-12-17T21:15:00.000000Z"
+     }
+    ],
+    "expiries": []
+   },
+   {
+    "date": "2026-12-18",
+    "open": "2026-12-18T14:30:00.000000Z",
+    "close": "2026-12-18T21:00:00.000000Z",
+    "early_close": false,
+    "option_close": [
+     {
+      "root": "SPY",
+      "close": "2026-12-18T21:15:00.000000Z"
+     }
+    ],
+    "expiries": [
+     "SPY"
+    ]
+   },
+   {
+    "date": "2026-12-21",
+    "open": "2026-12-21T14:30:00.000000Z",
+    "close": "2026-12-21T21:00:00.000000Z",
+    "early_close": false,
+    "option_close": [
+     {
+      "root": "SPY",
+      "close": "2026-12-21T21:15:00.000000Z"
+     }
+    ],
+    "expiries": []
+   },
+   {
+    "date": "2026-12-22",
+    "open": "2026-12-22T14:30:00.000000Z",
+    "close": "2026-12-22T21:00:00.000000Z",
+    "early_close": false,
+    "option_close": [
+     {
+      "root": "SPY",
+      "close": "2026-12-22T21:15:00.000000Z"
+     }
+    ],
+    "expiries": []
+   },
+   {
+    "date": "2026-12-23",
+    "open": "2026-12-23T14:30:00.000000Z",
+    "close": "2026-12-23T21:00:00.000000Z",
+    "early_close": false,
+    "option_close": [
+     {
+      "root": "SPY",
+      "close": "2026-12-23T21:15:00.000000Z"
+     }
+    ],
+    "expiries": []
+   },
+   {
+    "date": "2026-12-24",
+    "open": "2026-12-24T14:30:00.000000Z",
+    "close": "2026-12-24T18:00:00.000000Z",
+    "early_close": true,
+    "option_close": [
+     {
+      "root": "SPY",
+      "close": "2026-12-24T18:15:00.000000Z"
+     }
+    ],
+    "expiries": []
+   }
+  ],
+  "ex_dividend": [
+   {
+    "underlying": "SPY",
+    "covered_from": "2026-12-14",
+    "covered_to": "2026-12-24",
+    "dates": [
+     "2026-12-18"
+    ]
    }
   ]
  }

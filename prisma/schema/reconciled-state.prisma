@@ -1,0 +1,13 @@
+/// @scope account
+/// @append-only
+model ReconciledState {
+  stateId      String   @id @map("state_id") @db.Uuid
+  accountId    String   @map("account_id")
+  account      Account  @relation(fields: [accountId], references: [accountId], onDelete: Restrict, onUpdate: Restrict)
+  reconciledAt DateTime @map("reconciled_at") @db.Timestamptz(6)
+  body         String
+  bodyHash     String   @map("body_hash")
+
+  @@index([accountId, reconciledAt], map: "reconciled_state_account_reconciled")
+  @@map("reconciled_state")
+}

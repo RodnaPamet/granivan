@@ -1,0 +1,170 @@
+// Snapshot v0 (Step 1c item 1; §4.3, G16 to G19): the exact view one cycle decides on, and
+// its content id (granivan.snapshot/1). observe() gathers the inputs in a fixed order and
+// refuses the cycle on the first one missing, before any row exists (the inflect
+// required-input pattern, ported from its description):
+//
+//   1. the session table (item 1a): none on paper and live until Step 1g0 → SNAPSHOT_INPUT_MISSING;
+//   2. the entry session: the New York date of the cycle's instant must be an OPEN session of
+//      the table and the instant inside [open, close) → SESSION_NOT_OPEN;
+//   3. the expiries to read: the table's SPY expiry days in [entry + min, entry + max]
+//      calendar days (item 2), none → SNAPSHOT_INPUT_MISSING;
+//   4. the account's reconciled records (OWN, ./reconciled.ts);
+//   5. one chain slice per expiry and the underlying quote from alpaca-read (./market-data.ts).
+//
+// Every market field is kept exactly as alpaca-read delivered it (src, feed, licence,
+// quality, plumbing_only, quote and receipt times); a field of any licence class but
+// ALPACA_MSA is refused LICENCE_NOT_CLEARED (G19: the only market class cleared in this
+// phase). Nothing is defaulted: a missing value is a refusal (G18). The snapshot is
+// plumbing_only and never decision_grade (AL-25, G16).
+import { CalendarDate, GranivanError, Instant, snapshotId, type SessionTableReader } from '@granivan/core';
+import { Snapshot, type ReconciledStateBody, type Snapshot as SnapshotType } from '@granivan/core/schemas/snapshot.ts';
+import { nyCalendarDate } from '../queue/period.ts';
+import type { ChainAnswer, MarketDataRead, MarketDataSession, UnderlyingAnswer } from './market-data.ts';
+import type { ReconciledRecords } from './reconciled.ts';
+
+export const UNDERLYING = 'SPY';
+
+export interface ObserveInputs {
+  readonly asOf: Instant;
+  readonly binding: 'paper' | 'live';
+  readonly accountAlias: string;
+  readonly strategyName: string;
+  readonly daysToExpiryMin: number;
+  readonly daysToExpiryMax: number;
+  readonly table: SessionTableReader | null;
+}
+
+export interface Observation {
+  readonly snapshot: SnapshotType;
+  readonly snapshotId: string;
+  /** The bytes of every alpaca-read answer the snapshot holds, as they arrived (item 10). */
+  readonly marketBytes: readonly Uint8Array[];
+}
+
+const missing = (what: string): GranivanError => new GranivanError('SNAPSHOT_INPUT_MISSING', what);
+
+/** The entry session and the expiries to read: steps 1 to 3, before any read. */
+export function admitSession(inputs: ObserveInputs): { table: SessionTableReader; entry: CalendarDate; expiries: CalendarDate[] } {
+  const table = inputs.table;
+  if (table === null) throw missing('the session table: none on this binding until Step 1g0');
+  const entry = nyCalendarDate(inputs.asOf);
+  const s = table.session(entry);
+  if (s.kind !== 'OPEN') throw new GranivanError('SESSION_NOT_OPEN', `${entry.toString()} is ${s.kind === 'CLOSED' ? 'a closed day' : 'not covered by the session table'}`);
+  if (inputs.asOf.compare(s.day.open) < 0 || inputs.asOf.compare(s.day.close) >= 0) throw new GranivanError('SESSION_NOT_OPEN', `${inputs.asOf.toString()} is outside the ${entry.toString()} session`);
+  const expiries: CalendarDate[] = [];
+  for (let d = inputs.daysToExpiryMin; d <= inputs.daysToExpiryMax; d++) {
+    const day = entry.plusDays(d);
+    const x = table.session(day);
+    if (x.kind === 'OPEN' && x.day.expiries.has(UNDERLYING)) expiries.push(day);
+  }
+  if (expiries.length === 0) throw missing(`the expiries: the session table lists no ${UNDERLYING} expiry ${String(inputs.daysToExpiryMin)} to ${String(inputs.daysToExpiryMax)} days after ${entry.toString()}`);
+  return { table, entry, expiries };
+}
+
+const marketChecked = <T extends { licence: string }>(what: string, record: T): T => {
+  if (record.licence !== 'ALPACA_MSA') throw new GranivanError('LICENCE_NOT_CLEARED', `${what}: licence ${record.licence} is not cleared for a snapshot in this phase`);
+  return record;
+};
+
+/** The calendar facts of [entry, entry + max]: the open sessions and the ex-dividend dates the table covers. */
+function calendarOf(table: SessionTableReader, entry: CalendarDate, windowTo: CalendarDate, receipt: Instant): SnapshotType['calendar'] {
+  const sessions: SnapshotType['calendar']['sessions'] = [];
+  for (let d = entry; d.compare(windowTo) <= 0; d = d.plusDays(1)) {
+    const s = table.session(d);
+    if (s.kind === 'OPEN') sessions.push(s.day.row);
+  }
+  // The widest end from the window's end down whose ex-dividend dates the table covers; a
+  // structure whose life lies beyond it is not entered (item 3), never entered on a guess.
+  const exDividend: SnapshotType['calendar']['ex_dividend'] = [];
+  for (let end = windowTo; end.compare(entry) >= 0; end = end.plusDays(-1)) {
+    const x = table.exDividendDates(UNDERLYING, entry, end);
+    if (x.kind === 'COVERED') {
+      exDividend.push({ underlying: UNDERLYING, covered_from: entry.toString(), covered_to: end.toString(), dates: x.dates.map((v) => v.toString()) });
+      break;
+    }
+  }
+  return {
+    table_hash: table.tableHash,
+    covered_from: table.coveredFrom.toString(),
+    covered_to: table.coveredTo.toString(),
+    window_from: entry.toString(),
+    window_to: windowTo.toString(),
+    sessions,
+    ex_dividend: exDividend,
+    src: 'session_table',
+    feed: 'session_table',
+    licence: 'PUBLIC',
+    quality: 'ok',
+    plumbing_only: false,
+    event_time: table.generatedAt.toString(),
+    receipt_time: receipt.toString(),
+  };
+}
+
+/** The snapshot from its gathered inputs (pure; exported for the tests of its id). */
+export function assembleSnapshot(
+  inputs: ObserveInputs,
+  admitted: { table: SessionTableReader; entry: CalendarDate },
+  records: ReconciledRecords,
+  chain: readonly ChainAnswer[],
+  underlying: UnderlyingAnswer,
+): SnapshotType {
+  const own = { src: 'reconciler', feed: 'reconciled_state', licence: 'OWN', quality: 'ok', plumbing_only: false, event_time: records.eventTime.toString(), receipt_time: records.receiptTime.toString() } as const;
+  const body: ReconciledStateBody = records.body;
+  const windowTo = admitted.entry.plusDays(inputs.daysToExpiryMax);
+  marketChecked(`the ${UNDERLYING} quote`, underlying);
+  const slices = chain.map((c) => {
+    for (const e of c.entries) marketChecked(`the ${c.expiry} chain`, e);
+    return { underlying: c.underlying, expiry: c.expiry, as_of: c.as_of, entries: c.entries };
+  });
+  const candidate: SnapshotType = {
+    schema_version: 1,
+    as_of: inputs.asOf.toString(),
+    binding: inputs.binding,
+    account_alias: inputs.accountAlias,
+    entry_date: admitted.entry.toString(),
+    strategy_instances: [inputs.strategyName],
+    session_table_hash: admitted.table.tableHash,
+    // Every market field of this phase is ALPACA_MSA and indicative (AL-25): never decision grade.
+    decision_grade: false,
+    plumbing_only: true,
+    account: { value: body.account, ...own },
+    positions: { records: body.positions, ...own },
+    open_orders: { records: body.open_orders, ...own },
+    underlying,
+    chain: slices,
+    calendar: calendarOf(admitted.table, admitted.entry, windowTo, inputs.asOf),
+  };
+  const parsed = Snapshot.safeParse(candidate);
+  if (!parsed.success) throw missing('the snapshot: its inputs do not form a schema-valid snapshot');
+  return parsed.data;
+}
+
+/** Steps 1 to 5 in order; the session is closed whatever happens. */
+export async function observe(
+  inputs: ObserveInputs,
+  readRecords: () => Promise<ReconciledRecords>,
+  connect: () => Promise<MarketDataSession>,
+): Promise<Observation> {
+  const admitted = admitSession(inputs);
+  const records = await readRecords();
+  const session = await connect();
+  const reads: MarketDataRead<unknown>[] = [];
+  let chain: ChainAnswer[];
+  let underlying: UnderlyingAnswer;
+  try {
+    chain = [];
+    for (const expiry of admitted.expiries) {
+      const r = await session.chain(UNDERLYING, expiry.toString());
+      reads.push(r);
+      chain.push(r.value);
+    }
+    const u = await session.underlying(UNDERLYING);
+    reads.push(u);
+    underlying = u.value;
+  } finally {
+    await session.close().catch(() => undefined);
+  }
+  const snapshot = assembleSnapshot(inputs, admitted, records, chain, underlying);
+  return { snapshot, snapshotId: snapshotId(snapshot), marketBytes: reads.map((r) => r.bytes) };
+}

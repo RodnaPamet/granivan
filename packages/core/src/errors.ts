@@ -54,6 +54,10 @@ const ORDER_PATH_CODES = [
   // Step 1b0: the IB Gateway health check, run by ibkr-read and ibkr-orders at start and on
   // every reconnect.
   'GATEWAY_NOT_STARTED', 'GATEWAY_UNHEALTHY',
+  // Step 1c: the worker's cycle (Observer, Analyzer) and py/quant's answers to it.
+  'SNAPSHOT_INPUT_MISSING', 'SESSION_NOT_OPEN', 'QUANT_CALL_FAILED', 'QUANT_RESPONSE_INVALID',
+  'QUANT_REQUEST_INVALID', 'STRATEGY_PARAMETERS_INVALID', 'STRATEGY_VERSION_MISMATCH',
+  'SNAPSHOT_ID_MISMATCH', 'MODEL_SLOT_ABOVE_SHADOW',
 ] as const;
 
 /** Codes of libraries and tools no order-path process raises (each listed in its package's CLAUDE.md). */
@@ -70,7 +74,7 @@ const TOOL_CODES = [
   'PRICE_INVALID', 'PRICE_SCALE_INVALID',
   // packages/db (Step 0c): its tools.
   'DB_CLIENT_CONFIG_INVALID', 'DB_PASSWORD_FILE_INVALID', 'ACCOUNT_ID_INVALID',
-  'OWNER_COMMAND_TEXT_NOT_CANONICAL', 'OWNER_COMMAND_NOT_WRITTEN', 'MIGRATION_NAME_INVALID',
+  'OWNER_COMMAND_TEXT_NOT_CANONICAL', 'OWNER_COMMAND_NOT_WRITTEN', 'RECONCILED_STATE_NOT_WRITTEN', 'MIGRATION_NAME_INVALID',
   'MIGRATION_MISSING', 'MIGRATION_EDITED', 'MIGRATION_OUT_OF_ORDER', 'MIGRATION_FAILED',
   // packages/ledger (Step 0d): its tools.
   'LEDGER_CONFIG_INVALID', 'LEDGER_DATABASE_NOT_UTF8', 'LEDGER_VERIFY_ARGS_INVALID',

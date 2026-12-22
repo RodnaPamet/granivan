@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "QUANT_REQUEST_INVALID",
+            "STRATEGY_VERSION_MISMATCH",
+            "SNAPSHOT_ID_MISMATCH"
+          ]
+        },
+        "detail": {
+          "type": "string",
+          "maxLength": 512
+        }
+      },
+      "required": [
+        "code",
+        "detail"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema_version",
+    "error"
+  ],
+  "additionalProperties": false,
+  "title": "QuantError"
+}

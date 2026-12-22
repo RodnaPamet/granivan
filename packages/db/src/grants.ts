@@ -78,12 +78,21 @@ export const GRANTS: readonly TableGrants[] = [
   // through worker_heartbeat_record; there is no DELETE on the idempotency claims.
   { table: 'job_idempotency', testOnly: false, tablePrivileges: { worker: ['SELECT', 'INSERT', 'UPDATE'] }, columnPrivileges: {} },
   { table: 'worker_heartbeat', testOnly: false, tablePrivileges: { worker: ['SELECT'] }, columnPrivileges: {} },
+  // Step 1c: the reconciled records (§3.5). executor writes the three columns it supplies
+  // (the Reconciler, Step 1e2); worker reads them (the Observer). No other role.
+  {
+    table: 'reconciled_state',
+    testOnly: false,
+    tablePrivileges: { worker: ['SELECT'] },
+    columnPrivileges: { executor: { INSERT: ['state_id', 'account_id', 'body'] } },
+  },
   // Step 0d: the ledger. No role writes ledger_record or ledger_status; the two
-  // SECURITY DEFINER functions below do. vendor_blob gets its grants from the first
-  // step that writes or reads a non-IBKR class.
+  // SECURITY DEFINER functions below do. vendor_blob's first grant is Step 1c's: the
+  // worker stores the ALPACA_MSA bytes the Observer reads (the owner's ruling of
+  // 2026-12-12); a put needs SELECT as well as INSERT.
   { table: 'ledger_record', testOnly: false, tablePrivileges: ledgerRead, columnPrivileges: {} },
   { table: 'ledger_status', testOnly: false, tablePrivileges: ledgerRead, columnPrivileges: {} },
-  { table: 'vendor_blob', testOnly: false, tablePrivileges: {}, columnPrivileges: {} },
+  { table: 'vendor_blob', testOnly: false, tablePrivileges: { worker: ['SELECT', 'INSERT'] }, columnPrivileges: {} },
   {
     table: 'vendor_blob_ibkr',
     testOnly: false,

@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 400
+    },
+    "licence": {
+      "type": "string",
+      "const": "PUBLIC"
+    },
+    "generated_at": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
+    },
+    "covered_from": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "covered_to": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "sessions": {
+      "maxItems": 1000,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "open": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
+          },
+          "close": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
+          },
+          "early_close": {
+            "type": "boolean"
+          },
+          "option_close": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "pattern": "^[A-Z0-9]{1,6}$"
+                },
+                "close": {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
+                }
+              },
+              "required": [
+                "root",
+                "close"
+              ],
+              "additionalProperties": false,
+              "title": "OptionClose"
+            }
+          },
+          "expiries": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z0-9]{1,6}$"
+            }
+          }
+        },
+        "required": [
+          "date",
+          "open",
+          "close",
+          "early_close",
+          "option_close",
+          "expiries"
+        ],
+        "additionalProperties": false,
+        "title": "SessionDay"
+      }
+    },
+    "ex_dividend": {
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "underlying": {
+            "type": "string",
+            "pattern": "^[A-Z0-9][A-Z0-9.]{0,15}$"
+          },
+          "covered_from": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "covered_to": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "dates": {
+            "maxItems": 400,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            }
+          }
+        },
+        "required": [
+          "underlying",
+          "covered_from",
+          "covered_to",
+          "dates"
+        ],
+        "additionalProperties": false,
+        "title": "ExDividendTable"
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "label",
+    "source",
+    "licence",
+    "generated_at",
+    "covered_from",
+    "covered_to",
+    "sessions",
+    "ex_dividend"
+  ],
+  "additionalProperties": false,
+  "title": "SessionTableDocument"
+}

@@ -17,7 +17,7 @@ test('the repository: the parser reads every model, and every account table lead
   const files = repoFiles().filter((f) => /^prisma\/schema\/[^/]+\.prisma$/.test(f));
   const models = repoSchemaModels();
   expect(models.length).toBe(files.reduce((n, f) => n + countModelLines(readRepoFile(f)), 0));
-  expect(accountModels(models).map((m) => m.name).sort()).toEqual(['Account', 'OwnerCommand']);
+  expect(accountModels(models).map((m) => m.name).sort()).toEqual(['Account', 'OwnerCommand', 'ReconciledState']);
   const offenders = accountIndexOffenders(models);
   expect(unexempted(offenders, ACCOUNT_INDEX_EXEMPTIONS)).toEqual([]);
   expect(exemptionProblems('account-index', ACCOUNT_INDEX_EXEMPTIONS, offenders, models.map((m) => m.name))).toEqual([]);

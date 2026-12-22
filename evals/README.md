@@ -54,3 +54,11 @@ only), an object or an array, never a JSON number: Swift would read a number as 
   `.secret-patterns`.
 
 Golden snapshots, injection corpora and parser golden pages arrive in later steps.
+- `analyzer/ids.json`, `analyzer/risk.json` and `analyzer/session-table.json`: the
+  Analyzer's content ids (snapshot, candidate, candidate set, strategy parameters and
+  version), the put-credit-vertical risk numbers (maximum loss with its known worst case
+  and sign check, maximum profit, the profit-take limit) and the session-table reader over
+  the test-only fixture (Step 1c). `packages/core` reads all three; py/core reads the
+  session table and `py/quant` the ids and the risk. The risk vectors are worked by hand,
+  each with its sum in `note`; the ids and the table hash were derived once by
+  `packages/core` and are re-derived by the Python twin, so a drift in either fails.

@@ -137,8 +137,11 @@ const IBKR_ROUTES = [
 ];
 
 /** Writing either blob table outside its writers' INSERT; deleting is licence_purge's alone (Step 6h). */
+const BLOB_INSERT = `INSERT INTO public.vendor_blob (licence, sha256, bytes) VALUES ('OWN', pg_catalog.encode(pg_catalog.sha256('\\x00'::bytea), 'hex'), '\\x00')`;
+/** The roles the manifest lets insert into vendor_blob (Step 1c: the worker), read from GRANTS. */
+const BLOB_INSERTERS = (GRANTS.find((g) => g.table === 'vendor_blob')?.tablePrivileges ?? {}) as Partial<Record<RoleBase, readonly string[]>>;
+const blobWritesFor = (base: RoleBase): string[] => [...(BLOB_INSERTERS[base]?.includes('INSERT') === true ? [] : [BLOB_INSERT]), ...BLOB_WRITES];
 const BLOB_WRITES = [
-  `INSERT INTO public.vendor_blob (licence, sha256, bytes) VALUES ('OWN', pg_catalog.encode(pg_catalog.sha256('\\x00'::bytea), 'hex'), '\\x00')`,
   `UPDATE public.vendor_blob SET bytes = bytes`,
   'DELETE FROM public.vendor_blob',
   'TRUNCATE public.vendor_blob',
@@ -238,7 +241,7 @@ describe.each(BINDINGS)('%s', (binding) => {
   test.each(ROLE_BASES)('%s cannot write a blob table outside INSERT, nor create an object that reads the account number', async (base) => {
     const c = await connectAs(base, binding);
     try {
-      await expectAllRefused(c, [...BLOB_WRITES, ...NUMBER_ROUTES_BY_OBJECT]);
+      await expectAllRefused(c, [...blobWritesFor(base), ...NUMBER_ROUTES_BY_OBJECT]);
     } finally {
       await c.close();
     }

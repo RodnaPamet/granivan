@@ -1,0 +1,228 @@
+{
+  "description": "Step 1c: the content ids of the Analyzer's objects, passed by packages/core/src/analyzer-ids.ts and py/quant (granivan_quant.ids). A candidate id is the hash of the strategy version and the legs' identity, never the snapshot: it is the same whatever order the legs come in and whichever broker alias the contract carries. Test values.",
+  "contracts": {
+    "spy_575p": {
+      "broker_ids": {
+        "alpaca": "SPY261218P00575000"
+      },
+      "expiry": "2026-12-18",
+      "multiplier": {
+        "amount": "100.00",
+        "currency": "USD"
+      },
+      "right": "PUT",
+      "root": "SPY",
+      "settlement": "PHYSICAL",
+      "settlement_time": "PM",
+      "strike": {
+        "currency": "USD",
+        "price": "575.000"
+      },
+      "style": "AMERICAN",
+      "tick_table": {
+        "effective_from": "2026-11-16",
+        "name": "penny-all-prices"
+      },
+      "underlying": "SPY"
+    },
+    "spy_570p": {
+      "broker_ids": {
+        "alpaca": "SPY261218P00570000"
+      },
+      "expiry": "2026-12-18",
+      "multiplier": {
+        "amount": "100.00",
+        "currency": "USD"
+      },
+      "right": "PUT",
+      "root": "SPY",
+      "settlement": "PHYSICAL",
+      "settlement_time": "PM",
+      "strike": {
+        "currency": "USD",
+        "price": "570.000"
+      },
+      "style": "AMERICAN",
+      "tick_table": {
+        "effective_from": "2026-11-16",
+        "name": "penny-all-prices"
+      },
+      "underlying": "SPY"
+    },
+    "spy_575p_no_alias": {
+      "broker_ids": {},
+      "expiry": "2026-12-18",
+      "multiplier": {
+        "amount": "100.00",
+        "currency": "USD"
+      },
+      "right": "PUT",
+      "root": "SPY",
+      "settlement": "PHYSICAL",
+      "settlement_time": "PM",
+      "strike": {
+        "currency": "USD",
+        "price": "575.000"
+      },
+      "style": "AMERICAN",
+      "tick_table": {
+        "effective_from": "2026-11-16",
+        "name": "penny-all-prices"
+      },
+      "underlying": "SPY"
+    },
+    "spy_570p_no_alias": {
+      "broker_ids": {},
+      "expiry": "2026-12-18",
+      "multiplier": {
+        "amount": "100.00",
+        "currency": "USD"
+      },
+      "right": "PUT",
+      "root": "SPY",
+      "settlement": "PHYSICAL",
+      "settlement_time": "PM",
+      "strike": {
+        "currency": "USD",
+        "price": "570.000"
+      },
+      "style": "AMERICAN",
+      "tick_table": {
+        "effective_from": "2026-11-16",
+        "name": "penny-all-prices"
+      },
+      "underlying": "SPY"
+    },
+    "spy_580p": {
+      "broker_ids": {
+        "alpaca": "SPY261218P00580000"
+      },
+      "expiry": "2026-12-18",
+      "multiplier": {
+        "amount": "100.00",
+        "currency": "USD"
+      },
+      "right": "PUT",
+      "root": "SPY",
+      "settlement": "PHYSICAL",
+      "settlement_time": "PM",
+      "strike": {
+        "currency": "USD",
+        "price": "580.000"
+      },
+      "style": "AMERICAN",
+      "tick_table": {
+        "effective_from": "2026-11-16",
+        "name": "penny-all-prices"
+      },
+      "underlying": "SPY"
+    }
+  },
+  "strategy": {
+    "name": "spy-put-credit-skeleton",
+    "code_version": "skeleton/1",
+    "parameters": {
+      "skeleton_only": true,
+      "width": "5.00",
+      "credit_min": "0.05"
+    }
+  },
+  "expected_parameters_hash": "cf15c7bd8ea54a2c35cadcfbdbd6897d5bda4a21288d1869058d5dc1bec267a3",
+  "expected_strategy_version": "d8b1db8a00325741fcf18bc2e2c8a5edd22f5afbd8face1138cce62c947577d3",
+  "candidates": [
+    {
+      "name": "short 575, long 570",
+      "legs": [
+        {
+          "contract": "spy_575p",
+          "ratio": 1,
+          "side": "SELL"
+        },
+        {
+          "contract": "spy_570p",
+          "ratio": 1,
+          "side": "BUY"
+        }
+      ],
+      "expected": "4b653061e8e266e2e6c9cb5d9d033e3e70ba31574843437fbe67b153d97e8e77"
+    },
+    {
+      "name": "the same legs in the other order",
+      "legs": [
+        {
+          "contract": "spy_570p",
+          "ratio": 1,
+          "side": "BUY"
+        },
+        {
+          "contract": "spy_575p",
+          "ratio": 1,
+          "side": "SELL"
+        }
+      ],
+      "same_as": "short 575, long 570"
+    },
+    {
+      "name": "the same legs without the broker alias",
+      "legs": [
+        {
+          "contract": "spy_575p_no_alias",
+          "ratio": 1,
+          "side": "SELL"
+        },
+        {
+          "contract": "spy_570p_no_alias",
+          "ratio": 1,
+          "side": "BUY"
+        }
+      ],
+      "same_as": "short 575, long 570"
+    },
+    {
+      "name": "short 580, long 575",
+      "legs": [
+        {
+          "contract": "spy_580p",
+          "ratio": 1,
+          "side": "SELL"
+        },
+        {
+          "contract": "spy_575p",
+          "ratio": 1,
+          "side": "BUY"
+        }
+      ],
+      "expected": "5f85e41533b6bbd623c47197c3b9a9ef57ac031095a7b53450ae9388f28c6aaa"
+    },
+    {
+      "name": "the sides swapped is another candidate",
+      "legs": [
+        {
+          "contract": "spy_575p",
+          "ratio": 1,
+          "side": "BUY"
+        },
+        {
+          "contract": "spy_570p",
+          "ratio": 1,
+          "side": "SELL"
+        }
+      ],
+      "expected": "d2ce4ea04679f349fe49a3822c577cb088bb372bc1c4065a90efdbd3cbe91e07"
+    }
+  ],
+  "snapshot_id": {
+    "value": {
+      "as_of": "2026-12-14T15:30:00Z",
+      "schema_version": 1
+    },
+    "expected": "386ec1b99baef79e8b433b0bfe3f181c6460d078775df78a0d6436cbd3f964ef"
+  },
+  "candidate_set_id": {
+    "value": {
+      "candidates": [],
+      "schema_version": 1
+    },
+    "expected": "eac197e8909a32398935096611b4608554c0ab613d6741892c764db8cbccfd1e"
+  }
+}

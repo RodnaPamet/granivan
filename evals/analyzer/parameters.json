@@ -1,0 +1,179 @@
+{
+ "note": "Step 1c: the skeleton parameter file's checks, run by py/quant (granivan_quant.parameters) and the worker (apps/worker/src/analyzer/parameters.ts). Each case changes the committed py/quant/skeleton/spy_skeleton.json at `path` (and at `also`, when given) and is refused STRATEGY_PARAMETERS_INVALID; `accepted` cases load. committed_pin is the pin of the committed file: a change to the file changes it, here and in both readers.",
+ "committed_pin": {
+  "name": "spy-put-credit-skeleton",
+  "version": "7c25867a8938ddacc98fdd0d5663fd9fa11b3dad02f75fafa01387ebc795711e",
+  "parameters_hash": "c446bd9067ab5e2b59da8b67169647e843e137dd0c195c77181cb881e63af035"
+ },
+ "refused": [
+  {
+   "name": "not skeleton only",
+   "path": [
+    "skeleton_only"
+   ],
+   "value": false
+  },
+  {
+   "name": "credit_min one tick",
+   "path": [
+    "rules_twin",
+    "credit_min"
+   ],
+   "value": {
+    "currency": "USD",
+    "price": "0.01"
+   }
+  },
+  {
+   "name": "credit_min below 0.02",
+   "path": [
+    "rules_twin",
+    "credit_min"
+   ],
+   "value": {
+    "currency": "USD",
+    "price": "0.019"
+   }
+  },
+  {
+   "name": "credit_min not USD",
+   "path": [
+    "rules_twin",
+    "credit_min"
+   ],
+   "value": {
+    "currency": "EUR",
+    "price": "0.05"
+   }
+  },
+  {
+   "name": "tie-break reordered",
+   "path": [
+    "rules_twin",
+    "tie_break"
+   ],
+   "value": [
+    "SMALLEST_SHORT_DELTA",
+    "NEAREST_EXPIRY",
+    "HIGHEST_NATURAL_CREDIT",
+    "LOWEST_CANDIDATE_ID"
+   ]
+  },
+  {
+   "name": "time-exit rules reordered",
+   "path": [
+    "exits",
+    "time_exit_rules"
+   ],
+   "value": [
+    "BEFORE_EX_DIVIDEND",
+    "BEFORE_EXPIRY"
+   ]
+  },
+  {
+   "name": "days to expiry upside down",
+   "path": [
+    "entry",
+    "days_to_expiry_min"
+   ],
+   "value": 8
+  },
+  {
+   "name": "delta band upside down",
+   "path": [
+    "rules_twin",
+    "short_delta_abs_min"
+   ],
+   "value": "0.30"
+  },
+  {
+   "name": "delta band above one",
+   "path": [
+    "rules_twin",
+    "short_delta_abs_max"
+   ],
+   "value": "1.5"
+  },
+  {
+   "name": "profit-take fraction one",
+   "path": [
+    "exits",
+    "profit_take_fraction"
+   ],
+   "value": "1"
+  },
+  {
+   "name": "profit-take fraction zero",
+   "path": [
+    "exits",
+    "profit_take_fraction"
+   ],
+   "value": "0"
+  },
+  {
+   "name": "otm negative",
+   "path": [
+    "entry",
+    "short_strike_min_otm"
+   ],
+   "value": "-0.01"
+  },
+  {
+   "name": "otm one",
+   "path": [
+    "entry",
+    "short_strike_min_otm"
+   ],
+   "value": "1"
+  },
+  {
+   "name": "width_max zero",
+   "path": [
+    "rules_twin",
+    "width_max"
+   ],
+   "value": {
+    "currency": "USD",
+    "price": "0.00"
+   }
+  },
+  {
+   "name": "an extra key",
+   "path": [
+    "extra"
+   ],
+   "value": 1
+  },
+  {
+   "name": "a quarter profit-take of 0.02 is below a tick",
+   "path": [
+    "exits",
+    "profit_take_fraction"
+   ],
+   "value": "0.25",
+   "also": {
+    "path": [
+     "rules_twin",
+     "credit_min"
+    ],
+    "value": {
+     "currency": "USD",
+     "price": "0.02"
+    }
+   }
+  }
+ ],
+ "accepted": [
+  {
+   "name": "a half profit-take of 0.02 is one tick",
+   "path": [
+    "rules_twin",
+    "credit_min"
+   ],
+   "value": {
+    "currency": "USD",
+    "price": "0.02"
+   }
+  }
+ ]
+}

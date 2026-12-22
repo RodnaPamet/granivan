@@ -3,6 +3,7 @@
 import type { Binding, Clock, Logger, MetricSink, Tracer } from '@granivan/core';
 import type { DbClient } from '@granivan/db';
 import type { JobDefinition } from './job-classes.ts';
+import type { CycleServices } from './jobs/skeleton-cycle.ts';
 import type { JobClassPolicy, QueueClient } from './pgboss-adapter.ts';
 
 export interface QueueDeps {
@@ -25,6 +26,8 @@ export interface RunDeps extends QueueDeps {
   readonly ledgerLockTimeoutMs: number;
   /** Aborted by the shutdown drain's cut; a running handler sees it in its context. */
   readonly signal: AbortSignal;
+  /** The skeleton cycle's reads (Step 1c); null in a test that runs no cycle. */
+  readonly cycle: CycleServices | null;
 }
 
 export function definitionOf(deps: QueueDeps, jobClass: string): JobDefinition | undefined {

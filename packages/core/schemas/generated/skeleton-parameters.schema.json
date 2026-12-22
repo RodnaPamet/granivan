@@ -1,0 +1,244 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "skeleton_only": {
+      "type": "boolean",
+      "const": true
+    },
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "note": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "strategy": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,63}$"
+    },
+    "code_version": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,63}\\/[0-9]{1,6}$"
+    },
+    "underlying": {
+      "type": "string",
+      "const": "SPY"
+    },
+    "structure": {
+      "type": "string",
+      "const": "PUT_CREDIT_VERTICAL"
+    },
+    "entry": {
+      "type": "object",
+      "properties": {
+        "days_to_expiry_min": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        },
+        "days_to_expiry_max": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        },
+        "width_listed_strikes": {
+          "type": "integer",
+          "const": 1
+        },
+        "quantity": {
+          "type": "string",
+          "const": "1"
+        },
+        "short_strike_min_otm": {
+          "type": "string",
+          "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+          "x-granivan-kind": "rate"
+        },
+        "otm_reference": {
+          "type": "string",
+          "const": "UNDERLYING_BID"
+        }
+      },
+      "required": [
+        "days_to_expiry_min",
+        "days_to_expiry_max",
+        "width_listed_strikes",
+        "quantity",
+        "short_strike_min_otm",
+        "otm_reference"
+      ],
+      "additionalProperties": false
+    },
+    "rules_twin": {
+      "type": "object",
+      "properties": {
+        "short_delta_abs_min": {
+          "type": "string",
+          "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+          "x-granivan-kind": "rate"
+        },
+        "short_delta_abs_max": {
+          "type": "string",
+          "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+          "x-granivan-kind": "rate"
+        },
+        "width_max": {
+          "type": "object",
+          "properties": {
+            "currency": {
+              "type": "string",
+              "enum": [
+                "USD",
+                "EUR"
+              ]
+            },
+            "price": {
+              "type": "string",
+              "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+              "x-granivan-kind": "price"
+            }
+          },
+          "required": [
+            "currency",
+            "price"
+          ],
+          "additionalProperties": false,
+          "title": "PriceForm"
+        },
+        "credit_min": {
+          "type": "object",
+          "properties": {
+            "currency": {
+              "type": "string",
+              "enum": [
+                "USD",
+                "EUR"
+              ]
+            },
+            "price": {
+              "type": "string",
+              "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+              "x-granivan-kind": "price"
+            }
+          },
+          "required": [
+            "currency",
+            "price"
+          ],
+          "additionalProperties": false,
+          "title": "PriceForm"
+        },
+        "tie_break": {
+          "minItems": 4,
+          "maxItems": 4,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "NEAREST_EXPIRY",
+              "SMALLEST_SHORT_DELTA",
+              "HIGHEST_NATURAL_CREDIT",
+              "LOWEST_CANDIDATE_ID"
+            ]
+          }
+        }
+      },
+      "required": [
+        "short_delta_abs_min",
+        "short_delta_abs_max",
+        "width_max",
+        "credit_min",
+        "tie_break"
+      ],
+      "additionalProperties": false
+    },
+    "exits": {
+      "type": "object",
+      "properties": {
+        "profit_take_fraction": {
+          "type": "string",
+          "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+          "x-granivan-kind": "rate"
+        },
+        "profit_take_tick": {
+          "type": "object",
+          "properties": {
+            "currency": {
+              "type": "string",
+              "enum": [
+                "USD",
+                "EUR"
+              ]
+            },
+            "price": {
+              "type": "string",
+              "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+              "x-granivan-kind": "price"
+            }
+          },
+          "required": [
+            "currency",
+            "price"
+          ],
+          "additionalProperties": false,
+          "title": "PriceForm"
+        },
+        "profit_take_time_in_force": {
+          "type": "string",
+          "const": "GTC"
+        },
+        "time_exit_minutes_before_close": {
+          "type": "integer",
+          "const": 30
+        },
+        "time_exit_rules": {
+          "minItems": 2,
+          "maxItems": 2,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "BEFORE_EXPIRY",
+              "BEFORE_EX_DIVIDEND"
+            ]
+          }
+        }
+      },
+      "required": [
+        "profit_take_fraction",
+        "profit_take_tick",
+        "profit_take_time_in_force",
+        "time_exit_minutes_before_close",
+        "time_exit_rules"
+      ],
+      "additionalProperties": false
+    },
+    "pending_owner_ruling": {
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+      }
+    }
+  },
+  "required": [
+    "skeleton_only",
+    "schema_version",
+    "note",
+    "strategy",
+    "code_version",
+    "underlying",
+    "structure",
+    "entry",
+    "rules_twin",
+    "exits",
+    "pending_owner_ruling"
+  ],
+  "additionalProperties": false,
+  "title": "SkeletonParameters"
+}

@@ -1,0 +1,257 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "binding": {
+      "type": "string",
+      "enum": [
+        "paper",
+        "live"
+      ]
+    },
+    "account_alias": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,31}$"
+    },
+    "origin": {
+      "type": "string",
+      "enum": [
+        "rules",
+        "model",
+        "owner"
+      ]
+    },
+    "cycle": {
+      "type": "object",
+      "properties": {
+        "job_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f-]{36}$"
+        },
+        "admitted_at": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
+        }
+      },
+      "required": [
+        "job_id",
+        "admitted_at"
+      ],
+      "additionalProperties": false
+    },
+    "rules_choice": {
+      "type": "object",
+      "properties": {
+        "candidate_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "no_trade_reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^(NO_CANDIDATE|OWNER_ABSENT)$"
+        }
+      },
+      "required": [
+        "candidate_id",
+        "no_trade_reason"
+      ],
+      "additionalProperties": false
+    },
+    "model_choices": {
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "slot": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,63}$"
+          },
+          "authority": {
+            "type": "string",
+            "enum": [
+              "OFF",
+              "SHADOW",
+              "VETO",
+              "SELECT"
+            ]
+          },
+          "answer": {
+            "type": "string",
+            "const": "ABSENT"
+          },
+          "call_record_hashes": {
+            "maxItems": 0,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        },
+        "required": [
+          "slot",
+          "authority",
+          "answer",
+          "call_record_hashes"
+        ],
+        "additionalProperties": false,
+        "title": "ModelChoice"
+      }
+    },
+    "selected": {
+      "type": "object",
+      "properties": {
+        "candidate_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "no_trade_reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^(NO_CANDIDATE|OWNER_ABSENT)$"
+        }
+      },
+      "required": [
+        "candidate_id",
+        "no_trade_reason"
+      ],
+      "additionalProperties": false
+    },
+    "references": {
+      "type": "object",
+      "properties": {
+        "strategy": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,63}$"
+            },
+            "version": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "parameters_hash": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          "required": [
+            "name",
+            "version",
+            "parameters_hash"
+          ],
+          "additionalProperties": false,
+          "title": "StrategyPin"
+        },
+        "snapshot_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "candidate_set_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "library_chunks": {
+          "maxItems": 0,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      },
+      "required": [
+        "strategy",
+        "snapshot_id",
+        "candidate_set_id",
+        "library_chunks"
+      ],
+      "additionalProperties": false
+    },
+    "selected_structure": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^(PUT_CREDIT_VERTICAL)$"
+    },
+    "selected_expiry": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "selected_short_strike": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+      "x-granivan-kind": "price"
+    },
+    "selected_long_strike": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+      "x-granivan-kind": "price"
+    },
+    "quantity": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+      "x-granivan-kind": "quantity"
+    },
+    "plumbing_only": {
+      "type": "boolean"
+    },
+    "owner_command_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f-]{36}$"
+    }
+  },
+  "required": [
+    "schema_version",
+    "binding",
+    "account_alias",
+    "origin",
+    "cycle",
+    "rules_choice",
+    "model_choices",
+    "selected",
+    "references",
+    "selected_structure",
+    "selected_expiry",
+    "selected_short_strike",
+    "selected_long_strike",
+    "quantity",
+    "plumbing_only",
+    "owner_command_id"
+  ],
+  "additionalProperties": false,
+  "title": "Proposal"
+}

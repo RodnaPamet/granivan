@@ -2,16 +2,17 @@
 // queue (Step 0f): the queue's pool and polling, and one policy per job class, every key
 // required (no retry, expiry or retention default is taken from pg-boss). Its dev file also
 // names the replay clock (devOnlyShape, Step 1a2), which replaced Step 0e's placeholder
-// dev_fake_broker: nothing read it, and the worker reaches no broker.
+// dev_fake_broker: nothing read it, and the worker reaches no broker. Step 1c adds the
+// Observer's and the Analyzer's keys (observer, analyzer) and the dev stack's session table.
 import { z } from 'zod';
-import { devOnlyShape, int, ledger, orderPathShape, type ProfileSchemas } from './common.ts';
+import { absolutePath, devOnlyShape, int, ledger, orderPathShape, text, type ProfileSchemas } from './common.ts';
 
 /**
  * The worker's job classes as configuration keys (a YAML key has no hyphen, so
  * `sample-daily-seal` is `sample_daily_seal`). apps/worker's registry is held equal to this
  * list by apps/worker/src/queue/job-classes.test.ts.
  */
-export const WORKER_JOB_CLASS_KEYS = ['sample_daily_seal'] as const;
+export const WORKER_JOB_CLASS_KEYS = ['sample_daily_seal', 'skeleton_cycle'] as const;
 
 export const queue = z.strictObject({ pool_size: int(1, 32), polling_interval_s: int(1, 60) });
 
@@ -29,8 +30,42 @@ export const jobPolicy = z.strictObject({
 
 const jobs = z.strictObject(Object.fromEntries(WORKER_JOB_CLASS_KEYS.map((k) => [k, jobPolicy])));
 
+/** A USD amount as the fee row states it (IB-36): a decimal string with two places. */
+const usdAmount = z.string().regex(/^(0|[1-9][0-9]{0,5})\.[0-9]{2}$/);
+
+/**
+ * Step 1c: the Observer's inputs. The account it reads by alias (never the number, G37);
+ * the market-data service it reads the chain and the underlying quote from (the read
+ * service of Step 1b; the Observer is its declared client); each call's deadline. The
+ * worker reads no account, position or order tool from any broker service.
+ */
+export const observer = z.strictObject({
+  account_alias: z.string().regex(/^[a-z][a-z0-9-]{0,31}$/),
+  market_data: z.strictObject({ host: text, port: int(1, 65535), connect_timeout_ms: int(100, 30_000), call_timeout_ms: int(100, 30_000) }),
+});
+
+/**
+ * Step 1c: the Analyzer's inputs. The skeleton's parameter file (read once at start and
+ * pinned at each cycle's admission), py/quant's address and deadline (one call per cycle,
+ * never repeated, G7), and the v0 IBKR fee row (IB-36) until Step 2d replaces it.
+ */
+export const analyzer = z.strictObject({
+  parameters_file: absolutePath,
+  quant: z.strictObject({ host: text, port: int(1, 65535), deadline_ms: int(100, 60_000) }),
+  fee_row: z.strictObject({ per_contract: usdAmount, per_order_minimum: usdAmount }),
+});
+
+/**
+ * Step 1c, dev only: the session table the dev stack's cycle reads, the `session_table`
+ * member of the recorded day file. Paper and live have no session table until Step 1g0, so
+ * a cycle there is refused before it writes anything (SNAPSHOT_INPUT_MISSING).
+ */
+export const devSessionTable = z.strictObject({ day_file: absolutePath });
+
+const cycle = { observer, analyzer };
+
 export const workerSchemas: ProfileSchemas = {
-  dev: z.strictObject({ ...orderPathShape('dev', 'worker'), ledger, queue, jobs, ...devOnlyShape }),
-  paper: z.strictObject({ ...orderPathShape('paper', 'worker'), ledger, queue, jobs }),
-  live: z.strictObject({ ...orderPathShape('live', 'worker'), ledger, queue, jobs }),
+  dev: z.strictObject({ ...orderPathShape('dev', 'worker'), ledger, queue, jobs, ...cycle, ...devOnlyShape, dev_session_table: devSessionTable }),
+  paper: z.strictObject({ ...orderPathShape('paper', 'worker'), ledger, queue, jobs, ...cycle }),
+  live: z.strictObject({ ...orderPathShape('live', 'worker'), ledger, queue, jobs, ...cycle }),
 };

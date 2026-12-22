@@ -6,9 +6,10 @@ import type { ActorContext, CalendarDate, Clock, ErrorCode, Logger, Span } from 
 import type { Tx } from '@granivan/db';
 import { z } from 'zod';
 import { sampleDailySeal } from './jobs/sample-daily-seal.ts';
+import { skeletonCycle, type CycleServices } from './jobs/skeleton-cycle.ts';
 
-export type JobClass = 'sample-daily-seal';
-export const JOB_CLASSES: readonly JobClass[] = ['sample-daily-seal'];
+export type JobClass = 'sample-daily-seal' | 'skeleton-cycle';
+export const JOB_CLASSES: readonly JobClass[] = ['sample-daily-seal', 'skeleton-cycle'];
 
 export type JobTrigger = { readonly kind: 'schedule' } | { readonly kind: 'enqueue' };
 
@@ -27,6 +28,8 @@ export interface JobContext {
   readonly ledger: { readonly lockTimeoutMs: number };
   /** Aborted by the shutdown drain's cut. */
   readonly signal: AbortSignal;
+  /** The cycle's reads (Step 1c); null where the process runs no cycle (a test's own deps). */
+  readonly cycle: CycleServices | null;
 }
 
 export type JobOutcome = { readonly kind: 'done' } | { readonly kind: 'refused'; readonly code: ErrorCode };
@@ -49,5 +52,14 @@ export const JOB_HANDLER_REGISTRY: JobRegistry = {
     trigger: { kind: 'schedule' },
     heartbeat: 'watched',
     handler: sampleDailySeal,
+  },
+  // Step 1c: enqueued (the dev stack's cycle tool; Step 1g0 schedules it on the session
+  // table). On-demand: an absent cycle is not a stale worker.
+  'skeleton-cycle': {
+    name: 'skeleton-cycle',
+    payload: z.strictObject({}),
+    trigger: { kind: 'enqueue' },
+    heartbeat: 'on-demand',
+    handler: skeletonCycle,
   },
 };

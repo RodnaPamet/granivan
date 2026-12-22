@@ -95,6 +95,7 @@ export async function runJob(deps: RunDeps, job: ClaimedJob): Promise<RunOutcome
           actor: makeActorContext({ actorType: 'JOB', actorId: null, zone: 'BRAIN', binding: deps.binding, accountId: null }),
           ledger: { lockTimeoutMs: deps.ledgerLockTimeoutMs },
           signal: deps.signal,
+          cycle: deps.cycle,
         },
         payload,
       );

@@ -12,8 +12,10 @@ dev:
 dev-seed:
 	$(COMPOSE) run --rm seed
 
+# The smoke test, then one skeleton cycle to its sealed Proposal (Step 1c).
 dev-smoke:
 	$(COMPOSE) run --rm smoke
+	$(COMPOSE) run --rm cycle
 
 dev-down:
 	$(COMPOSE) down --volumes --remove-orphans
