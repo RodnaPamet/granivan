@@ -235,6 +235,8 @@ jobs:
         run: npm run schemas:check
       - name: The secret-rule tables match .secret-patterns
         run: npm run secret-patterns:check
+      - name: The desk's OpenAPI file matches its Zod schemas (Step 1h, OD-36)
+        run: npm run openapi:check
 
   dev-stack:
     # Step 1a2: the dev stack (deploy/compose.dev.yml) from a clean checkout, against the fake

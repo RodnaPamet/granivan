@@ -3,7 +3,10 @@
 
 Serves the fake broker over stdio: one JSON-RPC message per line on stdin and stdout,
 nothing else on stdout. With ``--listen`` it serves the same lines over TCP instead, one
-client at a time (the dev stack, Step 1a2). With ``--replay-clock`` its clock is the dev
+client at a time (the dev stack, Step 1a2); once its socket is bound it writes one log line
+to stdout, ``fake_broker.listening`` with the port, stamped by the fake's own clock (G3). A
+test asks for port 0 and reads the port from that line, so no other process can take the port
+between its choice and the bind (Step 1h). With ``--replay-clock`` its clock is the dev
 stack's replay clock (granivan_core.replay_clock), and ``fake/advance_clock`` is refused.
 ``--control`` adds the ``fake/*`` methods (faults, seed, clock, state, events); without it
 they answer -32601. ``--start`` sets the instant the fake's clock starts at (default
@@ -16,16 +19,27 @@ from __future__ import annotations
 
 import argparse
 import sys
+from typing import TextIO
 
 from granivan_broker_fake.broker import DEFAULT_START, FakeBroker
 from granivan_broker_fake.clock import ManualClock
 from granivan_core.clock import Clock
 from granivan_core.instant import Instant
-from granivan_core.mcp.transport import serve_stdio, serve_tcp
+from granivan_core.log import Logger
+from granivan_core.mcp.transport import TcpServer, serve_stdio, serve_tcp
 from granivan_core.replay_clock import ReplayClockSource
 
 REPLAY_POLL_INTERVAL_MS = 1000
 REPLAY_TIMEOUT_MS = 2000
+
+
+class _LineWriter:
+    def __init__(self, stream: TextIO) -> None:
+        self._stream = stream
+
+    def write(self, line: str) -> None:
+        self._stream.write(line if line.endswith("\n") else line + "\n")
+        self._stream.flush()
 
 
 def _host_port(text: str) -> tuple[str, int]:
@@ -58,7 +72,18 @@ def main(argv: list[str] | None = None) -> int:
         serve_stdio(fake.handle_line, sys.stdin.buffer, sys.stdout.buffer)
     else:
         host, port = args.listen
-        serve_tcp(fake.handle_line, host, port, on_session=fake.server.new_session)
+        log = Logger(
+            clock=clock,
+            sink=_LineWriter(sys.stdout),
+            process="fake-broker",
+            binding=None,
+            level="info",
+        )
+
+        def ready(tcp: TcpServer) -> None:
+            log.info("fake_broker.listening", port=tcp.port)
+
+        serve_tcp(fake.handle_line, host, port, on_session=fake.server.new_session, ready=ready)
     return 0
 
 

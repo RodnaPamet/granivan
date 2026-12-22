@@ -15,6 +15,7 @@ export const INDEX_HEADING = '## G-rule index';
 
 /** The directories the step prompt asks a CLAUDE.md of (plus py/core, soak-frozen by G42 like packages/core). */
 export const NESTED_DIRECTORIES: readonly string[] = [
+  'apps/desk',
   'services/executor',
   'services/validator',
   'packages/ledger',

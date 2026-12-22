@@ -22,7 +22,9 @@ const HOLD_FIXTURES = Array.from({ length: 7 }, (_, i) => `hold-${String(i + 1)}
 const STATE_FIXTURES = Array.from({ length: 12 }, (_, i) => `state-${String(i + 1).padStart(2, '0')}`);
 /** The code exits (Step 1g2): the Executor's tests and the worker's exit rules, one each. */
 const EXIT_FIXTURES = [...Array.from({ length: 10 }, (_, i) => `toexit-${String(i + 1).padStart(2, '0')}`), 'toexit-w1', 'toexit-w2', 'toexit-w3'];
-const EXECUTOR_FIXTURES = [...HOLD_FIXTURES, ...RECONCILER_FIXTURES, ...RECORDER_FIXTURES, 'sender-1', 'sender-2', 'sender-3', 'sender-4', 'sender-5', 'sender-6', 'stale-1', 'stale-2', ...STATE_FIXTURES, ...EXIT_FIXTURES];
+/** The desk's tests (Step 1h), one per test file: a HALT from the desk halts its account. */
+const VIEW_FIXTURES = Array.from({ length: 5 }, (_, i) => `view-${String(i + 1)}`);
+const EXECUTOR_FIXTURES = [...HOLD_FIXTURES, ...RECONCILER_FIXTURES, ...RECORDER_FIXTURES, 'sender-1', 'sender-2', 'sender-3', 'sender-4', 'sender-5', 'sender-6', 'stale-1', 'stale-2', ...STATE_FIXTURES, ...EXIT_FIXTURES, ...VIEW_FIXTURES];
 
 const ALIAS_ONLY = ['worker', 'desk', 'validator_review', 'model_read'] as const;
 

@@ -20,3 +20,4 @@ export * from './repositories/reconciler.ts';
 export * from './repositories/recorder.ts';
 export * from './repositories/owner-control.ts';
 export * from './repositories/exit-intent.ts';
+export * from './repositories/desk-view.ts';

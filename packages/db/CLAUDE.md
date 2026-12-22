@@ -147,8 +147,9 @@ files, and remove this line. Step 7c changes it for `deploy/secrets.yaml`: a
    `tests/fixtures/db/authority-fixtures.sql` in the same pull request. Step 1d built
    `trading_trigger` (`BUILT_AUTHORITY_TABLES` in `src/grants.ts`): `validator` and
    `executor` insert holds, only `executor` clears; Step 1g0 grants `worker` INSERT on the
-   four columns a hold names, never SELECT or UPDATE (OD-88, its calendar hold); `desk`
-   holds nothing (`tests/db/authority-grants.test.ts`). Step 1g built `ladder_state`
+   four columns a hold names and SELECT (the owner's ruling of 2026-12-22, so it places
+   its calendar hold once), never UPDATE (OD-88); `desk` holds nothing on the table
+   (`tests/db/authority-grants.test.ts`). Step 1g built `ladder_state`
    (append-only; `executor` SELECT and INSERT, the latest row per venue and strategy is
    the rung) and `executor_owner_command` (each owner command taken once, its outcome);
    `executor` may SELECT `owner_command`, and a hold coded HALT is refused to every role
@@ -157,7 +158,14 @@ files, and remove this line. Step 7c changes it for `deploy/secrets.yaml`: a
    `exit_intent` (the worker's ExitIntents: INSERT only, no SELECT, so its insert names no
    conflict target; once per structure, rule and New York day) and `exit_intent_event`
    (the executor's SELECT and INSERT: what it did with each), both append-only, and grants
-   `worker` SELECT on `reconciliation`. The step that adds `granivan_authority` to `TRADING_DATABASES`'s list (4c or
+   `worker` SELECT on `reconciliation`. Step 1h built the desk's six read projections
+   (`desk_cycle`, `desk_order`, `desk_journal_event`, `desk_position`, `desk_trigger`,
+   `desk_ledger_tail`; `DESK_VIEWS` in `src/grants.ts`): `desk` holds SELECT on the views and
+   nothing on the tables under them. Each view names its columns, joins `account` (so it is
+   never automatically updatable) and leaves out every column that can carry the broker
+   account number or another licence's bytes (`order_body`'s `account_ref`, evidence, ledger
+   payloads but a cycle's outcome fields); `apps/desk/tests/api.db.test.ts` reads every view
+   for a planted reference. `DeskViewRepository` is their one reader. The step that adds `granivan_authority` to `TRADING_DATABASES`'s list (4c or
    4h) extends the authority-grant guard to that database.
 5. `pg_restore` of `account` needs `--disable-triggers`: its trigger refuses a supplied id.
 

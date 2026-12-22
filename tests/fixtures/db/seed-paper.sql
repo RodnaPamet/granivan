@@ -6,7 +6,8 @@
 -- calendar-hold tests use one each (Step 1g0): a hold sets the account REDUCING; and twelve
 -- the trading-state tests use one each (Step 1g): each holds, lifts or moves its own ladder;
 -- and two the cycle's stale-data holds use (Step 1g): a DATA_STALE hold sets REDUCING; and ten
--- the Executor's code-exit tests and three the worker's exit-rule tests use one each (Step 1g2).
+-- the Executor's code-exit tests and three the worker's exit-rule tests use one each (Step 1g2);
+-- and five the desk's tests use one each (Step 1h): a HALT from the desk halts its account.
 -- No LIVE row is seeded anywhere (OD-89). account_id is drawn by the account_guard trigger.
 INSERT INTO account (alias, broker_account_number, binding) VALUES
   ('fixture-1', 'TESTPAPER01', 'PAPER'),
@@ -82,4 +83,9 @@ INSERT INTO account (alias, broker_account_number, binding) VALUES
   ('toexit-10', 'TESTPAPER71', 'PAPER'),
   ('toexit-w1', 'TESTPAPER72', 'PAPER'),
   ('toexit-w2', 'TESTPAPER73', 'PAPER'),
-  ('toexit-w3', 'TESTPAPER74', 'PAPER');
+  ('toexit-w3', 'TESTPAPER74', 'PAPER'),
+  ('view-1', 'TESTPAPER75', 'PAPER'),
+  ('view-2', 'TESTPAPER76', 'PAPER'),
+  ('view-3', 'TESTPAPER77', 'PAPER'),
+  ('view-4', 'TESTPAPER78', 'PAPER'),
+  ('view-5', 'TESTPAPER79', 'PAPER');

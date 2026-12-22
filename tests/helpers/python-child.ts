@@ -112,3 +112,64 @@ export function startJsonLineChild(o: PythonChildOptions, encode: (v: unknown) =
     },
   };
 }
+
+/** A Python server child that bound its own loopback port and stated it. */
+export interface ListeningPythonChild {
+  readonly child: ChildProcessWithoutNullStreams;
+  /** The port the child bound itself, read from its `<event>` log line. */
+  readonly port: number;
+  /** The last of its stderr, for an error message. */
+  stderr(): string;
+}
+
+/**
+ * Starts a Python server that is asked to listen on `127.0.0.1:0` (the caller's args say so)
+ * and resolves with the port it bound, read from its first stdout log line whose event is
+ * `event` (`fields.port`). The parent never picks the port: a port picked by a parent and
+ * bound later by its child can be taken in between by another Jest worker's child, which the
+ * test then talks to instead of its own (the failure of PR 55's first CI run, Step 1h). The
+ * child's exit before that line, or no line within `deadlineMs`, rejects.
+ */
+export function startListeningPythonChild(o: PythonChildOptions & { readonly event: string; readonly deadlineMs: number }): Promise<ListeningPythonChild> {
+  const child = spawnPythonChild(o);
+  let stderr = '';
+  child.stderr.setEncoding('utf8').on('data', (d: string) => (stderr = (stderr + d).slice(-4000)));
+  return new Promise<ListeningPythonChild>((resolve, reject) => {
+    let buffer = '';
+    let settled = false;
+    const settle = (err: Error | null, port = 0) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (err !== null) {
+        child.kill('SIGKILL');
+        reject(err);
+        return;
+      }
+      // Keep reading stdout so the child never blocks on a full pipe.
+      resolve({ child, port, stderr: () => stderr });
+    };
+    const timer = setTimeout(() => settle(new Error(`python child ${o.module} stated no ${o.event} within ${String(o.deadlineMs)} ms: ${stderr.trim()}`)), o.deadlineMs);
+    child.once('exit', (code, signal) => settle(new Error(`python child ${o.module} exited ${String(code ?? signal)} before ${o.event}: ${stderr.trim()}`)));
+    child.stdout.setEncoding('utf8').on('data', (d: string) => {
+      if (settled) return;
+      buffer += d;
+      let i: number;
+      while ((i = buffer.indexOf('\n')) >= 0) {
+        const line = buffer.slice(0, i);
+        buffer = buffer.slice(i + 1);
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(line) as unknown;
+        } catch {
+          continue;
+        }
+        const p = parsed as { event?: unknown; fields?: { port?: unknown } } | null;
+        if (p?.event !== o.event) continue;
+        const port = p.fields?.port;
+        if (typeof port === 'number' && Number.isInteger(port) && port > 0 && port < 65_536) return settle(null, port);
+        return settle(new Error(`python child ${o.module} stated ${o.event} without a port: ${line}`));
+      }
+    });
+  });
+}

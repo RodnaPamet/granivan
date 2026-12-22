@@ -75,6 +75,9 @@ test.each([
   ['a data-modifying CTE', 'services/executor/src/x.ts', `export const q = 'WITH d AS (DELETE FROM ${RECORD} RETURNING 1) SELECT 1';`],
   ['a delegate reached by name', 'services/executor/src/x.ts', `export const f = (tx: any) => tx['${DELEGATE}'].findMany({ take: 1 });`],
   ['an f-string', 'py/collector/x.py', `Q = f"INSERT INTO {t} SELECT * FROM ${RECORD}"\n`],
+  ['a view over the ledger table alone (automatically updatable)', 'prisma/migrations/20990101000000_x/migration.sql', `CREATE VIEW v AS SELECT r.chain_id, r.seq FROM public.${RECORD} r;`],
+  ['a materialized view of the ledger', 'prisma/migrations/20990101000000_x/migration.sql', `CREATE MATERIALIZED VIEW v AS SELECT r.seq FROM public.${RECORD} r JOIN public.account a ON a.account_id = r.chain_id;`],
+  ['a view that calls the append function', 'prisma/migrations/20990101000000_x/migration.sql', `CREATE VIEW v AS SELECT ${APPEND}(r.type) FROM public.${RECORD} r JOIN public.account a ON a.account_id = r.chain_id;`],
   ['a file TypeScript cannot parse', 'services/executor/src/x.ts', `export const q = 'SELECT 1 FROM ${RECORD}' +;`],
 ])('%s is flagged', (_name, file, text) => {
   expect(withPlant(file, text).length).toBeGreaterThan(0);
@@ -93,6 +96,7 @@ test.each([
   ['the writable verdict call', 'services/executor/src/x.ts', `export const q = 'SELECT * FROM public.ledger_writable($1, $2, 1000, 1000)';`],
   ['a delegate read', 'services/executor/src/x.ts', `export const f = (tx: any) => tx.${DELEGATE}.findMany({ take: 1 });`],
   ['a bare name in a manifest', 'packages/db/src/x.ts', `export const t = '${RECORD}';`],
+  ['a joined read-only view (Step 1h, the desk projections)', 'prisma/migrations/20990101000000_x/migration.sql', `CREATE VIEW v AS SELECT r.chain_id, r.seq FROM public.${RECORD} r JOIN public.account a ON a.account_id = r.chain_id;`],
   ['a write under packages/ledger/', 'packages/ledger/src/x.ts', `export const q = 'INSERT INTO ${RECORD} VALUES (1)';`],
 ])('%s is not flagged', (_name, file, text) => {
   expect(show(withPlant(file, text))).toEqual([]);

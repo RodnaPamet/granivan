@@ -1,0 +1,551 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`GET /api/v1/cycles answers 200 with its contract, pinned by a snapshot; no JSON number; never the broker account 1`] = `
+{
+  "account_alias": "view-1",
+  "binding": "paper",
+  "cycles": [
+    {
+      "admitted_at": "<instant>",
+      "chain_id": "<account>",
+      "cycle_id": "<uuid>",
+      "origin": null,
+      "outcome": "REFUSED",
+      "plumbing_only": "true",
+      "proposal_seq": null,
+      "refusal": {
+        "code": "CALENDAR_NOT_COVERED",
+        "stage": "SESSION",
+      },
+      "seq": "2",
+      "written_at": "<instant>",
+    },
+    {
+      "admitted_at": "<instant>",
+      "chain_id": "<account>",
+      "cycle_id": "<uuid>",
+      "origin": null,
+      "outcome": "REFUSED",
+      "plumbing_only": "true",
+      "proposal_seq": null,
+      "refusal": {
+        "code": "SESSION_NOT_OPEN",
+        "stage": "SESSION",
+      },
+      "seq": "1",
+      "written_at": "<instant>",
+    },
+  ],
+  "next_before": null,
+}
+`;
+
+exports[`GET /api/v1/journal answers 200 with its contract, pinned by a snapshot; no JSON number; never the broker account 1`] = `
+{
+  "account_alias": "view-1",
+  "binding": "paper",
+  "events": [
+    {
+      "client_order_id": "<client-order-id>",
+      "event_id": "<uuid>",
+      "from_state": "SEND_ATTEMPTED",
+      "kind": "TRANSITION",
+      "recorded_at": "<instant>",
+      "to_state": "ACKNOWLEDGED",
+    },
+    {
+      "client_order_id": "<client-order-id>",
+      "event_id": "<uuid>",
+      "from_state": "RESERVED",
+      "kind": "TRANSITION",
+      "recorded_at": "<instant>",
+      "to_state": "SEND_ATTEMPTED",
+    },
+    {
+      "client_order_id": "<client-order-id>",
+      "event_id": "<uuid>",
+      "from_state": null,
+      "kind": "TRANSITION",
+      "recorded_at": "<instant>",
+      "to_state": "RESERVED",
+    },
+    {
+      "client_order_id": "<client-order-id>",
+      "event_id": "<uuid>",
+      "from_state": "SEND_ATTEMPTED",
+      "kind": "TRANSITION",
+      "recorded_at": "<instant>",
+      "to_state": "UNKNOWN",
+    },
+    {
+      "client_order_id": "<client-order-id>",
+      "event_id": "<uuid>",
+      "from_state": "RESERVED",
+      "kind": "TRANSITION",
+      "recorded_at": "<instant>",
+      "to_state": "SEND_ATTEMPTED",
+    },
+    {
+      "client_order_id": "<client-order-id>",
+      "event_id": "<uuid>",
+      "from_state": null,
+      "kind": "TRANSITION",
+      "recorded_at": "<instant>",
+      "to_state": "RESERVED",
+    },
+  ],
+  "next_before": null,
+  "unknown": [
+    {
+      "client_order_id": "<client-order-id>",
+      "intent": "EXIT",
+      "legs": [
+        {
+          "expiry": "2026-12-31",
+          "ratio": "1",
+          "right": "PUT",
+          "root": "SPY",
+          "settlement": "PHYSICAL",
+          "side": "BUY",
+          "strike": {
+            "instrument": {
+              "currency": "USD",
+              "tick_table": {
+                "effective_from": "2026-11-16",
+                "name": "penny-all-prices",
+              },
+            },
+            "kind": "price",
+            "value": {
+              "as_of": null,
+              "state": "present",
+              "value": {
+                "currency": "USD",
+                "price": "600.000",
+              },
+            },
+          },
+          "style": "AMERICAN",
+          "underlying": "SPY",
+        },
+        {
+          "expiry": "2026-12-31",
+          "ratio": "1",
+          "right": "PUT",
+          "root": "SPY",
+          "settlement": "PHYSICAL",
+          "side": "SELL",
+          "strike": {
+            "instrument": {
+              "currency": "USD",
+              "tick_table": {
+                "effective_from": "2026-11-16",
+                "name": "penny-all-prices",
+              },
+            },
+            "kind": "price",
+            "value": {
+              "as_of": null,
+              "state": "present",
+              "value": {
+                "currency": "USD",
+                "price": "595.000",
+              },
+            },
+          },
+          "style": "AMERICAN",
+          "underlying": "SPY",
+        },
+      ],
+      "net_limit": {
+        "instrument": {
+          "currency": "USD",
+          "tick_table": {
+            "effective_from": "2026-11-16",
+            "name": "penny-all-prices",
+          },
+        },
+        "kind": "price",
+        "value": {
+          "as_of": null,
+          "state": "present",
+          "value": {
+            "currency": "USD",
+            "price": "1.25",
+          },
+        },
+      },
+      "origin": "rules",
+      "price_effect": "DEBIT",
+      "quantity": {
+        "instrument": null,
+        "kind": "quantity",
+        "value": {
+          "as_of": null,
+          "state": "present",
+          "value": "1",
+        },
+      },
+      "reserved_at": "<instant>",
+      "send_attempted_at": "<instant>",
+      "state": "UNKNOWN",
+      "structure_id": "structure-a",
+      "time_in_force": "DAY",
+      "updated_at": "<instant>",
+      "venue": "ibkr",
+    },
+  ],
+  "unknown_more": false,
+}
+`;
+
+exports[`GET /api/v1/orders answers 200 with its contract, pinned by a snapshot; no JSON number; never the broker account 1`] = `
+{
+  "account_alias": "view-1",
+  "binding": "paper",
+  "next_before": null,
+  "orders": [
+    {
+      "client_order_id": "<client-order-id>",
+      "intent": "EXIT",
+      "legs": [
+        {
+          "expiry": "2026-12-31",
+          "ratio": "1",
+          "right": "PUT",
+          "root": "SPY",
+          "settlement": "PHYSICAL",
+          "side": "BUY",
+          "strike": {
+            "instrument": {
+              "currency": "USD",
+              "tick_table": {
+                "effective_from": "2026-11-16",
+                "name": "penny-all-prices",
+              },
+            },
+            "kind": "price",
+            "value": {
+              "as_of": null,
+              "state": "present",
+              "value": {
+                "currency": "USD",
+                "price": "600.000",
+              },
+            },
+          },
+          "style": "AMERICAN",
+          "underlying": "SPY",
+        },
+        {
+          "expiry": "2026-12-31",
+          "ratio": "1",
+          "right": "PUT",
+          "root": "SPY",
+          "settlement": "PHYSICAL",
+          "side": "SELL",
+          "strike": {
+            "instrument": {
+              "currency": "USD",
+              "tick_table": {
+                "effective_from": "2026-11-16",
+                "name": "penny-all-prices",
+              },
+            },
+            "kind": "price",
+            "value": {
+              "as_of": null,
+              "state": "present",
+              "value": {
+                "currency": "USD",
+                "price": "595.000",
+              },
+            },
+          },
+          "style": "AMERICAN",
+          "underlying": "SPY",
+        },
+      ],
+      "net_limit": {
+        "instrument": {
+          "currency": "USD",
+          "tick_table": {
+            "effective_from": "2026-11-16",
+            "name": "penny-all-prices",
+          },
+        },
+        "kind": "price",
+        "value": {
+          "as_of": null,
+          "state": "present",
+          "value": {
+            "currency": "USD",
+            "price": "0.40",
+          },
+        },
+      },
+      "origin": "rules",
+      "price_effect": "DEBIT",
+      "quantity": {
+        "instrument": null,
+        "kind": "quantity",
+        "value": {
+          "as_of": null,
+          "state": "present",
+          "value": "1",
+        },
+      },
+      "reserved_at": "<instant>",
+      "send_attempted_at": "<instant>",
+      "state": "ACKNOWLEDGED",
+      "structure_id": "structure-b",
+      "time_in_force": "DAY",
+      "updated_at": "<instant>",
+      "venue": "ibkr",
+    },
+    {
+      "client_order_id": "<client-order-id>",
+      "intent": "EXIT",
+      "legs": [
+        {
+          "expiry": "2026-12-31",
+          "ratio": "1",
+          "right": "PUT",
+          "root": "SPY",
+          "settlement": "PHYSICAL",
+          "side": "BUY",
+          "strike": {
+            "instrument": {
+              "currency": "USD",
+              "tick_table": {
+                "effective_from": "2026-11-16",
+                "name": "penny-all-prices",
+              },
+            },
+            "kind": "price",
+            "value": {
+              "as_of": null,
+              "state": "present",
+              "value": {
+                "currency": "USD",
+                "price": "600.000",
+              },
+            },
+          },
+          "style": "AMERICAN",
+          "underlying": "SPY",
+        },
+        {
+          "expiry": "2026-12-31",
+          "ratio": "1",
+          "right": "PUT",
+          "root": "SPY",
+          "settlement": "PHYSICAL",
+          "side": "SELL",
+          "strike": {
+            "instrument": {
+              "currency": "USD",
+              "tick_table": {
+                "effective_from": "2026-11-16",
+                "name": "penny-all-prices",
+              },
+            },
+            "kind": "price",
+            "value": {
+              "as_of": null,
+              "state": "present",
+              "value": {
+                "currency": "USD",
+                "price": "595.000",
+              },
+            },
+          },
+          "style": "AMERICAN",
+          "underlying": "SPY",
+        },
+      ],
+      "net_limit": {
+        "instrument": {
+          "currency": "USD",
+          "tick_table": {
+            "effective_from": "2026-11-16",
+            "name": "penny-all-prices",
+          },
+        },
+        "kind": "price",
+        "value": {
+          "as_of": null,
+          "state": "present",
+          "value": {
+            "currency": "USD",
+            "price": "1.25",
+          },
+        },
+      },
+      "origin": "rules",
+      "price_effect": "DEBIT",
+      "quantity": {
+        "instrument": null,
+        "kind": "quantity",
+        "value": {
+          "as_of": null,
+          "state": "present",
+          "value": "1",
+        },
+      },
+      "reserved_at": "<instant>",
+      "send_attempted_at": "<instant>",
+      "state": "UNKNOWN",
+      "structure_id": "structure-a",
+      "time_in_force": "DAY",
+      "updated_at": "<instant>",
+      "venue": "ibkr",
+    },
+  ],
+}
+`;
+
+exports[`GET /api/v1/positions answers 200 with its contract, pinned by a snapshot; no JSON number; never the broker account 1`] = `
+{
+  "account_alias": "view-1",
+  "binding": "paper",
+  "reconciliation": {
+    "outcome": "MATCHED",
+    "reason": "TIMER",
+    "reconciled_at": "<instant>",
+    "reconciliation_id": "<uuid>",
+    "structures": [
+      {
+        "detail": null,
+        "legs": [
+          {
+            "expiry": "2026-12-31",
+            "ratio": "1",
+            "right": "PUT",
+            "root": "SPY",
+            "settlement": "PHYSICAL",
+            "side": "SELL",
+            "strike": {
+              "instrument": {
+                "currency": "USD",
+                "tick_table": {
+                  "effective_from": "2026-11-16",
+                  "name": "penny-all-prices",
+                },
+              },
+              "kind": "price",
+              "value": {
+                "as_of": null,
+                "state": "present",
+                "value": {
+                  "currency": "USD",
+                  "price": "600.000",
+                },
+              },
+            },
+            "style": "AMERICAN",
+            "underlying": "SPY",
+          },
+          {
+            "expiry": "2026-12-31",
+            "ratio": "1",
+            "right": "PUT",
+            "root": "SPY",
+            "settlement": "PHYSICAL",
+            "side": "BUY",
+            "strike": {
+              "instrument": {
+                "currency": "USD",
+                "tick_table": {
+                  "effective_from": "2026-11-16",
+                  "name": "penny-all-prices",
+                },
+              },
+              "kind": "price",
+              "value": {
+                "as_of": null,
+                "state": "present",
+                "value": {
+                  "currency": "USD",
+                  "price": "595.000",
+                },
+              },
+            },
+            "style": "AMERICAN",
+            "underlying": "SPY",
+          },
+        ],
+        "open_quantity": {
+          "instrument": null,
+          "kind": "quantity",
+          "value": {
+            "as_of": "<instant>",
+            "state": "present",
+            "value": "1",
+          },
+        },
+        "status": "OPEN",
+        "structure_id": "structure-b",
+        "uneven_since": null,
+      },
+      {
+        "detail": "an order is UNKNOWN",
+        "legs": [],
+        "open_quantity": {
+          "instrument": null,
+          "kind": "quantity",
+          "value": {
+            "reason": "NOT_RECONCILED",
+            "state": "missing",
+          },
+        },
+        "status": "IN_FLIGHT",
+        "structure_id": "structure-a",
+        "uneven_since": null,
+      },
+    ],
+  },
+}
+`;
+
+exports[`GET /api/v1/trading-state answers 200 with its contract, pinned by a snapshot; no JSON number; never the broker account 1`] = `
+{
+  "account_alias": "view-1",
+  "as_of": "<instant>",
+  "binding": "paper",
+  "frozen": [
+    "structure-a",
+  ],
+  "held": [
+    "ORDER_OUTCOME_UNKNOWN",
+  ],
+  "read_failed": false,
+  "state": "REDUCING",
+}
+`;
+
+exports[`GET /api/v1/triggers answers 200 with its contract, pinned by a snapshot; no JSON number; never the broker account 1`] = `
+{
+  "account_alias": "view-1",
+  "binding": "paper",
+  "more": false,
+  "triggers": [
+    {
+      "code": "ORDER_OUTCOME_UNKNOWN",
+      "held_at": "<instant>",
+      "held_by": "executor_paper",
+      "scope": "ACCOUNT",
+      "structure_id": null,
+      "trigger_id": "<uuid>",
+    },
+    {
+      "code": "ORDER_OUTCOME_UNKNOWN",
+      "held_at": "<instant>",
+      "held_by": "executor_paper",
+      "scope": "STRUCTURE",
+      "structure_id": "structure-a",
+      "trigger_id": "<uuid>",
+    },
+  ],
+}
+`;

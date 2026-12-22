@@ -15,6 +15,7 @@ module.exports = {
     version: '0.0.0',
   },
   rules: {
+    'desk-pages-import-no-database': require('./rules/desk-pages-import-no-database.js'),
     'no-bare-error': require('./rules/no-bare-error.js'),
     'no-float-money': require('./rules/no-float-money.js'),
     'no-raw-prompt-logging': require('./rules/no-raw-prompt-logging.js'),

@@ -2,14 +2,14 @@
 // `python -m granivan_broker_fake --personality <p> --control` through the guarded Python
 // helper (the network guard first), connects the broker MCP client through its start gate,
 // and exposes the fake's test-only control methods (`fake/*`) on the same connection.
+import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import net from 'node:net';
 import path from 'node:path';
 import { BrokerClient, parseBrokerToolPins } from '../../packages/core/src/mcp/broker-client.ts';
 import { JsonRpcConnection, streamTransport, type LineTransport } from '../../packages/core/src/mcp/json-rpc.ts';
 import { tcpTransport } from '../../packages/core/src/mcp/tcp.ts';
 import { BROKER_TOOL_TABLE, type BrokerToolName } from '../../packages/core/schemas/broker-tools.ts';
-import { spawnPythonChild } from './python-child.ts';
+import { spawnPythonChild, startListeningPythonChild } from './python-child.ts';
 import { REPO_ROOT } from './repo-files.ts';
 
 export type Personality = 'alpaca' | 'ibkr';
@@ -32,20 +32,8 @@ export interface StartFakeBrokerOptions {
   /** Faults switched on before tools/list, so a drift or a readOnlyHint flip meets the gate. */
   readonly faults?: Record<string, unknown>;
   readonly timeoutMs?: number;
-  /** Serve over TCP on a free loopback port (`--listen`, Step 1a2) instead of stdio. */
+  /** Serve over TCP on a loopback port the fake binds and states itself (`--listen`, Step 1a2) instead of stdio. */
   readonly tcp?: boolean;
-}
-
-/** A loopback port nothing listens on now (a later bind may still race; tests only). */
-export function freeLoopbackPort(): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const s = net.createServer();
-    s.once('error', reject);
-    s.listen(0, '127.0.0.1', () => {
-      const port = (s.address() as net.AddressInfo).port;
-      s.close(() => resolve(port));
-    });
-  });
 }
 
 async function connectWhenListening(port: number, deadlineMs: number): Promise<LineTransport> {
@@ -61,13 +49,24 @@ async function connectWhenListening(port: number, deadlineMs: number): Promise<L
 
 /** Starts the fake broker and connects the gated client; a refused gate stops the child and rethrows. */
 export async function startFakeBroker(o: StartFakeBrokerOptions): Promise<FakeBroker> {
-  const port = o.tcp === true ? await freeLoopbackPort() : null;
-  const listen = port === null ? [] : ['--listen', `127.0.0.1:${String(port)}`];
-  const child = spawnPythonChild({ module: 'granivan_broker_fake', args: ['--personality', o.personality, '--control', ...listen] });
-  let stderr = '';
-  child.stderr.on('data', (d: Buffer) => {
-    stderr = (stderr + d.toString('utf8')).slice(-4000);
-  });
+  const args = ['--personality', o.personality, '--control'];
+  let child: ChildProcessWithoutNullStreams;
+  let port: number | null = null;
+  let stderr: () => string;
+  if (o.tcp === true) {
+    // The fake binds port 0 itself and states the port: a port picked here could be taken by
+    // another worker's child before the fake binds it, and this test would drive that one.
+    const listening = await startListeningPythonChild({ module: 'granivan_broker_fake', args: [...args, '--listen', '127.0.0.1:0'], event: 'fake_broker.listening', deadlineMs: 20_000 });
+    ({ child, port } = listening);
+    stderr = listening.stderr;
+  } else {
+    child = spawnPythonChild({ module: 'granivan_broker_fake', args });
+    let tail = '';
+    child.stderr.on('data', (d: Buffer) => {
+      tail = (tail + d.toString('utf8')).slice(-4000);
+    });
+    stderr = () => tail;
+  }
   const stop = () =>
     new Promise<void>((resolve) => {
       if (child.exitCode !== null || child.signalCode !== null) return resolve();
@@ -112,7 +111,7 @@ export async function startFakeBroker(o: StartFakeBrokerOptions): Promise<FakeBr
       child.kill('SIGTERM');
       await stop();
     } else await conn.close();
-    if (err instanceof Error && stderr !== '') err.message += `\n(fake broker stderr: ${stderr.trim().split('\n').slice(-3).join(' | ')})`;
+    if (err instanceof Error && stderr() !== '') err.message += `\n(fake broker stderr: ${stderr().trim().split('\n').slice(-3).join(' | ')})`;
     throw err;
   }
 }

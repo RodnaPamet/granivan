@@ -275,6 +275,18 @@ function classifyStatement(stmt: readonly Tok[], ctx: SqlContext): Violation[] {
   }
   if (verb === 'comment') return out;
   if (verb === 'create' && (isWord(stmt[1], 'index') || (isWord(stmt[1], 'unique') && isWord(stmt[2], 'index')))) return out;
+  // A view that reads a ledger table (Step 1h: the desk's projections, desk_cycle and
+  // desk_ledger_tail). Allowed only when its body is one SELECT that writes nothing and joins
+  // another relation: PostgreSQL makes a view automatically updatable only when its FROM holds
+  // exactly one relation, so a write through a joined view fails (55000) before any grant is
+  // read. A one-relation view, a materialized view or a write in the body is flagged.
+  if (verb === 'create' && (words[1] === 'view' || (words[1] === 'or' && words[2] === 'replace' && words[3] === 'view'))) {
+    const body = words.slice(words.indexOf('as') + 1);
+    const writes = body.some((w) => ['insert', 'update', 'delete', 'merge', 'truncate', 'copy', 'into'].includes(w));
+    if (words.includes('as') && body[0] === 'select' && body.includes('join') && !writes && !calls) return out;
+    bad('a view over a ledger object that a write could pass through (one relation, or a write in its body)');
+    return out;
+  }
   if (verb === 'grant' || verb === 'revoke') {
     const on = stmt.findIndex((t) => isWord(t, 'on'));
     // The privileges at parenthesis depth 0 (a column list is not a privilege).
