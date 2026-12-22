@@ -114,6 +114,11 @@ const TOOL_CODES = [
   'REPLAY_CYCLE_NOT_FOUND',
   // py/quant (Step 1g0): the session-table generator, run by hand and by the drift test.
   'CALENDAR_FACT_MISMATCH', 'SESSION_TABLE_DRIFT',
+  // apps/desk (Step 1h): the view API's error envelope. DESK is off the order path: it reads
+  // projections and appends HALT to owner_command (G39, G40, G44).
+  'DESK_SESSION_REFUSED', 'DESK_ORIGIN_REFUSED', 'DESK_REQUEST_INVALID', 'DESK_NOT_FOUND',
+  'DESK_METHOD_NOT_ALLOWED', 'DESK_READ_FAILED', 'DESK_ACCOUNT_UNKNOWN', 'DESK_HALT_NOT_WRITTEN',
+  'OPENAPI_DRIFT',
 ] as const;
 
 export type ErrorCode = (typeof ORDER_PATH_CODES)[number] | (typeof TOOL_CODES)[number];

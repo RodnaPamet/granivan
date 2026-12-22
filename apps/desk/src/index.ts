@@ -1,2 +1,2 @@
-// Placeholder for @granivan/desk: Next.js view API and web desk (Step 1h). No product code yet.
+// @granivan/desk: the view API (/api/v1) and the web desk v0 (Step 1h).
 export const PACKAGE_NAME = '@granivan/desk';

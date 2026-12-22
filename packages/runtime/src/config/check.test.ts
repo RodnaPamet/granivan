@@ -2,6 +2,8 @@
 // T-CFG-1 (every key of every profile schema), T-CFG-2 (connection strings), T-CFG-3
 // (repeated secret values), T-BIND-1 and T-DBB-1. Every case runs the pure checker over a
 // real temporary secrets directory; no socket is opened (the network guard would throw).
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { lookupProcess, PROCESSES, type GranivanError, type OrderPathProcess, type ProcessEntry, type ProcessKind } from '@granivan/core';
 import { z } from 'zod';
 import {
@@ -17,6 +19,7 @@ import {
   type Profile,
   type SecretFile,
 } from '../../../../tests/helpers/runtime-config.ts';
+import { REPO_ROOT } from '../../../../tests/helpers/repo-files.ts';
 import { checkProcessConfig, isConnectionString, type ProcessConfig } from './check.ts';
 import { readSecretsSnapshot } from './read.ts';
 import { ConfigRefusal } from './refusal.ts';
@@ -217,6 +220,38 @@ describe('T-BIND-1 and T-DBB-1', () => {
     const missing = clone(validConfig('desk', 'live'));
     delete (missing['connections'] as Doc)['live'];
     expect(refusal(() => run(desk, renderYaml(missing), requiredFiles(desk))).message).toBe('CONFIG_REFUSED: missing required key connections.live');
+  });
+
+  // Step 1h (OD-99, G30): the desk listens on loopback only, where Tailscale Serve on the same
+  // host is its one caller; any other host, a missing view section or a relative login file refuses.
+  test.each([
+    ['http.host', '0.0.0.0'],
+    ['http.host', 'desk.example.ts.net'],
+    ['http.host', '::'],
+    ['http.port', 65536],
+    ['session.allowed_login_file', 'allowed-login'],
+    ['session.ttl_s', 59],
+    ['stream.poll_ms', 50],
+    ['display.stale_after_s', 0],
+  ] as const)('desk: %s %j refuses', (keyPath, value) => {
+    const desk = entryOf('desk');
+    const r = refusal(() => run(desk, renderYaml(setPath(validConfig('desk', 'paper'), keyPath, value)), requiredFiles(desk)));
+    expect([r.code, r.fields.keyPath]).toEqual(['CONFIG_REFUSED', keyPath]);
+  });
+
+  test.each(['http', 'session', 'stream', 'display'])('desk: a missing %s section refuses', (section) => {
+    const desk = entryOf('desk');
+    const doc = Object.fromEntries(Object.entries(clone(validConfig('desk', 'paper'))).filter(([k]) => k !== section)) as Doc;
+    expect(refusal(() => run(desk, renderYaml(doc), requiredFiles(desk))).message).toBe(`CONFIG_REFUSED: missing required key ${section}`);
+  });
+
+  test('desk: the committed files listen on loopback on a fixed port, and name each binding’s account by alias', () => {
+    for (const f of ['deploy/config/desk.yaml', 'deploy/config/dev/desk.yaml']) {
+      const text = readFileSync(path.join(REPO_ROOT, f), 'utf8');
+      const c = run(entryOf('desk'), text, requiredFiles(entryOf('desk')), f.includes('/dev/'));
+      if (c.kind !== 'desk') throw new TypeError('not a desk config');
+      expect([f, c.view.http.host, c.view.http.port > 0, c.connections.paper.accountAlias]).toEqual([f, '127.0.0.1', true, 'paper-main']);
+    }
   });
 
   test('every registry process has a valid fixture of each allowed profile', () => {

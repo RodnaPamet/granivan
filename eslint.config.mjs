@@ -131,6 +131,13 @@ export default defineConfig(
     rules: { 'local/no-raw-prompt-logging': 'error' },
   },
   {
+    // G44 (Step 1h): no apps/desk page, server component or layout imports the database client
+    // or a repository; a page reads /api/v1 only. eslint-rules/rules/desk-pages-import-no-database.config.test.ts
+    // holds this scope; tests/guards/desk-pages-reach-no-database-client.test.ts follows the imports.
+    files: ['apps/desk/src/pages/**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}'],
+    rules: { 'local/desk-pages-import-no-database': 'error' },
+  },
+  {
     // eslint-rules/ is CommonJS: require() is how it loads its rules.
     files: ['eslint-rules/**/*.js'],
     languageOptions: { sourceType: 'commonjs' },

@@ -58,6 +58,9 @@ const ledgerRead: Partial<Record<RoleBase, readonly TablePrivilege[]>> = Object.
   LEDGER_ROLES.map((base) => [base, ['SELECT'] as const]),
 );
 
+/** Step 1h: the desk's read projections, the only relations desk reads beside account's three columns. */
+export const DESK_VIEWS = ['desk_cycle', 'desk_order', 'desk_journal_event', 'desk_position', 'desk_trigger', 'desk_ledger_tail'] as const;
+
 /** The roles that read database_binding: 0d's five ledger roles, and desk and validator_review (Step 0e). */
 export const DATABASE_BINDING_READERS = [...LEDGER_ROLES, 'desk', 'validator_review'] as const satisfies readonly RoleBase[];
 const databaseBindingRead: Partial<Record<RoleBase, readonly TablePrivilege[]>> = Object.fromEntries(
@@ -261,6 +264,10 @@ export const GRANTS: readonly TableGrants[] = [
     tablePrivileges: { executor: ['SELECT'] },
     columnPrivileges: { executor: { INSERT: ['account_id', 'intent_id', 'kind', 'subject', 'client_order_id', 'oer_actions', 'body'] } },
   },
+  // Step 1h: the desk's read projections (§3.2 DESK "read projections", §9.1). Views that
+  // name their columns, join the alias and leave out every column that can carry the broker
+  // account number or another licence class's bytes; desk reads them and nothing under them.
+  ...DESK_VIEWS.map((table) => ({ table, testOnly: false, tablePrivileges: { desk: ['SELECT'] as const }, columnPrivileges: {} })),
   ...AUTHORITY_TABLES.filter((t) => !BUILT_AUTHORITY_TABLES.includes(t)).map((table) => ({ table, testOnly: true, tablePrivileges: {}, columnPrivileges: {} })),
 ];
 

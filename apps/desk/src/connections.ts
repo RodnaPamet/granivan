@@ -4,6 +4,9 @@
 // its password file is not touched. Every read goes through readFrom, which labels the
 // result with the binding it came from. Step 7d deletes the `brake` parameter; then only
 // the desk role's grants gate the live connection.
+//
+// Step 1h: once the paper binding checks, connectDesk starts the view API and the pages
+// (server.ts) on the paper connection, on loopback; close stops them before the clients.
 import path from 'node:path';
 import { roleOfDesk, type Binding } from '@granivan/core';
 import { createDbClient, type DbClient, type DbClientOptions, type Tx } from '@granivan/db';
@@ -14,9 +17,11 @@ import {
   dbClientOptionsOf,
   type Connected,
   type DeskConfig,
+  type DeskStartContext,
   type ReadyCheck,
-  type StartContext,
 } from '@granivan/runtime';
+import { allowedLoginFromFile, SessionStore } from './api/session.ts';
+import { createDeskServer, type DeskServer } from './server.ts';
 
 export type OpenDeskConnection<B extends Binding> = { readonly binding: B; readonly state: 'open'; readonly db: DbClient };
 export type ClosedDeskConnection<B extends Binding> = { readonly binding: B; readonly state: 'closed'; readonly reason: 'LIVE_NOT_ENABLED' };
@@ -74,9 +79,11 @@ export function deskLiveConnectionCheck(c: DeskConnection<'live'>, config: DeskC
 }
 
 /** Start step 12 for desk: open, check the paper binding (and live, once it may open), and the checks. */
-export async function connectDesk(config: DeskConfig, ctx: StartContext, brake: boolean, deps: DeskConnectionDeps = DESK_CONNECTION_DEPS): Promise<Connected> {
+export async function connectDesk(config: DeskConfig, ctx: DeskStartContext, brake: boolean, deps: DeskConnectionDeps = DESK_CONNECTION_DEPS): Promise<Connected> {
   const conns = openDeskConnections(config, brake, ctx.secretsRoot, deps);
+  let server: DeskServer | null = null;
   const close = async () => {
+    if (server !== null) await server.close().catch(() => undefined);
     await conns.paper.db.close().catch(() => undefined);
     if (conns.live.state === 'open') await conns.live.db.close().catch(() => undefined);
   };
@@ -84,6 +91,9 @@ export async function connectDesk(config: DeskConfig, ctx: StartContext, brake: 
   try {
     await checkDatabaseBinding(conns.paper.db, { binding: 'paper', database: config.connections.paper.name }, timeoutMs);
     if (conns.live.state === 'open') await checkDatabaseBinding(conns.live.db, { binding: 'live', database: config.connections.live.name }, timeoutMs);
+    server = startView(config, ctx, conns.paper);
+    const at = await server.listen();
+    ctx.log.info('desk.view_listening', { host: at.address, port: at.port });
   } catch (err) {
     await close();
     throw err;
@@ -95,4 +105,17 @@ export async function connectDesk(config: DeskConfig, ctx: StartContext, brake: 
     deskLiveConnectionCheck(conns.live, config, timeoutMs),
   ];
   return { checks, close };
+}
+
+/** The view API and the pages on the paper connection (Step 1h); live is not served while the brake holds. */
+export function startView(config: DeskConfig, ctx: DeskStartContext, paper: OpenDeskConnection<'paper'>): DeskServer {
+  const v = config.view;
+  const sessions = new SessionStore({ clock: ctx.clock, ttlS: v.session.ttlS, allowedLogin: allowedLoginFromFile(v.session.allowedLoginFile) });
+  return createDeskServer({
+    deps: { db: paper.db, accountAlias: config.connections.paper.accountAlias, clock: ctx.clock, log: ctx.log, sessions },
+    host: v.http.host,
+    port: v.http.port,
+    pollMs: v.stream.pollMs,
+    staleAfterS: v.display.staleAfterS,
+  });
 }

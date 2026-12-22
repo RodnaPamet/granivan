@@ -8,6 +8,7 @@
   "dependencies": {
     "@granivan/core": "0.0.0",
     "@granivan/db": "0.0.0",
-    "@granivan/runtime": "0.0.0"
+    "@granivan/runtime": "0.0.0",
+    "zod": "4.6.7"
   }
 }

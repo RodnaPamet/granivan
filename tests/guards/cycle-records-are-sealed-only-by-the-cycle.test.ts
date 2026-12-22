@@ -26,6 +26,7 @@ export const NAMES_THE_TYPE: Readonly<Record<string, string>> = {
   'apps/console/src/replay/replay.ts': 'the replay, which reads the records',
   'apps/console/src/replay/command.ts': 'the replay command, which names the record it looks for',
   'scripts/dev/cycle-check.ts': "the dev stack's cycle check, which reads the record after the Proposal",
+  'prisma/migrations/20261222200000_desk_views/migration.sql': "the desk's cycle view (Step 1h), which reads the records' outcome fields",
 };
 
 const isTest = (f: string) => f.startsWith('tests/') || /\.test\.ts$/.test(f) || /(^|\/)tests\//.test(f) || /(^|\/)test_[^/]*\.py$/.test(f);

@@ -213,9 +213,25 @@ export interface OrderPathConfig extends CommonConfig {
   readonly executor: ExecutorConfig | null;
 }
 
+/** A desk connection: the database and the account desk shows and halts there (Step 1h). */
+export interface DeskConnectionConfig extends ConnectionConfig {
+  readonly accountAlias: string;
+}
+
+/** Step 1h: the view API and the web desk. */
+export interface DeskViewConfig {
+  /** Loopback only: Tailscale Serve on the same host is the one caller (OD-99, G30). */
+  readonly http: { readonly host: '127.0.0.1' | '::1'; readonly port: number };
+  /** The host file holding the one allowed Tailscale login, and the session's life. */
+  readonly session: { readonly allowedLoginFile: string; readonly ttlS: number };
+  readonly stream: { readonly pollMs: number };
+  readonly display: { readonly staleAfterS: number };
+}
+
 export interface DeskConfig extends CommonConfig {
   readonly kind: 'desk';
-  readonly connections: { readonly paper: ConnectionConfig; readonly live: ConnectionConfig };
+  readonly connections: { readonly paper: DeskConnectionConfig; readonly live: DeskConnectionConfig };
+  readonly view: DeskViewConfig;
 }
 
 export type ProcessConfig = OrderPathConfig | DeskConfig;
@@ -634,7 +650,20 @@ export function checkProcessConfig(i: ConfigInputs, opts: CheckOptions = {}): Pr
   const common = commonOf(d, prof);
   if (!entry.orderPath) {
     const c = d['connections'] as Record<string, Record<string, unknown>>;
-    return { ...common, kind: 'desk', connections: { paper: connectionOf(c['paper'] as Record<string, unknown>), live: connectionOf(c['live'] as Record<string, unknown>) } };
+    const deskConn = (x: Record<string, unknown>): DeskConnectionConfig => ({ ...connectionOf(x), accountAlias: x['account_alias'] as string });
+    const http = d['http'] as Record<string, unknown>;
+    const session = d['session'] as Record<string, unknown>;
+    return {
+      ...common,
+      kind: 'desk',
+      connections: { paper: deskConn(c['paper'] as Record<string, unknown>), live: deskConn(c['live'] as Record<string, unknown>) },
+      view: {
+        http: { host: http['host'] as '127.0.0.1' | '::1', port: http['port'] as number },
+        session: { allowedLoginFile: session['allowed_login_file'] as string, ttlS: session['ttl_s'] as number },
+        stream: { pollMs: (d['stream'] as Record<string, unknown>)['poll_ms'] as number },
+        display: { staleAfterS: (d['display'] as Record<string, unknown>)['stale_after_s'] as number },
+      },
+    };
   }
   return {
     ...common,

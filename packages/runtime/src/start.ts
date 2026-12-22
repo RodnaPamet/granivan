@@ -85,6 +85,13 @@ export interface Connected {
   close(): Promise<void>;
 }
 
+/** Step 1h: what desk's connect step is given beside the start context: its clock (G3) and logger. */
+export interface DeskStartContext extends StartContext {
+  /** The process clock: the replay clock on the dev stack (Step 1a2), else the system clock. */
+  readonly clock: Clock;
+  readonly log: Logger;
+}
+
 /** What an order-path process's own start (step 13b) is given. */
 export interface ExtendContext extends StartContext {
   readonly config: OrderPathConfig;
@@ -120,8 +127,8 @@ export interface StartOptions {
   readonly extend?: (ctx: ExtendContext) => Promise<ProcessExtension>;
   /** Checks after the runtime's own (the validator's signing_key). */
   readonly extraChecks?: (ctx: StartContext) => readonly ReadyCheck[];
-  /** Desk only: opens its connections and checks the paper binding (step 12). */
-  readonly connectDesk?: (config: DeskConfig, ctx: StartContext, brake: boolean) => Promise<Connected>;
+  /** Desk only: opens its connections and checks the paper binding (step 12); Step 1h starts its view API there. */
+  readonly connectDesk?: (config: DeskConfig, ctx: DeskStartContext, brake: boolean) => Promise<Connected>;
 }
 
 export interface RunStartOptions extends StartOptions {
@@ -371,7 +378,7 @@ export async function runStart(o: RunStartOptions): Promise<StartOutcome> {
       }
     } else if (!entry.orderPath && config.kind === 'desk') {
       if (o.connectDesk === undefined) throw new GranivanError('CONFIG_REFUSED', 'desk started without its connections');
-      const connected = await o.connectDesk(config, ctx, brake);
+      const connected = await o.connectDesk(config, { ...ctx, clock, log }, brake);
       closers.push(() => connected.close());
       work.close_database.push({ run: () => connected.close() });
       checks.push(...connected.checks);
