@@ -26,12 +26,19 @@ that binds it goes here.
   and `packages/runtime/src/replay-clock-source.ts`.
 - **G7 (MCP).** `mcp/` speaks the broker contract over stdio and over TCP (`serve_tcp`,
   `TcpTransport`, Step 1a2), one line per message both ways; a TCP server serves one client
-  at a time and closes a second unanswered (§3.5). No call is resent.
+  at a time and closes a second unanswered (§3.5). No call is resent. A handler that
+  raises `DropConnectionError` closes its connection unanswered, and `first_line_timeout_ms`
+  closes one whose first line does not come in time (Step 1b2: ibkr-orders' client gate).
+  The one client slot is freed before the served connection's socket closes, so a client
+  that has seen the close finds the slot free when it connects again
+  (`tests/test_mcp.py`, the slot-freed-before-the-close test).
+  A client may carry a token in `initialize`'s `_meta` (`CLIENT_TOKEN_META`, the twin of
+  `packages/core/src/mcp/broker-client.ts`).
 - **G31, G41 (broker services).** `live_binding.py` holds `LIVE_BINDING_ENABLED = False`,
   the twin of `packages/core/src/live-binding.ts`, defined once
   (`tests/py/test_live_binding_enabled_single_definition.py`); only Step 7d lifts it.
   `broker_services.py` registers every Python broker service per binding (alpaca-read and
-  ibkr-read today: name, module, secrets) and runs the first steps of its start: the arguments, the name, then the brake,
+  ibkr-read and ibkr-orders today: name, module, secrets) and runs the first steps of its start: the arguments, the name, then the brake,
   before any file is read, with the TypeScript exit table. A new py/broker_* main is
   registered there, or `tests/guards/every-live-process-refuses.test.ts` fails.
   `settings.read_start_secret` is the one reader of a secret's value after `load_settings`.

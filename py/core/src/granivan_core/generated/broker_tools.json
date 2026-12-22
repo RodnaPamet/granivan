@@ -2550,7 +2550,7 @@
       "name": "get_executions",
       "kind": "read",
       "status": "APPROVED",
-      "definition_id": "d1f2cc5f0fdde5936f73afc18ea8a032967b870c9e75f48a3d5448aa313fa2f2",
+      "definition_id": "969e553b154dec9c4a1bc923ce92661dbea12ba76c543dab34214cbfac58fbed",
       "definition": {
         "name": "get_executions",
         "description": "The execution stream from a cursor, keyed by execution id; a correction names the execution it corrects.",
@@ -2784,6 +2784,29 @@
                       "null"
                     ],
                     "pattern": "^[\\x21-\\x7e]{1,64}$"
+                  },
+                  "commission": {
+                    "type": "object",
+                    "properties": {
+                      "amount": {
+                        "type": "string",
+                        "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+                        "x-granivan-kind": "money"
+                      },
+                      "currency": {
+                        "type": "string",
+                        "enum": [
+                          "USD",
+                          "EUR"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "amount",
+                      "currency"
+                    ],
+                    "additionalProperties": false,
+                    "title": "MoneyForm"
                   },
                   "licence": {
                     "type": "string",

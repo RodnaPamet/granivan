@@ -40,6 +40,8 @@ def test_the_outgoing_table_agrees_with_ib_asyncs_message_ids() -> None:
     ids = {
         "REQ_MKT_DATA": 1,
         "CANCEL_MKT_DATA": 2,
+        "PLACE_ORDER": 3,
+        "CANCEL_ORDER": 4,
         "REQ_EXECUTIONS": 7,
         "REQ_CONTRACT_DATA": 9,
         "REQ_ALL_OPEN_ORDERS": 16,
@@ -54,6 +56,8 @@ def test_the_outgoing_table_agrees_with_ib_asyncs_message_ids() -> None:
     }
     assert {getattr(msgids, k) for k in ids} == set(OUTGOING)
     assert all(getattr(msgids, k) == v for k, v in ids.items())
+    # No global cancel is decodable: a cassette replay fails on any such frame (Step 1b2).
+    assert msgids.REQ_GLOBAL_CANCEL not in OUTGOING
 
 
 def test_every_fake_account_id_has_ibkrs_shape() -> None:

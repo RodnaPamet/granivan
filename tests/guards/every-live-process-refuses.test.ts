@@ -36,7 +36,7 @@ describe('the Python broker services', () => {
   test('every live entry refuses LIVE_NOT_ENABLED with 64 before it reads a file', async () => {
     const services = await pythonBrokerServices();
     const liveOnes = services.filter((s) => s.binding === 'live');
-    expect(liveOnes.map((s) => s.name)).toEqual(['alpaca-read-live', 'ibkr-read-live']);
+    expect(liveOnes.map((s) => s.name)).toEqual(['alpaca-read-live', 'ibkr-read-live', 'ibkr-orders-live']);
     const problems = await Promise.all(liveOnes.map((s) => pythonRefusalProblem(s.module, s.name, PYTHON_START_MS)));
     expect(problems.filter((p) => p !== null)).toEqual([]);
   }, 120_000);

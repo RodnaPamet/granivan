@@ -125,13 +125,28 @@ start (G31). Nothing here runs in CI (G49).
   read tools over MCP on TCP, for the Validator signer only (§3.5). It runs the health
   check at start and on every reconnect, and stops if the gateway opens any account but
   the configured paper account.
+- `ibkr-orders-paper`: `py/broker_ibkr` (Step 1b2), the broker contract's order tools
+  (place, cancel, replace, get; preview answers `unsupported` until Step 5c2) and the reads
+  the Executor needs, over MCP on TCP, for the Executor only: the first message of a
+  connection must carry the client token, and a second connection, or one without the
+  token, is dropped unanswered and logged (§3.5). It sends each order as one guaranteed
+  SMART BAG at a limit on the orders clientId, never retries a write, and refuses every
+  write with `GATEWAY_RESTART_WINDOW` in the daily restart window. It refuses to start
+  until probe (a) (`py/broker_ibkr/probes/combo_price_sign.py`) has recorded the sign
+  convention of a combination's limit as a fact file. On an internal network with the
+  gateway, and on `ibkr-orders-paper-clients`, which Step 1i joins to executor-paper.
 
 ### What the host provides
 
 - `/run/secrets/ibkr-password-paper` (mode 0400): the paper password, mounted only into
   `ibgw-paper`, read by the image as `TWS_PASSWORD_FILE`.
 - `/run/secrets/ibkr-account-id-paper` (mode 0400): the paper account id, mounted only
-  into `ibkr-read-paper`.
+  into `ibkr-read-paper` and `ibkr-orders-paper`.
+- `/run/secrets/ibkr-orders-client-token-paper` (mode 0400): at least 32 characters, made
+  on the host (for example `openssl rand -hex 32`), mounted only into `ibkr-orders-paper`
+  and, from Step 1i, `executor-paper`.
+- `/etc/granivan/ibkr-orders-paper.yaml`: the order service's configuration, ibkr-read's
+  keys plus `write_deadline_ms` and `client_first_line_ms`.
 - `IBGW_PAPER_USERNAME` in the environment of `make`: the image has no file form of the
   username. It is never written into a tracked file.
 - `/etc/granivan/ibkr-read-paper.yaml`: ibkr-read's configuration
@@ -149,6 +164,7 @@ the gateway runs (MH-12): IBKR ends the other session.
 make paper-up      # verify the image's digest and cosign signature, write the env file, start ibgw-paper
 make paper-check   # once the gateway has logged in (and any second factor is answered)
 make paper-read    # the health check again, then ibkr-read-paper
+make paper-orders  # the health check again, then ibkr-orders-paper (refuses until probe (a) is recorded)
 make paper-down
 ```
 

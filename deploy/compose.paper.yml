@@ -1,6 +1,7 @@
 # The paper stack's broker zone (Step 1b0, OD-97): IB Gateway for the paper username
-# (ibgw-paper) and the read service over it (ibkr-read-paper). Step 1b2 adds
-# ibkr-orders-paper; Step 1i takes this file over as the Mac's production compose file.
+# (ibgw-paper), the read service over it (ibkr-read-paper) and the order service
+# (ibkr-orders-paper, Step 1b2); Step 1i takes this file over as the Mac's production
+# compose file.
 # deploy/README.md says how to bring it up (`make paper-up`).
 #
 # Paper only (G41): no live gateway, no read-only username and no ibgw-read exist before
@@ -15,7 +16,11 @@
 #   form, so it comes from the host's environment at `docker compose up`
 #   (IBGW_PAPER_USERNAME), never from a tracked file;
 # - the paper account id: the secret file ibkr-account-id-paper, mounted only into
-#   ibkr-read-paper, which compares it with the account the gateway opens (item 9);
+#   ibkr-read-paper and ibkr-orders-paper, which compare it with the account the gateway
+#   opens (Step 1b0 item 9), and which ibkr-orders writes on each order;
+# - the order service's client token: the secret file ibkr-orders-client-token-paper,
+#   mounted only into ibkr-orders-paper here, and into executor-paper when Step 1i adds it
+#   (tests/guards/order-service-client-token-is-held-by-its-executor-only.test.ts);
 # - the daily restart time and the master client id: ibkr-read's configuration, written
 #   into the --env-file by `python -m granivan_broker_ibkr.deploy env` (G3: configuration,
 #   never a local clock).
@@ -32,12 +37,18 @@ networks:
   # Where the Validator signer reaches ibkr-read-paper (§3.5). Step 1i joins the Validator.
   ibkr-read-paper-clients:
     internal: true
+  # Where the Executor reaches ibkr-orders-paper, and nothing else (§3.5, Step 1b2). Step
+  # 1i joins executor-paper.
+  ibkr-orders-paper-clients:
+    internal: true
 
 secrets:
   ibkr-password-paper:
     file: /run/secrets/ibkr-password-paper
   ibkr-account-id-paper:
     file: /run/secrets/ibkr-account-id-paper
+  ibkr-orders-client-token-paper:
+    file: /run/secrets/ibkr-orders-client-token-paper
 
 services:
   ibgw-paper:
@@ -109,4 +120,21 @@ services:
     volumes:
       # Step 1i writes the paper stack's configuration files.
       - /etc/granivan/ibkr-read-paper.yaml:/etc/granivan/ibkr-read-paper.yaml:ro
+    depends_on: [ibgw-paper]
+
+  ibkr-orders-paper:
+    image: granivan-broker-ibkr:local
+    command: ["--process", "ibkr-orders-paper", "--config", "/etc/granivan/ibkr-orders-paper.yaml"]
+    # A stopped order service sends nothing: it is not restarted into a loop (§13.4).
+    restart: "no"
+    # The gateway's network and the Executor's network; no route out (ibkr-orders reaches
+    # only the gateway; deploy/egress/vault.yaml gives it no host). No published port.
+    networks: [ibgw-paper-private, ibkr-orders-paper-clients]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    read_only: true
+    secrets: [ibkr-account-id-paper, ibkr-orders-client-token-paper]
+    volumes:
+      # Step 1i writes the paper stack's configuration files.
+      - /etc/granivan/ibkr-orders-paper.yaml:/etc/granivan/ibkr-orders-paper.yaml:ro
     depends_on: [ibgw-paper]

@@ -9,7 +9,10 @@
         "BROKER_CLIENT_ORDER_ID_REUSED",
         "BROKER_ORDER_NOT_FOUND",
         "BROKER_ORDER_REJECTED",
-        "BROKER_CALL_FAILED"
+        "BROKER_CALL_FAILED",
+        "GATEWAY_RESTART_WINDOW",
+        "GATEWAY_NOT_STARTED",
+        "GATEWAY_UNHEALTHY"
       ]
     },
     "detail": {

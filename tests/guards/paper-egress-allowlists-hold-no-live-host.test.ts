@@ -59,15 +59,17 @@ test('the venue zone gives alpaca-read-paper the data host and the paper trading
   expect(doc['alpaca-read-live']).toEqual([]);
 });
 
-test('the vault zone gives ibgw-paper only IBKR TWS servers on 4000 and 4001, and ibkr-read-paper nothing', () => {
+test('the vault zone gives ibgw-paper only IBKR TWS servers on 4000 and 4001, and ibkr-read-paper and ibkr-orders-paper nothing', () => {
   const doc = parse(readRepoFile('deploy/egress/vault.yaml')) as Record<string, string[]>;
-  expect(Object.keys(doc).sort()).toEqual(['ibgw-paper', 'ibkr-read-paper']);
+  expect(Object.keys(doc).sort()).toEqual(['ibgw-paper', 'ibkr-orders-paper', 'ibkr-read-paper']);
   expect(doc['ibgw-paper']?.every((e) => /^[a-z0-9-]+\.ibllc\.com:(4000|4001)$/.test(e))).toBe(true);
   expect(doc['ibkr-read-paper']).toEqual([]);
+  expect(doc['ibkr-orders-paper']).toEqual([]);
 });
 
 test.each([
   ['a TWS port outside a gateway block', 'ibkr-read-paper:\n  - "ndc1.ibllc.com:4001"\n', 'not an exact host:443'],
+  ['a TWS port in the order service block', 'ibkr-orders-paper:\n  - "ndc1.ibllc.com:4001"\n', 'not an exact host:443'],
   ['a TWS port on a host that is not a TWS server', 'ibgw-paper:\n  - "example.com:4001"\n', 'not an exact host:443'],
   ['a live gateway block', 'ibgw-live:\n  - "ndc1.ibllc.com:4001"\n', 'a live gateway block exists before Phase 5'],
   ['the live trading host in a paper block', 'alpaca-read-paper:\n  - "api.alpaca.markets:443"\n', 'the paper service alpaca-read-paper may reach the live host api.alpaca.markets'],

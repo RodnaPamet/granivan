@@ -19,5 +19,8 @@ class BrokerToolError(GeneratedModel):
         "BROKER_ORDER_NOT_FOUND",
         "BROKER_ORDER_REJECTED",
         "BROKER_CALL_FAILED",
+        "GATEWAY_RESTART_WINDOW",
+        "GATEWAY_NOT_STARTED",
+        "GATEWAY_UNHEALTHY",
     ]
     detail: Annotated[StrictStr, Field(max_length=512)]

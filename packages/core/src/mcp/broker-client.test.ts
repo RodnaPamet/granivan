@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { canonicalJsonText } from '../canonical-json.ts';
 import { codeOf } from '../errors.ts';
-import { BrokerClient, classifyTool, MCP_PROTOCOL_VERSION, parseBrokerToolPins, type BrokerClientOptions } from './broker-client.ts';
+import { BrokerClient, classifyTool, CLIENT_TOKEN_META, MCP_PROTOCOL_VERSION, parseBrokerToolPins, type BrokerClientOptions } from './broker-client.ts';
 import { JsonRpcConnection, type LineTransport } from './json-rpc.ts';
 
 const PINS_TEXT = readFileSync(path.resolve(__dirname, '../../schemas/generated/broker-tools.json'), 'utf8');
@@ -28,6 +28,8 @@ const ACCOUNT = {
 interface Script {
   tools?: unknown[];
   protocolVersion?: string;
+  /** Every initialize's params, as the server received them. */
+  inits?: Record<string, unknown>[];
   call?: (name: string, args: unknown) => unknown;
   silent?: boolean;
 }
@@ -42,6 +44,7 @@ function scripted(script: Script): { transport: LineTransport; calls: { name: st
       const msg = JSON.parse(line) as { id?: number; method: string; params: Record<string, unknown> };
       if (msg.id === undefined) return;
       let result: unknown;
+      if (msg.method === 'initialize') script.inits?.push(msg.params);
       if (msg.method === 'initialize') result = { protocolVersion: script.protocolVersion ?? MCP_PROTOCOL_VERSION, capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'scripted', version: '0' } };
       else if (msg.method === 'tools/list') result = { tools: script.tools ?? DEFINITIONS };
       else if (msg.method === 'tools/call') {
@@ -126,6 +129,15 @@ describe('the start gate', () => {
 
   test('another protocol version: BROKER_TOOL_DRIFT', async () => {
     expect(await refusal(connect({ protocolVersion: '2024-11-05' }))).toBe('BROKER_TOOL_DRIFT');
+  });
+
+  test("an order service's client token goes in initialize's _meta, once; without one there is no _meta (Step 1b2)", async () => {
+    const withToken: Script = { inits: [] };
+    (await connect(withToken, { clientToken: 'throwaway-token' })).close();
+    expect(withToken.inits).toEqual([expect.objectContaining({ _meta: { [CLIENT_TOKEN_META]: 'throwaway-token' } })]);
+    const without: Script = { inits: [] };
+    (await connect(without)).close();
+    expect(without.inits?.[0]).not.toHaveProperty('_meta');
   });
 
   test('a malformed pins file is refused', () => {

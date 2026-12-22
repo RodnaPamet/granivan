@@ -16,8 +16,10 @@ that binds it goes here.
   `rest.AlpacaRest` sets `_retry` to 0 and `_retry_codes` to none after the library's
   constructor, and `http.GuardedSession` refuses the same request twice inside one call
   (`tests/test_service.py` proves the library as pinned would resend a 429). Never use
-  alpaca-py's `TradingClient` or the data clients: they take no `retry_attempts`. The
-  ruff/lint rule over every py/broker_* is Step 1b2's. Since OD-98 the Phase 1 service
+  alpaca-py's `TradingClient` or the data clients: they take no `retry_attempts`. Over
+  every py/broker_* the guard `tests/py/test_python_broker_path_never_retries.py`
+  (Step 1b2) refuses a retrying library, a retry decorator and a retry setting other
+  than 0 or none. Since OD-98 the Phase 1 service
   here reads market data only; the Alpaca order service is Phase 17's (OD-97).
 - **G5.** Limit orders only for options; a combination is one order, never leg by leg.
 - **G8.** A status moves only on broker evidence, never on an error code alone.

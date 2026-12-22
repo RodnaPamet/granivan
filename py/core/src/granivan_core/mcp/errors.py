@@ -24,17 +24,26 @@ BrokerCode = Literal[
     "BROKER_ORDER_REJECTED",
     "BROKER_CALL_FAILED",
     "BROKER_RESPONSE_INVALID",
+    "GATEWAY_RESTART_WINDOW",
+    "GATEWAY_NOT_STARTED",
+    "GATEWAY_UNHEALTHY",
 ]
 BROKER_CODES: Final[frozenset[str]] = frozenset(get_args(BrokerCode))
 
 # The codes a tool result with isError: true may carry (BROKER_TOOL_ERROR_CODES in
 # packages/core/schemas/broker-contract.ts; the generated BrokerToolError holds the same set).
+# GATEWAY_RESTART_WINDOW, GATEWAY_NOT_STARTED and GATEWAY_UNHEALTHY (Step 1b2): a write
+# refused before anything reached the broker; BROKER_CALL_FAILED on a write is an outcome
+# not known (broker-contract.ts says what each code says about a send).
 ToolErrorCode = Literal[
     "BROKER_REQUEST_INVALID",
     "BROKER_CLIENT_ORDER_ID_REUSED",
     "BROKER_ORDER_NOT_FOUND",
     "BROKER_ORDER_REJECTED",
     "BROKER_CALL_FAILED",
+    "GATEWAY_RESTART_WINDOW",
+    "GATEWAY_NOT_STARTED",
+    "GATEWAY_UNHEALTHY",
 ]
 TOOL_ERROR_CODES: Final[frozenset[str]] = frozenset(get_args(ToolErrorCode))
 

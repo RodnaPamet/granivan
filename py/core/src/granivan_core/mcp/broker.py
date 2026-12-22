@@ -111,6 +111,7 @@ class BrokerClient:
         timeout_ms: int = DEFAULT_TIMEOUT_MS,
         pins: PinTable | None = None,
         extension_prefixes: Sequence[str] = (),
+        client_token: str | None = None,
     ) -> None:
         self.mcp = McpClient(
             transport,
@@ -120,6 +121,7 @@ class BrokerClient:
             client_name=client_name,
             timeout_ms=timeout_ms,
             extension_prefixes=extension_prefixes,
+            client_token=client_token,
         )
 
     def start(self) -> BrokerClient:

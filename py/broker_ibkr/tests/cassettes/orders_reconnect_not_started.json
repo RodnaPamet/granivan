@@ -1,0 +1,10 @@
+{
+  "header": {
+    "format": "granivan.ibkr-cassette/1",
+    "values": "synthetic",
+    "note": "No gateway listens on the reconnect."
+  },
+  "server_version": 228,
+  "connect": "refuse",
+  "steps": []
+}

@@ -83,7 +83,7 @@ from granivan_broker_ibkr.contracts import (
 )
 from granivan_broker_ibkr.gateway import GatewaySession, ReadTimeoutError
 from granivan_broker_ibkr.health import Health
-from granivan_broker_ibkr.numbers import price_text, tick_price, tick_size, to_dec
+from granivan_broker_ibkr.numbers import is_absent, price_text, tick_price, tick_size, to_dec
 from granivan_broker_ibkr.pacing import PacingGate, PacingRefusedError
 from granivan_broker_ibkr.restart_window import in_restart_window
 from granivan_broker_ibkr.settings import DailyRestart
@@ -176,8 +176,8 @@ _READ_ERRORS: Final = (
 )
 
 
-def _call_failed(tool: str) -> NoReturn:
-    raise ToolFailure("BROKER_CALL_FAILED", f"ibkr-read could not read {tool}")
+def _call_failed(tool: str, name: str = "ibkr-read") -> NoReturn:
+    raise ToolFailure("BROKER_CALL_FAILED", f"{name} could not read {tool}")
 
 
 def _request_invalid(detail: str) -> NoReturn:
@@ -208,6 +208,30 @@ def _price_form(d: Dec) -> JsonObject:
     return {"currency": CURRENCY, "price": price_text(d)}
 
 
+def _commission(fill: Fill, exec_id: str) -> JsonObject:
+    """``{"commission": ...}``: the commission and fees IBKR reported against this execution
+    id (Step 1b2), or ``{}`` while IBKR has reported none (the field is absent): never a
+    zero standing in for an absent report.
+
+    The amount is IBKR's own, exact: a fee may carry more digits than a cent, and is never
+    rounded here. A report under another execution id, in another currency, or negative is
+    an answer out of shape (a failed read)."""
+    report = fill.commissionReport
+    if not report.execId and report.commissionAndFees is None:
+        return {}
+    if report.execId != exec_id:
+        raise ShapeError("a commission report of another execution")
+    if is_absent(report.commissionAndFees):
+        return {}
+    if report.currency != CURRENCY:
+        raise ShapeError("a commission IBKR did not state in USD")
+    amount = to_dec(report.commissionAndFees)
+    if amount.sign() < 0:
+        raise ShapeError("a negative commission")
+    money = {"amount": amount.to_fixed(max(2, amount.fraction_digits())), "currency": CURRENCY}
+    return {"commission": money}
+
+
 @dataclass
 class _Fault:
     """The service's stop: set when the gateway opens another account (item 9)."""
@@ -229,7 +253,10 @@ class IbkrReadService:
         deadline_ms: int,
         pacing: PacingGate,
         on_stop: Callable[[Health], None] | None = None,
+        name: str = "ibkr-read",
     ) -> None:
+        # ibkr-orders (Step 1b2) serves the same reads over its own session, by this name.
+        self.name = name
         self._session = session
         self._clock = clock
         self._account_id = account_id
@@ -259,7 +286,7 @@ class IbkrReadService:
         }
 
     def server(self) -> McpServer:
-        return broker_server(name="ibkr-read", version=SERVICE_VERSION, handlers=self.handlers())
+        return broker_server(name=self.name, version=SERVICE_VERSION, handlers=self.handlers())
 
     # ---- the session --------------------------------------------------------------------
 
@@ -269,6 +296,10 @@ class IbkrReadService:
         if result.state == "wrong_account":
             self._fault.error = result  # the start refuses; there is nothing yet to stop
         return result
+
+    def halt(self, result: Health) -> None:
+        """Stop the service: the gateway opened another account (item 9)."""
+        self._stop(result)
 
     def _stop(self, result: Health) -> None:
         self._fault.error = result
@@ -282,30 +313,30 @@ class IbkrReadService:
         if result.state == "wrong_account":
             self._stop(result)
         if not result.healthy:
-            _call_failed(tool)
+            _call_failed(tool, self.name)
 
     # ---- the guard of every call ----------------------------------------------------------
 
     def _guarded(self, tool: str, read: Callable[[BaseModel], JsonObject]) -> ToolHandler:
         def handler(args: BaseModel) -> ToolAnswer:
             if self._fault.error is not None:
-                _call_failed(tool)
+                _call_failed(tool, self.name)
             if in_restart_window(self._clock.now(), self._restart):
                 raise ToolFailure(
                     "BROKER_CALL_FAILED",
-                    "ibkr-read is inside the gateway's daily restart window",
+                    f"{self.name} is inside the gateway's daily restart window",
                 )
             answer: JsonObject | None = None
             try:
                 answer = read(args)
             except PacingRefusedError:
                 raise ToolFailure(
-                    "BROKER_CALL_FAILED", "ibkr-read refused the call: a pacing limit"
+                    "BROKER_CALL_FAILED", f"{self.name} refused the call: a pacing limit"
                 ) from None
             except _READ_ERRORS:
                 answer = None
             if answer is None:
-                _call_failed(tool)
+                _call_failed(tool, self.name)
             return answer
 
         return handler
@@ -315,7 +346,7 @@ class IbkrReadService:
         try:
             return self._session.run(call, self._deadline_ms)
         except ReadTimeoutError:
-            _call_failed(tool)
+            _call_failed(tool, self.name)
 
     def _header(self, at: Instant) -> JsonObject:
         return {"broker": BROKER, "as_of": at.to_canonical()}
@@ -443,6 +474,22 @@ class IbkrReadService:
             )
         return legs
 
+    async def order_record(self, ib: IB, trade: Trade, at: Instant, updated: Instant) -> JsonObject:
+        """One order as the contract states it (ibkr-orders, Step 1b2, maps its reads here)."""
+        return await self._order(ib, trade, at, updated)
+
+    async def contract_of_con_id(self, ib: IB, con_id: int) -> ContractId:
+        """A conId's ContractId from IBKR's contract details, read once and kept."""
+        return await self._contract_of_con_id(ib, con_id)
+
+    def guarded(self, tool: str, read: Callable[[BaseModel], JsonObject]) -> ToolHandler:
+        """A read handler with this service's guard: stop, restart window, pacing, errors."""
+        return self._guarded(tool, read)
+
+    def run_read[T](self, tool: str, call: Callable[[IB], Awaitable[T]]) -> T:
+        """``call`` on the session (opened again, with its health check, if it dropped)."""
+        return self._run(tool, call)
+
     async def _order(self, ib: IB, trade: Trade, at: Instant, updated: Instant) -> JsonObject:
         o, s = trade.order, trade.orderStatus
         if o.account != self._account_id:
@@ -500,7 +547,7 @@ class IbkrReadService:
         at_holder: list[Instant] = []
 
         async def read(ib: IB) -> list[JsonObject]:
-            times = _capture_completed_times(ib)
+            times = capture_completed_times(ib)
             times.clear()
             trades = await ib.reqCompletedOrdersAsync(apiOnly=False)
             at = self._clock.now()
@@ -561,7 +608,8 @@ class IbkrReadService:
                         "at": at.to_canonical(),
                         "corrects_execution_id": None,
                         "licence": OWN,
-                    },
+                    }
+                    | _commission(f, e.execId),
                 )
             )
         rows.sort(key=lambda r: (r[0].to_canonical(), r[1]))
@@ -754,7 +802,7 @@ def _quote_record(snap: object, receipt: Instant) -> JsonObject:
 _TIMES_ATTR: Final = "_granivan_completed_times"
 
 
-def _capture_completed_times(ib: IB) -> dict[int, str]:
+def capture_completed_times(ib: IB) -> dict[int, str]:
     """IBKR's completed time of each completed order, by permId.
 
     ib_async keeps a completed order's status but drops ``OrderState.completedTime``; this

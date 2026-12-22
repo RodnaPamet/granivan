@@ -43,7 +43,7 @@ from granivan_core.settings import RUN_SECRETS, load_settings, read_start_secret
 type Serve = Callable[[IbkrReadService, IbkrReadSettings, Logger, threading.Event], None]
 
 
-class _LineWriter:
+class LineWriter:
     def __init__(self, stream: TextIO) -> None:
         self._stream = stream
 
@@ -102,7 +102,7 @@ def main(
             raise GranivanError("CONFIG_REFUSED", "account_ref must not hold the account id")
         log = Logger(
             clock=clock,
-            sink=_LineWriter(stdout),
+            sink=LineWriter(stdout),
             process=entry.name,
             binding=entry.binding,
             level=settings.log_level,

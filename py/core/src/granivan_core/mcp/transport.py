@@ -17,8 +17,13 @@ the next line or None when nothing arrives within the timeout. Two exist:
 
 ``serve_stdio`` is the server's loop over its own stdin and stdout. ``serve_tcp`` accepts
 exactly one client at a time and closes a second connection at once, unanswered (§3.5:
-an order service has exactly one client, its Executor). When the client goes, the next
-connection is served.
+an order service has exactly one client, its Executor), and tells ``on_refused`` so the
+service can log it. When the client goes, the next connection is served.
+
+An order service (Step 1b2) also authenticates its one client: its line handler raises
+``DropConnectionError`` to close the connection unanswered (a first line without the
+client token), and ``first_line_timeout_ms`` closes a connection that sends no first line
+in time, so a silent connection cannot hold the one client slot.
 
 Timeouts are integer milliseconds. The timeout is measured by ``queue.Queue.get``, which
 uses the process's monotonic clock for a duration only (G3 allows durations; nothing here
@@ -44,6 +49,10 @@ _EOF: Final = b""
 
 class TransportClosedError(ConnectionError):
     """The other end is gone: end of file, a broken pipe, or a closed transport."""
+
+
+class DropConnectionError(ConnectionError):
+    """Raised by a ``serve_tcp`` line handler: close this client's connection unanswered."""
 
 
 class ClientTransport(Protocol):
@@ -236,30 +245,71 @@ class TcpServer:
             pass
         self._listener.close()
 
-    def serve(self, handle: LineHandler, on_session: Callable[[], None] | None = None) -> None:
-        """Accept until closed. One client at a time; a second is closed unanswered."""
-        active: threading.Thread | None = None
+    def serve(
+        self,
+        handle: LineHandler,
+        on_session: Callable[[], None] | None = None,
+        *,
+        on_refused: Callable[[], None] | None = None,
+        first_line_timeout_ms: int | None = None,
+    ) -> None:
+        """Accept until closed. One client at a time; a second is closed unanswered.
+
+        The one client slot is held from the accept until the served connection is done,
+        and is freed before that connection is closed: a client that has seen the server
+        close its connection (a dropped first line, a silent connection, the end of its
+        session) finds the slot free when it connects again, however late the serving
+        thread itself ends. Freeing it after the close, or on the thread's end, refused
+        such a reconnect as a second connection when the thread had not ended yet.
+        """
+        busy = threading.Event()
         while not self._closed.is_set():
             try:
                 conn, _ = self._listener.accept()
             except OSError:
                 return
-            if active is not None and active.is_alive():
+            if busy.is_set():
                 self.refused += 1
                 conn.close()
+                if on_refused is not None:
+                    on_refused()
                 continue
+            busy.set()
             if on_session is not None:
                 on_session()
-            active = threading.Thread(target=_serve_connection, args=(handle, conn), daemon=True)
-            active.start()
+            threading.Thread(
+                target=_serve_connection,
+                args=(handle, conn, first_line_timeout_ms, busy.clear),
+                daemon=True,
+            ).start()
 
 
-def _serve_connection(handle: LineHandler, conn: socket.socket) -> None:
+def _serve_connection(
+    handle: LineHandler,
+    conn: socket.socket,
+    first_line_timeout_ms: int | None,
+    release: Callable[[], None],
+) -> None:
+    """Serve one connection; ``release`` frees the client slot before the socket closes."""
     with conn, conn.makefile("rb") as reader, conn.makefile("wb") as writer:
         try:
+            if first_line_timeout_ms is not None:
+                # The first line must come in time; a silent connection is closed (OSError).
+                conn.settimeout(first_line_timeout_ms / 1000)
+                first = reader.readline(jsonrpc.MAX_LINE_BYTES + 1)
+                conn.settimeout(None)
+                if not first:
+                    return
+                for answer in handle(first):
+                    writer.write(answer)
+                writer.flush()
             serve_stdio(handle, reader, writer)
-        except (OSError, ValueError):
+        except (OSError, ValueError):  # DropConnectionError is an OSError: closed unanswered
             return
+        finally:
+            # Runs before the ``with`` closes the socket: the slot is free before the
+            # client can see the close.
+            release()
 
 
 def serve_tcp(
@@ -269,12 +319,16 @@ def serve_tcp(
     *,
     on_session: Callable[[], None] | None = None,
     ready: Callable[[TcpServer], None] | None = None,
+    on_refused: Callable[[], None] | None = None,
+    first_line_timeout_ms: int | None = None,
 ) -> None:
     """Serve ``handle`` on host:port until the server is closed (one client at a time)."""
     server = TcpServer(host, port)
     if ready is not None:
         ready(server)
-    server.serve(handle, on_session)
+    server.serve(
+        handle, on_session, on_refused=on_refused, first_line_timeout_ms=first_line_timeout_ms
+    )
 
 
 def serve_stdio(handle: LineHandler, stdin: BinaryIO, stdout: BinaryIO) -> None:

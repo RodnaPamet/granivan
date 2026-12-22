@@ -81,10 +81,13 @@ FAKE_ACCOUNTS: Final[Mapping[str, str]] = {
 # A field that carries an account id, by its name in IBKR's protobuf messages.
 ACCOUNT_FIELD: Final = re.compile(r"acc(?:oun)?t", re.IGNORECASE)
 
-# The messages ib_async sends that ibkr-read's conversations hold, by IBKR's canonical id.
+# The messages ib_async sends that ibkr-read's and ibkr-orders' conversations hold, by
+# IBKR's canonical id. No global cancel (58) is here: a frame of one fails every replay.
 OUTGOING: Final[Mapping[int, str]] = {
     1: "MarketDataRequest",
     2: "CancelMarketData",
+    3: "PlaceOrderRequest",
+    4: "CancelOrderRequest",
     7: "ExecutionRequest",
     9: "ContractDataRequest",
     16: "AllOpenOrdersRequest",

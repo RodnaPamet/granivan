@@ -14,7 +14,7 @@ export type Zone = 'DESK' | 'BRAIN' | 'GATE' | 'VAULT';
 export type ProcessKind = 'desk' | 'worker' | 'validator' | 'validator-review' | 'executor';
 export type OrderPathKind = Exclude<ProcessKind, 'desk'>;
 export type RoleBase = 'desk' | 'worker' | 'validator' | 'validator_review' | 'executor';
-export type SecretKind = 'db-password' | 'signing-key' | 'ticket-public-key';
+export type SecretKind = 'db-password' | 'signing-key' | 'ticket-public-key' | 'broker-client-token';
 export type SecretPolicy = 'start-required' | 'readiness-checked' | 'checked-if-present' | 'live-connection';
 
 export interface SecretDecl {
@@ -70,6 +70,11 @@ function orderPath(kind: OrderPathKind, binding: Binding): OrderPathProcess {
   // G28: only the validator signer declares a signing key. No key exists before Step 1d (paper) and 7c (live).
   if (kind === 'validator') secrets.push({ name: `ticket-signing-key-${binding}`, kind: 'signing-key', policy: 'readiness-checked', binding });
   if (kind === 'executor') secrets.push({ name: `ticket-public-key-${binding}`, kind: 'ticket-public-key', policy: 'checked-if-present', binding });
+  // Step 1b2 (§3.2, §3.5): the token ibkr-orders accepts from its one client. Declared by the
+  // Executor and by ibkr-orders only (py/core broker_services.py); the Executor that reads it
+  // comes in Step 1e, so until then a present file is checked, an absent one is fine.
+  // tests/guards/order-service-client-token-is-held-by-its-executor-only.test.ts holds this.
+  if (kind === 'executor') secrets.push({ name: `ibkr-orders-client-token-${binding}`, kind: 'broker-client-token', policy: 'checked-if-present', binding });
   return { name: `${kind}-${binding}`, kind, zone: ZONE[kind], binding, roleBase: ROLE_BASE[kind], secrets, orderPath: true };
 }
 

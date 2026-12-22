@@ -20,7 +20,8 @@ goes here.
   strict); the fake adds no order type and never legs a spread unless a test switches on
   the `leg_fill_delay` fault.
 - **G8.** A status moves only on an event the fake produced (a fill, a cancel, a replace,
-  a fault), never by inference.
+  a fault), never by inference. An execution's `commission` is null: the fake states no
+  commission, and a null is never read as zero (Step 1b2).
 - **G3.** No wall clock: the fake's clock (`clock.py`) starts at a fixed instant and moves
   only by `fake/advance_clock`. On the dev stack (`--replay-clock`, Step 1a2) its clock is
   the replay clock instead, and `fake/advance_clock` is refused.
