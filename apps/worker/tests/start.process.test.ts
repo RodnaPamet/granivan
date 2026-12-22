@@ -4,6 +4,8 @@
 // written its own row; it starts on the committed session table (Step 1g0); a sample-daily-seal job sent to the queue is
 // run by the process (the period's claim completes, the job completes); SIGTERM runs the
 // shutdown stages and exits 0, the sealer child is gone and the spool owner lock is released.
+// withRunSecrets holds pg-boss's cron pass for the run, so no scheduled job runs beside the
+// one sent here, whatever the hour (tests/helpers/process-harness.test.ts).
 import { readdirSync } from 'node:fs';
 import { queueTxPort } from '@granivan/db';
 import { connectAs, dbClientAs, realDatabase, reserveConnections } from '../../../tests/helpers/db/harness.ts';
