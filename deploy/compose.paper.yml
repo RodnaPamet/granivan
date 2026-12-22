@@ -1,0 +1,112 @@
+# The paper stack's broker zone (Step 1b0, OD-97): IB Gateway for the paper username
+# (ibgw-paper) and the read service over it (ibkr-read-paper). Step 1b2 adds
+# ibkr-orders-paper; Step 1i takes this file over as the Mac's production compose file.
+# deploy/README.md says how to bring it up (`make paper-up`).
+#
+# Paper only (G41): no live gateway, no read-only username and no ibgw-read exist before
+# Phase 5 (OD-10). Every setting of the gateway below is chosen, and says why; the guard
+# tests/guards/paper-gateway-keeps-order-precautions-and-publishes-no-port.test.ts holds
+# the ones the step names.
+#
+# Values that are not in this file, by design:
+# - the paper password: the secret file ibkr-password-paper (mode 0400), mounted only into
+#   ibgw-paper and read by the image as TWS_PASSWORD_FILE (G28);
+# - the paper username: the image reads TWS_USERID from its environment and has no _FILE
+#   form, so it comes from the host's environment at `docker compose up`
+#   (IBGW_PAPER_USERNAME), never from a tracked file;
+# - the paper account id: the secret file ibkr-account-id-paper, mounted only into
+#   ibkr-read-paper, which compares it with the account the gateway opens (item 9);
+# - the daily restart time and the master client id: ibkr-read's configuration, written
+#   into the --env-file by `python -m granivan_broker_ibkr.deploy env` (G3: configuration,
+#   never a local clock).
+name: granivan-paper
+
+networks:
+  # The gateway's private network: ibgw-paper, ibkr-read-paper, ibkr-orders-paper (Step
+  # 1b2) and the deploy's health check, nothing else. Internal: no route out from it.
+  ibgw-paper-private:
+    internal: true
+  # The gateway's way out to IBKR's servers, its only member. Step 7b puts the egress
+  # proxy on it and admits only deploy/egress/vault.yaml's ibgw-paper block (G29).
+  ibgw-paper-egress: {}
+  # Where the Validator signer reaches ibkr-read-paper (§3.5). Step 1i joins the Validator.
+  ibkr-read-paper-clients:
+    internal: true
+
+secrets:
+  ibkr-password-paper:
+    file: /run/secrets/ibkr-password-paper
+  ibkr-account-id-paper:
+    file: /run/secrets/ibkr-account-id-paper
+
+services:
+  ibgw-paper:
+    # Pinned by digest (deploy/ibgw/image.yaml); `make paper-up` verifies its cosign
+    # signature first and refuses a mismatch (scripts/deploy/verify-ibgw-image.ts).
+    image: ghcr.io/gnzsnz/ib-gateway@sha256:f06d8f2d2ae13b869fe3797fbecb4b79aa0f628969e1480e406da5d4f4484cc5
+    # tini as PID 1, so a start hook can stop the image's run.sh (deploy/ibgw/scripts).
+    init: true
+    # A gateway that cannot start is a refusal: it is not restarted into a loop.
+    restart: "no"
+    # No published port: the API is reached on the private network only.
+    networks: [ibgw-paper-private, ibgw-paper-egress]
+    # The image grants its user NOPASSWD sudo; with no new privileges and no capabilities
+    # sudo cannot raise any, and the start hook refuses to go on if it can.
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    secrets: [ibkr-password-paper]
+    environment:
+      # Paper only. Never "both": one container, one username, one binding (G41).
+      TRADING_MODE: paper
+      TWS_USERID: ${IBGW_PAPER_USERNAME:?the paper username, from the host environment}
+      # The password as a file (_FILE), never a variable (G28).
+      TWS_PASSWORD_FILE: /run/secrets/ibkr-password-paper
+      # An API connection that IBKR's settings do not already trust is refused, not asked
+      # about on a screen nobody watches.
+      TWS_ACCEPT_INCOMING: reject
+      # The order service places orders through this gateway (Step 1b2): the paper login
+      # is shared by read and write (§14), so the API is not read-only. ibkr-read sends no
+      # order: its server has no write tool and its connection is read-only (ib_async).
+      READ_ONLY_API: "no"
+      # Precautions on: BYPASS_WARNING is not set, so IBC leaves TWS's order precautions as
+      # they are; bypassOrderPrecautions is never set (Step 5a item 3).
+      # The master API client id: the reconciler (Step 1e2) sees orders of every clientId.
+      TWS_MASTER_CLIENT_ID: ${IBGW_MASTER_CLIENT_ID:?from granivan_broker_ibkr.deploy env}
+      # The daily restart, from ibkr-read's configuration, in IBC's form; read in TIME_ZONE.
+      AUTO_RESTART_TIME: ${IBGW_AUTO_RESTART_TIME:?from granivan_broker_ibkr.deploy env}
+      TIME_ZONE: America/New_York
+      # A second factor that times out ends the login; the gateway is then not started and
+      # the health check refuses the services. No silent retry loop.
+      TWOFA_TIMEOUT_ACTION: exit
+      RELOGIN_AFTER_TWOFA_TIMEOUT: "no"
+      # This username's session is the one that trades: another session of it is told to
+      # stand down. No gateway username is ever logged in to Client Portal or a second
+      # trading application (MH-12).
+      EXISTING_SESSION_DETECTED_ACTION: primary
+      # The start hooks: refuse unsafe settings before IBC starts; blank the password in
+      # IBC's config.ini once the API answers.
+      START_SCRIPTS: granivan/start
+      IBC_SCRIPTS: granivan/ibc
+      # No VNC server (VNC_SERVER_PASSWORD unset) and no SSH tunnel.
+    volumes:
+      - ./ibgw/scripts/start:/home/ibgateway/granivan/start:ro
+      - ./ibgw/scripts/ibc:/home/ibgateway/granivan/ibc:ro
+
+  ibkr-read-paper:
+    build:
+      context: ..
+      dockerfile: py/broker_ibkr/Dockerfile
+    image: granivan-broker-ibkr:local
+    command: ["--process", "ibkr-read-paper", "--config", "/etc/granivan/ibkr-read-paper.yaml"]
+    restart: "no"
+    # The gateway's network and its clients' network; no route out (ibkr-read reaches only
+    # the gateway; deploy/egress/vault.yaml gives it no host).
+    networks: [ibgw-paper-private, ibkr-read-paper-clients]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    read_only: true
+    secrets: [ibkr-account-id-paper]
+    volumes:
+      # Step 1i writes the paper stack's configuration files.
+      - /etc/granivan/ibkr-read-paper.yaml:/etc/granivan/ibkr-read-paper.yaml:ro
+    depends_on: [ibgw-paper]

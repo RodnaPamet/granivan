@@ -1,0 +1,51 @@
+{
+  "header": {
+    "format": "granivan.ibkr-cassette/1",
+    "values": "synthetic",
+    "note": "The connection opened again: handshake, health check, then the positions."
+  },
+  "server_version": 228,
+  "connect": "accept",
+  "steps": [
+    {
+      "expect": "handshake"
+    },
+    {
+      "reply": "handshake"
+    },
+    {
+      "expect": "StartApiRequest",
+      "match": {
+        "clientId": 11
+      }
+    },
+    {
+      "reply": "NextValidId",
+      "body": {
+        "orderId": 1
+      }
+    },
+    {
+      "reply": "ManagedAccounts",
+      "body": {
+        "accountsList": "@fake-paper"
+      }
+    },
+    {
+      "expect": "CurrentTimeRequest"
+    },
+    {
+      "reply": "CurrentTime",
+      "body": {
+        "currentTime": "1798124400"
+      }
+    },
+    {
+      "expect": "PositionsRequest"
+    },
+    {
+      "reply": "PositionEnd",
+      "body": {}
+    }
+  ]
+}

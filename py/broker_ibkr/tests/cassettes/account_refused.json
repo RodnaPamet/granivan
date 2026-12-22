@@ -1,0 +1,58 @@
+{
+  "header": {
+    "format": "granivan.ibkr-cassette/1",
+    "values": "synthetic",
+    "note": "IBKR refuses the account summary request (error 321)."
+  },
+  "server_version": 228,
+  "connect": "accept",
+  "steps": [
+    {
+      "expect": "handshake"
+    },
+    {
+      "reply": "handshake"
+    },
+    {
+      "expect": "StartApiRequest",
+      "match": {
+        "clientId": 11
+      }
+    },
+    {
+      "reply": "NextValidId",
+      "body": {
+        "orderId": 1
+      }
+    },
+    {
+      "reply": "ManagedAccounts",
+      "body": {
+        "accountsList": "@fake-paper"
+      }
+    },
+    {
+      "expect": "CurrentTimeRequest"
+    },
+    {
+      "reply": "CurrentTime",
+      "body": {
+        "currentTime": "1798124400"
+      }
+    },
+    {
+      "expect": "AccountSummaryRequest",
+      "match": {
+        "group": "All"
+      }
+    },
+    {
+      "reply": "ErrorMessage",
+      "body": {
+        "id": "$reqId",
+        "errorCode": 321,
+        "errorMsg": "Error validating request (synthetic)."
+      }
+    }
+  ]
+}

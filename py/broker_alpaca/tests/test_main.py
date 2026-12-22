@@ -152,7 +152,7 @@ def test_the_live_process_refuses_before_it_reads_any_file(tmp_path: Path) -> No
         ),
         ("alpaca-read-paper", CONFIG.replace("read_deadline_ms: 2000\n", ""), 65, "CONFIG_REFUSED"),
         ("alpaca-read-paper", CONFIG.replace("2000", "60000"), 65, "CONFIG_REFUSED"),
-        ("ibkr-read-paper", CONFIG, 65, "CONFIG_REFUSED"),
+        ("ibkr-read-paper", CONFIG, 65, "BINDING_MISMATCH"),
         ("worker-paper", CONFIG, 65, "CONFIG_REFUSED"),
     ],
 )

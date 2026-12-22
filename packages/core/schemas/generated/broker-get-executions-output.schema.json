@@ -210,6 +210,10 @@
               "null"
             ],
             "pattern": "^[\\x21-\\x7e]{1,64}$"
+          },
+          "licence": {
+            "type": "string",
+            "const": "OWN"
           }
         },
         "required": [
@@ -221,7 +225,8 @@
           "quantity",
           "price",
           "at",
-          "corrects_execution_id"
+          "corrects_execution_id",
+          "licence"
         ],
         "additionalProperties": false,
         "title": "Execution"

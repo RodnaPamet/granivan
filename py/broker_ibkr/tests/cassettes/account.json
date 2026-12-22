@@ -1,0 +1,109 @@
+{
+  "header": {
+    "format": "granivan.ibkr-cassette/1",
+    "values": "synthetic",
+    "note": "The paper account's summary: cash, net liquidation and available funds in USD, and tags the service does not read."
+  },
+  "server_version": 228,
+  "connect": "accept",
+  "steps": [
+    {
+      "expect": "handshake"
+    },
+    {
+      "reply": "handshake"
+    },
+    {
+      "expect": "StartApiRequest",
+      "match": {
+        "clientId": 11
+      }
+    },
+    {
+      "reply": "NextValidId",
+      "body": {
+        "orderId": 1
+      }
+    },
+    {
+      "reply": "ManagedAccounts",
+      "body": {
+        "accountsList": "@fake-paper"
+      }
+    },
+    {
+      "expect": "CurrentTimeRequest"
+    },
+    {
+      "reply": "CurrentTime",
+      "body": {
+        "currentTime": "1798124400"
+      }
+    },
+    {
+      "expect": "AccountSummaryRequest",
+      "match": {
+        "group": "All"
+      }
+    },
+    {
+      "reply": "AccountSummary",
+      "body": {
+        "reqId": "$reqId",
+        "account": "@fake-paper",
+        "tag": "AccountType",
+        "value": "INDIVIDUAL",
+        "currency": ""
+      }
+    },
+    {
+      "reply": "AccountSummary",
+      "body": {
+        "reqId": "$reqId",
+        "account": "@fake-paper",
+        "tag": "TotalCashValue",
+        "value": "100000.00",
+        "currency": "USD"
+      }
+    },
+    {
+      "reply": "AccountSummary",
+      "body": {
+        "reqId": "$reqId",
+        "account": "@fake-paper",
+        "tag": "NetLiquidation",
+        "value": "102500.50",
+        "currency": "USD"
+      }
+    },
+    {
+      "reply": "AccountSummary",
+      "body": {
+        "reqId": "$reqId",
+        "account": "@fake-paper",
+        "tag": "AvailableFunds",
+        "value": "80000.00",
+        "currency": "USD"
+      }
+    },
+    {
+      "reply": "AccountSummary",
+      "body": {
+        "reqId": "$reqId",
+        "account": "@fake-paper",
+        "tag": "BuyingPower",
+        "value": "320000.00",
+        "currency": "USD"
+      }
+    },
+    {
+      "reply": "AccountSummaryEnd",
+      "body": {
+        "reqId": "$reqId"
+      }
+    },
+    {
+      "expect": "CancelAccountSummary"
+    }
+  ]
+}

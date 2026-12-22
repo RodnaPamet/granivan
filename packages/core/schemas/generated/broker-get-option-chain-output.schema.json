@@ -221,7 +221,10 @@
             "enum": [
               "alpaca_indicative",
               "alpaca_iex",
-              "ibkr_realtime"
+              "ibkr_realtime",
+              "ibkr_frozen",
+              "ibkr_delayed",
+              "ibkr_delayed_frozen"
             ],
             "title": "MarketDataFeed"
           },

@@ -286,6 +286,10 @@
           "updated_at": {
             "type": "string",
             "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
+          },
+          "licence": {
+            "type": "string",
+            "const": "OWN"
           }
         },
         "required": [
@@ -301,7 +305,8 @@
           "source",
           "source_raw",
           "submitted_at",
-          "updated_at"
+          "updated_at",
+          "licence"
         ],
         "additionalProperties": false,
         "title": "BrokerOrder"

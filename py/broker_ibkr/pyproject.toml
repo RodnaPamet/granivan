@@ -1,9 +1,15 @@
 [project]
 name = "granivan-broker-ibkr"
 version = "0.0.0"
-description = "granivan: IBKR read and order services on ib_async"
+description = "granivan: IBKR read and order services on ib_async (Step 1b0: ibkr-read-paper and the gateway health check)"
 requires-python = "==3.12.*"
-dependencies = []
+dependencies = [
+    "granivan-core",
+    "ib-async==3.1.0",
+]
+
+[tool.uv.sources]
+granivan-core = { workspace = true }
 
 [build-system]
 requires = ["uv_build==0.13.15"]

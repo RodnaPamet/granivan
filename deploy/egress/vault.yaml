@@ -1,0 +1,40 @@
+# The VAULT zone's egress allowlist (architecture §3.2, G29): one block per service. An
+# entry is an exact host:443 pair; a gateway block (ibgw-*) may also hold IBKR's TWS
+# back-end ports, host:4000 (market data) and host:4001 (login and orders, SSL). A service
+# with no block, or an empty one, may reach no host. Step 7b's egress proxy reads this file
+# and admits only these pairs; until then nothing enforces it at run time.
+# tests/guards/paper-egress-allowlists-hold-no-live-host.test.ts holds the format.
+
+# Step 1b0: IB Gateway for the paper username (ibgw-paper; deploy/compose.paper.yml). Its
+# hosts are IBKR's TWS back-end servers ("Host and Ports Documentation", last updated
+# 2026-04-27; fact IB-38). IBKR names one server set per region for paper and live
+# alike: no host is paper-only or live-only, so the paper binding is the paper username
+# and TRADING_MODE=paper, never the host. The account's region is not yet known (OA-1):
+# the US East, US Central and Europe sets are listed until the owner's first login shows
+# which server the paper username is assigned, and Step 1i keeps that one set. Not listed:
+# the auto-update hosts (the image is pinned; an update is a new digest, never a download),
+# the cloud settings host, the website and Client Portal, and every live-only service.
+ibgw-paper:
+  - "ndc1.ibllc.com:4000"
+  - "ndc1.ibllc.com:4001"
+  - "ndc1-hb1.ibllc.com:4000"
+  - "ndc1-hb1.ibllc.com:4001"
+  - "ndc1-hb2.ibllc.com:4000"
+  - "ndc1-hb2.ibllc.com:4001"
+  - "cdc1.ibllc.com:4000"
+  - "cdc1.ibllc.com:4001"
+  - "cdc1-hb1.ibllc.com:4000"
+  - "cdc1-hb1.ibllc.com:4001"
+  - "cdc1-hb2.ibllc.com:4000"
+  - "cdc1-hb2.ibllc.com:4001"
+  - "zdc1.ibllc.com:4000"
+  - "zdc1.ibllc.com:4001"
+  - "zdc1-hb1.ibllc.com:4000"
+  - "zdc1-hb1.ibllc.com:4001"
+  - "zdc1-hb2.ibllc.com:4000"
+  - "zdc1-hb2.ibllc.com:4001"
+
+# ibkr-read-paper reaches only ibgw-paper, on the stack's private network: no host outside.
+ibkr-read-paper: []
+
+# No live gateway exists before Phase 5 (OD-10, G31).

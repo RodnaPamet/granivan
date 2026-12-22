@@ -1,0 +1,95 @@
+{
+  "header": {
+    "format": "granivan.ibkr-cassette/1",
+    "values": "synthetic",
+    "note": "A live quote of the underlying, asked by symbol on SMART in USD."
+  },
+  "server_version": 228,
+  "connect": "accept",
+  "steps": [
+    {
+      "expect": "handshake"
+    },
+    {
+      "reply": "handshake"
+    },
+    {
+      "expect": "StartApiRequest",
+      "match": {
+        "clientId": 11
+      }
+    },
+    {
+      "reply": "NextValidId",
+      "body": {
+        "orderId": 1
+      }
+    },
+    {
+      "reply": "ManagedAccounts",
+      "body": {
+        "accountsList": "@fake-paper"
+      }
+    },
+    {
+      "expect": "CurrentTimeRequest"
+    },
+    {
+      "reply": "CurrentTime",
+      "body": {
+        "currentTime": "1798124400"
+      }
+    },
+    {
+      "expect": "MarketDataTypeRequest",
+      "match": {
+        "marketDataType": 1
+      }
+    },
+    {
+      "expect": "MarketDataRequest",
+      "match": {
+        "contract": {
+          "symbol": "SPY",
+          "secType": "STK",
+          "exchange": "SMART",
+          "currency": "USD"
+        },
+        "snapshot": true
+      }
+    },
+    {
+      "reply": "MarketDataType",
+      "body": {
+        "reqId": "$reqId",
+        "marketDataType": 1
+      }
+    },
+    {
+      "reply": "TickPrice",
+      "body": {
+        "reqId": "$reqId",
+        "tickType": 1,
+        "price": 601.25,
+        "size": "300",
+        "attrMask": 0
+      }
+    },
+    {
+      "reply": "TickPrice",
+      "body": {
+        "reqId": "$reqId",
+        "tickType": 2,
+        "price": 601.27,
+        "size": "400",
+        "attrMask": 0
+      }
+    },
+    {
+      "reply": "TickSnapshotEnd",
+      "body": {
+        "reqId": "$reqId"
+      }
+    }
+  ]
+}

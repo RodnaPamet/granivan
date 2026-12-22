@@ -180,12 +180,17 @@
             ],
             "additionalProperties": false,
             "title": "PriceForm"
+          },
+          "licence": {
+            "type": "string",
+            "const": "OWN"
           }
         },
         "required": [
           "contract",
           "quantity",
-          "average_price"
+          "average_price",
+          "licence"
         ],
         "additionalProperties": false,
         "title": "Position"

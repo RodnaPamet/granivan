@@ -14,6 +14,7 @@ steps.
   (`LIVE_NOT_ENABLED`).
 - `config/dev/<process>.yaml`: the dev stack's files (Step 1a2), below.
 - `compose.dev.yml`, `dev/`: the dev stack (Step 1a2), below.
+- `compose.paper.yml`, `ibgw/`, `egress/`: the paper stack's broker zone (Step 1b0), below.
 
 ## The dev stack
 
@@ -97,3 +98,87 @@ header that says otherwise. To replay a different day, add its file and run
 `dev/fixtures/<name>/` records it (`{"request": {method, path, body}, "response": {status,
 body}}`; the body matches as JSON, whatever its key order). Any other request is refused
 with 404 `no_fixture`, never answered with a made-up reply. They read no header.
+
+## The paper stack
+
+Step 1b0 (OD-97) runs IB Gateway for the IBKR paper username and the read service over it,
+in `compose.paper.yml`; Step 1b2 adds the order service and Step 1i takes the file over as
+the Mac's production compose file. Paper only: there is no live gateway, no read-only
+username and no `ibgw-read` before Phase 5 (OD-10), and every live process refuses to
+start (G31). Nothing here runs in CI (G49).
+
+### Services
+
+- `ibgw-paper`: `ghcr.io/gnzsnz/ib-gateway`, pinned by digest in `ibgw/image.yaml`
+  (OD-09's `latest` channel, 10.51 or later, IB-29). No published port; on an internal
+  network with `ibkr-read-paper` and nothing else, and on an egress network whose only
+  allowed hosts are its block in `egress/vault.yaml` (G29; Step 7b puts the proxy there).
+  `TRADING_MODE=paper`, order precautions on (no `BYPASS_WARNING`, never
+  `bypassOrderPrecautions`), incoming API connections it does not trust refused, no VNC,
+  no new privileges and no capabilities (the image's NOPASSWD sudo can raise nothing). The
+  start hook `ibgw/scripts/start/10-refuse-unsafe-settings.sh` stops the container before
+  IBC starts if any of that is not so; `ibgw/scripts/ibc/90-scrub-password.sh` blanks the
+  password in IBC's `config.ini` once the API answers. The guard
+  `tests/guards/paper-gateway-keeps-order-precautions-and-publishes-no-port.test.ts` holds
+  the settings the step names.
+- `ibkr-read-paper`: `py/broker_ibkr` (`py/broker_ibkr/CLAUDE.md`), the broker contract's
+  read tools over MCP on TCP, for the Validator signer only (§3.5). It runs the health
+  check at start and on every reconnect, and stops if the gateway opens any account but
+  the configured paper account.
+
+### What the host provides
+
+- `/run/secrets/ibkr-password-paper` (mode 0400): the paper password, mounted only into
+  `ibgw-paper`, read by the image as `TWS_PASSWORD_FILE`.
+- `/run/secrets/ibkr-account-id-paper` (mode 0400): the paper account id, mounted only
+  into `ibkr-read-paper`.
+- `IBGW_PAPER_USERNAME` in the environment of `make`: the image has no file form of the
+  username. It is never written into a tracked file.
+- `/etc/granivan/ibkr-read-paper.yaml`: ibkr-read's configuration
+  (`granivan_broker_ibkr.settings`): the gateway's host and port, the account's alias,
+  one clientId per role (read, orders, health) and the master client id, the daily
+  restart time in New York time and its window, the deadlines.
+- `cosign` on the PATH, and Node and uv as for the rest of the repository.
+
+Never log the paper username in to Client Portal or a second trading application while
+the gateway runs (MH-12): IBKR ends the other session.
+
+### Bringing it up
+
+```bash
+make paper-up      # verify the image's digest and cosign signature, write the env file, start ibgw-paper
+make paper-check   # once the gateway has logged in (and any second factor is answered)
+make paper-read    # the health check again, then ibkr-read-paper
+make paper-down
+```
+
+`paper-up` refuses (`IBGW_IMAGE_PIN_INVALID`, `IBGW_IMAGE_SIGNATURE_MISMATCH`,
+`IBGW_IMAGE_DIGEST_MISMATCH`) unless the compose file runs the pinned digest and cosign
+verifies its keyless signature against the publisher identity in `ibgw/image.yaml`
+(`scripts/deploy/verify-ibgw-image.ts`). It then writes `IBGW_AUTO_RESTART_TIME` and
+`IBGW_MASTER_CLIENT_ID` from ibkr-read's configuration (`python -m
+granivan_broker_ibkr.deploy env`), so the daily restart is configuration, never a local
+clock (G3). `paper-check` prints `healthy`, or `GATEWAY_NOT_STARTED`, `GATEWAY_UNHEALTHY`
+or `BINDING_MISMATCH` and exits non-zero; a gateway that cannot start is a refusal, never
+a fallback, and the gateway is not restarted into a loop (`restart: "no"`).
+
+### The paper account row
+
+Every account-chain record needs the paper account's `account` row, and no application
+role writes `account` before Step 5f (G37). The owner inserts it once, as the paper
+database's migrator (`scripts/db/README` beside the bootstrap and migrate commands):
+
+```bash
+node scripts/db/insert-paper-account.ts --alias paper-main
+```
+
+It reads the account id from `/run/secrets/ibkr-account-id-paper` and prints the row's
+`account_id`, never the account number.
+
+### The hand probes
+
+`py/broker_ibkr/probes/` holds the probes of Step 1b0 (a second client on one clientId,
+an order of another clientId seen on the master client id, live or delayed paper market
+data). They run by hand on the machine that holds the paper login (OA-31), never in CI;
+each refuses any account but the configured paper account and prints output safe to
+paste into a fact file (no password, no account id). `py/broker_ibkr/CLAUDE.md` says how.

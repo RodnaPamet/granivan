@@ -4,6 +4,8 @@
 // the classification table, and every pin is the content id of its definition.
 // Step 1b: every market-data record carries src, feed, licence, quality, plumbing_only and
 // its receipt time beside its event time (G17, G19).
+// Step 1b0: the account's own records (account, position, order, execution) carry the
+// licence class OWN, as a literal (item 7; §16).
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { ContractId } from '../src/contract-id.ts';
@@ -13,12 +15,16 @@ import { Money } from '../src/money.ts';
 import { Price } from '../src/price.ts';
 import {
   BROKER_TOOL_ERROR_CODES,
+  BrokerOrder,
   ChainEntry,
   ContractIdForm,
+  Execution,
+  GetAccountOutput,
   GetMarketHoursOutput,
   LegContract,
   MoneyForm,
   OrderRequest,
+  Position,
   PreviewOrderOutput,
   PriceForm,
   UnderlyingQuote,
@@ -171,12 +177,79 @@ describe('every market-data record says where it came from and what it may be us
     expect(ChainEntry.safeParse({ ...entry, ...change }).success).toBe(false);
   });
 
+  test.each(['ibkr_frozen', 'ibkr_delayed', 'ibkr_delayed_frozen'])('an IBKR %s quote is named, and stated stale with no prices (Step 1b0 item 3)', (feed) => {
+    const ibkr = { src: 'ibkr', feed, licence: 'IBKR', quality: 'stale', plumbing_only: false, receipt_time: at };
+    const none = { currency: 'USD', bid: null, ask: null, bid_size: null, ask_size: null, quote_time: null };
+    expect(UnderlyingQuote.safeParse({ symbol: 'SPY', ...none, ...ibkr }).success).toBe(true);
+  });
+
   test('the licence enum is the closed list of licence-class.ts, and the market hours carry src, licence and receipt time', () => {
     const schema = emitJsonSchema(ChainEntry) as { properties: { licence: unknown } };
     expect(JSON.stringify(schema.properties.licence)).toContain(JSON.stringify([...LICENCE_CLASSES]));
     const hours = { broker: 'alpaca', as_of: at, date: '2026-12-14', is_open: true, open: at, close: '2026-12-14T21:00:00.000000Z' };
     expect(GetMarketHoursOutput.safeParse(hours).success).toBe(false);
     expect(GetMarketHoursOutput.safeParse({ ...hours, src: 'alpaca', licence: 'ALPACA_MSA', receipt_time: at }).success).toBe(true);
+  });
+});
+
+describe("the account's own records carry the licence class OWN (Step 1b0 item 7; §16)", () => {
+  const at = '2026-12-14T14:30:00.000000Z';
+  const usd = (amount: string) => ({ amount, currency: 'USD' });
+  const contract = withBroker(XSP);
+  const leg = { contract, side: 'SELL', ratio: 1, position_intent: 'OPEN' };
+  const records = [
+    [
+      'an account',
+      GetAccountOutput,
+      { broker: 'ibkr', as_of: at, account_ref: 'paper-1', currency: 'USD', cash: usd('1'), net_liquidation: usd('1'), options_buying_power: usd('1'), options_level: null },
+    ],
+    ['a position', Position, { contract, quantity: '-1', average_price: { currency: 'USD', price: '1.25' } }],
+    [
+      'an order',
+      BrokerOrder,
+      {
+        client_order_id: 'paper-1-x',
+        broker_order_id: '17',
+        status: 'NEW',
+        legs: [leg],
+        quantity: '1',
+        filled_quantity: '0',
+        net_limit: { currency: 'USD', price: '1.25' },
+        price_effect: 'CREDIT',
+        time_in_force: 'DAY',
+        source: 'CLIENT',
+        source_raw: null,
+        submitted_at: at,
+        updated_at: at,
+      },
+    ],
+    [
+      'an execution',
+      Execution,
+      {
+        execution_id: 'e1',
+        client_order_id: 'paper-1-x',
+        broker_order_id: '17',
+        contract,
+        side: 'SELL',
+        quantity: '1',
+        price: { currency: 'USD', price: '1.25' },
+        at,
+        corrects_execution_id: null,
+      },
+    ],
+  ] as const;
+
+  test.each(records)('%s with licence OWN is accepted', (_n, schema, value) => {
+    expect(schema.safeParse({ ...value, licence: 'OWN' }).success).toBe(true);
+  });
+
+  test.each(records)('%s without its licence is refused', (_n, schema, value) => {
+    expect(schema.safeParse(value).success).toBe(false);
+  });
+
+  test.each(records)('%s of a market-data class (IBKR) is refused', (_n, schema, value) => {
+    expect(schema.safeParse({ ...value, licence: 'IBKR' }).success).toBe(false);
   });
 });
 

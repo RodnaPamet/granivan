@@ -1,0 +1,10 @@
+{
+  "header": {
+    "format": "granivan.ibkr-cassette/1",
+    "values": "synthetic",
+    "note": "No gateway is listening: the TCP connect is refused."
+  },
+  "server_version": 228,
+  "connect": "refuse",
+  "steps": []
+}

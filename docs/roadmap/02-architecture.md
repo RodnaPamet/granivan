@@ -947,6 +947,8 @@ reader", "the spool writer", "the sealer" and "the verifier" name both languages
 | `BROKER_CALL_FAILED` | every broker service and broker client | The broker did not answer, answered with an error the contract has no code for, or the call timed out; an outcome is not inferred from it (G7, G8; Step 1a) |
 | `BROKER_RESPONSE_INVALID` | every broker client | A tool result fails the contract's output schema; the result is not used (Step 1a) |
 | `REPLAY_CLOCK_UNREACHABLE` | start, dev profile only | The dev stack's replay clock service gave no reading at start; the process does not start on another clock (G3; Step 1a2) |
+| `GATEWAY_NOT_STARTED` | ibkr-read, ibkr-orders, at start and on every reconnect | The IB Gateway health check found nothing listening on the gateway's API port: the gateway is not started. The service does not start, or the call fails; never a fallback to another gateway (Step 1b0) |
+| `GATEWAY_UNHEALTHY` | ibkr-read, ibkr-orders, at start and on every reconnect | The gateway accepted the TCP connection, but the API handshake failed or `reqCurrentTime` did not answer within its deadline. The service does not start, or the call fails (Step 1b0) |
 
 Codes reserved for later phases; each is added with its step: `MODEL_PICK_NOT_IN_CANDIDATESET`
 (15c); `EXIT_SHAPE_NOT_PROVEN`, `ASSIGNMENT_MARGIN_SHORTFALL`, `WHEEL_SCOPE_UNDECIDED`
