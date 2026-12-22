@@ -38,8 +38,9 @@ that binds it goes here.
 - **G25, G26.** A job's writes, its ledger seal, its claim, its heartbeat and pg-boss's
   completion commit in one transaction (`src/queue/run-job.ts`).
 - **OD-88, G3 (Step 1g0).** The worker's one write on `trading_trigger` is the hold
-  CALENDAR_NOT_COVERED (`src/queue/jobs/calendar-hold.ts`): INSERT only, never SELECT or
-  UPDATE, so it can never clear a hold. The daily calendar check
+  CALENDAR_NOT_COVERED (`src/queue/jobs/calendar-hold.ts`): INSERT, never UPDATE, so it can
+  never clear a hold; it reads the held rows (SELECT, the owner's ruling of 2026-12-22) and
+  places the hold only when none of its code is held, so it never repeats. The daily calendar check
   (`src/queue/jobs/calendar-check.ts`, 09:05 New York) compares the table's row with
   alpaca-read's `get_market_hours`; a disagreement or a failed read holds, and the
   broker's hours are never adopted. A cycle refused CALENDAR_NOT_COVERED holds too.

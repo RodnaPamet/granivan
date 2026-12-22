@@ -5,7 +5,9 @@
 // reversed and CLOSE, the reconciled open quantity. Accounts toexit-w1 to toexit-w3.
 //
 // - BEFORE_EXPIRY from 15:30 ET on the trading day before the expiry, not before; once a day;
-// - the generated table's empty SPY ex-dividend table: RULE_NOT_COVERED, due now, paged once;
+// - the generated table's 2026 SPY ex-dividend rows: BEFORE_EX_DIVIDEND before 2026-12-18; a
+//   structure whose life reaches past 2026-12-31 (no 2027 row): RULE_NOT_COVERED, due now,
+//   paged once;
 // - a structure still open on its expiry day pages EXIT_OPEN_ON_EXPIRY_DAY at each check on a
 //   half hour (every 30 minutes) and at no other; a CLOSED structure is never touched.
 import path from 'node:path';
@@ -30,9 +32,9 @@ const covered: SessionTableReader = {
   exDividendDates: (u, from, to) => (u === 'SPY' ? { kind: 'COVERED', coveredFrom: CalendarDate.parse('2026-01-01'), coveredTo: CalendarDate.parse('2027-12-31'), dates: [] } : generated.exDividendDates(u, from, to)),
 };
 
-const contract = (strike: string) => ({
-  broker_ids: { ibkr: `c-${strike}` },
-  expiry: '2026-12-18',
+const contract = (strike: string, expiry = '2026-12-18') => ({
+  broker_ids: { ibkr: `c-${strike}-${expiry}` },
+  expiry,
   multiplier: { amount: '100', currency: 'USD' },
   right: 'PUT',
   root: 'SPY',
@@ -43,9 +45,9 @@ const contract = (strike: string) => ({
   tick_table: { effective_from: '2026-01-01', name: 'penny-pilot' },
   underlying: 'SPY',
 });
-const OPEN_LEGS = [
-  { contract: contract('575.000'), side: 'SELL', ratio: 1 },
-  { contract: contract('570.000'), side: 'BUY', ratio: 1 },
+const openLegs = (expiry = '2026-12-18') => [
+  { contract: contract('575.000', expiry), side: 'SELL', ratio: 1 },
+  { contract: contract('570.000', expiry), side: 'BUY', ratio: 1 },
 ];
 
 interface Paged {
@@ -63,11 +65,11 @@ async function idOf(alias: string): Promise<AccountId> {
 }
 
 /** The Executor's reconciliation: each structure as the Reconciler attributed it. */
-async function reconciled(accountId: AccountId, structures: { id: string; status: string; quantity: string }[]): Promise<void> {
+async function reconciled(accountId: AccountId, structures: { id: string; status: string; quantity: string; expiry?: string }[]): Promise<void> {
   const db = dbClientAs('executor', 'paper');
   try {
     const body = canonicalJsonText({
-      structures: structures.map((s) => ({ structure_id: s.id, status: s.status, open_legs: s.status === 'CLOSED' ? [] : OPEN_LEGS, open_quantity: s.status === 'CLOSED' ? '0' : s.quantity })),
+      structures: structures.map((s) => ({ structure_id: s.id, status: s.status, open_legs: s.status === 'CLOSED' ? [] : openLegs(s.expiry), open_quantity: s.status === 'CLOSED' ? '0' : s.quantity })),
     });
     await db.transaction((tx) => ReconcilerRepository.recordReconciliation(tx, accountId, 'TIMER', 'MATCHED', body));
   } finally {
@@ -134,15 +136,27 @@ test('BEFORE_EXPIRY from 15:30 ET on the day before the expiry, once a day: the 
   expect(pagesOf(logged, 'EXIT_RULE_NOT_COVERED')).toBe(0);
 });
 
-test("the generated table's SPY ex-dividend dates are not entered: RULE_NOT_COVERED, due at once, paged once", async () => {
+test("the generated table's 2026 SPY ex-dividend rows read COVERED; a life past 2026-12-31 reads RULE_NOT_COVERED, due at once, paged once", async () => {
   const accountId = await idOf('toexit-w2');
-  await reconciled(accountId, [{ id: 'w2-open', status: 'OPEN', quantity: '1' }]);
+  await reconciled(accountId, [
+    // Expires 2026-12-24: the ex-date 2026-12-18 lies in its life, covered by the 2026 rows.
+    { id: 'w2-exdiv', status: 'OPEN', quantity: '1', expiry: '2026-12-24' },
+    // Expires 2027-01-15: its life reaches 2027, which has no ex-dividend row yet.
+    { id: 'w2-2027', status: 'OPEN', quantity: '1', expiry: '2027-01-15' },
+  ]);
   const logged: Paged[] = [];
-  const first = await check('toexit-w2', generated, '2026-12-14', '2026-12-14T14:35:00.000000Z', logged);
-  expect(first.emitted).toEqual([{ structureId: 'w2-open', rule: 'RULE_NOT_COVERED', created: true }]);
-  await check('toexit-w2', generated, '2026-12-14', '2026-12-14T14:40:00.000000Z', logged);
+  const first = await check('toexit-w2', generated, '2026-12-17', '2026-12-17T20:25:00.000000Z', logged);
+  expect(first.emitted).toEqual([{ structureId: 'w2-2027', rule: 'RULE_NOT_COVERED', created: true }]);
+  const due = await check('toexit-w2', generated, '2026-12-17', '2026-12-17T20:30:00.000000Z', logged);
+  expect(due.emitted).toEqual([
+    { structureId: 'w2-exdiv', rule: 'BEFORE_EX_DIVIDEND', created: true },
+    { structureId: 'w2-2027', rule: 'RULE_NOT_COVERED', created: false },
+  ]);
   expect(pagesOf(logged, 'EXIT_RULE_NOT_COVERED')).toBe(1);
-  expect((await intents(accountId)).map((r) => r.rule)).toEqual(['RULE_NOT_COVERED']);
+  expect((await intents(accountId)).map((r) => [r.structureId, r.rule]).sort()).toEqual([
+    ['w2-2027', 'RULE_NOT_COVERED'],
+    ['w2-exdiv', 'BEFORE_EX_DIVIDEND'],
+  ]);
 });
 
 test('a structure still open on its expiry day pages every 30 minutes, at the checks on a half hour only; its EXPIRY_DAY intent is written once', async () => {

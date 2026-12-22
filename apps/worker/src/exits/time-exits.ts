@@ -16,9 +16,10 @@
 // - RULE_NOT_COVERED: a rule cannot be placed because the table does not cover a day it needs
 //   (the trading day before the expiry or an ex-dividend date, or the ex-dividend dates of the
 //   whole range to the expiry). Never a guessed day (G3): the exit is read as due now, and the
-//   check pages EXIT_RULE_NOT_COVERED. As built the SPY ex-dividend table is empty (Step 1g0,
-//   pending the owner's dates), so BEFORE_EX_DIVIDEND answers RULE_NOT_COVERED for every
-//   structure; py/quant skips every expiry whose range is not covered, so no entry opens one.
+//   check pages EXIT_RULE_NOT_COVERED. The SPY ex-dividend table covers 2026 (Step 1g0, the
+//   owner's ruling of 2026-12-22); 2027 is not entered, so a structure whose life reaches past
+//   2026-12-31 answers RULE_NOT_COVERED; py/quant skips every expiry whose range is not
+//   covered, so no entry opens one.
 import type { CalendarDate, Instant, SessionTableReader } from '@granivan/core';
 
 /** The most days back the trading day before a date is looked for (a week of holidays). */

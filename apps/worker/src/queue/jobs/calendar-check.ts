@@ -55,7 +55,7 @@ export async function calendarCheck(ctx: JobContext): Promise<JobOutcome> {
     ctx.log.info('calendar.agrees', { date: day.toString(), session: row.kind, table_hash: table?.tableHash ?? null });
     return { kind: 'done' };
   }
-  await holdCalendarNotCovered(ctx.tx, accountId);
-  ctx.log.warn('calendar.held', { date: day.toString(), session: row.kind, finding, table_hash: table?.tableHash ?? null });
+  const placed = await holdCalendarNotCovered(ctx.tx, accountId);
+  ctx.log.warn('calendar.held', { date: day.toString(), session: row.kind, finding, hold_placed: placed, table_hash: table?.tableHash ?? null });
   return { kind: 'refused-recorded', code: 'CALENDAR_NOT_COVERED' };
 }

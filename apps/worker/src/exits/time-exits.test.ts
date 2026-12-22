@@ -19,7 +19,7 @@ const SKELETON_FILE = loadSkeleton(path.join(REPO_ROOT, 'py/quant/skeleton/spy_s
 const SKELETON: TimeExitParameters = { minutesBeforeClose: SKELETON_FILE.timeExitMinutesBeforeClose, rules: SKELETON_FILE.timeExitRules };
 const EXPIRY_ONLY: TimeExitParameters = { minutesBeforeClose: 30, rules: ['BEFORE_EXPIRY'] };
 
-/** The table with an SPY ex-dividend table over [from, to] holding `dates` (the generated one holds none). */
+/** The table with an SPY ex-dividend table over [from, to] holding `dates` (the generated one holds 2026's four). */
 function withExDividend(from: string, to: string, dates: string[]): SessionTableReader {
   return {
     ...table,
@@ -69,8 +69,21 @@ describe('which rule is due', () => {
     expect(exitDue(table, spy('2026-12-18'), I('2026-12-18T14:35:00.000000Z'), D('2026-12-18'), SKELETON)).toMatchObject({ due: 'EXPIRY_DAY', expiryDay: true });
     expect(exitDue(table, spy('2026-12-18'), I('2026-12-21T14:35:00.000000Z'), D('2026-12-21'), SKELETON)).toMatchObject({ due: 'EXPIRY_DAY', expiryDay: true });
   });
-  test('as built the SPY ex-dividend table is empty: BEFORE_EX_DIVIDEND reads RULE_NOT_COVERED, due now (the conservative reading)', () => {
-    const out = exitDue(table, spy('2026-12-31'), I('2026-12-14T14:35:00.000000Z'), D('2026-12-14'), SKELETON);
+  test("the generated table's 2026 SPY ex-dividend rows read COVERED: BEFORE_EX_DIVIDEND from 15:30 ET on the session before 2026-12-18", () => {
+    // A structure expiring 2026-12-24 (a 13:00 close): the ex-date 2026-12-18 lies in its life.
+    expect(exitDue(table, spy('2026-12-24'), I('2026-12-14T14:35:00.000000Z'), D('2026-12-14'), SKELETON)).toEqual({ due: null, dueAt: null, expiryDay: false, notCovered: null });
+    expect(exitDue(table, spy('2026-12-24'), I('2026-12-17T20:29:59.999999Z'), D('2026-12-17'), SKELETON).due).toBeNull();
+    expect(exitDue(table, spy('2026-12-24'), I('2026-12-17T20:30:00.000000Z'), D('2026-12-17'), SKELETON)).toEqual({
+      due: 'BEFORE_EX_DIVIDEND',
+      dueAt: I('2026-12-17T20:30:00.000000Z'),
+      expiryDay: false,
+      notCovered: null,
+    });
+    // A life inside 2026 with no ex-date in it: nothing due until the day before the expiry.
+    expect(exitDue(table, spy('2026-12-31'), I('2026-12-21T14:35:00.000000Z'), D('2026-12-21'), SKELETON).due).toBeNull();
+  });
+  test('a structure whose life reaches past 2026-12-31 reads RULE_NOT_COVERED, due now: 2027 has no ex-dividend row (the conservative reading)', () => {
+    const out = exitDue(table, spy('2027-01-15'), I('2026-12-21T14:35:00.000000Z'), D('2026-12-21'), SKELETON);
     expect(out).toMatchObject({ due: 'RULE_NOT_COVERED', expiryDay: false });
     expect(out.notCovered).toMatch(/ex-dividend dates/);
   });
@@ -96,12 +109,11 @@ describe('which rule is due', () => {
 // Thanksgiving, a 13:00 close, at 60 times; every five-minute market tick of the day runs the
 // position check, and the first check at which the BEFORE_EXPIRY exit of a Monday expiry is
 // due is 12:30 ET (17:30Z), 30 minutes before the close. Both of the skeleton's rules run, over
-// an SPY ex-dividend table that covers the range with no date in it (the generated table holds
-// none yet: there BEFORE_EX_DIVIDEND would read RULE_NOT_COVERED from the first check).
+// the generated table, whose 2026 SPY ex-dividend table covers the range with no date in it.
 test('golden: on a 13:00 close the replayed day first finds the exit due at 12:30 ET', async () => {
   const mono = new SteppingClock(I('2000-01-01T00:00:00.000000Z'), 0n);
   const clock = new ReplayClock(I('2026-11-27T14:00:00.000000Z'), 60, mono);
-  const t = withExDividend('2026-01-01', '2027-12-31', []);
+  const t = table;
   const due: { at: string; rule: string | null }[] = [];
   const hook = (_ctx: unknown, day: { date: CalendarDate }, at: Instant) => {
     due.push({ at: at.toString(), rule: exitDue(t, { expiry: D('2026-11-30'), underlying: 'SPY' }, at, day.date, SKELETON).due });
