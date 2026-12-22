@@ -38,6 +38,8 @@ import {
   PreviewOrderOutput,
   ReplaceOrderInput,
   ReplaceOrderOutput,
+  ResolveContractsInput,
+  ResolveContractsOutput,
 } from './broker-contract.ts';
 import { CandidateSet, Proposal, QuantError, QuantSkeletonRequest, QuantSkeletonResponse, SkeletonParameters } from './analyzer.ts';
 import { ErrorCodeSchema } from './error-code.ts';
@@ -65,6 +67,8 @@ export const SCHEMAS = {
   'broker-get-option-chain-output': GetOptionChainOutput,
   'broker-get-quotes-input': GetQuotesInput,
   'broker-get-quotes-output': GetQuotesOutput,
+  'broker-resolve-contracts-input': ResolveContractsInput,
+  'broker-resolve-contracts-output': ResolveContractsOutput,
   'broker-get-activities-input': GetActivitiesInput,
   'broker-get-activities-output': GetActivitiesOutput,
   'broker-get-executions-input': GetExecutionsInput,

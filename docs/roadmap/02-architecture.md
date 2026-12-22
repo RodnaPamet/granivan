@@ -837,7 +837,7 @@ reader", "the spool writer", "the sealer" and "the verifier" name both languages
 | `SNAPSHOT_DISAGREES_WITH_BROKER` | validator | Position, order or leg difference, or NLV difference above 0.5% |
 | `SNAPSHOT_STALE` | validator | The snapshot's `as_of` is further from the evaluation clock than `snapshot_max_age_s` (Step 1d) |
 | `QUOTE_MISSING` | validator | ibkr-read's quote answer does not hold each leg exactly once in USD; recorded as the re-read's code under `BROKER_READ_FAILED` (Step 1d) |
-| `IBKR_CONTRACT_ID_ABSENT` | validator | A leg carries no IBKR conId, so ibkr-read cannot quote it; recorded as the re-read's code under `BROKER_READ_FAILED` (Step 1d) |
+| `IBKR_CONTRACT_ID_ABSENT` | validator | ibkr-read's `resolve_contracts` did not give each leg its own IBKR conId (a leg missing, out of order, with other terms or without a conId), so the leg cannot be quoted; recorded as the re-read's code under `BROKER_READ_FAILED` (Step 1d; the lookup since the owner's ruling of 2026-12-22) |
 | `NOT_DEFINED_RISK` | validator, executor | A short leg is not covered by a long leg of the same right and expiry |
 | `ARITHMETIC_MISMATCH` | validator | A proposer-stated number differs from the recomputed one |
 | `NOT_IN_MANDATE` | validator | Strategy, underlying, structure, DTE, venue, binding or window outside the Mandate |

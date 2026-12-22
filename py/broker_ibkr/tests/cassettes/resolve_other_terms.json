@@ -1,0 +1,86 @@
+{
+  "header": {
+    "format": "granivan.ibkr-cassette/1",
+    "values": "synthetic",
+    "note": "IBKR's contract for the OCC symbol has other terms (a call, not the put asked for)."
+  },
+  "server_version": 228,
+  "connect": "accept",
+  "steps": [
+    {
+      "expect": "handshake"
+    },
+    {
+      "reply": "handshake"
+    },
+    {
+      "expect": "StartApiRequest",
+      "match": {
+        "clientId": 11
+      }
+    },
+    {
+      "reply": "NextValidId",
+      "body": {
+        "orderId": 1
+      }
+    },
+    {
+      "reply": "ManagedAccounts",
+      "body": {
+        "accountsList": "@fake-paper"
+      }
+    },
+    {
+      "expect": "CurrentTimeRequest"
+    },
+    {
+      "reply": "CurrentTime",
+      "body": {
+        "currentTime": "1798124400"
+      }
+    },
+    {
+      "expect": "ContractDataRequest",
+      "match": {
+        "contract": {
+          "secType": "OPT",
+          "symbol": "SPY",
+          "localSymbol": "SPY   270115P00600000",
+          "exchange": "SMART",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "reply": "ContractData",
+      "body": {
+        "reqId": "$reqId",
+        "contract": {
+          "conId": 700009,
+          "symbol": "SPY",
+          "secType": "OPT",
+          "lastTradeDateOrContractMonth": "20270115",
+          "strike": 600.0,
+          "right": "C",
+          "multiplier": "100",
+          "exchange": "SMART",
+          "currency": "USD",
+          "localSymbol": "SPY   270115P00600000",
+          "tradingClass": "SPY"
+        },
+        "contractDetails": {
+          "marketName": "SPY",
+          "minTick": "0.01",
+          "underConId": 756733
+        }
+      }
+    },
+    {
+      "reply": "ContractDataEnd",
+      "body": {
+        "reqId": "$reqId"
+      }
+    }
+  ]
+}

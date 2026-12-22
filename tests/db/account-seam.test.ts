@@ -13,7 +13,7 @@ import { refusalOf } from '../helpers/db/refusal.ts';
 jest.setTimeout(30_000);
 
 /** The Executor's test accounts (Step 1e, seed-paper.sql), one per test file, and the Reconciler's (Step 1e2), one per test. */
-const RECONCILER_FIXTURES = Array.from({ length: 13 }, (_, i) => `recon-${String(i + 1).padStart(2, '0')}`);
+const RECONCILER_FIXTURES = Array.from({ length: 14 }, (_, i) => `recon-${String(i + 1).padStart(2, '0')}`);
 /** The Recorder's (Step 1f), one per test: a replay reads a whole account chain. */
 const RECORDER_FIXTURES = Array.from({ length: 12 }, (_, i) => `record-${String(i + 1).padStart(2, '0')}`);
 const EXECUTOR_FIXTURES = [...RECONCILER_FIXTURES, ...RECORDER_FIXTURES, 'sender-1', 'sender-2', 'sender-3', 'sender-4', 'sender-5', 'sender-6'];
@@ -40,7 +40,7 @@ describe.each(ALIAS_ONLY)('%s on paper', (base) => {
     const db = dbClientAs(base, 'paper');
     try {
       const visible = await db.transaction((tx) => AccountRepository.listVisible(tx));
-      expect(visible).toHaveLength(39);
+      expect(visible).toHaveLength(40);
       expect(Object.keys(visible[0] ?? {}).sort()).toEqual(['accountId', 'alias', 'binding']);
       let state: string | null = 'not refused';
       try {

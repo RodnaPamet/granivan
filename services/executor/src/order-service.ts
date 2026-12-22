@@ -30,14 +30,17 @@ export const EXECUTOR_ORDER_TOOLS = [
   'get_executions',
   'get_positions',
   'get_quotes',
+  // The account, for the reconciled records the Observer reads (Step 1e2 item 1). ibkr-orders
+  // serves it since the owner's ruling of 2026-12-22 ("Yes, follow-up on 1b2").
+  'get_account',
 ] as const satisfies readonly BrokerToolName[];
 /**
- * The Reconciler's reads a service may lack (Step 1e2): the typed activities (AL-16) and the
- * account. ibkr-orders serves neither (Step 1b2's default-deny table), so without them every
- * position change is a break (never guessed to be an assignment, G8) and no reconciled_state
- * row is written. The fake broker serves both.
+ * The Reconciler's read a service may lack (Step 1e2): the typed activities (AL-16). The fake
+ * broker serves it; ibkr-orders does not, because IBKR's API has no activity feed (Step 1b2's
+ * note, the owner's ruling of 2026-12-22). Without it every position change no execution
+ * explains is a held break, never guessed to be an assignment (G8).
  */
-export const EXECUTOR_OPTIONAL_TOOLS = ['get_activities', 'get_account'] as const satisfies readonly BrokerToolName[];
+export const EXECUTOR_OPTIONAL_TOOLS = ['get_activities'] as const satisfies readonly BrokerToolName[];
 export type ExecutorTool = (typeof EXECUTOR_ORDER_TOOLS)[number] | (typeof EXECUTOR_OPTIONAL_TOOLS)[number];
 
 export interface OrderServiceEndpoint {
