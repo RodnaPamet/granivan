@@ -19,4 +19,7 @@ export interface LedgerRecordTypeEntry {
 export const LEDGER_RECORD_TYPE_TABLE = [
   { type: 'ledger-synthetic', schemaVersion: 1, schema: 'ledger-synthetic' },
   { type: 'system.queue-sample', schemaVersion: 1, schema: 'queue-sample' },
+  // Step 1c: the Analyzer's sealed Proposal, on the account's chain; its snapshot, candidate
+  // set and raw market data are vendor_blob rows (ALPACA_MSA) named in payload_refs (G43).
+  { type: 'analyzer.proposal', schemaVersion: 1, schema: 'proposal' },
 ] as const satisfies readonly LedgerRecordTypeEntry[];

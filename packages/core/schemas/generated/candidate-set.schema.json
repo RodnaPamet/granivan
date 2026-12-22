@@ -1,0 +1,658 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "strategy": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,63}$"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "parameters_hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "parameters_hash"
+      ],
+      "additionalProperties": false,
+      "title": "StrategyPin"
+    },
+    "snapshot_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "entry_date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "candidates": {
+      "maxItems": 2000,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "candidate_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "structure": {
+            "type": "string",
+            "const": "PUT_CREDIT_VERTICAL"
+          },
+          "underlying": {
+            "type": "string",
+            "const": "SPY"
+          },
+          "expiry": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "days_to_expiry": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 366
+          },
+          "legs": {
+            "minItems": 2,
+            "maxItems": 2,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "contract": {
+                  "type": "object",
+                  "properties": {
+                    "broker_ids": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,31}$"
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "pattern": "^[\\x21-\\x7e]{1,64}$"
+                      }
+                    },
+                    "expiry": {
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                    },
+                    "multiplier": {
+                      "type": "object",
+                      "properties": {
+                        "amount": {
+                          "type": "string",
+                          "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+                          "x-granivan-kind": "money"
+                        },
+                        "currency": {
+                          "type": "string",
+                          "enum": [
+                            "USD",
+                            "EUR"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "amount",
+                        "currency"
+                      ],
+                      "additionalProperties": false,
+                      "title": "MoneyForm"
+                    },
+                    "right": {
+                      "type": "string",
+                      "enum": [
+                        "CALL",
+                        "PUT"
+                      ]
+                    },
+                    "root": {
+                      "type": "string",
+                      "pattern": "^[A-Z0-9]{1,6}$"
+                    },
+                    "settlement": {
+                      "type": "string",
+                      "enum": [
+                        "CASH",
+                        "PHYSICAL"
+                      ]
+                    },
+                    "settlement_time": {
+                      "type": "string",
+                      "enum": [
+                        "AM",
+                        "PM"
+                      ]
+                    },
+                    "strike": {
+                      "type": "object",
+                      "properties": {
+                        "currency": {
+                          "type": "string",
+                          "enum": [
+                            "USD",
+                            "EUR"
+                          ]
+                        },
+                        "price": {
+                          "type": "string",
+                          "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+                          "x-granivan-kind": "price"
+                        }
+                      },
+                      "required": [
+                        "currency",
+                        "price"
+                      ],
+                      "additionalProperties": false,
+                      "title": "PriceForm"
+                    },
+                    "style": {
+                      "type": "string",
+                      "enum": [
+                        "EUROPEAN",
+                        "AMERICAN"
+                      ]
+                    },
+                    "tick_table": {
+                      "type": "object",
+                      "properties": {
+                        "effective_from": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                        },
+                        "name": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                        }
+                      },
+                      "required": [
+                        "effective_from",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "underlying": {
+                      "type": "string",
+                      "pattern": "^[A-Z0-9][A-Z0-9.]{0,15}$"
+                    }
+                  },
+                  "required": [
+                    "broker_ids",
+                    "expiry",
+                    "multiplier",
+                    "right",
+                    "root",
+                    "settlement",
+                    "settlement_time",
+                    "strike",
+                    "style",
+                    "tick_table",
+                    "underlying"
+                  ],
+                  "additionalProperties": false,
+                  "title": "ContractIdForm"
+                },
+                "side": {
+                  "type": "string",
+                  "enum": [
+                    "BUY",
+                    "SELL"
+                  ]
+                },
+                "ratio": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                },
+                "position_intent": {
+                  "type": "string",
+                  "enum": [
+                    "OPEN",
+                    "CLOSE"
+                  ]
+                }
+              },
+              "required": [
+                "contract",
+                "side",
+                "ratio",
+                "position_intent"
+              ],
+              "additionalProperties": false,
+              "title": "CandidateLeg"
+            }
+          },
+          "quantity": {
+            "type": "string",
+            "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+            "x-granivan-kind": "quantity"
+          },
+          "width": {
+            "type": "object",
+            "properties": {
+              "currency": {
+                "type": "string",
+                "enum": [
+                  "USD",
+                  "EUR"
+                ]
+              },
+              "price": {
+                "type": "string",
+                "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+                "x-granivan-kind": "price"
+              }
+            },
+            "required": [
+              "currency",
+              "price"
+            ],
+            "additionalProperties": false,
+            "title": "PriceForm"
+          },
+          "net_price": {
+            "type": "object",
+            "properties": {
+              "price_effect": {
+                "type": "string",
+                "const": "CREDIT"
+              },
+              "mid": {
+                "type": "object",
+                "properties": {
+                  "currency": {
+                    "type": "string",
+                    "enum": [
+                      "USD",
+                      "EUR"
+                    ]
+                  },
+                  "price": {
+                    "type": "string",
+                    "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+                    "x-granivan-kind": "price"
+                  }
+                },
+                "required": [
+                  "currency",
+                  "price"
+                ],
+                "additionalProperties": false,
+                "title": "PriceForm"
+              },
+              "natural": {
+                "type": "object",
+                "properties": {
+                  "currency": {
+                    "type": "string",
+                    "enum": [
+                      "USD",
+                      "EUR"
+                    ]
+                  },
+                  "price": {
+                    "type": "string",
+                    "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+                    "x-granivan-kind": "price"
+                  }
+                },
+                "required": [
+                  "currency",
+                  "price"
+                ],
+                "additionalProperties": false,
+                "title": "PriceForm"
+              },
+              "strategy_bound": {
+                "type": "object",
+                "properties": {
+                  "currency": {
+                    "type": "string",
+                    "enum": [
+                      "USD",
+                      "EUR"
+                    ]
+                  },
+                  "price": {
+                    "type": "string",
+                    "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+                    "x-granivan-kind": "price"
+                  }
+                },
+                "required": [
+                  "currency",
+                  "price"
+                ],
+                "additionalProperties": false,
+                "title": "PriceForm"
+              }
+            },
+            "required": [
+              "price_effect",
+              "mid",
+              "natural",
+              "strategy_bound"
+            ],
+            "additionalProperties": false
+          },
+          "short_delta": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+            "x-granivan-kind": "rate"
+          },
+          "long_delta": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+            "x-granivan-kind": "rate"
+          },
+          "risk": {
+            "type": "object",
+            "properties": {
+              "max_loss": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "string",
+                    "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+                    "x-granivan-kind": "money"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "enum": [
+                      "USD",
+                      "EUR"
+                    ]
+                  }
+                },
+                "required": [
+                  "amount",
+                  "currency"
+                ],
+                "additionalProperties": false,
+                "title": "MoneyForm"
+              },
+              "max_profit": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "string",
+                    "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+                    "x-granivan-kind": "money"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "enum": [
+                      "USD",
+                      "EUR"
+                    ]
+                  }
+                },
+                "required": [
+                  "amount",
+                  "currency"
+                ],
+                "additionalProperties": false,
+                "title": "MoneyForm"
+              },
+              "break_even": {
+                "type": "object",
+                "properties": {
+                  "currency": {
+                    "type": "string",
+                    "enum": [
+                      "USD",
+                      "EUR"
+                    ]
+                  },
+                  "price": {
+                    "type": "string",
+                    "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+                    "x-granivan-kind": "price"
+                  }
+                },
+                "required": [
+                  "currency",
+                  "price"
+                ],
+                "additionalProperties": false,
+                "title": "PriceForm"
+              },
+              "net_delta": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+                "x-granivan-kind": "rate"
+              }
+            },
+            "required": [
+              "max_loss",
+              "max_profit",
+              "break_even",
+              "net_delta"
+            ],
+            "additionalProperties": false
+          },
+          "costs": {
+            "type": "object",
+            "properties": {
+              "cost_round_trip": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "string",
+                    "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+                    "x-granivan-kind": "money"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "enum": [
+                      "USD",
+                      "EUR"
+                    ]
+                  }
+                },
+                "required": [
+                  "amount",
+                  "currency"
+                ],
+                "additionalProperties": false,
+                "title": "MoneyForm"
+              },
+              "half_spread_at_entry": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "string",
+                    "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+                    "x-granivan-kind": "money"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "enum": [
+                      "USD",
+                      "EUR"
+                    ]
+                  }
+                },
+                "required": [
+                  "amount",
+                  "currency"
+                ],
+                "additionalProperties": false,
+                "title": "MoneyForm"
+              },
+              "fee_source": {
+                "type": "string",
+                "const": "IB-36"
+              }
+            },
+            "required": [
+              "cost_round_trip",
+              "half_spread_at_entry",
+              "fee_source"
+            ],
+            "additionalProperties": false
+          },
+          "exits": {
+            "type": "object",
+            "properties": {
+              "profit_take_limit": {
+                "type": "object",
+                "properties": {
+                  "currency": {
+                    "type": "string",
+                    "enum": [
+                      "USD",
+                      "EUR"
+                    ]
+                  },
+                  "price": {
+                    "type": "string",
+                    "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+                    "x-granivan-kind": "price"
+                  }
+                },
+                "required": [
+                  "currency",
+                  "price"
+                ],
+                "additionalProperties": false,
+                "title": "PriceForm"
+              },
+              "profit_take_time_in_force": {
+                "type": "string",
+                "const": "GTC"
+              },
+              "time_exit_at": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
+              },
+              "time_exit_session": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "time_exit_rule": {
+                "type": "string",
+                "enum": [
+                  "BEFORE_EXPIRY",
+                  "BEFORE_EX_DIVIDEND"
+                ]
+              }
+            },
+            "required": [
+              "profit_take_limit",
+              "profit_take_time_in_force",
+              "time_exit_at",
+              "time_exit_session",
+              "time_exit_rule"
+            ],
+            "additionalProperties": false
+          },
+          "licence": {
+            "type": "string",
+            "const": "ALPACA_MSA"
+          },
+          "plumbing_only": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "candidate_id",
+          "structure",
+          "underlying",
+          "expiry",
+          "days_to_expiry",
+          "legs",
+          "quantity",
+          "width",
+          "net_price",
+          "short_delta",
+          "long_delta",
+          "risk",
+          "costs",
+          "exits",
+          "licence",
+          "plumbing_only"
+        ],
+        "additionalProperties": false,
+        "title": "Candidate"
+      }
+    },
+    "skipped": {
+      "maxItems": 10000,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "expiry": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "short_strike": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+            "x-granivan-kind": "price"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "CALENDAR_NOT_COVERED",
+              "OUTSIDE_DAYS_TO_EXPIRY",
+              "EX_DIVIDEND_NOT_COVERED",
+              "NOT_AN_EXPIRY",
+              "TIME_EXIT_ON_ENTRY_DAY",
+              "NO_LOWER_STRIKE",
+              "LEG_HELD",
+              "LEG_IN_WORKING_ORDER",
+              "QUOTE_UNAVAILABLE",
+              "NO_CREDIT"
+            ]
+          }
+        },
+        "required": [
+          "expiry",
+          "short_strike",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "strategy",
+    "snapshot_id",
+    "entry_date",
+    "candidates",
+    "skipped"
+  ],
+  "additionalProperties": false,
+  "title": "CandidateSet"
+}

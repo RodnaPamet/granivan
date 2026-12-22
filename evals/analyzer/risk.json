@@ -1,0 +1,188 @@
+{
+  "description": "Step 1c: the risk numbers of a put credit vertical (G1, G2, G15), passed by packages/core/src/spread-risk.ts and py/quant (granivan_quant.risk). Test values, not market claims. Every expected value is worked by hand in its note: max_loss = (width - credit) x multiplier x quantity, a positive amount of money lost at worst (the sign check); a refusal names the error code.",
+  "contracts": {
+    "spy_575p": {
+      "broker_ids": {
+        "alpaca": "SPY261218P00575000"
+      },
+      "expiry": "2026-12-18",
+      "multiplier": {
+        "amount": "100.00",
+        "currency": "USD"
+      },
+      "right": "PUT",
+      "root": "SPY",
+      "settlement": "PHYSICAL",
+      "settlement_time": "PM",
+      "strike": {
+        "currency": "USD",
+        "price": "575.000"
+      },
+      "style": "AMERICAN",
+      "tick_table": {
+        "effective_from": "2026-11-16",
+        "name": "penny-all-prices"
+      },
+      "underlying": "SPY"
+    }
+  },
+  "max_loss": [
+    {
+      "name": "known worst case: width 1.00, credit 0.10, one contract",
+      "contract": "spy_575p",
+      "quantity": "1",
+      "width": "1.00",
+      "credit": "0.10",
+      "expected": {
+        "amount": "90.00",
+        "currency": "USD"
+      },
+      "note": "(1.00 - 0.10) x 100 x 1 = 90.00"
+    },
+    {
+      "name": "the dev day's pick: width 5.00, credit 0.15",
+      "contract": "spy_575p",
+      "quantity": "1",
+      "width": "5.00",
+      "credit": "0.15",
+      "expected": {
+        "amount": "485.00",
+        "currency": "USD"
+      },
+      "note": "(5.00 - 0.15) x 100 = 485.00"
+    },
+    {
+      "name": "three contracts",
+      "contract": "spy_575p",
+      "quantity": "3",
+      "width": "1.00",
+      "credit": "0.10",
+      "expected": {
+        "amount": "270.00",
+        "currency": "USD"
+      },
+      "note": "90.00 x 3"
+    },
+    {
+      "name": "a credit at the width has no defined loss",
+      "contract": "spy_575p",
+      "quantity": "1",
+      "width": "1.00",
+      "credit": "1.00",
+      "refused": "ARITHMETIC_MISMATCH"
+    },
+    {
+      "name": "a credit above the width",
+      "contract": "spy_575p",
+      "quantity": "1",
+      "width": "1.00",
+      "credit": "1.05",
+      "refused": "ARITHMETIC_MISMATCH"
+    },
+    {
+      "name": "a zero credit is a debit, not a credit spread",
+      "contract": "spy_575p",
+      "quantity": "1",
+      "width": "1.00",
+      "credit": "0.00",
+      "refused": "ARITHMETIC_MISMATCH"
+    },
+    {
+      "name": "a negative credit",
+      "contract": "spy_575p",
+      "quantity": "1",
+      "width": "1.00",
+      "credit": "-0.10",
+      "refused": "ARITHMETIC_MISMATCH"
+    },
+    {
+      "name": "a zero width",
+      "contract": "spy_575p",
+      "quantity": "1",
+      "width": "0.00",
+      "credit": "0.10",
+      "refused": "ARITHMETIC_MISMATCH"
+    },
+    {
+      "name": "a zero quantity",
+      "contract": "spy_575p",
+      "quantity": "0",
+      "width": "1.00",
+      "credit": "0.10",
+      "refused": "ARITHMETIC_MISMATCH"
+    }
+  ],
+  "max_profit": [
+    {
+      "name": "the credit times the multiplier",
+      "contract": "spy_575p",
+      "quantity": "1",
+      "credit": "0.10",
+      "expected": {
+        "amount": "10.00",
+        "currency": "USD"
+      }
+    },
+    {
+      "name": "two contracts",
+      "contract": "spy_575p",
+      "quantity": "2",
+      "credit": "0.15",
+      "expected": {
+        "amount": "30.00",
+        "currency": "USD"
+      }
+    }
+  ],
+  "profit_take": [
+    {
+      "name": "half of 0.10",
+      "credit": "0.10",
+      "fraction": "0.5",
+      "tick": "0.01",
+      "expected": "0.05"
+    },
+    {
+      "name": "half of 0.15 rounds down to the tick",
+      "credit": "0.15",
+      "fraction": "0.5",
+      "tick": "0.01",
+      "expected": "0.07"
+    },
+    {
+      "name": "half of 0.13 rounds down",
+      "credit": "0.13",
+      "fraction": "0.5",
+      "tick": "0.01",
+      "expected": "0.06"
+    },
+    {
+      "name": "half of the minimum credit 0.05",
+      "credit": "0.05",
+      "fraction": "0.5",
+      "tick": "0.01",
+      "expected": "0.02"
+    },
+    {
+      "name": "a nickel tick",
+      "credit": "0.45",
+      "fraction": "0.5",
+      "tick": "0.05",
+      "expected": "0.20"
+    },
+    {
+      "name": "a fraction of one is refused",
+      "credit": "0.10",
+      "fraction": "1",
+      "tick": "0.01",
+      "refused": "ARITHMETIC_MISMATCH"
+    },
+    {
+      "name": "a zero credit is refused",
+      "credit": "0.00",
+      "fraction": "0.5",
+      "tick": "0.01",
+      "refused": "ARITHMETIC_MISMATCH"
+    }
+  ]
+}

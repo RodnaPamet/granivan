@@ -25,7 +25,8 @@ run the stack Step 7b builds.
 ```bash
 make dev                    # build the images and start the stack; waits until it is healthy
 make dev-seed               # load the recorded day into both fake brokers
-make dev-smoke              # the smoke test, from inside the stack's network
+make dev-smoke              # the smoke test, from inside the stack's network, then one
+                            # skeleton cycle to its sealed Proposal (Step 1c)
 make dev-down               # stop it and remove its volumes (database, secrets, spools)
 make dev DAY=2026-12-14     # replay another recorded day (deploy/dev/days/<DAY>.json);
                             # pass the same DAY to dev-seed and dev-smoke
@@ -45,10 +46,11 @@ exec <service> ...` or a `docker compose run` on the same network.
 | --- | --- | --- | --- |
 | `postgres` | the pinned Postgres image | 5432 | the paper database only (`granivan_paper`) |
 | `secrets-init` | python | — | one shot: the stack's secrets volume and a throwaway superuser password |
-| `db-setup` | node | — | one shot: the paper roles (`scripts/db/bootstrap-roles.ts`), the migrations (`scripts/db/migrate.ts`), and each zone service's own password file (`scripts/dev/setup-stack.ts`) |
+| `db-setup` | node | — | one shot: the paper roles (`scripts/db/bootstrap-roles.ts`), the migrations (`scripts/db/migrate.ts`), each zone service's own password file, the paper account row `paper-main` with a made-up account number drawn per stack, and one `reconciled_state` row from the recorded day (`scripts/dev/setup-stack.ts`) |
 | `replay-clock` | python | 7300 | the replayed day: `GET /v1/now`, `POST /v1/advance` (`granivan_devstack.replay_clock_service`) |
 | `fake-broker-alpaca` | python | 7101 | the fake broker, `alpaca` personality, MCP over TCP |
 | `fake-broker-ibkr` | python | 7102 | the fake broker, `ibkr` personality, MCP over TCP |
+| `quant` | python | 7500 | py/quant's skeleton: `POST /v1/skeleton/analyze`, `GET /healthz` (Step 1c) |
 | `fake-claude` | python | 7400 | answers only recorded fixtures (`dev/fixtures/claude/`) |
 | `fake-jev` | python | 7401 | answers only recorded fixtures (`dev/fixtures/jev/`) |
 | `worker-paper` | node | 8081 | probes `/livez`, `/readyz` |
@@ -57,6 +59,7 @@ exec <service> ...` or a `docker compose run` on the same network.
 | `executor-paper` | node | 8084 | |
 | `desk` | node | 8080 | its live connection stays closed while the live brake holds |
 | `seed`, `smoke` | python | — | one-shot tools (`make dev-seed`, `make dev-smoke`) |
+| `cycle` | node | — | one shot, run by `make dev-smoke` after the smoke test: enqueues one `skeleton-cycle` as the worker and checks its sealed `analyzer.proposal` (origin rules, every slot OFF and ABSENT, its ALPACA_MSA blobs present, the account chain verified; `scripts/dev/cycle-check.ts`) |
 
 Each zone service starts with its file in `config/dev/` (profile `dev`, `--dev`, paper
 binding only); a missing or wrong key refuses the start (G12). Each mounts only its own
@@ -91,6 +94,15 @@ rate, and the seed the fake brokers take (account, positions, chain slices, quot
 calendar). A committed day is synthetic or `OWN` data; `granivan_devstack.day` refuses a
 header that says otherwise. To replay a different day, add its file and run
 `make dev DAY=<date>`, then `make dev-seed DAY=<date>`.
+
+A day may also hold `session_table` (Step 1c): the stand-in for the session and
+ex-dividend tables Step 1g0 builds, in the session-table document form, `PUBLIC`.
+`granivan_devstack.day` refuses one that does not hold the day's session as
+`market_hours` states it. The worker's dev file names the 2026-12-14 day
+(`dev_session_table.day_file`); replaying another day needs that key changed too, or the
+cycle is refused SESSION_NOT_OPEN. The cycle reads the session as the replay clock reaches
+it: `make dev-smoke` runs it after the smoke test advances the clock through the open, and
+the session closes about six and a half real minutes later.
 
 ### The fake models
 

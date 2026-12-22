@@ -390,6 +390,12 @@ source = { editable = "py/library" }
 name = "granivan-quant"
 version = "0.0.0"
 source = { editable = "py/quant" }
+dependencies = [
+    { name = "granivan-core" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "granivan-core", editable = "py/core" }]
 
 [[package]]
 name = "hypothesis"

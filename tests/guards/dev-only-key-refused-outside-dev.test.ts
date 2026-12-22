@@ -50,6 +50,7 @@ test('a planted schema set whose paper profile extends dev is reported', () => {
     'worker: the dev-only key dev_replay_clock.port is accepted by the paper schema',
     'worker: the dev-only key dev_replay_clock.poll_interval_ms is accepted by the paper schema',
     'worker: the dev-only key dev_replay_clock.timeout_ms is accepted by the paper schema',
+    'worker: the dev-only key dev_session_table.day_file is accepted by the paper schema',
   ]);
 });
 

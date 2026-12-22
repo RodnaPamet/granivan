@@ -5,8 +5,8 @@
 import { z } from 'zod';
 
 export const int = (min: number, max: number) => z.int().min(min).max(max);
-const text = z.string().min(1).max(255);
-const absolutePath = z.string().min(2).max(1024).regex(/^\//);
+export const text = z.string().min(1).max(255);
+export const absolutePath = z.string().min(2).max(1024).regex(/^\//);
 
 export const PROFILES = ['dev', 'paper', 'live'] as const;
 export type Profile = (typeof PROFILES)[number];

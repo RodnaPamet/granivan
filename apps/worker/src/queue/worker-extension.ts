@@ -11,6 +11,31 @@ import { workerHeartbeatChecks } from './heartbeat.ts';
 import { JOB_HANDLER_REGISTRY } from './job-classes.ts';
 import { createQueueClient, type JobClassPolicy, type QueueEventSink } from './pgboss-adapter.ts';
 import { startQueue } from './start.ts';
+import { httpQuant } from '../analyzer/quant-client.ts';
+import { brokerToolPins, tcpMarketData } from '../observer/market-data.ts';
+import { sessionTableFor } from '../observer/session-table-source.ts';
+import type { CycleServices } from './jobs/skeleton-cycle.ts';
+import type { WorkerCycleConfig } from '@granivan/runtime';
+
+/** The cycle's reads from configuration (Step 1c). The session table is read at start, so a bad dev day file stops the start. */
+export function cycleServices(c: WorkerCycleConfig, binding: 'paper' | 'live', clientName: string): CycleServices {
+  const table = sessionTableFor(c.devSessionTableDayFile);
+  const pins = brokerToolPins();
+  return {
+    binding,
+    accountAlias: c.accountAlias,
+    parametersFile: c.parametersFile,
+    feeRow: {
+      venue: 'ibkr',
+      source: 'IB-36',
+      per_contract: { amount: c.feeRow.perContract, currency: 'USD' },
+      per_order_minimum: { amount: c.feeRow.perOrderMinimum, currency: 'USD' },
+    },
+    sessionTable: () => table,
+    marketData: tcpMarketData(c.marketData, pins, clientName),
+    quant: (signal) => httpQuant(c.quant, signal),
+  };
+}
 
 /** pg-boss's error events, counted by kind; the line names the error class and SQLSTATE only. */
 function queueEvents(metrics: MetricSink, ctx: ExtendContext): QueueEventSink {
@@ -26,7 +51,7 @@ function queueEvents(metrics: MetricSink, ctx: ExtendContext): QueueEventSink {
 export async function startWorkerQueue(ctx: ExtendContext): Promise<ProcessExtension> {
   const q = ctx.config.queue;
   const ledger = ctx.config.ledger;
-  if (q === null || ledger === null) throw new GranivanError('CONFIG_REFUSED', 'the worker needs its queue, jobs and ledger sections');
+  if (q === null || ledger === null || ctx.config.cycle === null) throw new GranivanError('CONFIG_REFUSED', 'the worker needs its queue, jobs, ledger, observer and analyzer sections');
   const drainMs = ctx.config.shutdown.stages['finish_or_release_job_ms'];
   if (drainMs === undefined) throw new GranivanError('CONFIG_REFUSED', 'shutdown.stages.finish_or_release_job_ms is required for the worker');
 
@@ -86,6 +111,7 @@ export async function startWorkerQueue(ctx: ExtendContext): Promise<ProcessExten
     transactionTimeoutMs: o.transactionTimeoutMs,
     ledgerLockTimeoutMs: ledger.lockTimeoutMs,
     signal: cut.signal,
+    cycle: cycleServices(ctx.config.cycle, ctx.binding, ctx.entry.name),
   };
   let started;
   try {

@@ -16,7 +16,7 @@ const planted = (name: string) => parseSchemaModels(readFileSync(join(REPO_ROOT,
 test('the repository: every foreign key is indexed', () => {
   const models = repoSchemaModels();
   const fks = foreignKeys(models);
-  expect(fks.map((f) => f.key)).toEqual(['OwnerCommand.account']);
+  expect(fks.map((f) => f.key)).toEqual(['OwnerCommand.account', 'ReconciledState.account']);
   const offenders = foreignKeyIndexOffenders(models);
   expect(unexempted(offenders, FOREIGN_KEY_INDEX_EXEMPTIONS)).toEqual([]);
   expect(exemptionProblems('foreign-key-index', FOREIGN_KEY_INDEX_EXEMPTIONS, offenders, fks.map((f) => f.key))).toEqual([]);

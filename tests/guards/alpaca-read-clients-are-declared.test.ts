@@ -22,7 +22,14 @@ export interface ReadServiceClient {
 
 /** alpaca-read's MCP clients. A new client is a reviewed change to this list. */
 export const ALPACA_READ_CLIENTS: readonly ReadServiceClient[] = [
-  { name: 'observer-chain-and-quotes', process: 'worker', tools: ['get_option_chain', 'get_quotes'], step: '1c', files: [] },
+  {
+    name: 'observer-chain-and-quotes',
+    process: 'worker',
+    tools: ['get_option_chain', 'get_quotes'],
+    step: '1c',
+    // market-data.ts is the client; the snapshot and the cycle read its answers.
+    files: ['apps/worker/src/observer/market-data.ts', 'apps/worker/src/observer/snapshot.ts', 'apps/worker/src/queue/jobs/skeleton-cycle.ts'],
+  },
   { name: 'worker-market-hours', process: 'worker', tools: ['get_market_hours'], step: '1g0', files: [] },
 ];
 
@@ -40,6 +47,9 @@ export const NOT_CLIENTS: Readonly<Record<string, string>> = {
   'tests/py/test_python_broker_path_never_retries.py': "the G7 rule's tests, which name alpaca-read's rest.py",
   'tests/guards/order-service-client-token-is-held-by-its-executor-only.test.ts': "names alpaca-read as a zone that cannot read ibkr-orders' client token",
   'deploy/egress/venue.yaml': 'its egress allowlist block',
+  'packages/core/schemas/snapshot.ts': "the Snapshot schema, whose market fields are alpaca-read's records as delivered",
+  'py/quant/src/granivan_quant/testing.py': "py/quant's test snapshots, built in alpaca-read's record shape",
+  'tests/helpers/cycle.ts': "the cycle's test inputs, built in alpaca-read's answer shape",
   'tests/py/test_alpaca_read_reaches_only_market_data_and_the_account.py': 'the guard over its reach',
   'tests/guards/alpaca-read-clients-are-declared.test.ts': 'this guard',
   'tests/guards/every-live-process-refuses.test.ts': 'starts the live entry and expects LIVE_NOT_ENABLED',
@@ -107,7 +117,9 @@ describe('planted failures', () => {
 
   test('an undeclared client is reported', () => {
     const planted = files({ 'apps/worker/src/observer/read.ts': "connect('alpaca-read-paper', 7411)" });
-    expect(clientProblems(planted, ALPACA_READ_CLIENTS, NOT_CLIENTS)).toEqual(['apps/worker/src/observer/read.ts: names alpaca-read but is not a declared client']);
+    // The declared clients without their files, which the planted population does not hold.
+    const clients = ALPACA_READ_CLIENTS.map((c) => ({ ...c, files: [] }));
+    expect(clientProblems(planted, clients, NOT_CLIENTS)).toEqual(['apps/worker/src/observer/read.ts: names alpaca-read but is not a declared client']);
   });
 
   test('a model tool or the Validator naming it is reported, declared or not', () => {

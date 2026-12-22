@@ -32,6 +32,32 @@ that binds it goes here.
 - **G25, G26.** A job's writes, its ledger seal, its claim, its heartbeat and pg-boss's
   completion commit in one transaction (`src/queue/run-job.ts`).
 
+- **G45, G46 (Step 1c).** The skeleton cycle (`src/queue/jobs/skeleton-cycle.ts`) seals
+  every Proposal with origin `rules`; every model slot (`src/model-slots/`) is created at
+  OFF and answers ABSENT, which never blocks the rules choice and is never read as a yes
+  (`tests/guards/no-model-slot-starts-above-shadow.test.ts`).
+- **G18, G19 (Step 1c).** The Observer (`src/observer/`) reads the account, positions and
+  working orders from the reconciled records only (licence OWN) and from a broker service
+  only the chain and the quotes, through `src/observer/market-data.ts`, the one file that
+  imports the broker MCP client
+  (`tests/guards/worker-reads-no-broker-account-position-or-order-tool.test.ts`). A missing,
+  empty or refused input fails the cycle with its code (SNAPSHOT_INPUT_MISSING,
+  SESSION_NOT_OPEN), never a zero; a market field of a class other than ALPACA_MSA is
+  LICENCE_NOT_CLEARED. py/quant's answer is read by one validated reader
+  (`src/analyzer/quant-reader.ts`) that recomputes every id, width and maximum loss.
+
+## The skeleton cycle (Step 1c)
+
+Admission (the clock's instant and the strategy pin from the "skeleton only" parameter
+file), the Observer's Snapshot v0, one call to py/quant, the slots and the selection, then
+the ALPACA_MSA bytes into vendor_blob and the `analyzer.proposal` record on the account
+chain, all in the claim transaction. Its calls out are reads, bounded by the transaction
+timeout (the configuration refuses `call_timeout_ms + quant.deadline_ms` at or above it).
+The session table is the dev day's under the dev profile (`dev_session_table.day_file`) and
+none on paper and live until Step 1g0, where every cycle is refused SNAPSHOT_INPUT_MISSING.
+On the dev stack `make dev-smoke` runs one cycle to its sealed Proposal
+(`scripts/dev/cycle-check.ts`).
+
 ## Writing a job class
 
 1. Add the class to `JobClass`, `JOB_CLASSES` and `JOB_HANDLER_REGISTRY` in

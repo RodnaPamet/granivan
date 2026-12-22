@@ -71,10 +71,26 @@ export function validConfig(kind: ProcessKind, profile: Profile): Doc {
   }
   if (kind === 'worker') {
     doc['queue'] = { pool_size: 2, polling_interval_s: 1 };
-    doc['jobs'] = { sample_daily_seal: jobPolicyFixture() };
+    doc['jobs'] = { sample_daily_seal: jobPolicyFixture(), skeleton_cycle: jobPolicyFixture() };
+    doc['observer'] = OBSERVER_FIXTURE(binding);
+    doc['analyzer'] = ANALYZER_FIXTURE;
+    if (profile === 'dev') doc['dev_session_table'] = { day_file: path.join(REPO_ROOT, 'deploy/dev/days/2026-12-14.json') };
   }
   return doc;
 }
+
+/** Step 1c: the worker's Observer section (the account alias is per binding). */
+export const OBSERVER_FIXTURE = (binding: 'paper' | 'live'): Doc => ({
+  account_alias: `${binding}-main`,
+  market_data: { host: '127.0.0.1', port: 7101, connect_timeout_ms: 1000, call_timeout_ms: 2000 },
+});
+
+/** Step 1c: the worker's Analyzer section. */
+export const ANALYZER_FIXTURE: Doc = {
+  parameters_file: path.join(REPO_ROOT, 'py/quant/skeleton/spy_skeleton.json'),
+  quant: { host: '127.0.0.1', port: 7500, deadline_ms: 3000 },
+  fee_row: { per_contract: '0.65', per_order_minimum: '1.00' },
+};
 
 /** Step 0f: the stage budgets each kind runs, within a 20 s grace ceiling. */
 export const STAGE_FIXTURE: Readonly<Record<ProcessKind, Readonly<Record<string, number>>>> = {

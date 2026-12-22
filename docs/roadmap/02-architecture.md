@@ -181,10 +181,10 @@ directory is never backed up.
 | Role | May write | May not |
 | --- | --- | --- |
 | `desk` | append to `owner_command`; its session table | INSERT or UPDATE on `device_registry`, `mandate`, `ladder_state`, `slot_authority`, `trading_state`, `trading_trigger` (holds and clears, OD-88), `promotion` |
-| `worker` | cycles, snapshots, proposals, candidate sets, exit intents, model-call records, trigger holds it detects (INSERT on `trading_trigger`, never UPDATE; OD-88), queue tables | the tables `desk` may not write, except a hold inserted into `trading_trigger`; clearing a hold (UPDATE on `trading_trigger`, OD-88); journal; tickets |
+| `worker` | cycles, snapshots, proposals, candidate sets, exit intents, model-call records, trigger holds it detects (INSERT on `trading_trigger`, never UPDATE; OD-88), queue tables; `vendor_blob` rows of class `ALPACA_MSA` it read (Step 1c, the owner's ruling of 2026-12-12; it reads `reconciled_state`, never writes it) | the tables `desk` may not write, except a hold inserted into `trading_trigger`; clearing a hold (UPDATE on `trading_trigger`, OD-88); journal; tickets |
 | `validator` | verdicts, tickets, approval requests, nonces, `mandate` (after verifying), `slot_authority` (after verifying), trigger holds it detects | journal; `review_verdict` |
 | `validator_review` | `review_verdict`; its own model-call records and spend reservations (one row per call, under a per-path lock); a trigger hold for the outage of a slot it runs at VETO or SELECT (§5.5) | everything else |
-| `executor` | journal, sender lease, reconciliation, `trading_state` and trigger clears (after verifying), `ladder_state` (after verifying) | tickets; verdicts; `mandate` |
+| `executor` | journal, sender lease, reconciliation (`reconciled_state`, the records the Observer reads, Step 1c; INSERT only, no SELECT), `trading_state` and trigger clears (after verifying), `ladder_state` (after verifying) | tickets; verdicts; `mandate` |
 | `model_read` | nothing | everything (read-only on cleared views) |
 | `notifier` | delivery status of `alert_outbox` rows | everything else |
 | `registrar` | `device_registry` | everything else; held only by the host-console CLI and the executors. An executor uses it only after verifying an enrolment or revocation signature (G39); no other application role holds it |
@@ -196,8 +196,9 @@ directory is never backed up.
 | `licence_purge` | DELETE on `vendor_blob` and on tables marked as derived from a licence class | everything else. Held only by the host-console CLI (Step 6h) |
 | `library` | the library database (OD-71) | every table of a trading database |
 
-`vendor_blob` is written by the role that fetched the bytes (`collector`; `validator`
-and `executor` for class `IBKR`) and deleted only by `licence_purge`. `ledger_status`
+`vendor_blob` is written by the role that fetched the bytes (`collector`; `worker` for
+the `ALPACA_MSA` bytes its Observer reads, Step 1c; `validator` and `executor` for class
+`IBKR`) and deleted only by `licence_purge`. `ledger_status`
 holds one row per chain and sealing process and is written only through its own
 SECURITY DEFINER function; each sealer writes its own row (OD-86). A step that needs a
 role this table lacks adds the row in its pull request.
@@ -949,6 +950,15 @@ reader", "the spool writer", "the sealer" and "the verifier" name both languages
 | `REPLAY_CLOCK_UNREACHABLE` | start, dev profile only | The dev stack's replay clock service gave no reading at start; the process does not start on another clock (G3; Step 1a2) |
 | `GATEWAY_NOT_STARTED` | ibkr-read, ibkr-orders, at start and on every reconnect | The IB Gateway health check found nothing listening on the gateway's API port: the gateway is not started. The service does not start, or the call fails; never a fallback to another gateway (Step 1b0). On an ibkr-orders write it means nothing was sent (Step 1b2) |
 | `GATEWAY_UNHEALTHY` | ibkr-read, ibkr-orders, at start and on every reconnect | The gateway accepted the TCP connection, but the API handshake failed or `reqCurrentTime` did not answer within its deadline. The service does not start, or the call fails (Step 1b0). On an ibkr-orders write it means nothing was sent: the session was down, stopping, or the write was over its pacing budget (Step 1b2) |
+| `SNAPSHOT_INPUT_MISSING` | worker | A required input of the snapshot is missing or empty where its source should have data (the reconciled records, the underlying quote, a chain slice the session table names): the cycle stops before any row exists, and nothing is defaulted to zero (G18; Step 1c) |
+| `SESSION_NOT_OPEN` | worker | The session table covers today, but the cycle's as-of time is outside today's session (Step 1c) |
+| `QUANT_CALL_FAILED` | worker | py/quant did not answer within the deadline, or the connection failed; the call is not repeated (G7; Step 1c) |
+| `QUANT_RESPONSE_INVALID` | worker | py/quant's answer fails its one reader: its schema, its version, an echoed pin or snapshot id, a candidate or candidate-set id the worker recomputes, or a maximum loss the worker recomputes; nothing from it is used (Step 1c) |
+| `QUANT_REQUEST_INVALID` | quant, to the worker | The request body is not canonical JSON or fails its schema (Step 1c) |
+| `STRATEGY_PARAMETERS_INVALID` | worker, quant | The skeleton's parameter file is missing, not marked `skeleton_only`, fails its schema, or names a minimum credit below 0.02 (Step 1c) |
+| `STRATEGY_VERSION_MISMATCH` | quant, to the worker | The strategy version or parameter-file hash the cycle pinned at admission is not the one quant loaded (Step 1c) |
+| `SNAPSHOT_ID_MISMATCH` | quant, to the worker | The snapshot id in the request is not the content id quant computes from the snapshot it was sent (Step 1c) |
+| `MODEL_SLOT_ABOVE_SHADOW` | worker, validator-review, at start | A model slot would be created above SHADOW (G46; Step 1c) |
 
 Codes reserved for later phases; each is added with its step: `MODEL_PICK_NOT_IN_CANDIDATESET`
 (15c); `EXIT_SHAPE_NOT_PROVEN`, `ASSIGNMENT_MARGIN_SHORTFALL`, `WHEEL_SCOPE_UNDECIDED`

@@ -1,0 +1,373 @@
+{
+  "description": "Step 1c: the session-table reader over the test-only fixture (tests/fixtures/sessions/session-table.test-only.json), passed by packages/core/src/session-table.ts and py/core (granivan_core.session_table). Each lookup states what the fixture says, as written; each refusal is a document the reader refuses with SCHEMA_INVALID.",
+  "fixture": "tests/fixtures/sessions/session-table.test-only.json",
+  "expected_table_hash": "b050e3423fcf70ad05e4d864f62e6b75cf257822783826ac62df0284cba35b6c",
+  "sessions": [
+    {
+      "date": "2026-12-14",
+      "expected": {
+        "kind": "OPEN",
+        "open": "2026-12-14T14:30:00.000000Z",
+        "close": "2026-12-14T21:00:00.000000Z",
+        "early_close": false,
+        "option_close": {
+          "SPY": "2026-12-14T21:15:00.000000Z"
+        },
+        "expiries": [
+          "SPY"
+        ]
+      }
+    },
+    {
+      "date": "2026-11-27",
+      "note": "the day after Thanksgiving closes at 13:00 ET",
+      "expected": {
+        "kind": "OPEN",
+        "open": "2026-11-27T14:30:00.000000Z",
+        "close": "2026-11-27T18:00:00.000000Z",
+        "early_close": true,
+        "option_close": {
+          "SPY": "2026-11-27T18:15:00.000000Z"
+        },
+        "expiries": [
+          "SPY"
+        ]
+      }
+    },
+    {
+      "date": "2026-12-24",
+      "note": "Christmas Eve closes at 13:00 ET",
+      "expected": {
+        "kind": "OPEN",
+        "open": "2026-12-24T14:30:00.000000Z",
+        "close": "2026-12-24T18:00:00.000000Z",
+        "early_close": true,
+        "option_close": {
+          "SPY": "2026-12-24T18:15:00.000000Z"
+        },
+        "expiries": [
+          "SPY"
+        ]
+      }
+    },
+    {
+      "date": "2026-11-26",
+      "note": "Thanksgiving",
+      "expected": {
+        "kind": "CLOSED"
+      }
+    },
+    {
+      "date": "2026-12-19",
+      "note": "a Saturday",
+      "expected": {
+        "kind": "CLOSED"
+      }
+    },
+    {
+      "date": "2026-12-25",
+      "expected": {
+        "kind": "CLOSED"
+      }
+    },
+    {
+      "date": "2026-11-22",
+      "note": "the day before the table starts",
+      "expected": {
+        "kind": "NOT_COVERED"
+      }
+    },
+    {
+      "date": "2027-01-23",
+      "note": "the day after the table ends",
+      "expected": {
+        "kind": "NOT_COVERED"
+      }
+    }
+  ],
+  "ex_dividend": [
+    {
+      "underlying": "SPY",
+      "from": "2026-12-14",
+      "to": "2026-12-18",
+      "expected": {
+        "kind": "COVERED",
+        "dates": [
+          "2026-12-18"
+        ]
+      }
+    },
+    {
+      "underlying": "SPY",
+      "from": "2026-12-21",
+      "to": "2026-12-31",
+      "expected": {
+        "kind": "COVERED",
+        "dates": []
+      }
+    },
+    {
+      "underlying": "SPY",
+      "from": "2027-01-20",
+      "to": "2027-01-29",
+      "note": "runs past the covered range",
+      "expected": {
+        "kind": "NOT_COVERED"
+      }
+    },
+    {
+      "underlying": "SPY",
+      "from": "2026-12-18",
+      "to": "2026-12-14",
+      "note": "an empty range",
+      "expected": {
+        "kind": "NOT_COVERED"
+      }
+    },
+    {
+      "underlying": "QQQ",
+      "from": "2026-12-14",
+      "to": "2026-12-18",
+      "note": "no table for the underlying",
+      "expected": {
+        "kind": "NOT_COVERED"
+      }
+    }
+  ],
+  "refused": [
+    {
+      "name": "sessions out of order",
+      "document": {
+        "schema_version": 1,
+        "label": "test only",
+        "source": "hand-written",
+        "licence": "PUBLIC",
+        "generated_at": "2026-11-20T00:00:00.000000Z",
+        "covered_from": "2026-12-14",
+        "covered_to": "2026-12-18",
+        "sessions": [
+          {
+            "date": "2026-12-15",
+            "open": "2026-12-15T14:30:00Z",
+            "close": "2026-12-15T21:00:00Z",
+            "early_close": false,
+            "option_close": [],
+            "expiries": []
+          },
+          {
+            "date": "2026-12-14",
+            "open": "2026-12-14T14:30:00Z",
+            "close": "2026-12-14T21:00:00Z",
+            "early_close": false,
+            "option_close": [],
+            "expiries": []
+          }
+        ],
+        "ex_dividend": []
+      }
+    },
+    {
+      "name": "two rows for one day",
+      "document": {
+        "schema_version": 1,
+        "label": "test only",
+        "source": "hand-written",
+        "licence": "PUBLIC",
+        "generated_at": "2026-11-20T00:00:00.000000Z",
+        "covered_from": "2026-12-14",
+        "covered_to": "2026-12-18",
+        "sessions": [
+          {
+            "date": "2026-12-14",
+            "open": "2026-12-14T14:30:00Z",
+            "close": "2026-12-14T21:00:00Z",
+            "early_close": false,
+            "option_close": [],
+            "expiries": []
+          },
+          {
+            "date": "2026-12-14",
+            "open": "2026-12-14T14:30:00Z",
+            "close": "2026-12-14T21:00:00Z",
+            "early_close": false,
+            "option_close": [],
+            "expiries": []
+          }
+        ],
+        "ex_dividend": []
+      }
+    },
+    {
+      "name": "a session outside the covered range",
+      "document": {
+        "schema_version": 1,
+        "label": "test only",
+        "source": "hand-written",
+        "licence": "PUBLIC",
+        "generated_at": "2026-11-20T00:00:00.000000Z",
+        "covered_from": "2026-12-14",
+        "covered_to": "2026-12-18",
+        "sessions": [
+          {
+            "date": "2026-12-21",
+            "open": "2026-12-21T14:30:00Z",
+            "close": "2026-12-21T21:00:00Z",
+            "early_close": false,
+            "option_close": [],
+            "expiries": []
+          }
+        ],
+        "ex_dividend": []
+      }
+    },
+    {
+      "name": "a session that closes before it opens",
+      "document": {
+        "schema_version": 1,
+        "label": "test only",
+        "source": "hand-written",
+        "licence": "PUBLIC",
+        "generated_at": "2026-11-20T00:00:00.000000Z",
+        "covered_from": "2026-12-14",
+        "covered_to": "2026-12-18",
+        "sessions": [
+          {
+            "date": "2026-12-14",
+            "open": "2026-12-14T14:30:00Z",
+            "close": "2026-12-14T14:00:00Z",
+            "early_close": false,
+            "option_close": [],
+            "expiries": []
+          }
+        ],
+        "ex_dividend": []
+      }
+    },
+    {
+      "name": "a root with two option closes",
+      "document": {
+        "schema_version": 1,
+        "label": "test only",
+        "source": "hand-written",
+        "licence": "PUBLIC",
+        "generated_at": "2026-11-20T00:00:00.000000Z",
+        "covered_from": "2026-12-14",
+        "covered_to": "2026-12-18",
+        "sessions": [
+          {
+            "date": "2026-12-14",
+            "open": "2026-12-14T14:30:00Z",
+            "close": "2026-12-14T21:00:00Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-14T21:15:00.000000Z"
+              },
+              {
+                "root": "SPY",
+                "close": "2026-12-14T21:00:00.000000Z"
+              }
+            ],
+            "expiries": []
+          }
+        ],
+        "ex_dividend": []
+      }
+    },
+    {
+      "name": "covered_from after covered_to",
+      "document": {
+        "schema_version": 1,
+        "label": "test only",
+        "source": "hand-written",
+        "licence": "PUBLIC",
+        "generated_at": "2026-11-20T00:00:00.000000Z",
+        "covered_from": "2026-12-19",
+        "covered_to": "2026-12-18",
+        "sessions": [],
+        "ex_dividend": []
+      }
+    },
+    {
+      "name": "an extra key",
+      "document": {
+        "schema_version": 1,
+        "label": "test only",
+        "source": "hand-written",
+        "licence": "PUBLIC",
+        "generated_at": "2026-11-20T00:00:00.000000Z",
+        "covered_from": "2026-12-14",
+        "covered_to": "2026-12-18",
+        "sessions": [],
+        "ex_dividend": [],
+        "extra": 1
+      }
+    },
+    {
+      "name": "a licence other than PUBLIC",
+      "document": {
+        "schema_version": 1,
+        "label": "test only",
+        "source": "hand-written",
+        "licence": "OWN",
+        "generated_at": "2026-11-20T00:00:00.000000Z",
+        "covered_from": "2026-12-14",
+        "covered_to": "2026-12-18",
+        "sessions": [],
+        "ex_dividend": []
+      }
+    },
+    {
+      "name": "ex-dividend dates out of order",
+      "document": {
+        "schema_version": 1,
+        "label": "test only",
+        "source": "hand-written",
+        "licence": "PUBLIC",
+        "generated_at": "2026-11-20T00:00:00.000000Z",
+        "covered_from": "2026-12-14",
+        "covered_to": "2026-12-18",
+        "sessions": [],
+        "ex_dividend": [
+          {
+            "underlying": "SPY",
+            "covered_from": "2026-12-14",
+            "covered_to": "2026-12-18",
+            "dates": [
+              "2026-12-18",
+              "2026-12-15"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "two ex-dividend tables for one underlying",
+      "document": {
+        "schema_version": 1,
+        "label": "test only",
+        "source": "hand-written",
+        "licence": "PUBLIC",
+        "generated_at": "2026-11-20T00:00:00.000000Z",
+        "covered_from": "2026-12-14",
+        "covered_to": "2026-12-18",
+        "sessions": [],
+        "ex_dividend": [
+          {
+            "underlying": "SPY",
+            "covered_from": "2026-12-14",
+            "covered_to": "2026-12-18",
+            "dates": []
+          },
+          {
+            "underlying": "SPY",
+            "covered_from": "2026-12-14",
+            "covered_to": "2026-12-18",
+            "dates": []
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -84,6 +84,7 @@ async function rig(registry: Record<string, JobDefinition>): Promise<Rig> {
     transactionTimeoutMs: 10_000,
     ledgerLockTimeoutMs: 5_000,
     signal: new AbortController().signal,
+    cycle: null,
   };
   return { q, db, deps, metrics, tracer, lines };
 }

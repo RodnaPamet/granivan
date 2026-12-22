@@ -9,10 +9,10 @@ import { accountScopeProblems } from './lib/account-scope.ts';
 const planted = (name: string) =>
   parseSchemaModels(readFileSync(join(REPO_ROOT, 'tests/fixtures/prisma-schema', name), 'utf8'), name);
 
-test('the repository schema passes, and reads the 0c, 0d and 0f models', () => {
+test('the repository schema passes, and reads the 0c, 0d, 0f and 1c models', () => {
   const models = repoSchemaModels();
   expect(models.map((m) => m.name).sort()).toEqual([
-    'Account', 'DatabaseBinding', 'GranivanMigration', 'JobIdempotency', 'LedgerRecord', 'LedgerStatus', 'OwnerCommand', 'VendorBlob', 'VendorBlobIbkr',
+    'Account', 'DatabaseBinding', 'GranivanMigration', 'JobIdempotency', 'LedgerRecord', 'LedgerStatus', 'OwnerCommand', 'ReconciledState', 'VendorBlob', 'VendorBlobIbkr',
     'WorkerHeartbeat',
   ]);
   expect(accountScopeProblems(models)).toEqual([]);

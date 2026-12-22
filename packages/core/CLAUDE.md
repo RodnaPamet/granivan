@@ -91,3 +91,23 @@ the real tables arrive in Step 2d.
 Property tests (fast-check) on Money and canonical JSON; cross-language golden vectors
 (TypeScript, Python, later Swift), including a value that differs between float and
 decimal formatting; display vectors.
+
+## The Observer's and the Analyzer's objects (Step 1c)
+
+- **Schemas.** `schemas/snapshot.ts` (the reconciled body, the session-table document,
+  Snapshot v0) and `schemas/analyzer.ts` (the skeleton parameters, candidates, the
+  candidate set, the rules choice, py/quant's bodies, the Proposal). A nullable is a scalar
+  (UI-25): a nullable code is a pattern string, never a nullable enum.
+- **Content ids** (`src/analyzer-ids.ts`): `granivan.snapshot/1`, `granivan.candidate/1`
+  (the strategy version and each leg's contract with its broker aliases emptied, its ratio
+  and side; never the snapshot id), `granivan.candidate-set/1`,
+  `granivan.strategy-parameters/1`, `granivan.strategy-version/1`,
+  `granivan.session-table/1`. Vectors shared with py/core and py/quant: `evals/analyzer/`.
+- **The session-table reader** (`src/session-table.ts`, twin `granivan_core.session_table`)
+  is the one interface to sessions, early closes, option closes, expiry days and
+  ex-dividend dates, with a typed NOT_COVERED. Step 1g0 fills it; no session time is
+  computed elsewhere (G3).
+- **Spread risk** (`src/spread-risk.ts`, G15): maximum loss is (width − credit) ×
+  multiplier × quantity through `notional()`; the profit-take is rounded DOWN to the tick.
+- **Model slots** (`src/model-slots.ts`, G46): §6's ten slots, each at OFF; `createSlot`
+  refuses one above SHADOW (MODEL_SLOT_ABOVE_SHADOW).

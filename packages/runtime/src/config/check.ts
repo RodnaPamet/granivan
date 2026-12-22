@@ -116,6 +116,18 @@ export interface WorkerQueueConfig {
   readonly jobs: Readonly<Record<string, JobPolicyConfig>>;
 }
 
+/** The worker's cycle sections (Step 1c): the Observer's and the Analyzer's inputs. */
+export interface WorkerCycleConfig {
+  readonly accountAlias: string;
+  readonly marketData: { readonly host: string; readonly port: number; readonly connectTimeoutMs: number; readonly callTimeoutMs: number };
+  readonly parametersFile: string;
+  readonly quant: { readonly host: string; readonly port: number; readonly deadlineMs: number };
+  /** IB-36's v0 fee row, USD decimal strings. */
+  readonly feeRow: { readonly perContract: string; readonly perOrderMinimum: string };
+  /** The dev stack's recorded day file whose `session_table` the cycle reads; null on paper and live (no table until Step 1g0). */
+  readonly devSessionTableDayFile: string | null;
+}
+
 export interface OrderPathConfig extends CommonConfig {
   readonly kind: 'order-path';
   readonly binding: Binding;
@@ -124,6 +136,8 @@ export interface OrderPathConfig extends CommonConfig {
   readonly ledger: LedgerConfig | null;
   /** Present for the worker. */
   readonly queue: WorkerQueueConfig | null;
+  /** Present for the worker (Step 1c). */
+  readonly cycle: WorkerCycleConfig | null;
 }
 
 export interface DeskConfig extends CommonConfig {
@@ -243,6 +257,26 @@ function queueOf(d: Record<string, unknown>): WorkerQueueConfig | null {
         },
       ]),
     ),
+  };
+}
+
+function cycleOf(d: Record<string, unknown>): WorkerCycleConfig | null {
+  const o = d['observer'] as { account_alias: string; market_data: Record<string, string | number> } | undefined;
+  const a = d['analyzer'] as { parameters_file: string; quant: Record<string, string | number>; fee_row: Record<string, string> } | undefined;
+  if (o === undefined || a === undefined) return null;
+  const st = d['dev_session_table'] as { day_file: string } | undefined;
+  return {
+    accountAlias: o.account_alias,
+    marketData: {
+      host: o.market_data['host'] as string,
+      port: o.market_data['port'] as number,
+      connectTimeoutMs: o.market_data['connect_timeout_ms'] as number,
+      callTimeoutMs: o.market_data['call_timeout_ms'] as number,
+    },
+    parametersFile: a.parameters_file,
+    quant: { host: a.quant['host'] as string, port: a.quant['port'] as number, deadlineMs: a.quant['deadline_ms'] as number },
+    feeRow: { perContract: a.fee_row['per_contract'] as string, perOrderMinimum: a.fee_row['per_order_minimum'] as string },
+    devSessionTableDayFile: st === undefined ? null : st.day_file,
   };
 }
 
@@ -371,6 +405,18 @@ export function checkProcessConfig(i: ConfigInputs, opts: CheckOptions = {}): Pr
       }
     }
   }
+  // Step 1c: a cycle's reads run inside its claim transaction, so one market-data call and
+  // the quant call fit in the transaction's timeout.
+  const obs = d['observer'] as { market_data: Record<string, number> } | undefined;
+  const ana = d['analyzer'] as { quant: Record<string, number> } | undefined;
+  if (obs !== undefined && ana !== undefined) {
+    const txMs = (d['database'] as Record<string, number>)['transaction_timeout_ms'] as number;
+    if ((obs.market_data['call_timeout_ms'] as number) + (ana.quant['deadline_ms'] as number) >= txMs) {
+      refuse('CONFIG_REFUSED', 'observer.market_data.call_timeout_ms + analyzer.quant.deadline_ms must be below database.transaction_timeout_ms', {
+        keyPath: 'analyzer.quant.deadline_ms',
+      });
+    }
+  }
   const ledgerRaw = d['ledger'] as Record<string, number | string> | undefined;
   if (ledgerRaw !== undefined) {
     const db = d['database'] as Record<string, number>;
@@ -421,6 +467,7 @@ export function checkProcessConfig(i: ConfigInputs, opts: CheckOptions = {}): Pr
     binding: entry.binding,
     database: connectionOf(d['database'] as Record<string, unknown>),
     queue: queueOf(d),
+    cycle: cycleOf(d),
     ledger:
       ledgerRaw === undefined
         ? null

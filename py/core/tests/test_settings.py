@@ -78,6 +78,47 @@ class JobPolicy(ConfigSection):
 
 class Jobs(ConfigSection):
     sample_daily_seal: JobPolicy
+    skeleton_cycle: JobPolicy
+
+
+type UsdAmount = Annotated[str, Field(pattern=r"^(0|[1-9][0-9]{0,5})\.[0-9]{2}$")]
+
+
+class MarketData(ConfigSection):
+    host: Text
+    port: Annotated[int, Field(ge=1, le=65535)]
+    connect_timeout_ms: Annotated[int, Field(ge=100, le=30_000)]
+    call_timeout_ms: Annotated[int, Field(ge=100, le=30_000)]
+
+
+class Observer(ConfigSection):
+    """Step 1c: the Observer's account alias and market-data service."""
+
+    account_alias: Annotated[str, Field(pattern=r"^[a-z][a-z0-9-]{0,31}$")]
+    market_data: MarketData
+
+
+class Quant(ConfigSection):
+    host: Text
+    port: Annotated[int, Field(ge=1, le=65535)]
+    deadline_ms: Annotated[int, Field(ge=100, le=60_000)]
+
+
+class FeeRow(ConfigSection):
+    per_contract: UsdAmount
+    per_order_minimum: UsdAmount
+
+
+class Analyzer(ConfigSection):
+    """Step 1c: the skeleton's parameter file, py/quant and the IB-36 fee row."""
+
+    parameters_file: AbsolutePath
+    quant: Quant
+    fee_row: FeeRow
+
+
+class DevSessionTable(ConfigSection):
+    day_file: AbsolutePath
 
 
 class Connection(ConfigSection):
@@ -110,6 +151,8 @@ class Worker(GranivanSettings):
     ledger: Ledger
     queue: Queue
     jobs: Jobs
+    observer: Observer
+    analyzer: Analyzer
 
     def cross_key_problem(self) -> tuple[str, str] | None:
         db, ledger, sd = self.database, self.ledger, self.shutdown
@@ -131,18 +174,27 @@ class Worker(GranivanSettings):
                 "shutdown.grace_ms",
                 "the sum of shutdown.stages plus 1000 must be at most shutdown.grace_ms",
             )
-        job = self.jobs.sample_daily_seal
-        if job.expire_s * 1000 <= db.transaction_timeout_ms + stages.finish_or_release_job_ms:
+        for name, job in (
+            ("sample_daily_seal", self.jobs.sample_daily_seal),
+            ("skeleton_cycle", self.jobs.skeleton_cycle),
+        ):
+            if job.expire_s * 1000 <= db.transaction_timeout_ms + stages.finish_or_release_job_ms:
+                return (
+                    f"jobs.{name}.expire_s",
+                    f"jobs.{name}.expire_s x 1000 must exceed database.transaction_timeout_ms"
+                    " + shutdown.stages.finish_or_release_job_ms",
+                )
+            if job.retry_delay_max_s < job.retry_delay_s:
+                return (
+                    f"jobs.{name}.retry_delay_max_s",
+                    f"jobs.{name}.retry_delay_max_s must be at least jobs.{name}.retry_delay_s",
+                )
+        quant_ms = self.observer.market_data.call_timeout_ms + self.analyzer.quant.deadline_ms
+        if quant_ms >= db.transaction_timeout_ms:
             return (
-                "jobs.sample_daily_seal.expire_s",
-                "jobs.sample_daily_seal.expire_s x 1000 must exceed database.transaction_timeout_ms"
-                " + shutdown.stages.finish_or_release_job_ms",
-            )
-        if job.retry_delay_max_s < job.retry_delay_s:
-            return (
-                "jobs.sample_daily_seal.retry_delay_max_s",
-                "jobs.sample_daily_seal.retry_delay_max_s must be at least"
-                " jobs.sample_daily_seal.retry_delay_s",
+                "analyzer.quant.deadline_ms",
+                "observer.market_data.call_timeout_ms + analyzer.quant.deadline_ms must be below"
+                " database.transaction_timeout_ms",
             )
         if db.transaction_timeout_ms > ledger.lock_timeout_ms + 5000:
             return (
@@ -171,6 +223,7 @@ class DevReplayClock(ConfigSection):
 class WorkerDev(Worker):
     profile: Literal["dev"]
     dev_replay_clock: DevReplayClock
+    dev_session_table: DevSessionTable
 
 
 WORKER_PAPER: tuple[SecretDecl, ...] = (SecretDecl("db-worker-paper", "start-required", "paper"),)

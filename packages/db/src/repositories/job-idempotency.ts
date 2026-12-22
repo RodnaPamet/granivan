@@ -47,6 +47,14 @@ export const JobIdempotencyRepository = {
     return row === undefined ? null : toClaim(row);
   },
 
+  /** The claim as committed, without a lock (Step 1c: the dev stack's cycle check waits on it). */
+  async read(tx: Tx, jobClass: string, key: string): Promise<JobClaim | null> {
+    const rows = await tx.$queryRaw<ClaimRow[]>`SELECT j.job_id::text AS job_id, j.completed_at, j.failed_at, j.failed_code
+      FROM public.job_idempotency AS j WHERE j.job_class = ${jobClass} AND j.idempotency_key = ${key}`;
+    const row = rows[0];
+    return row === undefined ? null : toClaim(row);
+  },
+
   async markEnqueued(tx: Tx, jobClass: string, key: string, jobId: string): Promise<void> {
     await tx.$executeRaw`UPDATE public.job_idempotency SET job_id = ${jobId}::uuid
       WHERE job_class = ${jobClass} AND idempotency_key = ${key}`;

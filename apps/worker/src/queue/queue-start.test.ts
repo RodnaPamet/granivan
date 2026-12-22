@@ -74,6 +74,7 @@ test('startQueue opens the watch row of a watched class, and the heartbeat check
     transactionTimeoutMs: 10_000,
     ledgerLockTimeoutMs: 5_000,
     signal: new AbortController().signal,
+    cycle: null,
   };
   try {
     const none = workerHeartbeatChecks(db, 'worker-paper', [{ jobClass: name, cron: '17 4 * * *', limitS: 60 }], () => []);

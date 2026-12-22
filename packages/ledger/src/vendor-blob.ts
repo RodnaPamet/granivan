@@ -4,7 +4,7 @@
 // and executor may read and write. put needs SELECT on (licence, sha256) as well as
 // INSERT: every form of ON CONFLICT reads the conflict target.
 import { createHash } from 'node:crypto';
-import type { DbClient } from '@granivan/db';
+import type { DbClient, Tx } from '@granivan/db';
 import { LicenceClass, LICENCE_CLASSES } from '@granivan/core/schemas/licence-class.ts';
 import { LedgerError } from './codes.ts';
 import { toLedgerDbError } from './db-error.ts';
@@ -34,6 +34,38 @@ function checkHash(sha256: unknown): string {
 
 const sha256Of = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
 
+function checkBytes(bytes: unknown): Uint8Array {
+  if (!(bytes instanceof Uint8Array)) throw new LedgerError('LEDGER_ARGUMENT_INVALID', 'bytes must be a Uint8Array');
+  if (bytes.length > VENDOR_BLOB_MAX_BYTES) throw new LedgerError('LEDGER_ARGUMENT_INVALID', `a blob is at most ${VENDOR_BLOB_MAX_BYTES} bytes`);
+  return bytes;
+}
+
+function insertBlob(tx: Tx, l: LicenceClass, sha256: string, buf: Buffer): Promise<number> {
+  return l === 'IBKR'
+    ? tx.$executeRaw`INSERT INTO public.vendor_blob_ibkr (licence, sha256, bytes) VALUES (${l}::text, ${sha256}::text, ${buf}::bytea)
+        ON CONFLICT (licence, sha256) DO NOTHING`
+    : tx.$executeRaw`INSERT INTO public.vendor_blob (licence, sha256, bytes) VALUES (${l}::text, ${sha256}::text, ${buf}::bytea)
+        ON CONFLICT (licence, sha256) DO NOTHING`;
+}
+
+/**
+ * Stores `bytes` on the caller's transaction (Step 1c): a worker job stores the bytes it
+ * read and seals the record whose payload_refs name them in one claim transaction, so a
+ * rolled-back job leaves neither. Returns the sha256 hex; idempotent. The same checks as
+ * the store's put; a database refusal (a role without the grant) is a LedgerError.
+ */
+export async function putVendorBlobInTransaction(tx: Tx, licence: LicenceClass, bytes: Uint8Array): Promise<string> {
+  const l = checkLicence(licence);
+  const b = checkBytes(bytes);
+  const sha256 = sha256Of(b);
+  try {
+    await insertBlob(tx, l, sha256, Buffer.from(b));
+  } catch (err) {
+    throw toLedgerDbError(err);
+  }
+  return sha256;
+}
+
 export function createVendorBlobStore(db: DbClient): VendorBlobStore {
   async function run<T>(fn: () => Promise<T>): Promise<T> {
     try {
@@ -47,19 +79,10 @@ export function createVendorBlobStore(db: DbClient): VendorBlobStore {
   return {
     async put(licence, bytes) {
       const l = checkLicence(licence);
-      if (!(bytes instanceof Uint8Array)) throw new LedgerError('LEDGER_ARGUMENT_INVALID', 'bytes must be a Uint8Array');
-      if (bytes.length > VENDOR_BLOB_MAX_BYTES) throw new LedgerError('LEDGER_ARGUMENT_INVALID', `a blob is at most ${VENDOR_BLOB_MAX_BYTES} bytes`);
-      const sha256 = sha256Of(bytes);
-      const buf = Buffer.from(bytes);
-      await run(() =>
-        db.transaction((tx) =>
-          l === 'IBKR'
-            ? tx.$executeRaw`INSERT INTO public.vendor_blob_ibkr (licence, sha256, bytes) VALUES (${l}::text, ${sha256}::text, ${buf}::bytea)
-                ON CONFLICT (licence, sha256) DO NOTHING`
-            : tx.$executeRaw`INSERT INTO public.vendor_blob (licence, sha256, bytes) VALUES (${l}::text, ${sha256}::text, ${buf}::bytea)
-                ON CONFLICT (licence, sha256) DO NOTHING`,
-        ),
-      );
+      const b = checkBytes(bytes);
+      const sha256 = sha256Of(b);
+      const buf = Buffer.from(b);
+      await run(() => db.transaction((tx) => insertBlob(tx, l, sha256, buf)));
       return sha256;
     },
 

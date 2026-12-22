@@ -41,12 +41,14 @@ import {
   ResolveContractsInput,
   ResolveContractsOutput,
 } from './broker-contract.ts';
+import { CandidateSet, Proposal, QuantError, QuantSkeletonRequest, QuantSkeletonResponse, SkeletonParameters } from './analyzer.ts';
 import { ErrorCodeSchema } from './error-code.ts';
 import { LedgerSynthetic } from './ledger-synthetic.ts';
 import { LicenceClass } from './licence-class.ts';
 import { LogLine } from './log-line.ts';
 import { PipelineSample } from './pipeline-sample.ts';
 import { QueueSample } from './queue-sample.ts';
+import { ReconciledStateBody, SessionTableDocument, Snapshot } from './snapshot.ts';
 
 // Literal keys (Step 0d2): ledger-record-types.ts names a schema by `keyof typeof SCHEMAS`.
 export const SCHEMAS = {
@@ -89,4 +91,14 @@ export const SCHEMAS = {
   'log-line': LogLine,
   'pipeline-sample': PipelineSample,
   'queue-sample': QueueSample,
+  // Step 1c: the Observer's and the Analyzer's objects, and py/quant's HTTP bodies.
+  'reconciled-state-body': ReconciledStateBody,
+  'session-table-document': SessionTableDocument,
+  snapshot: Snapshot,
+  'skeleton-parameters': SkeletonParameters,
+  'candidate-set': CandidateSet,
+  'quant-skeleton-request': QuantSkeletonRequest,
+  'quant-skeleton-response': QuantSkeletonResponse,
+  'quant-error': QuantError,
+  proposal: Proposal,
 } as const satisfies Readonly<Record<string, z.ZodType>>;

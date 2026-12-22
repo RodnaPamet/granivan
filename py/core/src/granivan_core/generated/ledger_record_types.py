@@ -5,10 +5,12 @@
 from __future__ import annotations
 
 from granivan_core.generated.ledger_synthetic import LedgerSynthetic
+from granivan_core.generated.proposal import Proposal
 from granivan_core.generated.queue_sample import QueueSample
 from granivan_core.schema_base import GeneratedModel
 
 LEDGER_RECORD_TYPE_TABLE: tuple[tuple[str, int, type[GeneratedModel]], ...] = (
     ("ledger-synthetic", 1, LedgerSynthetic),
     ("system.queue-sample", 1, QueueSample),
+    ("analyzer.proposal", 1, Proposal),
 )

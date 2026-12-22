@@ -192,6 +192,7 @@ The codes the database raises to a writer, and `LIVE_MIGRATION_NOT_ALLOWED`, are
 | `ACCOUNT_ID_INVALID` | `parseAccountId` | Not a lowercase version 4 UUID |
 | `OWNER_COMMAND_TEXT_NOT_CANONICAL` | `OwnerCommandRepository.append` | The assertion text is not canonical JSON |
 | `OWNER_COMMAND_NOT_WRITTEN` | `OwnerCommandRepository.append` | The insert wrote no row |
+| `RECONCILED_STATE_NOT_WRITTEN` | `ReconciledStateRepository.append` | The insert wrote no row (Step 1c) |
 | `MIGRATION_NAME_INVALID`, `MIGRATION_MISSING`, `MIGRATION_EDITED`, `MIGRATION_OUT_OF_ORDER`, `MIGRATION_FAILED` | the runner | A bad name; an applied file gone or changed; an unapplied file older than the newest applied; a file that failed and rolled back |
 | `MIGRATE_ARGS_INVALID`, `MIGRATE_DATABASE_NAME_REFUSED` | the migrate command | An unknown flag, a password or URL argument; a database outside its binding |
 | `PAPER_ACCOUNT_ARGS_INVALID`, `PAPER_ACCOUNT_DATABASE_REFUSED`, `PAPER_ACCOUNT_SECRET_INVALID`, `PAPER_ACCOUNT_CONFLICT` | the paper account command | An unknown flag, a password, URL or account-number argument, a bad alias; a database that is not paper's; an account-id file that is loose, empty or not an account number; another account row already there. Nothing is written when any is raised |

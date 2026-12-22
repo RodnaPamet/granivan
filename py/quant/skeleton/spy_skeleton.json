@@ -1,0 +1,39 @@
+{
+  "skeleton_only": true,
+  "schema_version": 1,
+  "note": "Skeleton only (Step 1c, the Placements table of Phase 1): the walking skeleton's one fixed rule, read as data by py/quant and the worker. Not a strategy to trade: every value under rules_twin, and the out-of-the-money distance, is a conservative stated value pending the owner's ruling (pending_owner_ruling). A delta of null on a chain entry is never a candidate for the delta band: it is skipped, never defaulted. The profit-take is the closing debit as a fraction of the entry credit, rounded down to the tick. Step 2 replaces this file with a registered strategy.",
+  "strategy": "spy-put-credit-skeleton",
+  "code_version": "skeleton/1",
+  "underlying": "SPY",
+  "structure": "PUT_CREDIT_VERTICAL",
+  "entry": {
+    "days_to_expiry_min": 2,
+    "days_to_expiry_max": 7,
+    "width_listed_strikes": 1,
+    "quantity": "1",
+    "short_strike_min_otm": "0.03",
+    "otm_reference": "UNDERLYING_BID"
+  },
+  "rules_twin": {
+    "short_delta_abs_min": "0.05",
+    "short_delta_abs_max": "0.20",
+    "width_max": { "currency": "USD", "price": "5.00" },
+    "credit_min": { "currency": "USD", "price": "0.05" },
+    "tie_break": ["NEAREST_EXPIRY", "SMALLEST_SHORT_DELTA", "HIGHEST_NATURAL_CREDIT", "LOWEST_CANDIDATE_ID"]
+  },
+  "exits": {
+    "profit_take_fraction": "0.5",
+    "profit_take_tick": { "currency": "USD", "price": "0.01" },
+    "profit_take_time_in_force": "GTC",
+    "time_exit_minutes_before_close": 30,
+    "time_exit_rules": ["BEFORE_EXPIRY", "BEFORE_EX_DIVIDEND"]
+  },
+  "pending_owner_ruling": [
+    "entry.short_strike_min_otm",
+    "rules_twin.short_delta_abs_min",
+    "rules_twin.short_delta_abs_max",
+    "rules_twin.width_max",
+    "rules_twin.credit_min",
+    "rules_twin.tie_break"
+  ]
+}
