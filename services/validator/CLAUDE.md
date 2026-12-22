@@ -49,8 +49,11 @@ rules that bind this directory. A new rule that binds it goes here.
   VenueQuote, `src/policy.ts` the configuration's envelope and policy (no default).
 - `src/broker-reread.ts` is the one file that reads ibkr-read (the declared client of
   `tests/guards/ibkr-read-clients-are-declared.test.ts`): account, positions, open
-  orders and quotes, each call once. A leg without an IBKR conId cannot be quoted and
-  refuses BROKER_READ_FAILED.
+  orders and quotes, each call once. A leg without an IBKR conId is first resolved by
+  ibkr-read's `resolve_contracts` (the owner's ruling of 2026-12-22), and the answered
+  contracts are quoted and carried into the ticket; a failed lookup, or an answer that
+  does not give each leg its own IBKR conId, refuses BROKER_READ_FAILED
+  (`tests/broker-reread.test.ts`).
 - `src/run.ts` is the signer's pass: it polls sealed `analyzer.proposal` records with no
   verdict, takes the account's row lock (`validator_account_lock`, never an advisory
   lock) before the in-flight and peak reads, and writes the Verdict, its ledger record,

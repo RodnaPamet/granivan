@@ -1,7 +1,7 @@
 // Step 1b0 item 8 (§3.5, OD-97): ibkr-read has exactly the MCP clients declared here, and
 // no model tool is one of them. Its one client is the Validator signer, reading the paper
-// account, its positions, its open orders and each leg's venue quote (Step 1d built the
-// call, in services/validator/src/broker-reread.ts). The Executor prices from its own order session (Step 1b2), and nothing in a
+// account, its positions, its open orders, each leg's IBKR conId and each leg's venue quote
+// (Step 1d built the call, in services/validator/src/broker-reread.ts). The Executor prices from its own order session (Step 1b2), and nothing in a
 // model slot or in validator-review may read it (G4, G20).
 //
 // The population is every source, configuration and data file git lists outside docs/. A
@@ -26,7 +26,7 @@ export const IBKR_READ_CLIENTS: readonly ReadServiceClient[] = [
   {
     name: 'validator-signer-account-and-venue-quotes',
     process: 'validator',
-    tools: ['get_account', 'get_positions', 'get_open_orders', 'get_quotes'],
+    tools: ['get_account', 'get_positions', 'get_open_orders', 'get_quotes', 'resolve_contracts'],
     step: '1d',
     files: ['services/validator/src/broker-reread.ts'],
   },
@@ -63,13 +63,14 @@ export const NOT_CLIENTS: Readonly<Record<string, string>> = {
   'tests/guards/ibkr-orders-clients-are-declared.test.ts': "names this guard among ibkr-orders' non-clients",
   'tests/guards/order-service-client-token-is-held-by-its-executor-only.test.ts': "plants ibkr-orders' client token into ibkr-read's declarations",
   'tests/guards/ibkr-read-clients-are-declared.test.ts': 'this guard',
+  'services/validator/tests/broker-reread.test.ts': "tests the Validator's declared client against a scripted ibkr-read",
   'tests/guards/every-live-process-refuses.test.ts': 'starts the live entry and expects LIVE_NOT_ENABLED',
   'tests/guards/no-console.test.ts': 'names the Python broker packages it scans',
   'tests/guards/paper-gateway-keeps-order-precautions-and-publishes-no-port.test.ts': 'the guard over its compose file',
   'tests/guards/paper-egress-allowlists-hold-no-live-host.test.ts': "the guard over the gateway's allowlist block",
 };
 
-export const IBKR_READ_TOOLS = ['get_account', 'get_positions', 'get_open_orders', 'get_completed_orders', 'get_executions', 'get_quotes'];
+export const IBKR_READ_TOOLS = ['get_account', 'get_positions', 'get_open_orders', 'get_completed_orders', 'get_executions', 'get_quotes', 'resolve_contracts'];
 const CLIENT_PROCESSES = new Set(['validator']);
 // Where a model's tools live (G46's model slots), and the processes that may not read it:
 // validator-review holds a model, and the Executor prices from its own order session.

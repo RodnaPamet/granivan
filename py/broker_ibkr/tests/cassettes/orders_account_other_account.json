@@ -1,0 +1,69 @@
+{
+  "header": {
+    "format": "granivan.ibkr-cassette/1",
+    "values": "synthetic",
+    "note": "ibkr-orders' session: the summary names another account; the read fails."
+  },
+  "server_version": 228,
+  "connect": "accept",
+  "steps": [
+    {
+      "expect": "handshake"
+    },
+    {
+      "reply": "handshake"
+    },
+    {
+      "expect": "StartApiRequest",
+      "match": {
+        "clientId": 21
+      }
+    },
+    {
+      "reply": "NextValidId",
+      "body": {
+        "orderId": 1
+      }
+    },
+    {
+      "reply": "ManagedAccounts",
+      "body": {
+        "accountsList": "@fake-paper"
+      }
+    },
+    {
+      "expect": "CurrentTimeRequest"
+    },
+    {
+      "reply": "CurrentTime",
+      "body": {
+        "currentTime": "1798124400"
+      }
+    },
+    {
+      "expect": "AccountSummaryRequest",
+      "match": {
+        "group": "All"
+      }
+    },
+    {
+      "reply": "AccountSummary",
+      "body": {
+        "reqId": "$reqId",
+        "account": "@fake-paper-other",
+        "tag": "TotalCashValue",
+        "value": "1.00",
+        "currency": "USD"
+      }
+    },
+    {
+      "reply": "AccountSummaryEnd",
+      "body": {
+        "reqId": "$reqId"
+      }
+    },
+    {
+      "expect": "CancelAccountSummary"
+    }
+  ]
+}
