@@ -62,6 +62,7 @@ from granivan_core.generated.broker_get_untracked_orders_input import GetUntrack
 from granivan_core.generated.broker_place_order_input import PlaceOrderInput
 from granivan_core.generated.broker_preview_order_input import PreviewOrderInput
 from granivan_core.generated.broker_replace_order_input import ReplaceOrderInput
+from granivan_core.generated.broker_resolve_contracts_input import ResolveContractsInput
 from granivan_core.instant import Instant, TimeError
 from granivan_core.mcp.broker import broker_server
 from granivan_core.mcp.errors import INVALID_PARAMS, JsonRpcError, ToolFailure
@@ -279,6 +280,7 @@ class FakeBroker:
             "get_completed_orders": self._get_completed_orders,
             "get_option_chain": self._get_option_chain,
             "get_quotes": self._get_quotes,
+            "resolve_contracts": self._resolve_contracts,
             "get_activities": self._get_activities,
             "get_executions": self._get_executions,
             "get_untracked_orders": self._get_untracked_orders,
@@ -629,6 +631,41 @@ class FakeBroker:
             "option_quotes": cast(list[object], options),
             "underlying_quotes": cast(list[object], unders),
         }
+
+    def _listed(self) -> dict[str, JsonObject]:
+        """Every contract the fake knows, by its terms: the chain, the quotes, the positions
+        and the orders' legs (the fake lists nothing else)."""
+        known: dict[str, JsonObject] = {}
+        contracts: list[JsonObject] = [_obj(e["contract"]) for e in self.chain]
+        contracts += [_obj(q["contract"]) for q in self.option_quotes]
+        contracts += [r.contract for r in self.positions.values()]
+        contracts += [_obj(leg["contract"]) for o in self.orders for leg in o.legs]
+        for c in contracts:
+            own = _obj(c["broker_ids"]).get(self.personality)
+            if own is not None:
+                known.setdefault(_contract_key(c), c)
+        return known
+
+    def _resolve_contracts(self, args: BaseModel) -> ToolAnswer:
+        a = _as(args, ResolveContractsInput)
+        known = self._listed()
+        out: list[object] = []
+        for form in a.contracts:
+            asked = _obj(form.model_dump(mode="json"))
+            listed = known.get(_contract_key(asked))
+            if listed is None:
+                # A contract the broker does not list is a failed read, never a shorter
+                # answer (G18).
+                raise ToolFailure("BROKER_CALL_FAILED", "the broker lists no such contract")
+            own = cast(str, _obj(listed["broker_ids"])[self.personality])
+            named = _obj(asked["broker_ids"]).get(self.personality)
+            if named is not None and named != own:
+                raise ToolFailure(
+                    "BROKER_REQUEST_INVALID", "the contract names another id for its terms"
+                )
+            ids = {**_obj(asked["broker_ids"]), self.personality: own}
+            out.append({**asked, "broker_ids": dict(sorted(ids.items()))})
+        return {**self._header(), "contracts": out}
 
     def _get_activities(self, args: BaseModel) -> ToolAnswer:
         since = _instant(_as(args, GetActivitiesInput).since)

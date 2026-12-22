@@ -115,6 +115,22 @@ def test_the_start_refuses_until_the_sign_convention_is_recorded(tmp_path: Path)
     assert served.gates == [] and conns == []
 
 
+def test_on_paper_the_orders_clientid_is_the_gateways_master_or_the_start_refuses(
+    tmp_path: Path,
+) -> None:
+    # The owner's ruling of 2026-12-22 on Step 1e ("Yes, on paper"): ibkr-orders is the
+    # gateway's master API client, so its reads show every clientId's orders.
+    assert "  orders: 21\n" in ORDERS_CONFIG and "  master: 21\n" in ORDERS_CONFIG
+    secrets = _secrets(tmp_path / "secrets")
+    config = ORDERS_CONFIG.replace("  master: 21\n", "  master: 41\n")
+    code, _out, err, served, conns = _run(
+        [*ARGV, str(_config(tmp_path, config))], secrets, [load("orders_healthy")]
+    )
+    assert code == 65
+    assert err.startswith("refused CONFIG_REFUSED: on paper, client_ids.master must be")
+    assert served.gates == [] and conns == []
+
+
 def test_a_live_process_refuses_before_any_file_is_read(tmp_path: Path) -> None:
     code, _out, err, _s, conns = _run(
         ["--process", "ibkr-orders-live", "--config", str(tmp_path / "absent.yaml")],
