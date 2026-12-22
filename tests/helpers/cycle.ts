@@ -1,8 +1,8 @@
 // The skeleton cycle's test inputs (Step 1c), from the dev stack's recorded day
 // (deploy/dev/days/2026-12-14.json): its session table, its reconciled body (as the dev
 // stack's setup seeds it), alpaca-read answers built from its chain with the alpaca
-// personality's tags, and py/quant started through the guarded Python helper on a free
-// loopback port (G49: the child runs the network guard first).
+// personality's tags, and py/quant started through the guarded Python helper on a loopback
+// port it binds itself and logs (G49: the child runs the network guard first).
 import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -11,8 +11,7 @@ import type { ReconciledStateBody } from '@granivan/core/schemas/snapshot.ts';
 import { reconciledBodyFromDay } from '../../scripts/db/lib/reconciled-seed.ts';
 import type { ChainAnswer, MarketDataSession, UnderlyingAnswer } from '../../apps/worker/src/observer/market-data.ts';
 import type { ReconciledRecords } from '../../apps/worker/src/observer/reconciled.ts';
-import { freeLoopbackPort } from './fake-broker.ts';
-import { spawnPythonChild } from './python-child.ts';
+import { startListeningPythonChild } from './python-child.ts';
 import { REPO_ROOT } from './repo-files.ts';
 
 export const DEV_DAY_FILE = path.join(REPO_ROOT, 'deploy/dev/days/2026-12-14.json');
@@ -85,13 +84,12 @@ function healthy(port: number): Promise<boolean> {
   });
 }
 
-/** py/quant on a free loopback port with the committed parameter file (or another). */
+/** py/quant on a loopback port it binds itself, with the committed parameter file (or another). */
 export async function startQuant(params: string = SKELETON_PARAMETERS_FILE): Promise<QuantChild> {
-  const port = await freeLoopbackPort();
-  const child = spawnPythonChild({ module: 'granivan_quant', args: ['--params', params, '--listen', `127.0.0.1:${String(port)}`] });
-  let stderr = '';
-  child.stderr.on('data', (d: Buffer) => (stderr = (stderr + d.toString('utf8')).slice(-2000)));
-  child.stdout.resume();
+  // py/quant binds port 0 itself and logs the port (quant.listening): a port picked here could
+  // be taken by another worker's child before quant binds it.
+  const listening = await startListeningPythonChild({ module: 'granivan_quant', args: ['--params', params, '--listen', '127.0.0.1:0'], event: 'quant.listening', deadlineMs: 30_000 });
+  const { child, port } = listening;
   const close = () =>
     new Promise<void>((resolve) => {
       if (child.exitCode !== null || child.signalCode !== null) return resolve();
@@ -100,10 +98,10 @@ export async function startQuant(params: string = SKELETON_PARAMETERS_FILE): Pro
       setTimeout(() => child.kill('SIGKILL'), 5000).unref();
     });
   for (let waited = 0; waited < 30_000; waited += 100) {
-    if (child.exitCode !== null) throw new Error(`py/quant exited ${String(child.exitCode)}: ${stderr}`);
+    if (child.exitCode !== null) throw new Error(`py/quant exited ${String(child.exitCode)}: ${listening.stderr()}`);
     if (await healthy(port)) return { port, close };
     await new Promise((r) => setTimeout(r, 100));
   }
   await close();
-  throw new Error(`py/quant did not answer /healthz: ${stderr}`);
+  throw new Error(`py/quant did not answer /healthz: ${listening.stderr()}`);
 }

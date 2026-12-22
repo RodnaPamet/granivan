@@ -4,7 +4,10 @@ its stdin and stdout with one JSON-RPC message per line."""
 
 from __future__ import annotations
 
+import json
 import os
+import socket
+import subprocess
 import sys
 from pathlib import Path
 
@@ -74,3 +77,40 @@ def test_without_control_the_fake_methods_are_refused() -> None:
         client.mcp.extension_request("fake/state", {})
     assert caught.value.code == "BROKER_CALL_FAILED"  # the server answered -32601
     assert transport.close() == 0
+
+
+def _listening(*args: str) -> subprocess.Popen[bytes]:
+    argv = [*GUARDED, "granivan_broker_fake", "--personality", "ibkr", "--control", *args]
+    env = {"PATH": os.environ.get("PATH", "")}
+    return subprocess.Popen(  # noqa: S603 - the guarded fake, fixed arguments; no shell
+        argv, env=env, cwd=str(REPO_ROOT), stdout=subprocess.PIPE, stderr=subprocess.PIPE
+    )
+
+
+def test_over_tcp_it_states_the_port_it_bound_and_answers_there() -> None:
+    # A test asks for port 0 and reads the port the fake bound itself: no other process can
+    # take a port between a parent's choice and the child's bind (Step 1h).
+    child = _listening("--listen", "127.0.0.1:0")
+    try:
+        assert child.stdout is not None
+        line = json.loads(child.stdout.readline())
+        assert line["event"] == "fake_broker.listening"
+        assert line["ts"] == "2026-12-14T14:30:00.000000Z"  # the fake's own clock (G3)
+        port = line["fields"]["port"]
+        assert isinstance(port, int) and port > 0
+        with socket.create_connection(("127.0.0.1", port), timeout=10) as conn:
+            conn.sendall(b'{"jsonrpc":"2.0","id":1,"method":"fake/state","params":{}}\n')
+            answer = json.loads(conn.makefile("rb").readline())
+        assert answer["id"] == 1 and answer["result"]["placed_count"] == 0
+    finally:
+        child.terminate()
+        child.wait(timeout=10)
+
+
+def test_over_tcp_a_port_already_taken_ends_the_fake_and_states_no_port() -> None:
+    with socket.create_server(("127.0.0.1", 0)) as squatter:
+        port = squatter.getsockname()[1]
+        child = _listening("--listen", f"127.0.0.1:{port}")
+        out, _ = child.communicate(timeout=30)
+    assert child.returncode != 0
+    assert b"fake_broker.listening" not in out

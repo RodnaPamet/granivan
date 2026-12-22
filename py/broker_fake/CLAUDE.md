@@ -29,7 +29,10 @@ goes here.
   (`tests/py/test_no_float_money.py` scans `py/broker_*/src`).
 - **G49.** Tests never open a socket off loopback: in process the fake is a line handler; as
   a process it is started through `tests/py/guarded_main.py` and spoken to over stdio, or
-  over TCP on loopback (`--listen`, Step 1a2), one client at a time (§3.5).
+  over TCP on loopback (`--listen`, Step 1a2), one client at a time (§3.5). A test asks for
+  `127.0.0.1:0` and reads the port the fake bound from its first stdout line,
+  `fake_broker.listening` (Step 1h): a port the parent picks can be taken by another Jest
+  worker's child before the fake binds it.
 
 ## Personalities
 

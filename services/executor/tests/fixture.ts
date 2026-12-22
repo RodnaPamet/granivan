@@ -19,8 +19,7 @@ import { LEDGER_RECORD_TYPES, parseChainId, putVendorBlobInTransaction, sealInTr
 import { JsonRpcConnection } from '@granivan/core/src/mcp/json-rpc.ts';
 import { tcpTransport } from '@granivan/core/src/mcp/tcp.ts';
 import { dbClientAs } from '../../../tests/helpers/db/harness.ts';
-import { freeLoopbackPort } from '../../../tests/helpers/fake-broker.ts';
-import { spawnPythonChild } from '../../../tests/helpers/python-child.ts';
+import { startListeningPythonChild } from '../../../tests/helpers/python-child.ts';
 import { baseline, seedContract } from '../../validator/tests/scenario.ts';
 import type { ExecutorDeps } from '../src/deps.ts';
 import { dbClockOf } from '../src/deps.ts';
@@ -54,10 +53,14 @@ export interface TcpFake {
 }
 
 export async function startTcpFake(personality: Personality): Promise<TcpFake> {
-  const port = await freeLoopbackPort();
-  const child = spawnPythonChild({ module: 'granivan_broker_fake', args: ['--personality', personality, '--control', '--listen', `127.0.0.1:${String(port)}`] });
-  child.stderr.on('data', () => undefined);
-  child.stdout.on('data', () => undefined);
+  // The fake binds port 0 itself and states the port (never one this worker picked first: another
+  // worker's fake could take it in between, and this test would drive that fake instead).
+  const { child, port } = await startListeningPythonChild({
+    module: 'granivan_broker_fake',
+    args: ['--personality', personality, '--control', '--listen', '127.0.0.1:0'],
+    event: 'fake_broker.listening',
+    deadlineMs: 30_000,
+  });
   const control = async (method: `fake/${string}`, params: Json = {}): Promise<unknown> => {
     let last: unknown;
     for (let attempt = 0; attempt < 100; attempt++) {

@@ -14,7 +14,7 @@ import { candidateId, candidateSetId, canonicalJsonText, codeOf, parseJson } fro
 import type { QuantSkeletonRequest, QuantSkeletonResponse } from '@granivan/core/schemas/analyzer.ts';
 import type { Snapshot } from '@granivan/core/schemas/snapshot.ts';
 import { IN_SESSION, SKELETON_PARAMETERS_FILE, devReconciledBody, devRecords, devSessionTable, startQuant, stubMarketData, type QuantChild } from '../../../../tests/helpers/cycle.ts';
-import { freeLoopbackPort } from '../../../../tests/helpers/fake-broker.ts';
+import { freeLoopbackPort } from '../../../../tests/helpers/loopback-port.ts';
 import { observe } from '../observer/snapshot.ts';
 import { loadSkeleton } from './parameters.ts';
 import { httpQuant, type QuantAnswer } from './quant-client.ts';

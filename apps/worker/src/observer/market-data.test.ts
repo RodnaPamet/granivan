@@ -6,7 +6,8 @@
 // fit its is_open is BROKER_READ_FAILED, never a guessed day.
 import { canonicalJsonText, codeOf } from '@granivan/core';
 import { devDay } from '../../../../tests/helpers/cycle.ts';
-import { freeLoopbackPort, startFakeBroker, type FakeBroker } from '../../../../tests/helpers/fake-broker.ts';
+import { startFakeBroker, type FakeBroker } from '../../../../tests/helpers/fake-broker.ts';
+import { freeLoopbackPort } from '../../../../tests/helpers/loopback-port.ts';
 import { CALENDAR_MARKET_HOURS_TOOLS, OBSERVER_MARKET_DATA_TOOLS, brokerToolPins, marketDataSession, marketHoursOf, tcpMarketData, tcpMarketHours } from './market-data.ts';
 
 jest.setTimeout(60_000);
