@@ -50,6 +50,7 @@ export const NOT_CLIENTS: Readonly<Record<string, string>> = {
   Makefile: 'brings it up on the paper stack (paper-orders)',
   'tests/guards/ibkr-orders-clients-are-declared.test.ts': 'this guard',
   'tests/guards/order-service-client-token-is-held-by-its-executor-only.test.ts': 'the guard over its client token',
+  'tests/guards/the-executor-needs-only-tools-the-order-service-serves.test.ts': "the guard that its tool table holds every tool the Executor needs",
   'tests/guards/every-live-process-refuses.test.ts': 'starts the live entry and expects LIVE_NOT_ENABLED',
   'tests/guards/paper-egress-allowlists-hold-no-live-host.test.ts': 'the guard over its egress block',
   'tests/guards/ibkr-read-clients-are-declared.test.ts': "names its client-token guard among ibkr-read's non-clients",
