@@ -80,6 +80,11 @@ rules that bind this directory. A new rule that binds it goes here.
   `ExtendContext.spool` hands an extension the process's spool writer (null without one).
 - The process logger writes JSON lines to stderr at `warn` and above; its metrics sink is
   the no-op one until Step 7f.
+- Clock skew (Step 1g, `src/clock-skew.ts`): `checkClockSkew` compares the process clock
+  with one reference; the limit is at most 1 s and a setting may only narrow it.
+  `sntpReference` asks one SNTP server once per check, never twice. The Executor's
+  `clock_skew` section (paper and live) names the server, timeout, interval and limit; the
+  Executor also gains `owner_control_dir` and `ladder_widen_dwell_s`.
 
 ## Tests here
 

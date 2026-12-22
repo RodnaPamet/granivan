@@ -161,3 +161,13 @@ decimal formatting; display vectors.
   a credit that rounds to zero or a non-whole quantity is ARITHMETIC_MISMATCH, never a zero
   price. `PROFIT_TAKE_FACTS` names Step 1b2's two fact files; both are null until their
   probes run, and while either is null no profit-take is sent.
+- **Trading state as a table** (`src/trading-state.ts`, Step 1g): `STATE_ALLOWS` is §5.4,
+  read through `allows(state, action)`; `TRIGGER_CATALOG` names every hold code, its scope
+  and what clears it.
+- **The execution ladder** (`src/execution-ladder.ts`, Step 1g): `LADDER_CAPS` (PAPER
+  AUTOMATIC, LIVE DISABLED; frozen), `readLadder` (an unknown or unverified row, another
+  stack or a rung above the cap reads lower, never higher) and `decideLadderMove` (widen
+  one rung after the dwell, narrow at once).
+- **Owner commands** (`src/owner-command.ts`, Step 1g): LIFT, UNFREEZE, LADDER_MOVE and
+  ADOPT_POSITION, signed with Ed25519 over the content id `granivan.owner-command/1`;
+  `verifyOwnerCommand` never throws (SCHEMA or SIGNATURE). HALT is never signed.
