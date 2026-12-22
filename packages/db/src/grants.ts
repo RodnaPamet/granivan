@@ -50,7 +50,7 @@ export const AUTHORITY_TABLES = [
 ] as const;
 
 /** The authority tables a step has built in a trading database (the rest are test-only stand-ins). */
-export const BUILT_AUTHORITY_TABLES: readonly string[] = ['trading_trigger'];
+export const BUILT_AUTHORITY_TABLES: readonly string[] = ['trading_trigger', 'ladder_state'];
 
 /** The five roles that seal into the ledger (Step 0d, item 1): EXECUTE on its two write functions. */
 export const LEDGER_ROLES = ['worker', 'validator', 'executor', 'registrar', 'updater'] as const satisfies readonly RoleBase[];
@@ -69,11 +69,11 @@ export const GRANTS: readonly TableGrants[] = [
   // Step 0e to desk and validator_review, the other roles it connects with (plan §5.7).
   { table: 'database_binding', testOnly: false, tablePrivileges: databaseBindingRead, columnPrivileges: {} },
   { table: 'account', testOnly: false, tablePrivileges: {}, columnPrivileges: accountColumns },
-  // Step 1g grants executor SELECT for its poll.
+  // Step 1g grants executor SELECT for its poll (OD-07); desk stays its only writer.
   {
     table: 'owner_command',
     testOnly: false,
-    tablePrivileges: {},
+    tablePrivileges: { executor: ['SELECT'] },
     columnPrivileges: { desk: { INSERT: ['command_id', 'account_id', 'body', 'assertion'] } },
   },
   { table: 'granivan_migration', testOnly: false, tablePrivileges: {}, columnPrivileges: {} },
@@ -230,6 +230,21 @@ export const GRANTS: readonly TableGrants[] = [
     testOnly: false,
     tablePrivileges: { executor: ['SELECT'] },
     columnPrivileges: { executor: { INSERT: ['account_id', 'source', 'source_id', 'record_seq', 'record_hash'] } },
+  },
+  // Step 1g: the execution ladder (one owner-signed move per row) and the owner commands the
+  // Executor took. executor alone writes and reads both; no agent, model slot or job holds
+  // anything on ladder_state (§3.4, G39). Both are append-only; the times are the database's.
+  {
+    table: 'ladder_state',
+    testOnly: false,
+    tablePrivileges: { executor: ['SELECT'] },
+    columnPrivileges: { executor: { INSERT: ['account_id', 'venue', 'strategy', 'command_id', 'body'] } },
+  },
+  {
+    table: 'executor_owner_command',
+    testOnly: false,
+    tablePrivileges: { executor: ['SELECT'] },
+    columnPrivileges: { executor: { INSERT: ['account_id', 'source', 'source_id', 'kind', 'outcome', 'code', 'nonce', 'detail'] } },
   },
   ...AUTHORITY_TABLES.filter((t) => !BUILT_AUTHORITY_TABLES.includes(t)).map((table) => ({ table, testOnly: true, tablePrivileges: {}, columnPrivileges: {} })),
 ];

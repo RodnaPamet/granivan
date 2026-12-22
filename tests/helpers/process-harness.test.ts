@@ -1,9 +1,10 @@
-// The process harness holds pg-boss's cron pass for a worker under test (Step 1g0): a worker
-// fires its binding's schedules on the database clock, so a process test that spans a cron
-// instant (09:05 New York every day for the calendar check) ran that job and read its failure
-// on stderr. These tests show the hold against the real pg-boss (the pass never claims while
-// held, and the same start claims once it is put back, the planted failure) and that
-// withRunSecrets places it for a worker and for no other process.
+// The process harness holds pg-boss's cron pass for a worker under test (PR 55's CI, Steps 1g0
+// to 1g2): a worker fires its binding's schedules on the database clock, so a process test that
+// spans a cron instant (09:05 New York for the calendar check; every five minutes from 09:00 to
+// 16:55 on weekdays for the market tick) ran that job and read its failure on stderr. These tests
+// show the hold against the real pg-boss (the pass never claims while held, and the same start
+// claims once it is put back, the planted failure) and that withRunSecrets places it for a
+// worker and for no other process.
 import { PROCESSES } from '../../packages/core/src/process-registry.ts';
 import { CRON_PASS_HELD, holdCronPass, holdsCronPass, withRunSecrets } from './process-harness.ts';
 import { connectAs, realDatabase, reserveConnections, testDatabase, type TestDatabase } from './db/harness.ts';

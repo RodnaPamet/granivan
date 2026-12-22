@@ -162,6 +162,9 @@ services:
     volumes:
       - spool-executor:/var/lib/granivan/spool
       - { type: volume, source: secrets, target: /run/secrets, read_only: true, volume: { subpath: proc/executor-paper } }
+      # Step 1g (OD-07): the owner-control directory (the HALT sentinel, the signed command
+      # files), read-only and mounted into executor-paper only.
+      - { type: bind, source: ./dev/owner-control, target: /run/granivan/owner-control, read_only: true }
     healthcheck: *ready
     environment: { PROBE_PORT: "8084" }
 

@@ -25,13 +25,16 @@
 import { GranivanError, codeOf, type Instant } from '@granivan/core';
 import { ExecutorRepository, ReconcilerRepository, TradingTriggerRepository, type AccountId } from '@granivan/db';
 import { accountOf, instantOf, type ExecutorDeps, type SenderState } from './deps.ts';
-import { enterOne, type EntryOutcome } from './entry.ts';
+import { enterOne, readState, type EntryOutcome } from './entry.ts';
 import { exitOne, type ExitOutcome } from './exit.ts';
 import { reconcile, type ReconcileOutcome, type ReconcileReason } from './reconciler.ts';
 import { recordOutcomes } from './recorder.ts';
 import { recover } from './recovery.ts';
 import { VENUE } from './send.ts';
 import { passSession, type PassSession } from './session.ts';
+import { cancelWorkingEntries, type CancelOutcome } from './cancel-entries.ts';
+import { ownerControlStep, type OwnerControlOutcome } from './owner-control.ts';
+import { checkClockSkew } from '@granivan/runtime';
 
 export interface PassReport {
   readonly leaseHeld: boolean;
@@ -41,7 +44,14 @@ export interface PassReport {
   readonly reconciled: ReconcileOutcome | null;
   /** Step 1f: the outcome rows the Recorder step sealed at the end of the pass (absent when it did not run). */
   readonly recorded?: number;
+  /** Step 1g: the owner-control step (absent when the Executor has none, as in most tests). */
+  readonly owner?: OwnerControlOutcome;
+  /** Step 1g: the working entries cancelled because the account is REDUCING or HALTED. */
+  readonly cancelled?: readonly CancelOutcome[];
 }
+
+/** §5.5: the clock-skew trigger code (Step 1g). */
+export const CLOCK_SKEW_TRIGGER_CODE = 'CLOCK_SKEW';
 
 export interface Executor {
   readonly state: SenderState & { stopped: boolean };
@@ -64,6 +74,8 @@ export function createExecutor(deps: ExecutorDeps): Executor {
   let retryAfter: Instant | null = null;
   // The Recorder step pages once when it cannot seal, and again only after it has sealed.
   let recorderPaged = false;
+  // Step 1g: the clock-skew check runs at the first pass and then every interval (process clock).
+  let skewDueAt: Instant | null = null;
   const onOpen = (ok: boolean) => {
     if (ok && lastOpenFailed) {
       connectPending = true;
@@ -114,6 +126,30 @@ export function createExecutor(deps: ExecutorDeps): Executor {
     } catch {
       return false;
     }
+  }
+
+  /**
+   * Step 1g (§5.5, §17): the process clock against the NTP reference, at the first pass and
+   * every interval. A skew above the limit holds CLOCK_SKEW (REDUCING) once; an unreachable
+   * reference pages and holds nothing. Never throws: a hold that cannot be written is the
+   * pass's SEND_BLOCKED, found by its health check.
+   */
+  async function clockSkew(accountId: AccountId): Promise<void> {
+    const cs = deps.clockSkew;
+    if (cs === null) return;
+    const now = deps.clock.now();
+    if (skewDueAt !== null && now.compare(skewDueAt) < 0) return;
+    skewDueAt = now.plusMicros(cs.intervalMicros);
+    const r = await checkClockSkew(deps.clock, cs.reference, cs.maxSkewMicros);
+    if (r.kind === 'UNREACHABLE') {
+      deps.log.page('executor.clock_reference_unreachable', 'CLOCK_REFERENCE_UNREACHABLE', {});
+      return;
+    }
+    if (r.kind === 'OK') return;
+    const held = await deps.db
+      .transaction((tx) => TradingTriggerRepository.hold(tx, accountId, { code: CLOCK_SKEW_TRIGGER_CODE, scope: 'ACCOUNT', structureId: null, once: true }))
+      .catch(() => false);
+    if (held) deps.log.page('executor.clock_skew', 'CLOCK_SKEW', { skew_ms: (r.skewMicros / 1000n).toString() });
   }
 
   /** The Recorder step (recorder.ts): never throws; a failure pages once and the rows wait. */
@@ -173,10 +209,17 @@ export function createExecutor(deps: ExecutorDeps): Executor {
           return { leaseHeld: false, entries: [], exits: [], reconciled: null };
         }
         const accountId = account;
+        await clockSkew(accountId);
         const leaseHeld = await lease();
         if (!leaseHeld) return { leaseHeld, entries: [], exits: [], reconciled: null };
         if (await healthy(accountId)) state.sendBlocked = false;
         else blocked('the trading state or the journal could not be read');
+        let owner: OwnerControlOutcome | undefined;
+        if (deps.ownerControl !== null && !state.sendBlocked) {
+          owner = await ownerControlStep(deps, deps.ownerControl, accountId);
+          state.controlUnreadable = owner.unreadable;
+        }
+        let cancelled: CancelOutcome[] | undefined;
         const session = passSession(deps.orders, onOpen);
         const entries: EntryOutcome[] = [];
         const exits: ExitOutcome[] = [];
@@ -195,6 +238,10 @@ export function createExecutor(deps: ExecutorDeps): Executor {
               retryAfter = deps.clock.now().plusMicros(deps.reconciler.intervalMicros);
             }
           }
+          if (!state.sendBlocked) {
+            const ts = await readState(deps, state, accountId).catch(() => null);
+            if (ts !== null && ts.state !== 'ACTIVE') cancelled = await cancelWorkingEntries(deps, state, session, accountId, ts.state);
+          }
           for (const intent of held.splice(0)) {
             const out = await exitOne(deps, state, session, accountId, intent);
             if (out.kind === 'HELD') held.push(intent);
@@ -211,7 +258,15 @@ export function createExecutor(deps: ExecutorDeps): Executor {
         }
         // Step 1f: the pass's outcomes (and any left by an earlier pass) become ledger records.
         const recorded = await record(accountId);
-        return recorded === undefined ? { leaseHeld, entries, exits, reconciled } : { leaseHeld, entries, exits, reconciled, recorded };
+        return {
+          leaseHeld,
+          entries,
+          exits,
+          reconciled,
+          ...(recorded === undefined ? {} : { recorded }),
+          ...(owner === undefined ? {} : { owner }),
+          ...(cancelled === undefined ? {} : { cancelled }),
+        };
       }),
     exit: (intent) =>
       serial(async (): Promise<ExitOutcome> => {

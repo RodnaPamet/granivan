@@ -54,7 +54,19 @@ executor:
   recon_interval_s: 60
   leg_skew_s: 10
   skeleton_parameters_file: "/app/py/quant/skeleton/spy_skeleton.json"
+  # Step 1g (OD-07): the HALT sentinel and signed command files, mounted read-only; a ladder
+  # widening waits ladder_widen_dwell_s after the last stored move (section 5.1).
+  owner_control_dir: "/run/granivan/owner-control"
+  ladder_widen_dwell_s: 86400
   gateway_restart:
     time_et: "23:45"
     window_before_minutes: 5
     window_after_minutes: 20
+# Step 1g (section 5.5, section 17): the clock-skew check's NTP reference, at start and every
+# interval_s; a skew above max_skew_ms holds CLOCK_SKEW (REDUCING). Step 1i sets the host's sync.
+clock_skew:
+  ntp_host: "time.cloudflare.com"
+  ntp_port: 123
+  timeout_ms: 2000
+  interval_s: 300
+  max_skew_ms: 1000

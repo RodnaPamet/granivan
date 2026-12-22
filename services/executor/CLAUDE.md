@@ -88,6 +88,20 @@ rules that bind this directory. A new rule that binds it goes here.
   once (`RECORDER_BATCH_LIMIT` per source per pass). A ledger it cannot write never stops a
   send or an exit (G11): it pages `OUTCOME_RECORD_NOT_SEALED` once and the next pass seals
   what waited (`tests/recorder.db.test.ts`, accounts `record-04` to `record-06`).
+- Step 1g: trading state as a table and the owner's control. Every effect asks
+  `allows(state, action)` (core `STATE_ALLOWS`, §5.4); a working ENTRY order is moved to
+  CANCEL_ATTEMPTED and cancelled once when the state is REDUCING or HALTED
+  (`src/cancel-entries.ts`; never an exit, never resent). The execution ladder is read per
+  venue and strategy before a send (`ladderReader`): DISABLED refuses AUTHORITY_DISABLED,
+  DRY_RUN logs and refuses AUTHORITY_DRY_RUN before a sender exists, APPROVE_EACH waits.
+  The owner-control step (`src/owner-control.ts`) holds HALT while the sentinel
+  `<owner_control_dir>/HALT` exists or an owner_command names HALT, and takes each signed
+  command (LIFT, UNFREEZE, LADDER_MOVE, ADOPT_POSITION) once, verified here with
+  `hard-caps-public-key-<binding>` (G39), recorded in `executor_owner_command`; an unsigned,
+  expired, reused or foreign command is IGNORED_UNSIGNED. It is the one file that clears a
+  hold. An unreadable directory reads HALTED. Clock skew against one SNTP reference holds
+  CLOCK_SKEW before the lease (`runtime` `checkClockSkew`, at most 1 s). Tests take
+  `state-01` to `state-12` (`tests/trading-state.db.test.ts`).
 
 ## Tests here (§13.6)
 

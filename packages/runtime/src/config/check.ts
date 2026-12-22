@@ -184,6 +184,12 @@ export interface ExecutorConfig {
   /** Dev only: whether the Reconciler runs (paper and live: always true). */
   readonly reconcilerRuns: boolean;
   readonly gatewayRestart: { readonly timeEt: string; readonly windowBeforeMinutes: number; readonly windowAfterMinutes: number };
+  /** Step 1g: the owner-control directory (the HALT sentinel and the signed command files). */
+  readonly ownerControlDir: string;
+  /** Step 1g: `ladder_widen_dwell_s`. */
+  readonly ladderWidenDwellSeconds: number;
+  /** Step 1g: the NTP reference; null on the dev stack only. */
+  readonly clockSkew: { readonly ntpHost: string; readonly ntpPort: number; readonly timeoutMs: number; readonly intervalSeconds: number; readonly maxSkewMs: number } | null;
 }
 
 export interface OrderPathConfig extends CommonConfig {
@@ -397,7 +403,15 @@ function executorOf(d: Record<string, unknown>): ExecutorConfig | null {
     skeletonParametersFile: x['skeleton_parameters_file'] as string,
     reconcilerRuns: (d['dev_reconciler'] as { run?: boolean } | undefined)?.run ?? true,
     gatewayRestart: { timeEt: r['time_et'] as string, windowBeforeMinutes: r['window_before_minutes'] as number, windowAfterMinutes: r['window_after_minutes'] as number },
+    ownerControlDir: x['owner_control_dir'] as string,
+    ladderWidenDwellSeconds: x['ladder_widen_dwell_s'] as number,
+    clockSkew: clockSkewOf(d['clock_skew'] as Record<string, string | number> | undefined),
   };
+}
+
+function clockSkewOf(c: Record<string, string | number> | undefined): ExecutorConfig['clockSkew'] {
+  if (c === undefined) return null;
+  return { ntpHost: c['ntp_host'] as string, ntpPort: c['ntp_port'] as number, timeoutMs: c['timeout_ms'] as number, intervalSeconds: c['interval_s'] as number, maxSkewMs: c['max_skew_ms'] as number };
 }
 
 /** A fraction or price key written as all zeros ("0.000"). */

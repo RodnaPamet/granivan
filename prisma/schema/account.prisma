@@ -20,6 +20,8 @@ model Account {
   reconciliations     Reconciliation[]
   reconcilerFindings  ReconcilerFinding[]
   recorderSeals       RecorderSeal[]
+  ladderStates        LadderState[]
+  ownerCommandsTaken  ExecutorOwnerCommand[]
 
   @@map("account")
 }

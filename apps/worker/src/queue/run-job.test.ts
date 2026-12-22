@@ -397,6 +397,28 @@ describe('the period reads the session table (Step 1g0)', () => {
   });
 });
 
+test('a five-minute class runs once per New York slot: the second delivery in the slot is a duplicate (Step 1g)', async () => {
+  const name = `t-tick-${hex()}`;
+  const seen: (PeriodSession | null)[] = [];
+  const def = { ...sessionClass(name, 'every-day', seen), trigger: { kind: 'schedule', days: 'every-day', every: 'five-minutes' } } as JobDefinition;
+  const r = await rig({ [name]: def }, tableSaying('OPEN'));
+  try {
+    const send = () => r.db.transaction((tx) => r.q.client.send(queueTxPort(tx), name, scheduledEnvelope(), TEST_POLICY));
+    // Both sent within one slot (a slot boundary between them would make two runs, by design).
+    await send();
+    await send();
+    const first = await runOne(r, name);
+    const second = await runOne(r, name);
+    const outcomes = [first, second].map((o) => ('outcome' in o ? o.outcome : o.error)).sort();
+    const claims = await sql<{ key: string }>(`SELECT idempotency_key AS key FROM public.job_idempotency WHERE job_class = $1`, [name]);
+    expect(claims.every((c) => new RegExp(`^${name}:\\d{4}-\\d{2}-\\d{2}:\\d{4}$`).test(c.key))).toBe(true);
+    if (claims.length === 1) expect(outcomes).toEqual(['done', 'duplicate']);
+    else expect(outcomes).toEqual(['done', 'done']);
+  } finally {
+    await teardown(r);
+  }
+});
+
 test('jobError carries the code alone: pg-boss stores no message text and no stack', () => {
   const e = jobError('JOB_HANDLER_FAILED');
   expect(e.message).toBe('JOB_HANDLER_FAILED');

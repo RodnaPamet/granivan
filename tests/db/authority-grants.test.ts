@@ -10,13 +10,19 @@ import { AUTHORITY_TABLES, authorityGrantViolations, defaultGuardedRoles } from 
 
 jest.setTimeout(30_000);
 
-// trading_trigger is built (Step 1d); the other tables are still the fixtures' stand-ins.
+// trading_trigger is built (Step 1d) and ladder_state (Step 1g); the other tables are still the
+// fixtures' stand-ins. The ladder row a desk or worker would write is a well-formed one: the
+// refusal is the grant's, not a constraint's (Step 1g Hardening).
+const LADDER_ROW = `SELECT account_id, 'ibkr', 'spy-skeleton', repeat('a', 64), '{}' FROM public.account LIMIT 1`;
 const WRITES = {
   INSERT: (t: string) =>
     t === 'trading_trigger'
-      ? `INSERT INTO public.trading_trigger (account_id, code, scope) SELECT account_id, 'HALT', 'ACCOUNT' FROM public.account LIMIT 1`
-      : `INSERT INTO public.${t} (id) VALUES (1)`,
-  UPDATE: (t: string) => (t === 'trading_trigger' ? `UPDATE public.trading_trigger SET cleared_at = now()` : `UPDATE public.${t} SET id = 2`),
+      ? `INSERT INTO public.trading_trigger (account_id, code, scope) SELECT account_id, 'DATA_STALE', 'ACCOUNT' FROM public.account LIMIT 1`
+      : t === 'ladder_state'
+        ? `INSERT INTO public.ladder_state (account_id, venue, strategy, command_id, body) ${LADDER_ROW}`
+        : `INSERT INTO public.${t} (id) VALUES (1)`,
+  UPDATE: (t: string) =>
+    t === 'trading_trigger' ? `UPDATE public.trading_trigger SET cleared_at = now()` : t === 'ladder_state' ? `UPDATE public.ladder_state SET body = 'x'` : `UPDATE public.${t} SET id = 2`,
   DELETE: (t: string) => `DELETE FROM public.${t}`,
   TRUNCATE: (t: string) => `TRUNCATE public.${t}`,
 };
@@ -51,6 +57,26 @@ describe.each(BINDINGS)('%s', (binding) => {
           expect([table, privilege, state]).toEqual([table, privilege, granted ? null : '42501']);
         }
       }
+    } finally {
+      await c.close();
+    }
+  });
+
+  // Step 1g (§5.3): only the owner sets HALTED, and only executor holds HALT for the owner.
+  // The worker and the validator may insert a hold, never this one.
+  test.each(['worker', 'validator'] as const)('%s inserting the HALT trigger is refused', async (base) => {
+    const c = await connectAs(base, binding);
+    try {
+      await c.query('BEGIN');
+      let state: string | null = null;
+      try {
+        await c.query(`INSERT INTO public.trading_trigger (account_id, code, scope) VALUES ('no-such-account', 'HALT', 'ACCOUNT')`);
+      } catch (err) {
+        state = sqlstateOf(err);
+      } finally {
+        await c.query('ROLLBACK');
+      }
+      expect(state).toBe('42501');
     } finally {
       await c.close();
     }

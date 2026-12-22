@@ -31,6 +31,14 @@ export const SCHEDULES: readonly ScheduleRow[] = [
       "Compares the session table with the market-data service's market hours (Step 1g0 item 6) once a New York day, weekends included. 09:05 is before every session's open in MK-17 and OD-31's first window, and far from midnight.",
   },
   {
+    job: 'market-tick',
+    cron: '*/5 9-16 * * 1-5',
+    missed: 'skip',
+    bindings: ['paper'],
+    reason:
+      "The scheduler's tick (Step 1g items 1 and 2): every five minutes from 09:00 to 16:55 New York on weekdays, which spans every session's open (09:30), OD-31's entry windows and the latest option close (16:15, MK-9). Which slots act is read from the session table, never from this cron; a weekday the table states CLOSED completes without its handler.",
+  },
+  {
     job: 'sample-daily-seal',
     cron: '17 4 * * *',
     missed: 'skip',

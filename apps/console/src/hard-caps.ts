@@ -55,7 +55,7 @@ function refuseInsideRepository(file: string): void {
 }
 
 /** Refuses a private-key file that is not a regular file or that any other account may read. */
-function refuseUnsafeKeyFile(file: string): void {
+export function refuseUnsafeKeyFile(file: string): void {
   refuseInsideRepository(file);
   let st;
   try {
@@ -67,7 +67,7 @@ function refuseUnsafeKeyFile(file: string): void {
   if ((st.mode & 0o077) !== 0) throw new GranivanError('HARD_CAPS_KEY_UNSAFE', `${file} has group or other permission bits (mode ${(st.mode & 0o777).toString(8)}); it must be readable by the operator only`);
 }
 
-function writeExclusive(file: string, text: string, mode: number): void {
+export function writeExclusive(file: string, text: string, mode: number): void {
   try {
     writeFileSync(file, text, { mode, flag: 'wx' });
   } catch (err) {

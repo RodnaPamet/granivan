@@ -51,3 +51,10 @@ that bind this directory.
 | `CONSOLE_ARGS_INVALID` | `src/granivan.ts`, `src/hard-caps.ts` | An unknown command or option, a missing argument, or an output file that exists (exit 2) |
 | `REPLAY_CYCLE_NOT_FOUND` | `src/replay/command.ts` | No `recorder.cycle` record carries the cycle id asked for (exit 1) |
 | `HARD_CAPS_KEY_UNSAFE` | `src/hard-caps.ts` | The private key file is inside a git work tree, is not a regular file, has a group or other permission bit, or is not one Ed25519 key (exit 1) |
+
+- Step 1g: `granivan halt --dir <owner-control>` writes the HALT sentinel (mode 0444) that
+  executors read; `granivan command sign lift|unfreeze|ladder|adopt` (`src/owner-command.ts`)
+  signs one owner command with the hard-caps key under `granivan.owner-command/1` and
+  writes it once to `<dir>/commands/<id>.json`. It takes the command's time from
+  `--issued-at <UTC instant>` and reads no clock (G3); its life is 240 s, under the
+  Executor's 5-minute limit. A negative `--quantity` is written `--quantity=-1`.

@@ -16,3 +16,43 @@ model TradingTrigger {
   @@index([accountId, clearedAt, heldAt], map: "trading_trigger_account_held")
   @@map("trading_trigger")
 }
+
+// Step 1g: the execution ladder (§5.1). One owner-signed LADDER_MOVE per row; the newest per
+// (account, venue, strategy) is the ladder. Append-only; executor alone writes and reads it.
+/// @scope account
+/// @append-only
+model LadderState {
+  ladderId  String   @id @default(dbgenerated("gen_random_uuid()")) @map("ladder_id") @db.Uuid
+  accountId String   @map("account_id")
+  account   Account  @relation(fields: [accountId], references: [accountId], onDelete: Restrict, onUpdate: Restrict)
+  venue     String
+  strategy  String
+  commandId String   @map("command_id")
+  body      String
+  writtenAt DateTime @map("written_at") @db.Timestamptz(6)
+
+  @@unique([accountId, commandId], map: "ladder_state_command_once")
+  @@index([accountId, venue, strategy, writtenAt], map: "ladder_state_account_latest")
+  @@map("ladder_state")
+}
+
+// Step 1g: every owner command the Executor took (an owner_command row or a signed command
+// file), once, with what it did. Append-only; executor alone.
+/// @scope account
+/// @append-only
+model ExecutorOwnerCommand {
+  accountId   String   @map("account_id")
+  account     Account  @relation(fields: [accountId], references: [accountId], onDelete: Restrict, onUpdate: Restrict)
+  source      String
+  sourceId    String   @map("source_id")
+  kind        String
+  outcome     String
+  code        String?
+  nonce       String?
+  detail      String
+  processedAt DateTime @map("processed_at") @db.Timestamptz(6)
+
+  @@id([accountId, source, sourceId], map: "executor_owner_command_pkey")
+  @@unique([accountId, nonce], map: "executor_owner_command_nonce_once")
+  @@map("executor_owner_command")
+}

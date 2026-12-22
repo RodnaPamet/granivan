@@ -148,7 +148,12 @@ files, and remove this line. Step 7c changes it for `deploy/secrets.yaml`: a
    `trading_trigger` (`BUILT_AUTHORITY_TABLES` in `src/grants.ts`): `validator` and
    `executor` insert holds, only `executor` clears; Step 1g0 grants `worker` INSERT on the
    four columns a hold names, never SELECT or UPDATE (OD-88, its calendar hold); `desk`
-   holds nothing (`tests/db/authority-grants.test.ts`). The step that adds `granivan_authority` to `TRADING_DATABASES`'s list (4c or
+   holds nothing (`tests/db/authority-grants.test.ts`). Step 1g built `ladder_state`
+   (append-only; `executor` SELECT and INSERT, the latest row per venue and strategy is
+   the rung) and `executor_owner_command` (each owner command taken once, its outcome);
+   `executor` may SELECT `owner_command`, and a hold coded HALT is refused to every role
+   but `executor` (`trading_trigger_stamp`). Only the Executor's owner-control step clears
+   a hold (`TradingTriggerRepository.clearCode`, `clearStructure`). The step that adds `granivan_authority` to `TRADING_DATABASES`'s list (4c or
    4h) extends the authority-grant guard to that database.
 5. `pg_restore` of `account` needs `--disable-triggers`: its trigger refuses a supplied id.
 

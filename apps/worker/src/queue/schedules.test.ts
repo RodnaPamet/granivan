@@ -47,8 +47,8 @@ test('one row per class; every scheduled class has a row', () => {
   expect([...jobs].sort()).toEqual([...scheduled].sort());
 });
 
-test('the calendar check and the sample job run on paper only', () => {
-  expect(schedulesFor('paper').map((r) => r.job)).toEqual(['calendar-check', 'sample-daily-seal']);
+test('the calendar check, the tick and the sample job run on paper only', () => {
+  expect(schedulesFor('paper').map((r) => r.job)).toEqual(['calendar-check', 'market-tick', 'sample-daily-seal']);
   expect(schedulesFor('live')).toEqual([]);
 });
 

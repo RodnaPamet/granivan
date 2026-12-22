@@ -18,3 +18,4 @@ export * from './repositories/validator.ts';
 export * from './repositories/executor.ts';
 export * from './repositories/reconciler.ts';
 export * from './repositories/recorder.ts';
+export * from './repositories/owner-control.ts';

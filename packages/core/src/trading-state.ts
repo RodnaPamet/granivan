@@ -52,3 +52,51 @@ export function tradingStateOf(read: TriggerRead): TradingStateReading {
 export function allowsNewEntry(state: TradingState): boolean {
   return state === 'ACTIVE';
 }
+
+/**
+ * §5.4 as one table (Step 1g item 9): what each state allows. The Executor's entry and exit
+ * paths and its cancel of working entries read it, through `allows`; nothing else decides.
+ * FROZEN is per structure and SEND_BLOCKED is the Executor's own precondition, so each is a
+ * column beside the account's state. `false` is "no"; the resting profit-take is the
+ * broker's, so it has no row here (nothing the Executor does touches it on a state change).
+ */
+export const STATE_ACTIONS = ['NEW_ENTRY', 'AUTOMATIC_EXIT', 'RECONCILER_PROFIT_TAKE', 'CANCEL_WORKING_ENTRY', 'OWNER_CLOSE', 'FLATTEN'] as const;
+export type StateAction = (typeof STATE_ACTIONS)[number];
+export const STATE_COLUMNS = ['ACTIVE', 'REDUCING', 'HALTED', 'FROZEN', 'SEND_BLOCKED'] as const;
+export type StateColumn = (typeof STATE_COLUMNS)[number];
+
+export const STATE_ALLOWS: { readonly [A in StateAction]: { readonly [C in StateColumn]: boolean } } = Object.freeze({
+  NEW_ENTRY: { ACTIVE: true, REDUCING: false, HALTED: false, FROZEN: false, SEND_BLOCKED: false },
+  AUTOMATIC_EXIT: { ACTIVE: true, REDUCING: true, HALTED: false, FROZEN: false, SEND_BLOCKED: false },
+  RECONCILER_PROFIT_TAKE: { ACTIVE: true, REDUCING: true, HALTED: false, FROZEN: false, SEND_BLOCKED: false },
+  CANCEL_WORKING_ENTRY: { ACTIVE: true, REDUCING: true, HALTED: true, FROZEN: true, SEND_BLOCKED: false },
+  OWNER_CLOSE: { ACTIVE: true, REDUCING: true, HALTED: true, FROZEN: true, SEND_BLOCKED: false },
+  FLATTEN: { ACTIVE: true, REDUCING: true, HALTED: true, FROZEN: true, SEND_BLOCKED: false },
+});
+
+/**
+ * Whether `action` may run: the account's state, whether its structure is FROZEN (an entry has
+ * none yet) and whether the sender is SEND_BLOCKED. Every column that applies must allow it.
+ */
+export function allows(action: StateAction, p: { readonly state: TradingState; readonly frozen: boolean; readonly sendBlocked: boolean }): boolean {
+  const row = STATE_ALLOWS[action];
+  return row[p.state] && (!p.frozen || row.FROZEN) && (!p.sendBlocked || row.SEND_BLOCKED);
+}
+
+/**
+ * §5.5's triggers as built through Step 1g: each code, what sets it and the state it sets.
+ * Every one but HALT sets REDUCING (`tradingStateOf`); SEND_BLOCKED is a flag of the Executor's
+ * process, not a row, so it is not here. A step that wires a trigger adds its row.
+ */
+export const TRIGGER_CATALOG = Object.freeze({
+  HALT: { sets: 'HALTED', heldBy: 'executor (the owner: sentinel or owner_command row)' },
+  ORDER_OUTCOME_UNKNOWN: { sets: 'REDUCING', heldBy: 'executor' },
+  RECONCILIATION_BREAK: { sets: 'REDUCING', heldBy: 'executor (reconciler)' },
+  BROKER_EVENT: { sets: 'REDUCING', heldBy: 'executor (reconciler)' },
+  HARD_CAP_EXCEEDED: { sets: 'REDUCING', heldBy: 'executor' },
+  LEDGER_UNWRITABLE: { sets: 'REDUCING', heldBy: 'executor' },
+  CALENDAR_NOT_COVERED: { sets: 'REDUCING', heldBy: 'worker' },
+  DATA_STALE: { sets: 'REDUCING', heldBy: 'worker' },
+  CLOCK_SKEW: { sets: 'REDUCING', heldBy: 'executor' },
+} as const satisfies Record<string, { sets: TradingState; heldBy: string }>);
+export type TriggerCode = keyof typeof TRIGGER_CATALOG;

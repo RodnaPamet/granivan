@@ -23,7 +23,7 @@
 // goes REDUCING (LEDGER_UNWRITABLE, G25) and the record is fsynced in the spool first. When the
 // spool refuses too, the exit is held: nothing is sent, the reservation closes NEVER_SENT, it
 // pages, and the caller offers the intent again on the next pass (run.ts) until either accepts.
-import { ContractId, Quantity, canonicalJsonText, codeOf, exitIntentHash, type ErrorCode } from '@granivan/core';
+import { ContractId, Quantity, allows, canonicalJsonText, codeOf, exitIntentHash, type ErrorCode } from '@granivan/core';
 import type { GetPositionsOutput, OrderRequest } from '@granivan/core/schemas/broker-contract.ts';
 import { ExecutorOrderRecord, ExitIntent } from '@granivan/core/schemas/executor.ts';
 import { ExecutorRepository, TradingTriggerRepository, type AccountId, type JournalRow } from '@granivan/db';
@@ -92,7 +92,10 @@ export async function exitOne(deps: ExecutorDeps, state: SenderState, session: P
     if (intent.binding !== deps.binding || intent.account_alias !== deps.accountAlias) throw new Refusal('WRONG_ACCOUNT', true, 'the ExitIntent names another account or binding');
     if (state.sendBlocked) throw new Refusal('SEND_BLOCKED', false, 'the journal or the trading state could not be read or written');
     const ts = await readState(deps, state, accountId);
-    if (ts.state === 'HALTED') throw new Refusal('TRADING_STATE_FORBIDS', true, 'the account is HALTED');
+    // §5.4 (Step 1g item 9): every exit is read as an automatic one until an owner-signed close
+    // exists (Step 1h); HALTED stops it, REDUCING never does (G11). FROZEN is structureChecks'.
+    const action = intent.origin === 'reconciler' ? 'RECONCILER_PROFIT_TAKE' : 'AUTOMATIC_EXIT';
+    if (!allows(action, { state: ts.state, frozen: false, sendBlocked: state.sendBlocked })) throw new Refusal('TRADING_STATE_FORBIDS', true, `the account is ${ts.state}`);
     if (inRestartWindow(deps.clock.now(), deps.gatewayRestart)) throw new Refusal('GATEWAY_RESTART_WINDOW', false, "inside the gateway's restart window");
     const entry = await structureChecks(deps, accountId, intent, ts.frozen);
     const s = await session.get();

@@ -20,7 +20,8 @@ import { JobIdempotencyRepository, WorkerHeartbeatRepository, queueTxPort, type 
 import { definitionOf, type RunDeps } from './deps.ts';
 import { parseEnvelope } from './envelope.ts';
 import type { ClaimedJob } from './pgboss-adapter.ts';
-import { periodKey, periodOf, type Period } from './period.ts';
+import { enqueue } from './enqueue.ts';
+import { nySlot, periodKey, periodOf, slotKey, type Period } from './period.ts';
 
 export type RunOutcome = 'done' | 'closed' | 'duplicate' | 'refused' | 'refused_recorded' | 'failed' | 'failed_final';
 
@@ -53,6 +54,7 @@ export async function runJob(deps: RunDeps, job: ClaimedJob): Promise<RunOutcome
 
   let key: string;
   let period: Period | null = null;
+  let at: Instant | null = null;
   let parent = null;
   let payload: unknown;
   try {
@@ -64,8 +66,10 @@ export async function runJob(deps: RunDeps, job: ClaimedJob): Promise<RunOutcome
     if (def.trigger.kind === 'schedule') {
       // The period is read from the session table (Step 1g0, G3); a process without one (a
       // test's own deps) covers no day.
-      period = periodOf(Instant.fromEpochMillis(job.createdOn.getTime()), deps.cycle?.sessionTable() ?? null);
-      key = periodKey(job.name, period.date);
+      at = Instant.fromEpochMillis(job.createdOn.getTime());
+      period = periodOf(at, deps.cycle?.sessionTable() ?? null);
+      // Step 1g: a five-minute class runs once per New York slot, a daily one once per day.
+      key = def.trigger.every === 'five-minutes' ? slotKey(job.name, period.date, nySlot(at, 5)) : periodKey(job.name, period.date);
     } else {
       key = envelope.idempotencyKey as string;
       parent = envelope.trace;
@@ -112,6 +116,10 @@ export async function runJob(deps: RunDeps, job: ClaimedJob): Promise<RunOutcome
           ledger: { lockTimeoutMs: deps.ledgerLockTimeoutMs },
           signal: deps.signal,
           cycle: deps.cycle,
+          at,
+          enqueue: async (jobClass, idempotencyKey) => {
+            await enqueue(tx, deps, jobClass, {}, { idempotencyKey, trace: span.carrier() });
+          },
         },
         payload,
       );

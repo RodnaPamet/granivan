@@ -25,7 +25,7 @@
 // it for the next pass until it expires. The order sent is the ticket's legs, quantity, time
 // in force and price effect, at the derived limit: one combination, a limit (G5).
 import { createHash } from 'node:crypto';
-import { GranivanError, Instant, canonicalJsonText, codeOf, tradingStateOf, verifyTicket, type ErrorCode } from '@granivan/core';
+import { GranivanError, Instant, allows, canonicalJsonText, codeOf, tradingStateOf, verifyTicket, type ErrorCode } from '@granivan/core';
 import type { GetPositionsOutput, OrderRequest } from '@granivan/core/schemas/broker-contract.ts';
 import { ExecutorOrderRecord } from '@granivan/core/schemas/executor.ts';
 import type { SignedTicket } from '@granivan/core/schemas/validator.ts';
@@ -56,7 +56,9 @@ export async function readState(deps: ExecutorDeps, state: SenderState, accountI
   try {
     const r = await deps.db.transaction((tx) => TradingTriggerRepository.held(tx, accountId));
     if (r.truncated) throw new GranivanError('SEND_BLOCKED', 'the trigger read was cut short');
-    return tradingStateOf({ ok: true, held: r.rows.map((t) => ({ code: t.code, scope: t.scope, structureId: t.structureId })) });
+    const read = tradingStateOf({ ok: true, held: r.rows.map((t) => ({ code: t.code, scope: t.scope, structureId: t.structureId })) });
+    // Step 1g: an owner-control directory that cannot be read reads HALTED for the pass (§5.3).
+    return state.controlUnreadable === true ? { ...read, state: 'HALTED' } : read;
   } catch {
     state.sendBlocked = true;
     deps.log.page('executor.send_blocked', 'SEND_BLOCKED', { reason: 'the trading state could not be read' });
@@ -88,7 +90,7 @@ async function checks(deps: ExecutorDeps, state: SenderState, accountId: Account
   if (t.body.binding === 'live' && t.body.plumbing_only) throw new Refusal('DATA_NOT_DECISION_GRADE', true, 'a plumbing_only ticket at LIVE (G16)');
   if (t.body.approval_request_hash !== null) throw new Refusal('APPROVAL_SIGNATURE_MISSING', true, 'v0 verifies no approval');
   const ts = await readState(deps, state, accountId);
-  if (ts.state !== 'ACTIVE') throw new Refusal('TRADING_STATE_FORBIDS', true, `the account is ${ts.state}`);
+  if (!allows('NEW_ENTRY', { state: ts.state, frozen: false, sendBlocked: state.sendBlocked })) throw new Refusal('TRADING_STATE_FORBIDS', true, `the account is ${ts.state}`);
   const caps = await deps.hardCaps();
   if (!caps.ok) {
     deps.log.page('executor.hard_caps_unverified', 'HARD_CAPS_UNVERIFIED', { reason: caps.detail });
@@ -192,11 +194,33 @@ export function positionsText(p: z.infer<typeof GetPositionsOutput>): string {
   return canonicalJsonText({ positions: rows });
 }
 
+/**
+ * Step 1g item 4: the execution ladder of the ticket's venue and strategy (one reader,
+ * owner-control.ts). DISABLED refuses the ticket; APPROVE_EACH waits for an ApprovalRequest,
+ * which cannot exist before Step 4h, so the ticket is never sent and ends TICKET_EXPIRED;
+ * DRY_RUN goes on to build the order and constructs no sender; AUTOMATIC sends. A ladder that
+ * cannot be read reads DISABLED. Exits are never gated by the ladder (G11).
+ */
+async function ladderGate(deps: ExecutorDeps, accountId: AccountId, t: SignedTicket) {
+  const ladder = await deps.ladder(accountId, t.body.venue, t.body.strategy_instance).catch(() => null);
+  if (ladder === null) throw new Refusal('AUTHORITY_DISABLED', false, 'the ladder could not be read; it reads DISABLED');
+  if (ladder.effective === 'DISABLED') throw new Refusal('AUTHORITY_DISABLED', true, `the ladder reads DISABLED (${ladder.narrowedBy ?? 'stored'})`);
+  if (ladder.effective === 'APPROVE_EACH') throw new Refusal('APPROVAL_SIGNATURE_MISSING', false, 'the ladder is at APPROVE_EACH: no ApprovalRequest exists before Step 4h');
+  return ladder;
+}
+
+/** The entry sender (sendReserved bound to this pass); DRY_RUN never reaches it. */
+export function createEntrySender(deps: ExecutorDeps, state: SenderState, s: Parameters<typeof sendReserved>[2]) {
+  deps.hooks?.senderConstructed?.();
+  return (p: Parameters<typeof sendReserved>[3]) => sendReserved(deps, state, s, p, 'LEDGER');
+}
+
 /** One ticket, from its checks to its classified send. */
 export async function enterOne(deps: ExecutorDeps, state: SenderState, session: PassSession, accountId: AccountId, row: PendingTicketRow): Promise<EntryOutcome> {
   try {
     if (state.sendBlocked) throw new Refusal('SEND_BLOCKED', false, 'the journal or the trading state could not be read or written');
     const t = await checks(deps, state, accountId, row);
+    const ladder = await ladderGate(deps, accountId, t);
     const s = await session.get();
     const quotes = await s.call<QuotesAnswer>('get_quotes', { contracts: t.body.legs.map((l) => l.contract), underlyings: [] });
     if (!quotes.ok) throw new Refusal('QUOTE_STALE', true, `get_quotes answered ${quotes.code}`);
@@ -208,17 +232,18 @@ export async function enterOne(deps: ExecutorDeps, state: SenderState, session: 
     if (!limit.ok) throw new Refusal('LIMIT_OUTSIDE_BAND', true, limit.detail);
     const positions = await s.call<z.infer<typeof GetPositionsOutput>>('get_positions', {});
     if (!positions.ok) throw new Refusal('BROKER_READ_FAILED', false, `get_positions answered ${positions.code}`);
+    // Step 1g item 4: the ladder's DRY_RUN builds the order and logs it; it constructs no sender.
+    if (ladder.effective === 'DRY_RUN') {
+      const order = orderOf(t, 'dry-run', 'dry-run', limit.credit);
+      deps.log.info('executor.entry_dry_run', { ticket: row.ticketId, legs: order.legs.length, quantity: order.quantity, net_limit: order.net_limit.price });
+      throw new Refusal('AUTHORITY_DRY_RUN', true, 'the ladder is at DRY_RUN: the order was built and logged, not sent');
+    }
+    const send = createEntrySender(deps, state, s);
     const vqBytes = utf8(canonicalJsonText(built.quote));
     const r = await reserve(deps, state, accountId, t, limit.credit, vqBytes, positionsText(positions.value));
     await deps.hooks?.afterCommit?.('RESERVED', r.clientOrderId);
     const vqSha = createHash('sha256').update(vqBytes).digest('hex');
-    const result = await sendReserved(
-      deps,
-      state,
-      s,
-      { accountId, chainId: r.chainId, clientOrderId: r.clientOrderId, structureId: r.clientOrderId, order: r.order, record: r.record, venueQuoteSha256: vqSha },
-      'LEDGER',
-    );
+    const result = await send({ accountId, chainId: r.chainId, clientOrderId: r.clientOrderId, structureId: r.clientOrderId, order: r.order, record: r.record, venueQuoteSha256: vqSha });
     deps.log.info('executor.entry_sent', { client_order_id: r.clientOrderId, state: result.state, disposition: result.disposition });
     return { kind: 'SENT', ticketId: row.ticketId, clientOrderId: r.clientOrderId, result };
   } catch (err) {

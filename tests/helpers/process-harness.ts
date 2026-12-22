@@ -15,7 +15,7 @@
 // pg-boss fires them on the database clock, not on the process clock (apps/worker/CLAUDE.md, G3),
 // so no injected clock can move them. A process test that spanned a cron instant ran that job
 // against a database with no account row and no broker service, and its job.failed line landed
-// on the stderr the test reads exactly (the calendar check at 09:05 New York, Step 1g0). The
+// on the stderr the test reads exactly (PR 55's CI at 11:15 New York, Steps 1g0 to 1g2). The
 // scheduled classes are proven on harness clones with their own clocks (apps/worker/src/queue).
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';

@@ -192,7 +192,9 @@ describe('UNKNOWN (G7, OD-06)', () => {
       await ex.release();
     }
     const moves = (await db.transaction((tx) => ExecutorRepository.events(tx, accountId, s.id))).filter((e) => e.kind === 'TRANSITION').map((e) => e.toState);
-    expect(moves.slice(-2)).toEqual(['RECONCILED_PRESENT', 'ACKNOWLEDGED']);
+    // Step 1g item 6: the account is still REDUCING (the UNKNOWN trigger lifts only by a signed
+    // command), so the same pass cancels the entry it found working, once.
+    expect(moves.slice(-3)).toEqual(['RECONCILED_PRESENT', 'ACKNOWLEDGED', 'CANCEL_ATTEMPTED']);
   });
 });
 

@@ -33,6 +33,8 @@ export const EXECUTOR_ORDER_TOOLS = [
   // The account, for the reconciled records the Observer reads (Step 1e2 item 1). ibkr-orders
   // serves it since the owner's ruling of 2026-12-22 ("Yes, follow-up on 1b2").
   'get_account',
+  // Step 1g item 6: entering REDUCING or HALTED cancels every working entry, once.
+  'cancel_order',
 ] as const satisfies readonly BrokerToolName[];
 /**
  * The Reconciler's read a service may lack (Step 1e2): the typed activities (AL-16). The fake

@@ -228,25 +228,30 @@ test('a NO_TRADE cycle (every candidate DELTA_MISSING) seals its Proposal and a 
 });
 
 test('an account with no reconciled records is a recorded refusal: no Proposal, a REFUSED cycle record at RECORDS (G26)', async () => {
-  const account = await accountOf('fixture-2');
-  expect(await runCycle(services('fixture-2'))).toEqual({ outcome: 'refused_recorded' });
+  const account = await accountOf('stale-1');
+  expect(await runCycle(services('stale-1'))).toEqual({ outcome: 'refused_recorded' });
   expect(await proposalsOn(account)).toEqual([]);
   const c = cycleOf((await cyclesOn(account))[0]);
   expect([c.outcome, c.refusal, c.origin, c.proposal]).toEqual(['REFUSED', { status: 'PRESENT', code: 'SNAPSHOT_INPUT_MISSING', stage: 'RECORDS' }, null, { status: 'ABSENT' }]);
   expect(c.strategy.status).toBe('PRESENT');
   expect(c.session_table.status).toBe('PRESENT');
   expect([c.reconciled, c.snapshot_id, c.market_reads]).toEqual([{ status: 'ABSENT' }, null, []]);
+  // Step 1g (§5.5): stale or unavailable decision data holds DATA_STALE, REDUCING.
+  expect(await heldOn(account)).toEqual([{ code: 'DATA_STALE', scope: 'ACCOUNT', held_by: 'worker_paper' }]);
 });
 
 test('a missing chain is a recorded refusal at MARKET_DATA, with the records read before it', async () => {
-  const account = await accountOf('fixture-3');
+  const account = await accountOf('stale-2');
   await seedReconciled(account);
   const missing = stubMarketData({ chain: () => Promise.reject(new GranivanError('SNAPSHOT_INPUT_MISSING', 'the 2026-12-18 chain: the service answered no entry')) });
-  expect(await runCycle(services('fixture-3', { marketData: () => Promise.resolve(missing.session) }))).toEqual({ outcome: 'refused_recorded' });
+  expect(await runCycle(services('stale-2', { marketData: () => Promise.resolve(missing.session) }))).toEqual({ outcome: 'refused_recorded' });
   expect(await proposalsOn(account)).toEqual([]);
   const c = cycleOf((await cyclesOn(account))[0]);
   expect(c.refusal).toEqual({ status: 'PRESENT', code: 'SNAPSHOT_INPUT_MISSING', stage: 'MARKET_DATA' });
   expect(c.reconciled.status === 'PRESENT' ? c.reconciled.body : null).toEqual(devReconciledBody());
+  const held = await heldOn(account);
+  expect(held).toEqual([{ code: 'DATA_STALE', scope: 'ACCOUNT', held_by: 'worker_paper' }]);
+  expect(tradingStateOf({ ok: true, held: held.map((h) => ({ code: h.code, scope: 'ACCOUNT' as const, structureId: null })) }).state).toBe('REDUCING');
 });
 
 /** The account's held triggers, read as executor (the role that clears them). */

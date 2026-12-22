@@ -18,7 +18,7 @@ import { startQueue } from './start.ts';
 jest.setTimeout(60_000);
 
 const hex = () => Math.random().toString(16).slice(2, 10);
-const policies = { 'calendar-check': TEST_POLICY, 'sample-daily-seal': TEST_POLICY };
+const policies = { 'calendar-check': TEST_POLICY, 'market-tick': TEST_POLICY, 'sample-daily-seal': TEST_POLICY };
 
 test('paper keeps only its own schedules: an orphan is removed, and the calendar check and the sample job are (re)written', async () => {
   const q = queueAs('paper');
@@ -28,13 +28,15 @@ test('paper keeps only its own schedules: an orphan is removed, and the calendar
     await q.client.ensureQueue(orphan, TEST_POLICY);
     await q.client.ensureQueue('sample-daily-seal', TEST_POLICY);
     await q.client.ensureQueue('calendar-check', TEST_POLICY);
+    await q.client.ensureQueue('market-tick', TEST_POLICY);
     await q.client.schedule(orphan, SCHEDULE_KEY, '0 3 * * *', {}, TEST_POLICY);
     await q.client.schedule('sample-daily-seal', 'old-key', '0 3 * * *', {}, TEST_POLICY);
     const r = await registerSchedules(q.client, 'paper', policies);
-    expect(r.registered).toEqual(['calendar-check', 'sample-daily-seal']);
+    expect(r.registered).toEqual(['calendar-check', 'market-tick', 'sample-daily-seal']);
     expect(r.removed).toEqual(expect.arrayContaining([{ name: orphan, key: SCHEDULE_KEY }, { name: 'sample-daily-seal', key: 'old-key' }]));
     expect([...(await q.client.schedules())].sort((a, b) => a.name.localeCompare(b.name))).toEqual([
       { name: 'calendar-check', key: SCHEDULE_KEY },
+      { name: 'market-tick', key: SCHEDULE_KEY },
       { name: 'sample-daily-seal', key: SCHEDULE_KEY },
     ]);
     // A second start changes nothing.

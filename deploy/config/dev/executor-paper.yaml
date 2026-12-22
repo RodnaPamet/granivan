@@ -56,6 +56,10 @@ executor:
   recon_interval_s: 60
   leg_skew_s: 10
   skeleton_parameters_file: "/app/py/quant/skeleton/spy_skeleton.json"
+  # Step 1g (OD-07): the HALT sentinel and signed command files, mounted read-only; a ladder
+  # widening waits ladder_widen_dwell_s after the last stored move (section 5.1).
+  owner_control_dir: "/run/granivan/owner-control"
+  ladder_widen_dwell_s: 86400
   gateway_restart:
     time_et: "23:45"
     window_before_minutes: 5

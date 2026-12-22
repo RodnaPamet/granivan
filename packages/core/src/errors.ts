@@ -69,6 +69,11 @@ const ORDER_PATH_CODES = [
   'RECONCILIATION_BREAK', 'BROKER_EVENT', 'PROFIT_TAKE_MISSING', 'ADOPT_POSITION_UNAVAILABLE',
   // Step 1f: the Executor's Recorder step could not seal its outcomes (it pages; the rows wait).
   'OUTCOME_RECORD_NOT_SEALED',
+  // Step 1g: the ladder's gate, owner commands at the Executor, and the triggers it wires
+  // (stale decision data, clock skew, an unreadable owner-control directory).
+  'AUTHORITY_DISABLED', 'AUTHORITY_DRY_RUN', 'LADDER_MOVE_REFUSED', 'OWNER_COMMAND_UNSIGNED',
+  'OWNER_COMMAND_REFUSED', 'OWNER_CONTROL_UNREADABLE', 'DATA_STALE', 'CLOCK_SKEW',
+  'CLOCK_REFERENCE_UNREACHABLE',
 ] as const;
 
 /** Codes of libraries and tools no order-path process raises (each listed in its package's CLAUDE.md). */

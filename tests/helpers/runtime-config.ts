@@ -71,7 +71,7 @@ export function validConfig(kind: ProcessKind, profile: Profile): Doc {
   }
   if (kind === 'worker') {
     doc['queue'] = { pool_size: 2, polling_interval_s: 1 };
-    doc['jobs'] = { sample_daily_seal: jobPolicyFixture(), skeleton_cycle: jobPolicyFixture(), calendar_check: jobPolicyFixture() };
+    doc['jobs'] = { sample_daily_seal: jobPolicyFixture(), skeleton_cycle: jobPolicyFixture(), calendar_check: jobPolicyFixture(), market_tick: jobPolicyFixture() };
     doc['observer'] = OBSERVER_FIXTURE(binding);
     doc['analyzer'] = ANALYZER_FIXTURE;
     if (profile === 'dev') doc['dev_session_table'] = { day_file: path.join(REPO_ROOT, 'deploy/dev/days/2026-12-14.json') };
@@ -80,6 +80,7 @@ export function validConfig(kind: ProcessKind, profile: Profile): Doc {
   if (kind === 'validator') doc['validator'] = VALIDATOR_FIXTURE(binding);
   if (kind === 'executor') doc['executor'] = EXECUTOR_FIXTURE(binding);
   if (kind === 'executor' && profile === 'dev') doc['dev_reconciler'] = { run: false };
+  if (kind === 'executor' && profile !== 'dev') doc['clock_skew'] = CLOCK_SKEW_FIXTURE;
   return doc;
 }
 
@@ -98,7 +99,12 @@ export const EXECUTOR_FIXTURE = (binding: 'paper' | 'live'): Doc => ({
   leg_skew_s: 10,
   skeleton_parameters_file: '/app/py/quant/skeleton/spy_skeleton.json',
   gateway_restart: { time_et: '23:45', window_before_minutes: 5, window_after_minutes: 20 },
+  owner_control_dir: '/run/granivan/owner-control',
+  ladder_widen_dwell_s: 86_400,
 });
+
+/** Step 1g: the clock-skew check's reference (paper and live executors; never asked by a config test). */
+export const CLOCK_SKEW_FIXTURE: Doc = { ntp_host: '127.0.0.1', ntp_port: 123, timeout_ms: 2000, interval_s: 300, max_skew_ms: 1000 };
 
 /** Step 1d: the validator's section, D34's envelope and OD-08's 120 s ticket. */
 export const VALIDATOR_FIXTURE = (binding: 'paper' | 'live'): Doc => ({

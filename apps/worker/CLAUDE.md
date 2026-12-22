@@ -44,6 +44,14 @@ that binds it goes here.
   (`src/queue/jobs/calendar-check.ts`, 09:05 New York) compares the table's row with
   alpaca-read's `get_market_hours`; a disagreement or a failed read holds, and the
   broker's hours are never adopted. A cycle refused CALENDAR_NOT_COVERED holds too.
+  Since Step 1g the same grant holds DATA_STALE when a cycle is refused
+  SNAPSHOT_INPUT_MISSING at stage RECORDS or MARKET_DATA (`holdDataStale`).
+- **G3, G13 (Step 1g).** The `market-tick` class (`src/queue/jobs/market-tick.ts`) runs
+  every five minutes of a session day and plans from the session table only: an entry
+  cycle at each `ENTRY_WINDOWS` minute after the open, a position check every five minutes
+  from the open to the SPY option close. It enqueues `skeleton-cycle:<date>:<HHMM>` (the
+  slot key of `src/queue/period.ts`), so a tick that runs twice enqueues once.
+  `POSITION_CHECK_HOOKS` (Step 1g2) and `RISK_EVENT_HOOKS` (Step 2e) are empty and frozen.
 
 - **G45, G46 (Step 1c).** The skeleton cycle (`src/queue/jobs/skeleton-cycle.ts`) seals
   every Proposal with origin `rules`; every model slot (`src/model-slots/`) is created at
