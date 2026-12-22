@@ -121,4 +121,8 @@ On the dev stack `make dev-smoke` runs one cycle to its sealed Proposal
 
 Real Postgres on harness clones as `worker_paper` (`src/queue/*.test.ts`), the spawned main
 on the real `granivan_paper` (`tests/start.process.test.ts` runs the sample job through the
-process), and pure tests of the period, the envelope, staleness and the schedules.
+process), and pure tests of the period, the envelope, staleness and the schedules. A spawned
+worker fires its schedules on the database clock, which no injected clock moves, so the
+process harness holds pg-boss's cron pass for every worker it runs (`withRunSecrets`,
+`tests/helpers/process-harness.test.ts`): a process test sees no scheduled job whatever the
+hour. A scheduled class is proven here, on a clone, never through the spawned main.
