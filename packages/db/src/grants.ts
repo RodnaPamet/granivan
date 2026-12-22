@@ -212,7 +212,8 @@ export const GRANTS: readonly TableGrants[] = [
   {
     table: 'reconciliation',
     testOnly: false,
-    tablePrivileges: { executor: ['SELECT'] },
+    // Step 1g2: the worker reads the structures as attributed, for its exit rules; never writes.
+    tablePrivileges: { executor: ['SELECT'], worker: ['SELECT'] },
     columnPrivileges: { executor: { INSERT: ['account_id', 'reason', 'outcome', 'body'] } },
   },
   {
@@ -245,6 +246,20 @@ export const GRANTS: readonly TableGrants[] = [
     testOnly: false,
     tablePrivileges: { executor: ['SELECT'] },
     columnPrivileges: { executor: { INSERT: ['account_id', 'source', 'source_id', 'kind', 'outcome', 'code', 'nonce', 'detail'] } },
+  },
+  // Step 1g2: the worker's ExitIntents (INSERT only: it never reads them back) and what the
+  // Executor did with each (executor alone). Both append-only; the times are the database's.
+  {
+    table: 'exit_intent',
+    testOnly: false,
+    tablePrivileges: { executor: ['SELECT'] },
+    columnPrivileges: { worker: { INSERT: ['account_id', 'structure_id', 'rule', 'rule_day', 'intent_hash', 'body'] } },
+  },
+  {
+    table: 'exit_intent_event',
+    testOnly: false,
+    tablePrivileges: { executor: ['SELECT'] },
+    columnPrivileges: { executor: { INSERT: ['account_id', 'intent_id', 'kind', 'subject', 'client_order_id', 'oer_actions', 'body'] } },
   },
   ...AUTHORITY_TABLES.filter((t) => !BUILT_AUTHORITY_TABLES.includes(t)).map((table) => ({ table, testOnly: true, tablePrivileges: {}, columnPrivileges: {} })),
 ];

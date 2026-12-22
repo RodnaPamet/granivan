@@ -161,6 +161,11 @@ decimal formatting; display vectors.
   a credit that rounds to zero or a non-whole quantity is ARITHMETIC_MISMATCH, never a zero
   price. `PROFIT_TAKE_FACTS` names Step 1b2's two fact files; both are null until their
   probes run, and while either is null no profit-take is sent.
+- **The code exit** (`src/exit-intent.ts`, Step 1g2): `closingExitIntent` is the one
+  function that builds the ExitIntent of a rule that closes a structure (TIME, EXPIRY_RULE,
+  LOSS): every open leg reversed and CLOSE, ratios kept, the reconciled open quantity,
+  EXIT_LADDER at DAY, origin `rules`, no owner command. No leg or a quantity that is not a
+  whole positive number is ARITHMETIC_MISMATCH.
 - **Trading state as a table** (`src/trading-state.ts`, Step 1g): `STATE_ALLOWS` is §5.4,
   read through `allows(state, action)`; `TRIGGER_CATALOG` names every hold code, its scope
   and what clears it.

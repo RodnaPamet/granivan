@@ -331,6 +331,8 @@ export function depsFor(db: DbClient, alias: string, port: number, over: Partial
     ownerControl: null,
     ladder: async () => AUTOMATIC_LADDER,
     clockSkew: null,
+    // Step 1g2: the exit ladder's policy keys as the deploy files set them (30 s, 10 min).
+    exitLadder: { stepMicros: 30_000_000n, maxMicros: 600_000_000n },
     ...over,
   };
   return { db, deps, logged };

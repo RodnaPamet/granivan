@@ -29,6 +29,9 @@ export interface SkeletonStrategy {
   readonly creditMin: Price<'USD'>;
   readonly shortDeltaAbsMin: Dec;
   readonly shortDeltaAbsMax: Dec;
+  /** Step 1g2: the time exits' minutes before the session's close, and the rules in force. */
+  readonly timeExitMinutesBeforeClose: number;
+  readonly timeExitRules: readonly (typeof TIME_EXIT_RULES)[number][];
 }
 
 const invalid = (detail: string): GranivanError => new GranivanError('STRATEGY_PARAMETERS_INVALID', detail);
@@ -70,6 +73,8 @@ export function skeletonFromDocument(document: unknown): SkeletonStrategy {
     creditMin,
     shortDeltaAbsMin: dmin,
     shortDeltaAbsMax: dmax,
+    timeExitMinutesBeforeClose: p.exits.time_exit_minutes_before_close,
+    timeExitRules: p.exits.time_exit_rules,
   };
 }
 

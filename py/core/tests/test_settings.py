@@ -143,6 +143,13 @@ class Ledger(ConfigSection):
     oldest_unsealed_limit_ms: Annotated[int, Field(ge=1, le=86_400_000)]
 
 
+class Exits(ConfigSection):
+    """Step 1g2: the exit ladder's policy keys (the executor's own, required here too)."""
+
+    exit_step_s: Annotated[int, Field(ge=5, le=600)]
+    exit_max_min: Annotated[int, Field(ge=1, le=60)]
+
+
 class Worker(GranivanSettings):
     """The keys every worker profile shares (orderPathShape plus ledger)."""
 
@@ -155,6 +162,7 @@ class Worker(GranivanSettings):
     jobs: Jobs
     observer: Observer
     analyzer: Analyzer
+    exits: Exits
 
     def cross_key_problem(self) -> tuple[str, str] | None:
         db, ledger, sd = self.database, self.ledger, self.shutdown

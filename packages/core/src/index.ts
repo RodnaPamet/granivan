@@ -43,6 +43,7 @@ export * from './trading-state.ts';
 // Step 1e: the v0 hard caps and the ExitIntent's id.
 export * from './hard-caps.ts';
 export * from './profit-take.ts';
+export * from './exit-intent.ts';
 // Step 1g: owner commands (the stub signature until Step 4h) and the execution ladder.
 export * from './owner-command.ts';
 export * from './execution-ladder.ts';

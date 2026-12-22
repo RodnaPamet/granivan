@@ -30,6 +30,13 @@ export const executorSection = z.strictObject({
   limit_tick: usdPrice,
   /** §6.4.5 point 1: an exit for a structure not broker-reconciled within this is EXIT_RECON_STALE. */
   exit_recon_max_age_s: int(1, 3600),
+  /**
+   * Step 1g2 (§6.4.5): the exit price ladder steps one tick toward the natural every
+   * `exit_step_s` and reaches it within `exit_max_min`. Policy keys with no code default (G12):
+   * a missing one stops the start, so the gap is found before a structure needs an exit.
+   */
+  exit_step_s: int(5, 600),
+  exit_max_min: int(1, 60),
   /** Step 1e2 (RECON_INTERVAL_S): the Reconciler runs at least this often, besides on connect and restart. */
   recon_interval_s: int(5, 3600),
   /** §6.4.6's policy key: a combination whose legs filled apart is IN_FLIGHT this long, then a break. */

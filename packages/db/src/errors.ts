@@ -31,6 +31,8 @@ export const DB_TOOL_CODES = [
   'LEASE_NOT_WRITTEN',
   // Step 1f: the Recorder's mark of a sealed Executor row.
   'RECORD_NOT_MARKED',
+  // Step 1g2: the worker's ExitIntent insert.
+  'EXIT_INTENT_NOT_WRITTEN',
   'MIGRATION_NAME_INVALID',
   'MIGRATION_MISSING',
   'MIGRATION_EDITED',

@@ -1,0 +1,45 @@
+// Step 1g2: the worker's ExitIntents and what the Executor did with each (§3.4, §4.7, §6.4.5;
+// G38, G48). Append-only for every role; the stamps are the migration's. The ExitIntent's
+// quantity and limit are decimal strings in its JSON body (G1).
+
+/// @scope account
+/// @append-only
+model ExitIntent {
+  intentId    String            @id @default(dbgenerated("gen_random_uuid()")) @map("intent_id") @db.Uuid
+  accountId   String            @map("account_id")
+  account     Account           @relation(fields: [accountId], references: [accountId], onDelete: Restrict, onUpdate: Restrict)
+  structureId String            @map("structure_id")
+  rule        String
+  ruleDay     DateTime          @map("rule_day") @db.Date
+  intentHash  String            @map("intent_hash")
+  body        String
+  emittedAt   DateTime          @map("emitted_at") @db.Timestamptz(6)
+  events      ExitIntentEvent[]
+
+  @@unique([accountId, structureId, rule, ruleDay], map: "exit_intent_once")
+  @@unique([accountId, intentId], map: "exit_intent_account_intent")
+  @@index([accountId, emittedAt], map: "exit_intent_account_emitted")
+  @@map("exit_intent")
+}
+
+/// @scope account
+/// @append-only
+model ExitIntentEvent {
+  eventId       String        @id @default(dbgenerated("gen_random_uuid()")) @map("event_id") @db.Uuid
+  accountId     String        @map("account_id")
+  account       Account       @relation(fields: [accountId], references: [accountId], onDelete: Restrict, onUpdate: Restrict)
+  intentId      String        @map("intent_id") @db.Uuid
+  intent        ExitIntent    @relation(fields: [accountId, intentId], references: [accountId, intentId], onDelete: Restrict, onUpdate: Restrict, map: "exit_intent_event_intent")
+  kind          String
+  subject       String
+  clientOrderId String?       @map("client_order_id")
+  order         OrderJournal? @relation(fields: [clientOrderId], references: [clientOrderId], onDelete: Restrict, onUpdate: Restrict)
+  oerActions       Int           @map("oer_actions")
+  body          String
+  recordedAt    DateTime      @map("recorded_at") @db.Timestamptz(6)
+
+  @@unique([accountId, intentId, kind, subject], map: "exit_intent_event_once")
+  @@index([accountId, clientOrderId], map: "exit_intent_event_account_order")
+  @@index([accountId, recordedAt], map: "exit_intent_event_account_recorded")
+  @@map("exit_intent_event")
+}

@@ -4,7 +4,8 @@
 // names the replay clock (devOnlyShape, Step 1a2), which replaced Step 0e's placeholder
 // dev_fake_broker: nothing read it, and the worker reaches no broker. Step 1c adds the
 // Observer's and the Analyzer's keys (observer, analyzer) and the dev stack's session table;
-// Step 1g0 the committed session table on paper and live, and the calendar_check job class.
+// Step 1g0 the committed session table on paper and live, and the calendar_check job class;
+// Step 1g2 the exit ladder's policy keys (exits).
 import { z } from 'zod';
 import { absolutePath, devOnlyShape, int, ledger, orderPathShape, text, type ProfileSchemas } from './common.ts';
 
@@ -69,7 +70,15 @@ export const devSessionTable = z.strictObject({ day_file: absolutePath });
  */
 export const sessionTable = z.strictObject({ file: absolutePath });
 
-const cycle = { observer, analyzer };
+/**
+ * Step 1g2 (§6.4.5): the exit price ladder's policy keys, the Executor's own (executor.exit_step_s,
+ * executor.exit_max_min), also required here so a missing key stops the worker's start too, before
+ * a structure needs an exit (G12). The worker's start also refuses an `exit_max_min` that would not
+ * reach the natural before the close, at or above the skeleton's `time_exit_minutes_before_close`.
+ */
+export const exits = z.strictObject({ exit_step_s: int(5, 600), exit_max_min: int(1, 60) });
+
+const cycle = { observer, analyzer, exits };
 
 export const workerSchemas: ProfileSchemas = {
   dev: z.strictObject({ ...orderPathShape('dev', 'worker'), ledger, queue, jobs, ...cycle, ...devOnlyShape, dev_session_table: devSessionTable }),

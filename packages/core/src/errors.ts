@@ -74,6 +74,9 @@ const ORDER_PATH_CODES = [
   'AUTHORITY_DISABLED', 'AUTHORITY_DRY_RUN', 'LADDER_MOVE_REFUSED', 'OWNER_COMMAND_UNSIGNED',
   'OWNER_COMMAND_REFUSED', 'OWNER_CONTROL_UNREADABLE', 'DATA_STALE', 'CLOCK_SKEW',
   'CLOCK_REFERENCE_UNREACHABLE',
+  // Step 1g2: the worker's exit rules (a structure still open on its expiry day; a rule the
+  // session table or the ex-dividend table cannot place, read as due now).
+  'EXIT_OPEN_ON_EXPIRY_DAY', 'EXIT_RULE_NOT_COVERED',
 ] as const;
 
 /** Codes of libraries and tools no order-path process raises (each listed in its package's CLAUDE.md). */
@@ -103,6 +106,8 @@ const TOOL_CODES = [
   'JOURNAL_NOT_WRITTEN', 'LEASE_NOT_WRITTEN',
   // packages/db (Step 1f): the Recorder's mark.
   'RECORD_NOT_MARKED',
+  // packages/db (Step 1g2): the worker's ExitIntent insert.
+  'EXIT_INTENT_NOT_WRITTEN',
   // apps/console (Step 1e): the host-console CLI, run by the owner, never a process.
   'CONSOLE_ARGS_INVALID', 'HARD_CAPS_KEY_UNSAFE',
   // apps/console (Step 1f): `granivan replay`.

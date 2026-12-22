@@ -128,6 +128,8 @@ export interface WorkerCycleConfig {
   readonly devSessionTableDayFile: string | null;
   /** Step 1g0: the committed session table (py/quant's generator) on paper and live; null under the dev profile. */
   readonly sessionTableFile: string | null;
+  /** Step 1g2: the exit ladder's policy keys (§6.4.5), checked at the worker's start too. */
+  readonly exits: { readonly exitStepSeconds: number; readonly exitMaxMinutes: number };
 }
 
 /**
@@ -176,6 +178,9 @@ export interface ExecutorConfig {
   readonly limitTick: string;
   /** §6.4.5 point 1's policy key: no code default. */
   readonly exitReconMaxAgeSeconds: number;
+  /** Step 1g2: the exit ladder's policy keys (§6.4.5). */
+  readonly exitStepSeconds: number;
+  readonly exitMaxMinutes: number;
   /** Step 1e2: RECON_INTERVAL_S, the Reconciler's timer. */
   readonly reconIntervalSeconds: number;
   /** §6.4.6's `leg_skew_s`. */
@@ -334,6 +339,8 @@ function cycleOf(d: Record<string, unknown>): WorkerCycleConfig | null {
   if (o === undefined || a === undefined) return null;
   const st = d['dev_session_table'] as { day_file: string } | undefined;
   const table = d['session_table'] as { file: string } | undefined;
+  const exits = d['exits'] as { exit_step_s: number; exit_max_min: number } | undefined;
+  if (exits === undefined) return null;
   return {
     accountAlias: o.account_alias,
     marketData: {
@@ -347,6 +354,7 @@ function cycleOf(d: Record<string, unknown>): WorkerCycleConfig | null {
     feeRow: { perContract: a.fee_row['per_contract'] as string, perOrderMinimum: a.fee_row['per_order_minimum'] as string },
     devSessionTableDayFile: st === undefined ? null : st.day_file,
     sessionTableFile: table === undefined ? null : table.file,
+    exits: { exitStepSeconds: exits.exit_step_s, exitMaxMinutes: exits.exit_max_min },
   };
 }
 
@@ -398,6 +406,8 @@ function executorOf(d: Record<string, unknown>): ExecutorConfig | null {
     quoteMaxAgeMs: x['quote_max_age_ms'] as number,
     limitTick: x['limit_tick'] as string,
     exitReconMaxAgeSeconds: x['exit_recon_max_age_s'] as number,
+    exitStepSeconds: x['exit_step_s'] as number,
+    exitMaxMinutes: x['exit_max_min'] as number,
     reconIntervalSeconds: x['recon_interval_s'] as number,
     legSkewSeconds: x['leg_skew_s'] as number,
     skeletonParametersFile: x['skeleton_parameters_file'] as string,

@@ -47,6 +47,7 @@ model OrderJournal {
   updatedAt        DateTime            @map("updated_at") @db.Timestamptz(6)
   events           OrderJournalEvent[]
   fills            OrderFill[]
+  exitIntentEvents ExitIntentEvent[]
 
   @@index([accountId, state, reservedAt], map: "order_journal_account_state")
   @@map("order_journal")

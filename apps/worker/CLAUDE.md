@@ -51,7 +51,19 @@ that binds it goes here.
   cycle at each `ENTRY_WINDOWS` minute after the open, a position check every five minutes
   from the open to the SPY option close. It enqueues `skeleton-cycle:<date>:<HHMM>` (the
   slot key of `src/queue/period.ts`), so a tick that runs twice enqueues once.
-  `POSITION_CHECK_HOOKS` (Step 1g2) and `RISK_EVENT_HOOKS` (Step 2e) are empty and frozen.
+  `POSITION_CHECK_HOOKS` holds the exit rules (Step 1g2); `RISK_EVENT_HOOKS` (Step 2e) is
+  empty; both are frozen.
+- **G38, G48, G11 (Step 1g2).** The exit rules (`src/exits/`) read the structures from the
+  Executor's latest `reconciliation` row (SELECT only) and never a broker service. A due
+  rule is one ExitIntent (core `closingExitIntent`) inserted into `exit_intent` once per
+  structure, rule and New York day; the worker never sends, never cancels and never reads
+  the trading state or the ladder, so nothing here stops an exit. The time rules
+  (`src/exits/time-exits.ts`) take every close from the session table: 15:30 ET (12:30 ET
+  on a 13:00 close) on the trading day before the expiry and before each ex-dividend date;
+  a day the table does not cover is RULE_NOT_COVERED, due now and paged, never a guess. A
+  structure still open on its expiry day pages EXIT_OPEN_ON_EXPIRY_DAY at each check on a
+  half hour. The worker's start refuses `exits.exit_max_min` at or above the skeleton's
+  `time_exit_minutes_before_close`.
 
 - **G45, G46 (Step 1c).** The skeleton cycle (`src/queue/jobs/skeleton-cycle.ts`) seals
   every Proposal with origin `rules`; every model slot (`src/model-slots/`) is created at
