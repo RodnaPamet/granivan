@@ -67,6 +67,9 @@ builder (`bag.py`) and the client gate (`client_gate.py`).
   order probes (`combo_price_sign.py`, `bag_gtc.py`, sharing `_bag_probe.py`) place one
   lot at a time through `bag.build_bag`, only outside the regular session by IBKR's clock,
   priced where the spread cannot fill, and confirm each cancelled by a read.
+  `option_lifecycle_events.py` (the owner's ruling of 2026-12-22 on Step 1e2) measures
+  whether an assignment, exercise or expiry shows as an execution or a position change;
+  its snapshots hold the account's positions and are written outside the repository only.
 - **G18, G7 (conIds).** `resolve_contracts` finds a leg's IBKR conId by its OCC symbol
   (IBKR's `localSymbol`), never by a float strike, and holds IBKR's one answer to the
   requested terms; no answer, two, or other terms is a failed read, never a guess
@@ -85,6 +88,8 @@ builder (`bag.py`) and the client gate (`client_gate.py`).
   configuration whose `client_ids.master` is not `client_ids.orders` is refused
   (`tests/test_main.py`, `tests/test_orders_main.py`; the owner's ruling of 2026-12-22).
   ibkr-orders serves `get_account` for the reconciler; it serves no `get_activities`,
-  because IBKR's API has no activity feed and an activity is never inferred (G8).
+  because IBKR's API has no activity feed and an activity is never inferred (G8). Until
+  `option_lifecycle_events.py` records a fact, the reconciler holds such a change as a
+  break.
 - **MH-12.** The gateway's username is never logged in to Client Portal or a second
   trading application while the gateway runs.
