@@ -22,6 +22,7 @@ import { createHash } from 'node:crypto';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import {
+  GranivanError,
   HALT_TRIGGER_CODE,
   Instant,
   OWNER_COMMAND_MAX_LIFE_MICROS,
@@ -80,7 +81,7 @@ const refused = (code: ErrorCode, detail: string, nonce: string): Applied => ({ 
 
 async function sentinelPresent(dir: string): Promise<boolean> {
   const s = await stat(dir);
-  if (!s.isDirectory()) throw new Error('the owner-control path is not a directory');
+  if (!s.isDirectory()) throw new GranivanError('OWNER_CONTROL_UNREADABLE', 'the owner-control path is not a directory');
   try {
     await stat(path.join(dir, HALT_STORE.sentinelFile));
     return true;

@@ -14,7 +14,7 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { GranivanError, canonicalJsonText, ownerCommandId, privateKeyFromPem, signOwnerCommand, systemClock, type Clock, type SignedCommandBody } from '@granivan/core';
+import { GranivanError, canonicalJsonText, ownerCommandId, privateKeyFromPem, signOwnerCommand, type Clock, type SignedCommandBody } from '@granivan/core';
 import { refuseUnsafeKeyFile, writeExclusive, type Io } from './hard-caps.ts';
 
 /** The sentinel's and the commands' names in the owner-control directory (the Executor's HALT_STORE). */
@@ -26,7 +26,7 @@ export const COMMAND_LIFE_MICROS = 240_000_000n;
 const args = (detail: string): GranivanError => new GranivanError('CONSOLE_ARGS_INVALID', detail);
 
 function directory(dir: string): string {
-  let ok = false;
+  let ok: boolean;
   try {
     ok = statSync(dir).isDirectory();
   } catch {
@@ -70,12 +70,11 @@ function bodyOf(kind: string, o: Options, need: (k: string) => string, clock: Cl
     case 'adopt':
       return { kind: 'ADOPT_POSITION', ...header, contract_key: need('contract-key'), quantity: need('quantity') };
     default:
-      void o;
-      throw args('usage: granivan command sign lift|unfreeze|ladder|adopt');
+      throw args(`usage: granivan command sign lift|unfreeze|ladder|adopt (not ${kind}; ${String(Object.keys(o).length)} options)`);
   }
 }
 
-export function signCommand(kind: string, o: Options, io: Io, clock: Clock = systemClock): void {
+export function signCommand(kind: string, o: Options, io: Io, clock: Clock): void {
   const need = (k: string): string => {
     const v = o[k];
     if (typeof v !== 'string' || v === '') throw args(`--${k} is required`);
@@ -107,7 +106,7 @@ export function signCommand(kind: string, o: Options, io: Io, clock: Clock = sys
 const OPTIONS = ['private-key', 'dir', 'binding', 'account', 'reason', 'code', 'structure', 'venue', 'strategy', 'ladder-binding', 'authority', 'contract-key', 'quantity'] as const;
 
 /** `granivan halt ...` and `granivan command sign ...`; returns the exit status. */
-export function ownerCommand(command: 'halt' | 'command', argv: readonly string[], io: Io, clock: Clock = systemClock): number {
+export function ownerCommand(command: 'halt' | 'command', argv: readonly string[], io: Io, clock: Clock): number {
   const [sub, ...rest] = command === 'halt' ? ['halt', ...argv] : argv;
   const [kind, ...flags] = command === 'halt' ? ['', ...rest] : rest;
   const { values } = (() => {

@@ -4,7 +4,7 @@
 // required setting; the query is one SNTP (RFC 4330) request over UDP, never repeated within a
 // check (G7). Tests inject the reference's answer, so CI opens no socket (G49).
 import { createSocket } from 'node:dgram';
-import { Instant, type Clock } from '@granivan/core';
+import { GranivanError, Instant, type Clock } from '@granivan/core';
 
 /** §5.5: a skew above this holds CLOCK_SKEW. The setting may only narrow it. */
 export const CLOCK_SKEW_LIMIT_MICROS = 1_000_000n;
@@ -58,7 +58,7 @@ export function sntpReference(clock: Clock, host: string, port: number, timeoutM
       let t0 = 0n;
       const timer = setTimeout(() => {
         socket.close();
-        reject(new Error('the NTP reference did not answer in time'));
+        reject(new GranivanError('CLOCK_REFERENCE_UNREACHABLE', 'the NTP reference did not answer in time'));
       }, timeoutMs);
       socket.once('error', (err) => {
         clearTimeout(timer);
@@ -69,8 +69,8 @@ export function sntpReference(clock: Clock, host: string, port: number, timeoutM
         const t3 = clock.now().microsSince(Instant.fromEpochMicros(0n));
         clearTimeout(timer);
         socket.close();
-        if (msg.length < 48 || (msg[0]! & 0x07) !== 4) {
-          reject(new Error('the NTP answer is not a server reply'));
+        if (msg.length < 48 || ((msg[0] ?? 0) & 0x07) !== 4) {
+          reject(new GranivanError('CLOCK_REFERENCE_UNREACHABLE', 'the NTP answer is not a server reply'));
           return;
         }
         const offset = sntpOffsetMicros(t0, ntpTimestampMicros(msg, 32), ntpTimestampMicros(msg, 40), t3);

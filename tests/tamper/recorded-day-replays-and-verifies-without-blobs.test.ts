@@ -113,7 +113,8 @@ async function recordDay(db: TestDatabase): Promise<AccountId> {
       ReconciledStateRepository.append(tx, { stateId: randomUUID(), accountId, body: parseJson(canonicalJsonText({ ...devReconciledBody(), positions: [], open_orders: [] })) as never }),
     );
 
-    // A trade, a NO_TRADE cycle, a refusal at MARKET_DATA; the refusal at SESSION comes after the send.
+    // A trade and a NO_TRADE cycle; the refusals at MARKET_DATA and at SESSION come after the
+    // send, since each holds the account REDUCING (DATA_STALE since Step 1g, CALENDAR_NOT_COVERED).
     expect(await cycle(worker, IN_SESSION, services())).toBe('done');
     const noDelta: MarketDataSession = {
       ...stubMarketData().session,
@@ -124,8 +125,6 @@ async function recordDay(db: TestDatabase): Promise<AccountId> {
       },
     };
     expect(await cycle(worker, IN_SESSION.plusMicros(60_000_000n), services({ marketData: () => Promise.resolve(noDelta) }))).toBe('done');
-    const missing = stubMarketData({ chain: () => Promise.reject(new GranivanError('SNAPSHOT_INPUT_MISSING', 'the chain: the service answered no entry')) });
-    expect(await cycle(worker, IN_SESSION.plusMicros(120_000_000n), services({ marketData: () => Promise.resolve(missing.session) }))).toBe('refused-recorded');
 
     // The signer: the trade's Proposal is the one pending (a NO_TRADE Proposal is not).
     const pending = await validator.transaction((tx) => ValidatorRepository.pendingProposals(tx, accountId, 100));
@@ -168,6 +167,8 @@ async function recordDay(db: TestDatabase): Promise<AccountId> {
     }
     // The refusal at SESSION: no session table is CALENDAR_NOT_COVERED, which also holds the
     // account REDUCING (Step 1g0), so it runs after the trade has been signed and sent.
+    const missing = stubMarketData({ chain: () => Promise.reject(new GranivanError('SNAPSHOT_INPUT_MISSING', 'the chain: the service answered no entry')) });
+    expect(await cycle(worker, IN_SESSION.plusMicros(120_000_000n), services({ marketData: () => Promise.resolve(missing.session) }))).toBe('refused-recorded');
     expect(await cycle(worker, IN_SESSION.plusMicros(180_000_000n), services({ sessionTable: () => null }))).toBe('refused-recorded');
     return accountId;
   } finally {

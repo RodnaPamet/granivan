@@ -73,8 +73,8 @@ test('the key and the arguments are refused', () => {
   expect(() => sign('lift')).toThrow(/--code is required/);
   expect(() => sign('widen', '--code', 'X')).toThrow(/usage/);
   expect(() => sign('lift', '--code', 'not a code')).toThrow(/SCHEMA_INVALID/);
-  expect(() => ownerCommand('command', ['sign', 'lift', '--private-key', priv, '--dir', control, '--binding', 'live', '--account', 'a', '--reason', 'abc', '--code', 'HALT'], io)).toThrow(/paper in this phase/);
+  expect(() => ownerCommand('command', ['sign', 'lift', '--private-key', priv, '--dir', control, '--binding', 'live', '--account', 'a', '--reason', 'abc', '--code', 'HALT'], io, new FixedClock(AT))).toThrow(/paper in this phase/);
   // A private key inside the repository is refused before it is read.
-  expect(() => ownerCommand('command', ['sign', 'lift', '--private-key', path.join(REPO, 'package.json'), '--dir', control, '--binding', 'paper', '--account', 'a', '--reason', 'abc', '--code', 'HALT'], io)).toThrow(/HARD_CAPS_KEY_UNSAFE/);
+  expect(() => ownerCommand('command', ['sign', 'lift', '--private-key', path.join(REPO, 'package.json'), '--dir', control, '--binding', 'paper', '--account', 'a', '--reason', 'abc', '--code', 'HALT'], io, new FixedClock(AT))).toThrow(/HARD_CAPS_KEY_UNSAFE/);
   expect(written()).toEqual([]);
 });

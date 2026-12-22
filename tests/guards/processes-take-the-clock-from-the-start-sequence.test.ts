@@ -14,6 +14,7 @@ export const ALLOWED: Readonly<Record<string, string>> = {
   'packages/runtime/src/start.ts': 'processClock chooses the replay clock in dev, the system clock otherwise',
   'packages/ledger/src/sealer/child-run.ts': 'monotonic pacing only; stored times are the database clock',
   'py/devstack/src/granivan_devstack/replay_clock_service.py': 'the replay clock service is the clock',
+  'apps/console/src/granivan.ts': "the host-console CLI is run by the owner on the host, never by a process of the stack; a signed owner command carries the host's time (Step 1g)",
 };
 
 const TS_ROOTS = /^(apps|services)\/[^/]+\/src\/|^packages\/(runtime|ledger)\/src\//;
