@@ -78,7 +78,16 @@ rules that bind this directory. A new rule that binds it goes here.
   stack runs no Reconciler (`dev_reconciler.run: false`).
 - Named constants: `UNKNOWN_SCOPE` (OD-06's default) and the trigger codes in
   `src/send.ts` and `src/entry.ts`; `ABSENT_MIN_WAIT_S`, `ABSENT_MIN_LOOKUPS` in
-  `src/recovery.ts`; `CYCLE_RECORD_TYPE` (`analyzer.proposal` until Step 1f).
+  `src/recovery.ts`; `CYCLE_RECORD_TYPE` (`analyzer.proposal`: the record the ticket names;
+  Step 1f seals the `recorder.cycle` record beside it in the same transaction).
+- Step 1f: the Recorder step (`src/recorder.ts`), at the end of each pass that holds the
+  lease, after the pass's own transactions: every journal event, final ticket refusal and
+  fill not yet sealed becomes a new ledger record (`executor.journal-event`,
+  `executor.ticket-refusal`, `executor.fill`; OWN, inline), in the order the database
+  stamped them, each marked in `recorder_seal` in the same transaction so it is sealed
+  once (`RECORDER_BATCH_LIMIT` per source per pass). A ledger it cannot write never stops a
+  send or an exit (G11): it pages `OUTCOME_RECORD_NOT_SEALED` once and the next pass seals
+  what waited (`tests/recorder.db.test.ts`, accounts `record-04` to `record-06`).
 
 ## Tests here (§13.6)
 

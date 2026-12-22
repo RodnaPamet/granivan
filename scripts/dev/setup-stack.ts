@@ -18,6 +18,10 @@
 //    generator (deploy/keys/ticket-keys.ts), then copied, mode 0400, to the one process that
 //    declares each half: the signing key to validator-paper alone, the public key to
 //    executor-paper (G28). A fresh stack draws a fresh pair; no key is in the repository.
+// 6. Step 1f: the replay console's directory, <root>/console/, holding a copy of
+//    validator_paper's database password file only (the role that reads the ledger and both
+//    blob tables and writes none): `make dev-smoke` runs `granivan replay --day` with it,
+//    without mounting validator-paper's own directory and its signing key (G28).
 //
 // Idempotent: a second run reads the passwords already there. Run inside the stack as root,
 // by `make dev` (deploy/compose.dev.yml, service db-setup).
@@ -45,6 +49,9 @@ export function devKeyFiles(entry: ProcessEntry): string[] {
     .filter((d) => (d.kind === 'signing-key' || d.kind === 'ticket-public-key') && d.binding === 'paper')
     .map((d) => d.name);
 }
+
+/** The one file of the replay console's directory: validator_paper's database password (Step 1f). */
+export const REPLAY_PASSWORD_FILE = 'db-validator-paper';
 
 /** The dev account's alias: the worker's dev configuration names it (observer.account_alias). */
 export const DEV_ACCOUNT_ALIAS = 'paper-main';
@@ -86,6 +93,11 @@ function main(): void {
       chmodSync(path.join(dir, name), 0o400);
     }
   }
+  const consoleDir = path.join(root, 'console');
+  rmSync(consoleDir, { recursive: true, force: true });
+  mkdirSync(consoleDir, { recursive: true, mode: 0o700 });
+  copyFileSync(path.join(db, REPLAY_PASSWORD_FILE), path.join(consoleDir, REPLAY_PASSWORD_FILE));
+  chmodSync(path.join(consoleDir, REPLAY_PASSWORD_FILE), 0o400);
   const dev = path.join(root, 'dev');
   mkdirSync(dev, { recursive: true, mode: 0o700 });
   const accountFile = path.join(dev, 'ibkr-account-id-paper');

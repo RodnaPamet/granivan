@@ -118,6 +118,12 @@ decimal formatting; display vectors.
   `vendor_blob_ibkr`), CheckResult (PASS, FAIL or UNTESTABLE with `blocked_by`), Verdict
   (every check of `VALIDATOR_CHECK_CODES` in order, `refusal_codes` every FAIL), TicketBody
   and SignedTicket. Ledger types `validator.verdict` and `validator.ticket`.
+- **The Recorder's records** (`schemas/recorder.ts`, Step 1f): CycleRecord
+  (`recorder.cycle`, its outcome, refusal code and stage, every input a replay needs by
+  hash or inline), ValidatorInputs (`validator.inputs`), JournalEventRecord,
+  TicketRefusalRecord and FillRecord (`executor.journal-event`, `executor.ticket-refusal`,
+  `executor.fill`). `SessionTableReader.document` is the table's document, stored as a
+  PUBLIC blob by the cycle record.
 - **The ticket** (`src/ticket.ts`): `ticketId` is the content id of the body under
   `granivan.ticket/1`; `signTicket` signs its 32 bytes with Ed25519; `verifyTicket` never
   throws and answers SCHEMA, ID_MISMATCH or SIGNATURE. Every leg's ContractId (its

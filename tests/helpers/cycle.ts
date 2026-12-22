@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { Instant, parseJson, sessionTableFromDocument, type SessionTableReader } from '@granivan/core';
+import { Instant, canonicalJsonText, parseJson, sessionTableFromDocument, type SessionTableReader } from '@granivan/core';
 import type { ReconciledStateBody } from '@granivan/core/schemas/snapshot.ts';
 import { reconciledBodyFromDay } from '../../scripts/db/lib/reconciled-seed.ts';
 import type { ChainAnswer, MarketDataSession, UnderlyingAnswer } from '../../apps/worker/src/observer/market-data.ts';
@@ -51,14 +51,17 @@ export function devUnderlying(): UnderlyingAnswer {
   return { ...UNDERLYING_TAGS, ...q, receipt_time: RECEIPT } as UnderlyingAnswer;
 }
 
-const bytes = (v: unknown) => new TextEncoder().encode(JSON.stringify(v));
+const bytes = (v: unknown) => new TextEncoder().encode(canonicalJsonText(v));
+
+/** get_quotes' whole answer for the recorded day's SPY quote, as the session stores its bytes. */
+export const devQuotesAnswer = (): unknown => ({ broker: 'alpaca', as_of: RECEIPT, option_quotes: [], underlying_quotes: [devUnderlying()] });
 
 /** A market-data session over fixed answers; `chain` and `underlying` may be overridden to refuse. */
 export function stubMarketData(over: Partial<Pick<MarketDataSession, 'chain' | 'underlying'>> = {}): { session: MarketDataSession; closed: () => boolean } {
   let closed = false;
   const session: MarketDataSession = {
     chain: over.chain ?? ((_u, expiry) => Promise.resolve({ value: devChain(expiry), bytes: bytes(devChain(expiry)) })),
-    underlying: over.underlying ?? (() => Promise.resolve({ value: devUnderlying(), bytes: bytes(devUnderlying()) })),
+    underlying: over.underlying ?? (() => Promise.resolve({ value: devUnderlying(), bytes: bytes(devQuotesAnswer()) })),
     close: () => {
       closed = true;
       return Promise.resolve();

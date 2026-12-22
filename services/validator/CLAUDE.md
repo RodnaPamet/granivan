@@ -60,6 +60,11 @@ rules that bind this directory. A new rule that binds it goes here.
   the IBKR VenueQuote bytes (`vendor_blob_ibkr`) and on SIGN the ticket in one
   transaction. Expiry is the database clock plus `ticket_ttl_s` (OD-08); the private key
   is read for each ticket and never logged.
+- Step 1f: in the same transaction, right after the Verdict, `validator.inputs` (what the
+  evaluator read besides the sealed Proposal: the re-read inline, OWN; the VenueQuote by
+  its IBKR hash; the evaluation clock, trading state, in-flight reservations, peak NLV and
+  the policy, `policyRecordOf`), so `granivan replay` runs `evaluate` again on exactly
+  these inputs (`policyFromRecord`). The evaluator stays pure: the replay imports it.
 - The process (`src/main.ts`, `src/extension.ts`) has a ledger section, its spool, and
   the `signing_key` readiness check; the dev stack draws its key with
   `deploy/keys/ticket-keys.ts`.

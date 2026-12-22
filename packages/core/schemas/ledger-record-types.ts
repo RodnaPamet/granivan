@@ -31,4 +31,13 @@ export const LEDGER_RECORD_TYPE_TABLE = [
   // the spool, for an exit while the ledger is unwritable) before the broker sees it (G6, G25).
   // The IBKR VenueQuote that priced it is a vendor_blob_ibkr row named in payload_refs (G43).
   { type: 'executor.order', schemaVersion: 1, schema: 'executor-order' },
+  // Step 1f: the Recorder. One `recorder.cycle` per worker cycle, traded, NO_TRADE or refused
+  // (G26), sealed with its Proposal; the Validator's evaluation inputs sealed with its Verdict;
+  // the Executor's outcomes as new records, never edits (OWN; IBKR and ALPACA_MSA bytes only
+  // by payload_refs, G43).
+  { type: 'recorder.cycle', schemaVersion: 1, schema: 'cycle-record' },
+  { type: 'validator.inputs', schemaVersion: 1, schema: 'validator-inputs' },
+  { type: 'executor.journal-event', schemaVersion: 1, schema: 'journal-event-record' },
+  { type: 'executor.ticket-refusal', schemaVersion: 1, schema: 'ticket-refusal-record' },
+  { type: 'executor.fill', schemaVersion: 1, schema: 'fill-record' },
 ] as const satisfies readonly LedgerRecordTypeEntry[];

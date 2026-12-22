@@ -29,6 +29,8 @@ export const DB_TOOL_CODES = [
   'TICKET_NOT_WRITTEN',
   'JOURNAL_NOT_WRITTEN',
   'LEASE_NOT_WRITTEN',
+  // Step 1f: the Recorder's mark of a sealed Executor row.
+  'RECORD_NOT_MARKED',
   'MIGRATION_NAME_INVALID',
   'MIGRATION_MISSING',
   'MIGRATION_EDITED',

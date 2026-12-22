@@ -34,11 +34,35 @@ export interface ObserveInputs {
   readonly table: SessionTableReader | null;
 }
 
+/** One alpaca-read answer as the Observer asked for it and as it arrived (Step 1f: the cycle record names it). */
+export interface ObservedRead {
+  readonly tool: 'get_option_chain' | 'get_quotes';
+  readonly underlying: string;
+  /** get_option_chain: the expiry asked for; get_quotes: null. */
+  readonly expiry: string | null;
+  readonly bytes: Uint8Array;
+}
+
+/**
+ * What observe() tells its caller as it goes (Step 1f): the stage it is in, the session
+ * table, the reconciled records and each answer as it arrives, so a refused cycle can record
+ * every input it read up to the refusal (G26). Each callback is optional and must not throw.
+ */
+export interface ObservationSink {
+  stage?(stage: 'SESSION' | 'RECORDS' | 'MARKET_DATA' | 'SNAPSHOT'): void;
+  table?(table: SessionTableReader): void;
+  records?(records: ReconciledRecords): void;
+  read?(read: ObservedRead): void;
+}
+
 export interface Observation {
   readonly snapshot: SnapshotType;
   readonly snapshotId: string;
   /** The bytes of every alpaca-read answer the snapshot holds, as they arrived (item 10). */
   readonly marketBytes: readonly Uint8Array[];
+  /** The same answers with what was asked (Step 1f). */
+  readonly reads: readonly ObservedRead[];
+  readonly records: ReconciledRecords;
 }
 
 const missing = (what: string): GranivanError => new GranivanError('SNAPSHOT_INPUT_MISSING', what);
@@ -145,26 +169,60 @@ export async function observe(
   inputs: ObserveInputs,
   readRecords: () => Promise<ReconciledRecords>,
   connect: () => Promise<MarketDataSession>,
+  sink: ObservationSink = {},
 ): Promise<Observation> {
+  sink.stage?.('SESSION');
+  if (inputs.table !== null) sink.table?.(inputs.table);
   const admitted = admitSession(inputs);
+  sink.stage?.('RECORDS');
   const records = await readRecords();
+  sink.records?.(records);
+  sink.stage?.('MARKET_DATA');
   const session = await connect();
-  const reads: MarketDataRead<unknown>[] = [];
+  const reads: (MarketDataRead<unknown> & ObservedRead)[] = [];
+  const keep = <T>(r: MarketDataRead<T>, asked: Omit<ObservedRead, 'bytes'>): T => {
+    const o = { ...asked, value: r.value, bytes: r.bytes };
+    reads.push(o);
+    sink.read?.({ ...asked, bytes: r.bytes });
+    return r.value;
+  };
   let chain: ChainAnswer[];
   let underlying: UnderlyingAnswer;
   try {
     chain = [];
     for (const expiry of admitted.expiries) {
-      const r = await session.chain(UNDERLYING, expiry.toString());
-      reads.push(r);
-      chain.push(r.value);
+      chain.push(keep(await session.chain(UNDERLYING, expiry.toString()), { tool: 'get_option_chain', underlying: UNDERLYING, expiry: expiry.toString() }));
     }
-    const u = await session.underlying(UNDERLYING);
-    reads.push(u);
-    underlying = u.value;
+    underlying = keep(await session.underlying(UNDERLYING), { tool: 'get_quotes', underlying: UNDERLYING, expiry: null });
   } finally {
     await session.close().catch(() => undefined);
   }
+  sink.stage?.('SNAPSHOT');
   const snapshot = assembleSnapshot(inputs, admitted, records, chain, underlying);
-  return { snapshot, snapshotId: snapshotId(snapshot), marketBytes: reads.map((r) => r.bytes) };
+  return {
+    snapshot,
+    snapshotId: snapshotId(snapshot),
+    marketBytes: reads.map((r) => r.bytes),
+    reads: reads.map((r) => ({ tool: r.tool, underlying: r.underlying, expiry: r.expiry, bytes: r.bytes })),
+    records,
+  };
+}
+
+/**
+ * The snapshot again from recorded inputs (Step 1f, replay): the same admission and the same
+ * assembly as observe(), with the answers the cycle recorded in place of the reads. The
+ * recorded reads must be exactly the ones admission asks for, in its order; otherwise the
+ * cycle did not read what this code would read, which is SNAPSHOT_INPUT_MISSING.
+ */
+export function reassembleSnapshot(
+  inputs: ObserveInputs,
+  records: ReconciledRecords,
+  chain: readonly ChainAnswer[],
+  underlying: UnderlyingAnswer,
+): { snapshot: SnapshotType; snapshotId: string } {
+  const admitted = admitSession(inputs);
+  const want = admitted.expiries.map((e) => e.toString()).join(',');
+  if (chain.map((c) => c.expiry).join(',') !== want) throw missing(`the recorded chain slices are not the expiries admission reads (${want})`);
+  const snapshot = assembleSnapshot(inputs, admitted, records, chain, underlying);
+  return { snapshot, snapshotId: snapshotId(snapshot) };
 }

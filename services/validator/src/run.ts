@@ -11,6 +11,8 @@
 //      seal it as `validator.verdict`; and when it signs, write the ticket, expiring at
 //      database time + TICKET_TTL_S (never the process clock), and seal it as
 //      `validator.ticket`. A refusal is written and sealed as fully as a signature (G26).
+//      Step 1f: the evaluator's inputs are sealed with the Verdict as `validator.inputs`, so
+//      `granivan replay` can run the same evaluation again.
 //
 // A transaction that fails rolls everything back, ticket included: the Proposal stays
 // without a Verdict and the next pass reads the broker afresh. No call is repeated within a
@@ -33,17 +35,23 @@ import {
   type OrderPathProcess,
   type TradingStateReading,
 } from '@granivan/core';
+import { ValidatorInputs } from '@granivan/core/schemas/recorder.ts';
 import { TicketBody } from '@granivan/core/schemas/validator.ts';
 import { AccountRepository, TradingTriggerRepository, ValidatorRepository, type AccountId, type DbClient, type PendingProposal } from '@granivan/db';
 import { LEDGER_RECORD_TYPES, parseChainId, putVendorBlobInTransaction, sealInTransaction, type VendorBlobStore } from '@granivan/ledger';
 import type { BrokerRereader } from './broker-reread.ts';
-import { evaluate, type Evaluation } from './evaluate.ts';
+import { evaluate, type Evaluation, type ReadPart } from './evaluate.ts';
 import { loadProposal } from './inputs.ts';
-import type { ValidatorPolicy } from './policy.ts';
+import { policyRecordOf, type ValidatorPolicy } from './policy.ts';
 
 export const VERDICT_RECORD_TYPE = 'validator.verdict';
 export const TICKET_RECORD_TYPE = 'validator.ticket';
 export const VERDICT_DOMAIN = 'granivan.verdict/1';
+/** Step 1f: the evaluator's inputs, sealed with the Verdict for the replay. */
+export const INPUTS_RECORD_TYPE = 'validator.inputs';
+
+const partOf = <T>(p: ReadPart<T>): { status: 'OK'; value: T } | { status: 'FAILED'; code: string } =>
+  p.ok ? { status: 'OK', value: p.value } : { status: 'FAILED', code: p.code };
 
 export interface SignerDeps {
   readonly db: DbClient;
@@ -151,6 +159,27 @@ export async function signOne(deps: SignerDeps, accountId: AccountId, row: Pendi
       body: canonicalJsonText(verdict),
     });
     await sealInTransaction(tx, { chainId, type: VERDICT_RECORD_TYPE, schemaVersion: 1, payload: verdict, payloadRefs: refs }, LEDGER_RECORD_TYPES, {
+      lockTimeoutMs: deps.ledgerLockTimeoutMs,
+    });
+    // Step 1f: what the evaluator read beyond the sealed Proposal, so a replay can run it again
+    // (the broker re-read is OWN, inline; the VenueQuote is IBKR, by its hash only, G43).
+    const inputs = ValidatorInputs.parse({
+      schema_version: 1,
+      binding: deps.binding,
+      account_alias: deps.accountAlias,
+      proposal: { chain_id: row.chainId, seq: row.seq.toString(), record_hash: row.recordHash },
+      verdict_id: verdictId,
+      now: evaluation.verdict.evaluated_at,
+      trading_state: state.state,
+      in_flight: inFlight.truncated ? { status: 'ABSENT' } : { status: 'PRESENT', reservations: inFlight.rows.map((t) => Money.ofMinor('USD', t.maxLossMinor).toJSON()) },
+      peak_nlv: peak === null ? { status: 'ABSENT' } : { status: 'PRESENT', amount: Money.ofMinor('USD', peak).toJSON() },
+      policy: policyRecordOf(deps.policy),
+      account: partOf(reread.account),
+      positions: partOf(reread.positions),
+      open_orders: partOf(reread.openOrders),
+      venue_quote: reread.venueQuote.ok && vqSha !== null ? { status: 'OK', sha256: vqSha } : { status: 'FAILED', code: reread.venueQuote.ok ? 'VENUE_QUOTE_NOT_STORED' : reread.venueQuote.code },
+    });
+    await sealInTransaction(tx, { chainId, type: INPUTS_RECORD_TYPE, schemaVersion: 1, payload: inputs, payloadRefs: refs }, LEDGER_RECORD_TYPES, {
       lockTimeoutMs: deps.ledgerLockTimeoutMs,
     });
     if (evaluation.ticket !== null) {

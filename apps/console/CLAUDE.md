@@ -26,9 +26,28 @@ that bind this directory.
   Ed25519, the ticket's suite. Every file is written exclusively; nothing is overwritten.
   Step 4c renames it `granivan mandate sign`; Step 4h retires it.
 
+- Step 1f: `granivan replay <cycle-id>` and `granivan replay --day <date>` (`src/replay/`):
+  as `validator_<binding>` (the one role that reads the ledger and both blob tables and
+  writes none), with the password from `--password-file`, and py/quant at `--quant`. It
+  re-runs SESSION, SNAPSHOT, CANDIDATES, RULES (every model slot ABSENT), VALIDATOR and
+  OUTCOME from the recorded inputs and the recorded clock and prints one canonical JSON
+  line per cycle, per chain and a summary (the day report). An absent blob is BLOB_ABSENT,
+  never a match, and the replay continues. Exit 0 a full match with every chain verified,
+  3 otherwise. On the dev stack `make dev-smoke` runs it (service `replay`, mounting only
+  `console/`, the copy of validator_paper's password file).
+
+## Rules that bind the replay
+
+- **G3.** It reads no clock: every instant is a recorded one; its output is the same on
+  every run (`tests/tamper/recorded-day-replays-and-verifies-without-blobs.test.ts`).
+- **G19, G43.** It reads IBKR bytes (the VenueQuote) only under the Validator's role, the
+  one that may read them, and writes no byte anywhere.
+- **G26.** A refused or NO_TRADE cycle replays like a trade.
+
 ## Its codes (tool codes of packages/core/src/errors.ts)
 
 | Code | Raised by | When |
 | --- | --- | --- |
 | `CONSOLE_ARGS_INVALID` | `src/granivan.ts`, `src/hard-caps.ts` | An unknown command or option, a missing argument, or an output file that exists (exit 2) |
+| `REPLAY_CYCLE_NOT_FOUND` | `src/replay/command.ts` | No `recorder.cycle` record carries the cycle id asked for (exit 1) |
 | `HARD_CAPS_KEY_UNSAFE` | `src/hard-caps.ts` | The private key file is inside a git work tree, is not a regular file, has a group or other permission bit, or is not one Ed25519 key (exit 1) |

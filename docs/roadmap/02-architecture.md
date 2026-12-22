@@ -181,10 +181,10 @@ directory is never backed up.
 | Role | May write | May not |
 | --- | --- | --- |
 | `desk` | append to `owner_command`; its session table | INSERT or UPDATE on `device_registry`, `mandate`, `ladder_state`, `slot_authority`, `trading_state`, `trading_trigger` (holds and clears, OD-88), `promotion` |
-| `worker` | cycles, snapshots, proposals, candidate sets, exit intents, model-call records, trigger holds it detects (INSERT on `trading_trigger`, never UPDATE; OD-88), queue tables; `vendor_blob` rows of class `ALPACA_MSA` it read (Step 1c, the owner's ruling of 2026-12-12; it reads `reconciled_state`, never writes it) | the tables `desk` may not write, except a hold inserted into `trading_trigger`; clearing a hold (UPDATE on `trading_trigger`, OD-88); journal; tickets |
-| `validator` | verdicts, tickets, approval requests, nonces, `mandate` (after verifying), `slot_authority` (after verifying), trigger holds it detects; as built in Step 1d: INSERT on `verdict`, `ticket` and `trading_trigger` (a ticket row carries its nonce; `executor` inserts into `ticket_nonce` when it consumes one, Step 1e), its own `validator_account_lock` row (the count-then-write lock), `vendor_blob` rows of class `IBKR` it read; it reads the `ALPACA_MSA` blobs of the Proposal it checks (G16's PAPER exception) | journal; `review_verdict`; clearing a hold (UPDATE on `trading_trigger`) |
+| `worker` | cycles, snapshots, proposals, candidate sets, exit intents, model-call records, trigger holds it detects (INSERT on `trading_trigger`, never UPDATE; OD-88), queue tables; `vendor_blob` rows of class `ALPACA_MSA` it read (Step 1c, the owner's ruling of 2026-12-12; it reads `reconciled_state`, never writes it); as built in Step 1f: the `recorder.cycle` record of each cycle, and a `vendor_blob` row of class `PUBLIC` holding the session table's document the cycle read | the tables `desk` may not write, except a hold inserted into `trading_trigger`; clearing a hold (UPDATE on `trading_trigger`, OD-88); journal; tickets |
+| `validator` | verdicts, tickets, approval requests, nonces, `mandate` (after verifying), `slot_authority` (after verifying), trigger holds it detects; as built in Step 1d: INSERT on `verdict`, `ticket` and `trading_trigger` (a ticket row carries its nonce; `executor` inserts into `ticket_nonce` when it consumes one, Step 1e), its own `validator_account_lock` row (the count-then-write lock), `vendor_blob` rows of class `IBKR` it read; it reads the `ALPACA_MSA` blobs of the Proposal it checks (G16's PAPER exception); as built in Step 1f: the `validator.inputs` record sealed with each Verdict (no new grant). Its login role is also the one `granivan replay` (the host console) connects as: SELECT on the ledger, `vendor_blob` and `vendor_blob_ibkr`, so a replay reads `IBKR` bytes only where the Validator already may | journal; `review_verdict`; clearing a hold (UPDATE on `trading_trigger`) |
 | `validator_review` | `review_verdict`; its own model-call records and spend reservations (one row per call, under a per-path lock); a trigger hold for the outage of a slot it runs at VETO or SELECT (§5.5) | everything else |
-| `executor` | journal, sender lease, reconciliation (`reconciled_state`, the records the Observer reads, Step 1c; INSERT only, no SELECT), `trading_state` and trigger clears (after verifying), `ladder_state` (after verifying); as built in Step 1e: UPDATE (holder, epoch, expires_at) on `sender_lease`, INSERT and UPDATE (state) on `order_journal` (a trigger admits only the transition table's moves), INSERT on `order_journal_event`, `executor_ticket_refusal`, `ticket_nonce` and `trading_trigger` (in the journal change's transaction), SELECT on `restore_epoch` (never written: only the restore procedure raises it), `vendor_blob` rows of class `IBKR` it read; as built in Step 1e2 (the Reconciler): SELECT and INSERT only on `order_execution`, `order_fill`, `reconciliation` and `reconciler_finding`, each append-only, and it never clears a trigger it holds | tickets; verdicts; `mandate`; `restore_epoch` |
+| `executor` | journal, sender lease, reconciliation (`reconciled_state`, the records the Observer reads, Step 1c; INSERT only, no SELECT), `trading_state` and trigger clears (after verifying), `ladder_state` (after verifying); as built in Step 1e: UPDATE (holder, epoch, expires_at) on `sender_lease`, INSERT and UPDATE (state) on `order_journal` (a trigger admits only the transition table's moves), INSERT on `order_journal_event`, `executor_ticket_refusal`, `ticket_nonce` and `trading_trigger` (in the journal change's transaction), SELECT on `restore_epoch` (never written: only the restore procedure raises it), `vendor_blob` rows of class `IBKR` it read; as built in Step 1e2 (the Reconciler): SELECT and INSERT only on `order_execution`, `order_fill`, `reconciliation` and `reconciler_finding`, each append-only, and it never clears a trigger it holds; as built in Step 1f (the Recorder step): SELECT and INSERT (account_id, source, source_id, record_seq, record_hash) on `recorder_seal`, append-only, one row per outcome row it has sealed | tickets; verdicts; `mandate`; `restore_epoch` |
 | `model_read` | nothing | everything (read-only on cleared views) |
 | `notifier` | delivery status of `alert_outbox` rows | everything else |
 | `registrar` | `device_registry` | everything else; held only by the host-console CLI and the executors. An executor uses it only after verifying an enrolment or revocation signature (G39); no other application role holds it |
@@ -964,7 +964,8 @@ reader", "the spool writer", "the sealer" and "the verifier" name both languages
 | `STRATEGY_VERSION_MISMATCH` | quant, to the worker | The strategy version or parameter-file hash the cycle pinned at admission is not the one quant loaded (Step 1c) |
 | `SNAPSHOT_ID_MISMATCH` | quant, to the worker | The snapshot id in the request is not the content id quant computes from the snapshot it was sent (Step 1c) |
 | `MODEL_SLOT_ABOVE_SHADOW` | worker, validator-review, at start | A model slot would be created above SHADOW (G46; Step 1c) |
-| `CYCLE_RECORD_NOT_SEALED` | executor | The cycle record a ticket names is not sealed in the ledger, or its seal could not be read; nothing is reserved or sent. Until Step 1f the record is the ticket's sealed Proposal, found by its record hash on the account's chain (Step 1e) |
+| `CYCLE_RECORD_NOT_SEALED` | executor | The cycle record a ticket names is not sealed in the ledger, or its seal could not be read; nothing is reserved or sent. The record the ticket names is its sealed Proposal, found by its record hash on the account's chain (Step 1e); since Step 1f the `recorder.cycle` record is sealed in the same transaction, right after it, so the check holds for both (Step 1f) |
+| `OUTCOME_RECORD_NOT_SEALED` | executor (the Recorder step) | The Executor could not seal its outcomes (journal events, ticket refusals, fills) as ledger records at the end of a pass; the rows wait unsealed and the next pass seals them. It pages once until a pass seals again and blocks no send and no exit (G11; Step 1f) |
 | `JOURNAL_STATE_CONFLICT` | executor | A journal settle updated zero rows: the entry was not in the state the settle expected. It raises and the Executor stops sending; it is never only logged (Step 1e) |
 | `JOURNAL_TRANSITION_INVALID` | the database, to the executor | A journal state change outside the one transition table, or an UPDATE of any other column of an `order_journal` row (Step 1e; 23514) |
 | `HARD_CAPS_UNVERIFIED` | executor | The hard-caps file or its public key is missing, unreadable or malformed, or the signature does not verify; every entry is refused and pages, every exit continues (G11, G12; Step 1e) |
@@ -1126,6 +1127,37 @@ are new records, never edits. Settlement is a pure function that returns `settle
 - Tax export uses `OWN` data only (Step 6d2). FX follows OD-39.
 - A label or an evaluation target inherits the licence classes of every input used to
   compute it (G19).
+
+As built in Step 1f (v0):
+
+- **The cycle record.** The worker seals one `recorder.cycle` record per cycle in the
+  cycle's claim transaction, whatever its outcome: `PROPOSED` and `NO_TRADE` right after
+  the Proposal it names, `REFUSED` with its code and stage (the cycle's refusal codes,
+  `CYCLE_REFUSAL_CODES`) and every input read up to there, in place of the rolled-back
+  job of Step 1c (the job ends `refused-recorded` and pages with the code). It holds the
+  cycle's instant, the strategy pin and entry window, the fee row and the reconciled
+  records inline (`OWN`), and the session table (`PUBLIC`), each market-data answer, the
+  snapshot and py/quant's answer (`ALPACA_MSA`) by hash in `payload_refs` only. The ticket
+  names the Proposal, as in Step 1d; the Executor's sealed check of Step 1e is unchanged
+  and the cycle record is sealed in the same transaction as the Proposal.
+- **The Verdict's inputs.** The signer seals `validator.inputs` beside each Verdict: the
+  broker re-read (`OWN`, inline), the VenueQuote by hash (`IBKR`, in `vendor_blob_ibkr`),
+  the evaluation clock, the trading state, the in-flight reservations, the peak NLV and
+  the policy.
+- **The outcomes.** The Executor's Recorder step, at the end of each pass that holds the
+  lease, seals each journal event, each final ticket refusal and each fill as a new record
+  (`executor.journal-event`, `executor.ticket-refusal`, `executor.fill`; `OWN`), in its
+  own transaction after the rows were written, and marks each in `recorder_seal` so it is
+  sealed once. A ledger it cannot write pages `OUTCOME_RECORD_NOT_SEALED` once and blocks
+  nothing (G11); the next pass seals what waited.
+- **Replay.** `granivan replay <cycle-id>` and `granivan replay --day <date>`
+  (apps/console) re-run the session admission, snapshot assembly, py/quant's candidates,
+  the rules selection with every model slot ABSENT and the Validator's evaluator from the
+  recorded inputs and the recorded clock, and print per layer MATCH, DIFF (the paths that
+  differ), BLOB_ABSENT (never counted as a match; the replay continues) or NOT_REPLAYED,
+  every chain read verified, and a day report (cycles, trades, no-trade cycles, refusals
+  by reason, the match rate). Settlement, outcome labels and counterfactual marks are later
+  steps'.
 
 ## 7. Models
 

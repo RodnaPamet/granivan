@@ -220,6 +220,14 @@ export const GRANTS: readonly TableGrants[] = [
       executor: { INSERT: ['account_id', 'kind', 'subject', 'contract_key', 'activity_id', 'explains_finding_id', 'structures', 'body'] },
     },
   },
+  // Step 1f: the Recorder's mark table, written and read by executor alone (its Recorder step
+  // runs in the Executor). Append-only; the time is the database's.
+  {
+    table: 'recorder_seal',
+    testOnly: false,
+    tablePrivileges: { executor: ['SELECT'] },
+    columnPrivileges: { executor: { INSERT: ['account_id', 'source', 'source_id', 'record_seq', 'record_hash'] } },
+  },
   ...AUTHORITY_TABLES.filter((t) => !BUILT_AUTHORITY_TABLES.includes(t)).map((table) => ({ table, testOnly: true, tablePrivileges: {}, columnPrivileges: {} })),
 ];
 

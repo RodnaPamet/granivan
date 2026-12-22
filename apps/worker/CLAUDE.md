@@ -58,6 +58,23 @@ none on paper and live until Step 1g0, where every cycle is refused SNAPSHOT_INP
 On the dev stack `make dev-smoke` runs one cycle to its sealed Proposal
 (`scripts/dev/cycle-check.ts`).
 
+## The cycle record (Step 1f)
+
+- **G26, G25.** Every cycle seals one `recorder.cycle` record in its claim transaction
+  (`src/recorder/cycle-record.ts`, called only by the skeleton cycle:
+  `tests/guards/cycle-records-are-sealed-only-by-the-cycle.test.ts`): PROPOSED and NO_TRADE
+  right after the Proposal it names; a refusal of the cycle (`CYCLE_REFUSAL_CODES` of
+  `packages/core/schemas/recorder.ts`) with its code, its stage and every input read up to
+  there, sealed on the system chain when the account was not found. Such a job ends
+  `refused-recorded`: run-job commits it with the claim and pages `job.refused_recorded`
+  with the code. Any other failure still rolls the whole job back and pages
+  `job.failed_final`.
+- **G19, G43.** The record carries the session table (PUBLIC), every market-data answer,
+  the snapshot and py/quant's answer (ALPACA_MSA) by sha256 in payload_refs only; the
+  reconciled records (OWN) inline. `src/observer/market-answers.ts` holds the answers'
+  checks without the broker client, so the replay (apps/console) reads a recorded answer
+  with the same checks; `reassembleSnapshot` is the snapshot again from recorded inputs.
+
 ## Writing a job class
 
 1. Add the class to `JobClass`, `JOB_CLASSES` and `JOB_HANDLER_REGISTRY` in

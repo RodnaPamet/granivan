@@ -1,0 +1,17 @@
+// Step 1f: the Recorder's mark table (§4.13, §6.5; G25, G26). One row per Executor row sealed
+// as a ledger record; append-only for every role; the stamp is the migration's.
+
+/// @scope account
+/// @append-only
+model RecorderSeal {
+  accountId  String   @map("account_id")
+  account    Account  @relation(fields: [accountId], references: [accountId], onDelete: Restrict, onUpdate: Restrict)
+  source     String
+  sourceId   String   @map("source_id")
+  recordSeq  BigInt   @map("record_seq")
+  recordHash String   @map("record_hash")
+  sealedAt   DateTime @map("sealed_at") @db.Timestamptz(6)
+
+  @@id([accountId, source, sourceId], map: "recorder_seal_pkey")
+  @@map("recorder_seal")
+}

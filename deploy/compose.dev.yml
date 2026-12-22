@@ -189,6 +189,18 @@ services:
     volumes:
       - { type: volume, source: secrets, target: /run/secrets, read_only: true, volume: { subpath: proc/worker-paper } }
 
+  # Step 1f: `granivan replay --day` over the day the cycle check just recorded, as the owner
+  # runs it on the host (apps/console): as validator_paper, from the copy of its password the
+  # setup put in console/ (never validator-paper's own directory), with py/quant for the
+  # candidates. Run by `make dev-smoke` after the cycle check; any DIFF, absent blob or chain
+  # break exits non-zero.
+  replay:
+    <<: *node
+    profiles: [tools]
+    command: ["node", "apps/console/src/granivan.ts", "replay", "--day", "${GRANIVAN_DEV_DAY:-2026-12-14}", "--database", "granivan_paper", "--host", "postgres", "--port", "5432", "--password-file", "/run/secrets/db-validator-paper", "--quant", "quant:7500"]
+    volumes:
+      - { type: volume, source: secrets, target: /run/secrets, read_only: true, volume: { subpath: console } }
+
   smoke:
     <<: *python
     profiles: [tools]

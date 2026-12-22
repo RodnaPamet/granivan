@@ -15,7 +15,10 @@
 // 4. Step 1d: waits for validator-paper's `validator.verdict` record answering that Proposal
 //    and checks it: a SIGN has every check PASS and its `validator.ticket` record follows,
 //    bound to the Proposal; a REFUSE lists every FAIL among its refusal codes (G13, G26);
-// 5. verifies the whole account chain (G25).
+// 5. verifies the whole account chain (G25);
+// 6. Step 1f: the cycle's `recorder.cycle` record follows the Proposal on the chain, PROPOSED,
+//    of this job, naming the Proposal by seq and record hash, every byte by hash (G26, G43).
+//    `make dev-smoke` then replays the day (`granivan replay --day`, service replay).
 //
 // Prints one JSON line naming the records, the decision and any refusal codes (never a price
 // or an account number) and exits 0;
@@ -25,6 +28,7 @@ import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { InMemoryMetrics, createLogger, noopTracer, parseJson, systemClock } from '@granivan/core';
 import { Proposal } from '@granivan/core/schemas/analyzer.ts';
+import { CycleRecord } from '@granivan/core/schemas/recorder.ts';
 import { SignedTicket, Verdict } from '@granivan/core/schemas/validator.ts';
 import { AccountRepository, JobIdempotencyRepository, createDbClient, readPasswordFile, type DbClient } from '@granivan/db';
 import { createVendorBlobStore, postgresChainSource, verifyChain } from '@granivan/ledger';
@@ -37,6 +41,7 @@ export const CYCLE_JOB = 'skeleton-cycle';
 const PROPOSAL_TYPE = 'analyzer.proposal';
 const VERDICT_TYPE = 'validator.verdict';
 const TICKET_TYPE = 'validator.ticket';
+const CYCLE_RECORD_TYPE = 'recorder.cycle';
 
 export class CycleCheckFailed extends Error {}
 
@@ -63,6 +68,18 @@ export function checkProposalRecord(payload: string, payloadRefs: string, jobId:
     return o.sha256;
   });
   return { candidateId: p.selected.candidate_id as string, refs: shas };
+}
+
+/** The checks of step 6 over the cycle record that follows the Proposal. */
+export function checkCycleRecord(type: string, payload: string, jobId: string, proposal: { seq: string; recordHash: string }): void {
+  if (type !== CYCLE_RECORD_TYPE) fail(`the record after the proposal is ${type}, not ${CYCLE_RECORD_TYPE}`);
+  const parsed = CycleRecord.safeParse(parseJson(payload));
+  if (!parsed.success) return fail('the cycle record fails the CycleRecord schema');
+  const c = parsed.data;
+  if (c.cycle_id !== jobId) fail('the cycle record is another job’s');
+  if (c.outcome !== 'PROPOSED' || c.refusal.status !== 'ABSENT') fail(`the cycle record's outcome is ${c.outcome}, not PROPOSED`);
+  if (c.proposal.status !== 'PRESENT' || c.proposal.seq !== proposal.seq || c.proposal.record_hash !== proposal.recordHash) fail('the cycle record names another proposal');
+  if (c.session_table.status === 'ABSENT' || c.reconciled.status === 'ABSENT' || c.market_reads.length === 0 || c.quant_answer.status === 'ABSENT') fail('the cycle record misses an input a replay needs');
 }
 
 /** The checks of step 4 over the Verdict answering one Proposal, and its ticket when it signs. */
@@ -188,6 +205,8 @@ async function main(): Promise<void> {
     const record = [...page].reverse().find((r) => r.type === PROPOSAL_TYPE && parseJson(r.payload) !== null && (parseJson(r.payload) as { cycle?: { job_id?: string } }).cycle?.job_id === jobId);
     if (record === undefined) return fail(`no ${PROPOSAL_TYPE} record of job ${jobId} on the account chain`);
     const checked = checkProposalRecord(record.payload, record.payloadRefs, jobId);
+    const [after] = await source.readPage(account.accountId, BigInt(record.seq), 1);
+    checkCycleRecord(after?.type ?? 'nothing', after?.payload ?? 'null', jobId, { seq: record.seq, recordHash: record.recordHash });
     const blobs = createVendorBlobStore(db);
     for (const sha of checked.refs) if (!(await blobs.has('ALPACA_MSA', sha))) fail(`the blob ${sha} is not in vendor_blob`);
 

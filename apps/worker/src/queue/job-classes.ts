@@ -32,7 +32,12 @@ export interface JobContext {
   readonly cycle: CycleServices | null;
 }
 
-export type JobOutcome = { readonly kind: 'done' } | { readonly kind: 'refused'; readonly code: ErrorCode };
+/**
+ * `refused-recorded` (Step 1f): the handler refused its work and recorded the refusal itself
+ * (the skeleton cycle's `recorder.cycle` record, G26). Its writes commit with the claim like
+ * `done`; run-job then pages with the code. `refused` rolls everything back.
+ */
+export type JobOutcome = { readonly kind: 'done' } | { readonly kind: 'refused'; readonly code: ErrorCode } | { readonly kind: 'refused-recorded'; readonly code: ErrorCode };
 
 export interface JobDefinition<P = unknown> {
   readonly name: JobClass;

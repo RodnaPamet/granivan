@@ -18,7 +18,7 @@ const tagged = repoSchemaModels()
   .map((m) => m.tableName)
   .sort();
 
-test('the append-only tables of Steps 0c, 0d, 1c, 1d, 1e and 1e2 are tagged', () => {
+test('the append-only tables of Steps 0c, 0d, 1c, 1d, 1e, 1e2 and 1f are tagged', () => {
   expect(tagged).toEqual([
     'database_binding',
     'executor_ticket_refusal',
@@ -30,6 +30,7 @@ test('the append-only tables of Steps 0c, 0d, 1c, 1d, 1e and 1e2 are tagged', ()
     'reconciled_state',
     'reconciler_finding',
     'reconciliation',
+    'recorder_seal',
     'ticket',
     'ticket_nonce',
     'verdict',

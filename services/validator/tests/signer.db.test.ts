@@ -128,8 +128,10 @@ test('a sealed Proposal is signed: Verdict, ticket, both sealed, the VenueQuote 
     expect(expires).toBeGreaterThan(Number((NOW.epochMicros + 120_000_000n) / 1000n) + 86_400_000);
     expect(t.body.expires_at).toBe(new Date(expires).toISOString().replace('Z', '000Z'));
 
-    const records = await sql<{ type: string; payload_refs: string }>('worker', `SELECT type, payload_refs FROM public.ledger_record WHERE chain_id = $1 AND type LIKE 'validator.%' ORDER BY seq DESC LIMIT 2`, [accountId]);
-    expect(records.map((r) => r.type).sort()).toEqual(['validator.ticket', 'validator.verdict']);
+    const records = await sql<{ type: string; payload_refs: string }>('worker', `SELECT type, payload_refs FROM public.ledger_record WHERE chain_id = $1 AND type LIKE 'validator.%' ORDER BY seq DESC LIMIT 3`, [accountId]);
+    // Step 1f: the verdict, its evaluation inputs (the VenueQuote by the same IBKR ref), the ticket.
+    expect(records.map((r) => r.type).reverse()).toEqual(['validator.verdict', 'validator.inputs', 'validator.ticket']);
+    expect(parseJson(records.find((r) => r.type === 'validator.inputs')?.payload_refs ?? '[]')).toEqual([{ licence: 'IBKR', sha256: v.reread.venue_quote_sha256 }]);
     const verdictRefs = parseJson(records.find((r) => r.type === 'validator.verdict')?.payload_refs ?? '[]') as { sha256: string; licence: string }[];
     expect(verdictRefs).toEqual([{ licence: 'IBKR', sha256: v.reread.venue_quote_sha256 }]);
     const stored = await sql<{ n: string }>('validator', 'SELECT count(*)::text AS n FROM public.vendor_blob_ibkr WHERE sha256 = $1', [v.reread.venue_quote_sha256]);
