@@ -449,6 +449,9 @@ class FakeBroker:
                 "price": {"currency": currency, "price": price.to_string()},
                 "at": now.to_canonical(),
                 "corrects_execution_id": None,
+                # The fake reports no commission against an execution (Step 1b2): its
+                # preview's IB-36 schedule is per order, not per execution.
+                "commission": None,
                 "licence": OWN,
             }
             self.executions.append(execution)

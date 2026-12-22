@@ -1,0 +1,258 @@
+{
+  "header": {
+    "format": "granivan.ibkr-cassette/1",
+    "values": "synthetic",
+    "note": "IBKR echoes a combination whose price effect is not the one asked for (a debit): the outcome is unknown."
+  },
+  "server_version": 228,
+  "connect": "accept",
+  "steps": [
+    {
+      "expect": "handshake"
+    },
+    {
+      "reply": "handshake"
+    },
+    {
+      "expect": "StartApiRequest",
+      "match": {
+        "clientId": 21
+      }
+    },
+    {
+      "reply": "NextValidId",
+      "body": {
+        "orderId": 1
+      }
+    },
+    {
+      "reply": "ManagedAccounts",
+      "body": {
+        "accountsList": "@fake-paper"
+      }
+    },
+    {
+      "expect": "CurrentTimeRequest"
+    },
+    {
+      "reply": "CurrentTime",
+      "body": {
+        "currentTime": "1798124400"
+      }
+    },
+    {
+      "expect": "ContractDataRequest",
+      "match": {
+        "contract": {
+          "conId": 700001
+        }
+      }
+    },
+    {
+      "reply": "ContractData",
+      "body": {
+        "reqId": "$reqId",
+        "contract": {
+          "conId": 700001,
+          "symbol": "SPY",
+          "secType": "OPT",
+          "lastTradeDateOrContractMonth": "20270115",
+          "strike": 600.0,
+          "right": "P",
+          "multiplier": "100",
+          "exchange": "SMART",
+          "currency": "USD",
+          "localSymbol": "SPY   270115P00600000",
+          "tradingClass": "SPY"
+        },
+        "contractDetails": {
+          "marketName": "SPY",
+          "minTick": "0.01",
+          "underConId": 756733
+        }
+      }
+    },
+    {
+      "reply": "ContractDataEnd",
+      "body": {
+        "reqId": "$reqId"
+      }
+    },
+    {
+      "expect": "ContractDataRequest",
+      "match": {
+        "contract": {
+          "conId": 700002
+        }
+      }
+    },
+    {
+      "reply": "ContractData",
+      "body": {
+        "reqId": "$reqId",
+        "contract": {
+          "conId": 700002,
+          "symbol": "SPY",
+          "secType": "OPT",
+          "lastTradeDateOrContractMonth": "20270115",
+          "strike": 595.0,
+          "right": "P",
+          "multiplier": "100",
+          "exchange": "SMART",
+          "currency": "USD",
+          "localSymbol": "SPY   270115P00595000",
+          "tradingClass": "SPY"
+        },
+        "contractDetails": {
+          "marketName": "SPY",
+          "minTick": "0.01",
+          "underConId": 756733
+        }
+      }
+    },
+    {
+      "reply": "ContractDataEnd",
+      "body": {
+        "reqId": "$reqId"
+      }
+    },
+    {
+      "expect": "PlaceOrderRequest",
+      "match": {
+        "contract": {
+          "secType": "BAG",
+          "symbol": "SPY",
+          "exchange": "SMART",
+          "currency": "USD",
+          "comboLegs": [
+            {
+              "conId": 700001,
+              "ratio": 1,
+              "action": "BUY",
+              "exchange": "SMART",
+              "openClose": 1,
+              "shortSalesSlot": 0,
+              "exemptCode": -1
+            },
+            {
+              "conId": 700002,
+              "ratio": 1,
+              "action": "SELL",
+              "exchange": "SMART",
+              "openClose": 1,
+              "shortSalesSlot": 0,
+              "exemptCode": -1
+            }
+          ]
+        },
+        "order": {
+          "action": "SELL",
+          "orderType": "LMT",
+          "lmtPrice": 1.25,
+          "totalQuantity": "2",
+          "tif": "DAY",
+          "orderRef": "paper-0-entry-1",
+          "account": "@fake-paper",
+          "transmit": true
+        }
+      }
+    },
+    {
+      "reply": "OpenOrder",
+      "body": {
+        "orderId": 3,
+        "contract": {
+          "conId": 28812380,
+          "symbol": "SPY",
+          "secType": "BAG",
+          "exchange": "SMART",
+          "currency": "USD",
+          "comboLegs": [
+            {
+              "conId": 700001,
+              "ratio": 1,
+              "action": "BUY",
+              "exchange": "SMART",
+              "openClose": 1
+            },
+            {
+              "conId": 700002,
+              "ratio": 1,
+              "action": "SELL",
+              "exchange": "SMART",
+              "openClose": 1
+            }
+          ]
+        },
+        "order": {
+          "clientId": 21,
+          "orderId": 3,
+          "permId": 1900000101,
+          "action": "BUY",
+          "totalQuantity": "2",
+          "orderType": "LMT",
+          "lmtPrice": 1.25,
+          "tif": "DAY",
+          "account": "@fake-paper",
+          "orderRef": "paper-0-entry-1",
+          "filledQuantity": "0"
+        },
+        "orderState": {
+          "status": "Submitted"
+        }
+      }
+    },
+    {
+      "expect": "AllOpenOrdersRequest"
+    },
+    {
+      "reply": "OpenOrder",
+      "body": {
+        "orderId": 3,
+        "contract": {
+          "conId": 28812380,
+          "symbol": "SPY",
+          "secType": "BAG",
+          "exchange": "SMART",
+          "currency": "USD",
+          "comboLegs": [
+            {
+              "conId": 700001,
+              "ratio": 1,
+              "action": "BUY",
+              "exchange": "SMART",
+              "openClose": 1
+            },
+            {
+              "conId": 700002,
+              "ratio": 1,
+              "action": "SELL",
+              "exchange": "SMART",
+              "openClose": 1
+            }
+          ]
+        },
+        "order": {
+          "clientId": 21,
+          "orderId": 3,
+          "permId": 1900000101,
+          "action": "BUY",
+          "totalQuantity": "2",
+          "orderType": "LMT",
+          "lmtPrice": 1.25,
+          "tif": "DAY",
+          "account": "@fake-paper",
+          "orderRef": "paper-0-entry-1",
+          "filledQuantity": "0"
+        },
+        "orderState": {
+          "status": "Submitted"
+        }
+      }
+    },
+    {
+      "reply": "OpenOrdersEnd",
+      "body": {}
+    }
+  ]
+}

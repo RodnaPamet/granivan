@@ -35,7 +35,7 @@ from granivan_core.errors import ErrorCodeLiteral, GranivanError
 from granivan_core.live_binding import LIVE_BINDING_ENABLED
 from granivan_core.settings import SecretDecl
 
-type BrokerServiceKind = Literal["alpaca-read", "ibkr-read"]
+type BrokerServiceKind = Literal["alpaca-read", "ibkr-read", "ibkr-orders"]
 type ExitStatus = Literal[64, 65, 66, 69, 70]
 
 _CONFIG_CODES: Final[frozenset[str]] = frozenset(
@@ -88,8 +88,25 @@ def _ibkr_read(binding: Binding) -> BrokerService:
     )
 
 
+def _ibkr_orders(binding: Binding) -> BrokerService:
+    # Step 1b2: the account id the gateway must open, as ibkr-read reads it, and the client
+    # token its one client, executor-<binding>, presents (§3.5; the executor's registry
+    # entry, packages/core/src/process-registry.ts, declares the same file and no other
+    # process does: tests/guards/order-service-client-token-is-held-by-its-executor-only.test.ts).
+    return BrokerService(
+        name=f"ibkr-orders-{binding}",
+        kind="ibkr-orders",
+        binding=binding,
+        module="granivan_broker_ibkr",
+        secrets=(
+            SecretDecl(f"ibkr-account-id-{binding}", "start-required", binding),
+            SecretDecl(f"ibkr-orders-client-token-{binding}", "start-required", binding),
+        ),
+    )
+
+
 BROKER_SERVICES: Final[dict[str, BrokerService]] = {
-    s.name: s for s in (f(b) for f in (_alpaca_read, _ibkr_read) for b in BINDINGS)
+    s.name: s for s in (f(b) for f in (_alpaca_read, _ibkr_read, _ibkr_orders) for b in BINDINGS)
 }
 
 

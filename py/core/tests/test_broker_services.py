@@ -27,6 +27,8 @@ def test_each_service_exists_once_per_binding_and_declares_only_its_bindings_sec
     assert sorted(BROKER_SERVICES) == [
         "alpaca-read-live",
         "alpaca-read-paper",
+        "ibkr-orders-live",
+        "ibkr-orders-paper",
         "ibkr-read-live",
         "ibkr-read-paper",
     ]
@@ -39,17 +41,33 @@ def test_each_service_exists_once_per_binding_and_declares_only_its_bindings_sec
         "alpaca-read-live",
         "ibkr-read-paper",
         "ibkr-read-live",
+        "ibkr-orders-paper",
+        "ibkr-orders-live",
     ]
     ibkr = BROKER_SERVICES["ibkr-read-paper"]
     assert (ibkr.module, [d.name for d in ibkr.secrets]) == (
         "granivan_broker_ibkr",
         ["ibkr-account-id-paper"],
     )
+    # Step 1b2: the order service holds the account id and its one client's token.
+    orders = BROKER_SERVICES["ibkr-orders-paper"]
+    assert (orders.module, [d.name for d in orders.secrets]) == (
+        "granivan_broker_ibkr",
+        ["ibkr-account-id-paper", "ibkr-orders-client-token-paper"],
+    )
 
 
 def test_the_live_ibkr_read_refuses_live_not_enabled_while_the_brake_holds() -> None:
     with pytest.raises(GranivanError) as caught:
         begin_start("ibkr-read", ["--process", "ibkr-read-live", "--config", "/nonexistent/c.yaml"])
+    assert caught.value.code == "LIVE_NOT_ENABLED" and status_of(caught.value.code) == 64
+
+
+def test_the_live_ibkr_orders_refuses_live_not_enabled_while_the_brake_holds() -> None:
+    with pytest.raises(GranivanError) as caught:
+        begin_start(
+            "ibkr-orders", ["--process", "ibkr-orders-live", "--config", "/nonexistent/c.yaml"]
+        )
     assert caught.value.code == "LIVE_NOT_ENABLED" and status_of(caught.value.code) == 64
 
 

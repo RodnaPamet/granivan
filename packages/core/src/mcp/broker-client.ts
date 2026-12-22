@@ -22,6 +22,12 @@ import { GranivanError } from '../errors.ts';
 import type { JsonRpcConnection } from './json-rpc.ts';
 
 export const MCP_PROTOCOL_VERSION = '2025-06-18';
+/**
+ * The key of initialize's `_meta` that carries an order service's client token (Step 1b2,
+ * §3.5): an order service serves one client, its Executor, and drops a connection whose
+ * initialize does not carry the token. The twin of granivan_core.mcp.client.CLIENT_TOKEN_META.
+ */
+export const CLIENT_TOKEN_META = 'granivan/client_token';
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -92,6 +98,8 @@ export interface BrokerClientOptions {
   /** The deadline of each request, in ms. */
   readonly timeoutMs: number;
   readonly clientName: string;
+  /** An order service's client token (Step 1b2), read by the caller from its secret file; sent once, in initialize. */
+  readonly clientToken?: string;
   /** Test-only hook between initialize and tools/list (the fake broker's control calls). */
   readonly beforeList?: (conn: JsonRpcConnection) => Promise<void>;
 }
@@ -114,7 +122,9 @@ export class BrokerClient {
 
   /** initialize, tools/list and the gate; refuses before any tool is called. */
   static async connect(conn: JsonRpcConnection, o: BrokerClientOptions): Promise<BrokerClient> {
-    const init = await conn.request('initialize', { protocolVersion: MCP_PROTOCOL_VERSION, capabilities: {}, clientInfo: { name: o.clientName, version: '1a' } }, o.timeoutMs);
+    const params: Record<string, unknown> = { protocolVersion: MCP_PROTOCOL_VERSION, capabilities: {}, clientInfo: { name: o.clientName, version: '1a' } };
+    if (o.clientToken !== undefined) params['_meta'] = { [CLIENT_TOKEN_META]: o.clientToken };
+    const init = await conn.request('initialize', params, o.timeoutMs);
     if (!isObject(init) || init['protocolVersion'] !== MCP_PROTOCOL_VERSION) throw new GranivanError('BROKER_TOOL_DRIFT', 'the remote speaks another MCP protocol version');
     conn.notify('notifications/initialized', {});
     if (o.beforeList !== undefined) await o.beforeList(conn);

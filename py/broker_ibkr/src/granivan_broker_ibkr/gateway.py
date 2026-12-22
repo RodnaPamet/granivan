@@ -6,12 +6,13 @@ is a coroutine submitted to it with a deadline (``run``). A call that misses its
 is cancelled and raises ``ReadTimeoutError``: a failed read, never an empty answer (G18),
 and never sent again (G7).
 
-``open`` connects with the role's clientId, read-only, and asks for nothing at start
-(``StartupFetchNONE``: no positions, orders or account updates the service did not ask
-for), then runs the health check (``health.check``). A connect that fails is "not
-started" when TCP never came up and "unhealthy" when it did (``TrackingConnection``
-records which). The session is opened again, with its health check, on the first call
-after the connection drops (item 4: "on every reconnect").
+``open`` connects with the role's clientId (read-only for ibkr-read; ibkr-orders, Step
+1b2, connects with ``readonly`` false, the only session that may place), and asks for
+nothing at start (``StartupFetchNONE``: no positions, orders or account updates the
+service did not ask for), then runs the health check (``health.check``). A connect that
+fails is "not started" when TCP never came up and "unhealthy" when it did
+(``TrackingConnection`` records which). The session is opened again, with its health
+check, on the first call after the connection drops (item 4: "on every reconnect").
 
 ``ib.RaiseRequestErrors`` is set, so an IBKR refusal of a request raises ``RequestError``
 in the caller rather than answering an empty list.
@@ -40,7 +41,8 @@ _SETTLE_TURNS: Final = 3
 
 
 class ReadTimeoutError(TimeoutError):
-    """A call into ib_async that missed its deadline; it was cancelled, not resent."""
+    """A call into ib_async that missed its deadline; it was cancelled, not resent. For a
+    write (Step 1b2) the request may have reached the gateway: its outcome is unknown."""
 
 
 class GatewayConnection(Protocol):
@@ -116,6 +118,7 @@ class GatewaySession:
         connect_timeout_ms: int,
         health_deadline_ms: int,
         connection_factory: ConnectionFactory = TrackingConnection,
+        readonly: bool = True,
     ) -> None:
         self._host = host
         self._port = port
@@ -124,6 +127,7 @@ class GatewaySession:
         self._connect_s = connect_timeout_ms / _MS_PER_S
         self._health_s = health_deadline_ms / _MS_PER_S
         self._factory = connection_factory
+        self._readonly = readonly
         self._thread = _LoopThread()
         self._ib: IB | None = None
         self.opens = 0
@@ -158,7 +162,7 @@ class GatewaySession:
                 self._port,
                 clientId=self._client_id,
                 timeout=self._connect_s,
-                readonly=True,
+                readonly=self._readonly,
                 fetchFields=StartupFetchNONE,
             )
         except (TimeoutError, ConnectionError, OSError, ValueError, RuntimeError):

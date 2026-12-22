@@ -296,7 +296,12 @@ export const Activity = z
 export const GetActivitiesInput = z.object({ since: InstantText }).strict().meta({ title: 'GetActivitiesInput' });
 export const GetActivitiesOutput = z.object({ ...readHeader, activities: z.array(Activity) }).strict().meta({ title: 'GetActivitiesOutput' });
 
-/** One execution; a correction is a new execution that names the one it corrects. */
+/**
+ * One execution; a correction is a new execution that names the one it corrects.
+ * `commission` is the commission and fees the broker reported for this execution, keyed by
+ * its execution id (IBKR's commission report, Step 1b2), or null where the broker has not
+ * reported one: never a zero standing in for an absent report.
+ */
 export const Execution = z
   .object({
     execution_id: z.string().regex(BROKER_ID),
@@ -308,6 +313,7 @@ export const Execution = z
     price: PriceForm,
     at: InstantText,
     corrects_execution_id: z.string().regex(BROKER_ID).nullable(),
+    commission: MoneyForm.nullable(),
     ...ownLicence,
   })
   .strict()
@@ -369,13 +375,27 @@ export const ReplaceOrderInput = z
   .meta({ title: 'ReplaceOrderInput' });
 export const ReplaceOrderOutput = OrderOutput.meta({ title: 'ReplaceOrderOutput' });
 
-/** The error body of a tool result with `isError: true`: a contract code and fixed text. */
+/**
+ * The error body of a tool result with `isError: true`: a contract code and fixed text.
+ *
+ * What a write's error says about the send (Step 1b2; §4.8, §6.4): BROKER_REQUEST_INVALID,
+ * BROKER_CLIENT_ORDER_ID_REUSED and the three GATEWAY_* codes are answered before anything
+ * reached the broker (the order was not sent); BROKER_ORDER_REJECTED is the broker's own
+ * status read back; BROKER_CALL_FAILED on a write means the request may have reached the
+ * broker and its outcome is unknown: it is never read as "not sent" (G7, G8).
+ * GATEWAY_RESTART_WINDOW: inside the gateway's configured daily restart window;
+ * GATEWAY_NOT_STARTED and GATEWAY_UNHEALTHY: the session was down and the reconnect's
+ * health check failed, before the first byte of the write.
+ */
 export const BROKER_TOOL_ERROR_CODES = [
   'BROKER_REQUEST_INVALID',
   'BROKER_CLIENT_ORDER_ID_REUSED',
   'BROKER_ORDER_NOT_FOUND',
   'BROKER_ORDER_REJECTED',
   'BROKER_CALL_FAILED',
+  'GATEWAY_RESTART_WINDOW',
+  'GATEWAY_NOT_STARTED',
+  'GATEWAY_UNHEALTHY',
 ] as const;
 export const BrokerToolError = z
   .object({ code: z.enum(BROKER_TOOL_ERROR_CODES), detail: z.string().max(512) })

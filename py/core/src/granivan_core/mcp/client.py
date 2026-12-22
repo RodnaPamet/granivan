@@ -38,6 +38,9 @@ JsonObject = dict[str, object]
 ToolModels = Mapping[str, tuple[type[BaseModel], type[BaseModel]]]
 
 DEFAULT_TIMEOUT_MS: Final = 10_000
+# The key of initialize's ``_meta`` that carries an order service's client token (Step 1b2;
+# the twin of CLIENT_TOKEN_META in packages/core/src/mcp/broker-client.ts).
+CLIENT_TOKEN_META: Final = "granivan/client_token"  # noqa: S105 - a key name, not a token
 
 
 class McpClient:
@@ -54,8 +57,11 @@ class McpClient:
         client_version: str = "0.0.0",
         timeout_ms: int = DEFAULT_TIMEOUT_MS,
         extension_prefixes: Sequence[str] = (),
+        client_token: str | None = None,
     ) -> None:
         self._transport = transport
+        # An order service's client token (Step 1b2, §3.5), sent once in initialize's _meta.
+        self._client_token = client_token
         self._pins = pins
         self._models = dict(models)
         self._needed = frozenset(needed)
@@ -79,14 +85,14 @@ class McpClient:
         if self._started:
             return
         try:
-            init = self._rpc(
-                "initialize",
-                {
-                    "protocolVersion": jsonrpc.PROTOCOL_VERSION,
-                    "capabilities": {},
-                    "clientInfo": self._client_info,
-                },
-            )
+            params: JsonObject = {
+                "protocolVersion": jsonrpc.PROTOCOL_VERSION,
+                "capabilities": {},
+                "clientInfo": self._client_info,
+            }
+            if self._client_token is not None:
+                params["_meta"] = {CLIENT_TOKEN_META: self._client_token}
+            init = self._rpc("initialize", params)
             if init.get("protocolVersion") != jsonrpc.PROTOCOL_VERSION:
                 raise BrokerContractError("BROKER_RESPONSE_INVALID", "another protocol version")
             info = init.get("serverInfo")

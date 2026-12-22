@@ -95,3 +95,26 @@ class IbkrReadSettings(GranivanSettings):
                 "client_ids.master must differ from client_ids.read and client_ids.health",
             )
         return None
+
+
+class IbkrOrdersSettings(IbkrReadSettings):
+    """ibkr-orders' configuration (Step 1b2): ibkr-read's keys, read the same way, plus two.
+
+    ibkr-orders connects with ``client_ids.orders`` (§6.4.1: one fixed clientId per binding,
+    so its orders stay modifiable across restarts) and serves its reads under
+    ``read_deadline_ms``. ``daily_restart`` is the same window: every send in it is refused
+    with GATEWAY_RESTART_WINDOW before anything reaches the gateway (item 6).
+
+    - ``write_deadline_ms``: one write's deadline, from the request to the read that states
+      its status (item 5). A write that misses it answers BROKER_CALL_FAILED, the outcome
+      not known, and is never sent again (G7).
+    - ``client_first_line_ms``: how long a new connection has to send its initialize with
+      the client token (item 2); a silent connection is closed, so it cannot hold the one
+      client slot.
+
+    The client token is not configuration: it is the secret file
+    ``ibkr-orders-client-token-<binding>`` (granivan_core.broker_services).
+    """
+
+    write_deadline_ms: Annotated[int, Field(ge=500, le=30_000)]
+    client_first_line_ms: Annotated[int, Field(ge=100, le=30_000)]

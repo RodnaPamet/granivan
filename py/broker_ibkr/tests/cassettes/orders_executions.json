@@ -1,0 +1,129 @@
+{
+  "header": {
+    "format": "granivan.ibkr-cassette/1",
+    "values": "synthetic",
+    "note": "Two leg executions of one combination, each with its execution id; IBKR reports the commission of the first only."
+  },
+  "server_version": 228,
+  "connect": "accept",
+  "steps": [
+    {
+      "expect": "handshake"
+    },
+    {
+      "reply": "handshake"
+    },
+    {
+      "expect": "StartApiRequest",
+      "match": {
+        "clientId": 21
+      }
+    },
+    {
+      "reply": "NextValidId",
+      "body": {
+        "orderId": 1
+      }
+    },
+    {
+      "reply": "ManagedAccounts",
+      "body": {
+        "accountsList": "@fake-paper"
+      }
+    },
+    {
+      "expect": "CurrentTimeRequest"
+    },
+    {
+      "reply": "CurrentTime",
+      "body": {
+        "currentTime": "1798124400"
+      }
+    },
+    {
+      "expect": "ExecutionRequest"
+    },
+    {
+      "reply": "ExecutionDetails",
+      "body": {
+        "reqId": "$reqId",
+        "contract": {
+          "conId": 700001,
+          "symbol": "SPY",
+          "secType": "OPT",
+          "lastTradeDateOrContractMonth": "20270115",
+          "strike": 600.0,
+          "right": "P",
+          "multiplier": "100",
+          "exchange": "SMART",
+          "currency": "USD",
+          "localSymbol": "SPY   270115P00600000",
+          "tradingClass": "SPY"
+        },
+        "execution": {
+          "orderId": 3,
+          "execId": "0000e1a7.0000b0c1.01.01",
+          "time": "20261221 15:01:00 UTC",
+          "acctNumber": "@fake-paper",
+          "exchange": "CBOE",
+          "side": "SLD",
+          "shares": "2",
+          "price": 2.1,
+          "permId": "1900000101",
+          "clientId": 21,
+          "cumQty": "2",
+          "avgPrice": 2.1,
+          "orderRef": "paper-0-entry-1"
+        }
+      }
+    },
+    {
+      "reply": "ExecutionDetails",
+      "body": {
+        "reqId": "$reqId",
+        "contract": {
+          "conId": 700002,
+          "symbol": "SPY",
+          "secType": "OPT",
+          "lastTradeDateOrContractMonth": "20270115",
+          "strike": 595.0,
+          "right": "P",
+          "multiplier": "100",
+          "exchange": "SMART",
+          "currency": "USD",
+          "localSymbol": "SPY   270115P00595000",
+          "tradingClass": "SPY"
+        },
+        "execution": {
+          "orderId": 3,
+          "execId": "0000e1a7.0000b0c2.01.01",
+          "time": "20261221 15:01:00 UTC",
+          "acctNumber": "@fake-paper",
+          "exchange": "CBOE",
+          "side": "BOT",
+          "shares": "2",
+          "price": 0.85,
+          "permId": "1900000101",
+          "clientId": 21,
+          "cumQty": "2",
+          "avgPrice": 0.85,
+          "orderRef": "paper-0-entry-1"
+        }
+      }
+    },
+    {
+      "reply": "CommissionAndFeesReport",
+      "body": {
+        "execId": "0000e1a7.0000b0c1.01.01",
+        "commissionAndFees": 1.3567,
+        "currency": "USD"
+      }
+    },
+    {
+      "reply": "ExecutionDetailsEnd",
+      "body": {
+        "reqId": "$reqId"
+      }
+    }
+  ]
+}
