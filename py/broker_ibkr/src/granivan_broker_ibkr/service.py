@@ -195,26 +195,28 @@ def _price_form(d: Dec) -> JsonObject:
     return {"currency": CURRENCY, "price": price_text(d)}
 
 
-def _commission(fill: Fill, exec_id: str) -> JsonObject | None:
-    """The commission and fees IBKR reported against this execution id (Step 1b2), or None
-    while IBKR has reported none: never a zero standing in for an absent report.
+def _commission(fill: Fill, exec_id: str) -> JsonObject:
+    """``{"commission": ...}``: the commission and fees IBKR reported against this execution
+    id (Step 1b2), or ``{}`` while IBKR has reported none (the field is absent): never a
+    zero standing in for an absent report.
 
     The amount is IBKR's own, exact: a fee may carry more digits than a cent, and is never
     rounded here. A report under another execution id, in another currency, or negative is
     an answer out of shape (a failed read)."""
     report = fill.commissionReport
     if not report.execId and report.commissionAndFees is None:
-        return None
+        return {}
     if report.execId != exec_id:
         raise ShapeError("a commission report of another execution")
     if is_absent(report.commissionAndFees):
-        return None
+        return {}
     if report.currency != CURRENCY:
         raise ShapeError("a commission IBKR did not state in USD")
     amount = to_dec(report.commissionAndFees)
     if amount.sign() < 0:
         raise ShapeError("a negative commission")
-    return {"amount": amount.to_fixed(max(2, amount.fraction_digits())), "currency": CURRENCY}
+    money = {"amount": amount.to_fixed(max(2, amount.fraction_digits())), "currency": CURRENCY}
+    return {"commission": money}
 
 
 @dataclass
@@ -589,9 +591,9 @@ class IbkrReadService:
                         "price": _price_form(to_dec(e.price)),
                         "at": at.to_canonical(),
                         "corrects_execution_id": None,
-                        "commission": _commission(f, e.execId),
                         "licence": OWN,
-                    },
+                    }
+                    | _commission(f, e.execId),
                 )
             )
         rows.sort(key=lambda r: (r[0].to_canonical(), r[1]))

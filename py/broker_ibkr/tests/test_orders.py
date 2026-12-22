@@ -428,11 +428,12 @@ def test_every_execution_carries_its_execution_id_and_its_commission_by_that_id(
             "0000e1a7.0000b0c2.01.01",
         ]
         assert all(x["client_order_id"] == REF for x in rows)
-        # IBKR reported the first leg's commission only: the second is null, never zero.
-        assert [x["commission"] for x in rows] == [
+        # IBKR reported the first leg's commission only: the second has none, never zero.
+        assert [x.get("commission") for x in rows] == [
             {"amount": "1.3567", "currency": "USD"},
             None,
         ]
+        assert "commission" not in rows[1]
         assert r.problems == [] and r.connections[0].finished
     finally:
         r.close()

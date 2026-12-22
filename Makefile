@@ -26,7 +26,7 @@ PAPER_ENV ?= /tmp/granivan-paper.env
 PAPER_COMPOSE := docker compose -f deploy/compose.paper.yml --env-file $(PAPER_ENV)
 PAPER_IN_CONTAINER := /etc/granivan/ibkr-read-paper.yaml
 
-.PHONY: paper-up paper-check paper-read paper-down
+.PHONY: paper-up paper-check paper-read paper-orders paper-down
 
 # Refuses unless the image digest and its cosign signature match deploy/ibgw/image.yaml.
 paper-up:
@@ -42,6 +42,11 @@ paper-check:
 
 paper-read: paper-check
 	$(PAPER_COMPOSE) up --detach --no-deps ibkr-read-paper
+
+# The order service (Step 1b2). It refuses to start (CONFIG_REFUSED) until probe (a)'s fact
+# file records the combination limit's sign convention (granivan_broker_ibkr.bag.SIGN_FACT).
+paper-orders: paper-check
+	$(PAPER_COMPOSE) up --detach --no-deps ibkr-orders-paper
 
 paper-down:
 	$(PAPER_COMPOSE) down --remove-orphans

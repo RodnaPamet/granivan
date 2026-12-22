@@ -49,6 +49,7 @@ export const NOT_CLIENTS: Readonly<Record<string, string>> = {
   'tests/py/test_ibkr_cassettes_hold_only_synthetic_values_and_fake_accounts.py': 'the guard over its cassettes',
   'tests/py/test_no_float_money.py': 'scans py/broker_* for float money',
   'tests/py/test_python_broker_path_never_retries.py': 'scans py/broker_* for retries (G7)',
+  'tests/guards/ibkr-orders-clients-are-declared.test.ts': "names this guard among ibkr-orders' non-clients",
   'tests/guards/order-service-client-token-is-held-by-its-executor-only.test.ts': "plants ibkr-orders' client token into ibkr-read's declarations",
   'tests/guards/ibkr-read-clients-are-declared.test.ts': 'this guard',
   'tests/guards/every-live-process-refuses.test.ts': 'starts the live entry and expects LIVE_NOT_ENABLED',

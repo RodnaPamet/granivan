@@ -194,6 +194,10 @@ class McpServer:
             return tool_result(answer.value, is_error=False)
         try:
             checked = tool.output_model.model_validate(answer)
-            return tool_result(cast(JsonObject, checked.model_dump(mode="json")), is_error=False)
+            # exclude_unset: an optional field the handler left out stays out. Written as
+            # null it would fail the contract, which tells absent from null (Step 1b2:
+            # an execution's commission is absent until the broker reports one).
+            dumped = checked.model_dump(mode="json", exclude_unset=True)
+            return tool_result(cast(JsonObject, dumped), is_error=False)
         except (ValidationError, CanonicalJsonError):
             return tool_error("BROKER_CALL_FAILED", _CALL_FAILED_DETAIL)

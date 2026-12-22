@@ -873,7 +873,7 @@ reader", "the spool writer", "the sealer" and "the verifier" name both languages
 | `HARD_CAP_EXCEEDED` | executor | A Mandate hard cap disagrees with the ticket; also sets REDUCING and pages |
 | `MANIFEST_NOT_PROMOTED` | executor, every live process at start | A running live-path digest is outside the promoted manifest (G31) |
 | `SCHEMA_OUT_OF_RANGE` | executor | The database schema is outside the manifest's accepted range |
-| `GATEWAY_RESTART_WINDOW` | executor | Inside the 10 minutes before the scheduled daily Gateway restart |
+| `GATEWAY_RESTART_WINDOW` | executor, ibkr-orders | Inside the 10 minutes before the scheduled daily Gateway restart. ibkr-orders refuses every place, cancel and replace with it before anything reaches the gateway, in the daily restart window of ibkr-read's configuration (Step 1b0); nothing was sent (Step 1b2) |
 | `SEND_BLOCKED` | executor | The journal or the trading state cannot be read and written |
 | `EXIT_RECON_STALE` | executor | The structure was not broker-reconciled within `exit_recon_max_age_s` |
 | `EXIT_STRUCTURE_FROZEN` | executor | The structure is FROZEN |
@@ -944,11 +944,11 @@ reader", "the spool writer", "the sealer" and "the verifier" name both languages
 | `BROKER_CLIENT_ORDER_ID_REUSED` | every broker service | A place or replace names a client order id the broker has already seen (Step 1a) |
 | `BROKER_ORDER_NOT_FOUND` | every broker service | No order carries the given client order id; never read as "not sent" without the journal's evidence rule (G8; Step 1a) |
 | `BROKER_ORDER_REJECTED` | every broker service | The venue rejected the order; the broker's reason is kept as received (Step 1a) |
-| `BROKER_CALL_FAILED` | every broker service and broker client | The broker did not answer, answered with an error the contract has no code for, or the call timed out; an outcome is not inferred from it (G7, G8; Step 1a) |
+| `BROKER_CALL_FAILED` | every broker service and broker client | The broker did not answer, answered with an error the contract has no code for, or the call timed out; an outcome is not inferred from it (G7, G8; Step 1a). On a place, cancel or replace it means the write may have reached the broker: its outcome is unknown, never retried (Step 1b2) |
 | `BROKER_RESPONSE_INVALID` | every broker client | A tool result fails the contract's output schema; the result is not used (Step 1a) |
 | `REPLAY_CLOCK_UNREACHABLE` | start, dev profile only | The dev stack's replay clock service gave no reading at start; the process does not start on another clock (G3; Step 1a2) |
-| `GATEWAY_NOT_STARTED` | ibkr-read, ibkr-orders, at start and on every reconnect | The IB Gateway health check found nothing listening on the gateway's API port: the gateway is not started. The service does not start, or the call fails; never a fallback to another gateway (Step 1b0) |
-| `GATEWAY_UNHEALTHY` | ibkr-read, ibkr-orders, at start and on every reconnect | The gateway accepted the TCP connection, but the API handshake failed or `reqCurrentTime` did not answer within its deadline. The service does not start, or the call fails (Step 1b0) |
+| `GATEWAY_NOT_STARTED` | ibkr-read, ibkr-orders, at start and on every reconnect | The IB Gateway health check found nothing listening on the gateway's API port: the gateway is not started. The service does not start, or the call fails; never a fallback to another gateway (Step 1b0). On an ibkr-orders write it means nothing was sent (Step 1b2) |
+| `GATEWAY_UNHEALTHY` | ibkr-read, ibkr-orders, at start and on every reconnect | The gateway accepted the TCP connection, but the API handshake failed or `reqCurrentTime` did not answer within its deadline. The service does not start, or the call fails (Step 1b0). On an ibkr-orders write it means nothing was sent: the session was down, stopping, or the write was over its pacing budget (Step 1b2) |
 
 Codes reserved for later phases; each is added with its step: `MODEL_PICK_NOT_IN_CANDIDATESET`
 (15c); `EXIT_SHAPE_NOT_PROVEN`, `ASSIGNMENT_MARGIN_SHORTFALL`, `WHEEL_SCOPE_UNDECIDED`

@@ -45,6 +45,8 @@ export const NOT_CLIENTS: Readonly<Record<string, string>> = {
   'packages/core/src/process-registry.ts': "declares the Executor's copy of its client token",
   'deploy/compose.paper.yml': 'defines the service, its client network and its secrets',
   'deploy/egress/vault.yaml': 'its empty egress block',
+  'deploy/README.md': 'says how the paper stack runs it',
+  Makefile: 'brings it up on the paper stack (paper-orders)',
   'tests/guards/ibkr-orders-clients-are-declared.test.ts': 'this guard',
   'tests/guards/order-service-client-token-is-held-by-its-executor-only.test.ts': 'the guard over its client token',
   'tests/guards/every-live-process-refuses.test.ts': 'starts the live entry and expects LIVE_NOT_ENABLED',

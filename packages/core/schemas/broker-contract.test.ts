@@ -236,7 +236,6 @@ describe("the account's own records carry the licence class OWN (Step 1b0 item 7
         price: { currency: 'USD', price: '1.25' },
         at,
         corrects_execution_id: null,
-        commission: null,
       },
     ],
   ] as const;

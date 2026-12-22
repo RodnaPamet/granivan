@@ -2218,7 +2218,7 @@
       "name": "get_executions",
       "kind": "read",
       "status": "APPROVED",
-      "definition_id": "a9f16f94e883494bf1c6a93a851e026fb90eba5afe4e9d6f22e89fe77cf4fd2b",
+      "definition_id": "969e553b154dec9c4a1bc923ce92661dbea12ba76c543dab34214cbfac58fbed",
       "definition": {
         "name": "get_executions",
         "description": "The execution stream from a cursor, keyed by execution id; a correction names the execution it corrects.",
@@ -2454,34 +2454,27 @@
                     "pattern": "^[\\x21-\\x7e]{1,64}$"
                   },
                   "commission": {
-                    "anyOf": [
-                      {
-                        "type": "object",
-                        "properties": {
-                          "amount": {
-                            "type": "string",
-                            "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
-                            "x-granivan-kind": "money"
-                          },
-                          "currency": {
-                            "type": "string",
-                            "enum": [
-                              "USD",
-                              "EUR"
-                            ]
-                          }
-                        },
-                        "required": [
-                          "amount",
-                          "currency"
-                        ],
-                        "additionalProperties": false,
-                        "title": "MoneyForm"
+                    "type": "object",
+                    "properties": {
+                      "amount": {
+                        "type": "string",
+                        "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+                        "x-granivan-kind": "money"
                       },
-                      {
-                        "type": "null"
+                      "currency": {
+                        "type": "string",
+                        "enum": [
+                          "USD",
+                          "EUR"
+                        ]
                       }
-                    ]
+                    },
+                    "required": [
+                      "amount",
+                      "currency"
+                    ],
+                    "additionalProperties": false,
+                    "title": "MoneyForm"
                   },
                   "licence": {
                     "type": "string",
@@ -2498,7 +2491,6 @@
                   "price",
                   "at",
                   "corrects_execution_id",
-                  "commission",
                   "licence"
                 ],
                 "additionalProperties": false,

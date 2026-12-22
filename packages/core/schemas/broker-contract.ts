@@ -299,8 +299,9 @@ export const GetActivitiesOutput = z.object({ ...readHeader, activities: z.array
 /**
  * One execution; a correction is a new execution that names the one it corrects.
  * `commission` is the commission and fees the broker reported for this execution, keyed by
- * its execution id (IBKR's commission report, Step 1b2), or null where the broker has not
- * reported one: never a zero standing in for an absent report.
+ * its execution id (IBKR's commission report, Step 1b2). It is absent where the broker has
+ * not reported one: never a zero standing in for an absent report. Absent, not null: a
+ * nullable object has no Swift mapping (UI-25, §4.1).
  */
 export const Execution = z
   .object({
@@ -313,7 +314,7 @@ export const Execution = z
     price: PriceForm,
     at: InstantText,
     corrects_execution_id: z.string().regex(BROKER_ID).nullable(),
-    commission: MoneyForm.nullable(),
+    commission: MoneyForm.optional(),
     ...ownLicence,
   })
   .strict()
