@@ -1,6 +1,6 @@
 // §3.4: every write the 0c tables refuse, for every LOGIN role of both bindings, with
 // SQLSTATE 42501. desk's INSERT into owner_command is the one permitted write
-// (role-grants.test.ts). No role reads owner_command (1g grants it); only the five
+// (role-grants.test.ts). Only executor reads owner_command (Step 1g, its poll); only the five
 // ledger roles (Step 0d, seam S1) and desk and validator_review (Step 0e) read
 // database_binding. The four roles without schema USAGE (Q12) cannot
 // even read the account alias columns.
@@ -25,7 +25,7 @@ const STATEMENTS = (base: string): string[] => [
   `UPDATE public.owner_command SET body = body`,
   `DELETE FROM public.owner_command`,
   `TRUNCATE public.owner_command`,
-  `SELECT command_id FROM public.owner_command`,
+  ...(base === 'executor' ? [] : [`SELECT command_id FROM public.owner_command`]),
   `INSERT INTO public.granivan_migration (name, sha256) VALUES ('x', 'y')`,
   `SELECT name FROM public.granivan_migration`,
   ...(PROMPT_ROLE_BASES.includes(base as never) ? [] : [`SELECT account_id FROM public.account`]),

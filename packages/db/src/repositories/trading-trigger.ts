@@ -45,6 +45,25 @@ export const TradingTriggerRepository = {
   },
 
 
+  /**
+   * Clears every held row of `code` (Step 1g: the owner's signed lift, applied by the
+   * Executor's owner-control step only; tests/guards/the-reconciler-never-clears-a-trigger-
+   * cancels-an-order-or-adopts.test.ts names the one caller). A lift clears every held row of
+   * the code, account and structure rows alike, so a hold placed again and again (the
+   * worker's, which cannot read what it holds) lifts as one. Returns the rows cleared; the
+   * database stamps cleared_at and cleared_by.
+   */
+  async clearCode(tx: Tx, accountId: AccountId, code: string): Promise<number> {
+    return tx.$executeRaw`UPDATE public.trading_trigger SET cleared_at = now()
+      WHERE account_id = ${accountId} AND code = ${code} AND cleared_at IS NULL`;
+  },
+
+  /** Clears every held structure row of one structure, of any code (the owner's signed unfreeze). */
+  async clearStructure(tx: Tx, accountId: AccountId, structureId: string): Promise<number> {
+    return tx.$executeRaw`UPDATE public.trading_trigger SET cleared_at = now()
+      WHERE account_id = ${accountId} AND scope = 'STRUCTURE' AND structure_id = ${structureId} AND cleared_at IS NULL`;
+  },
+
   async held(tx: Tx, accountId: AccountId): Promise<HeldTriggers> {
     const rows = await tx.tradingTrigger.findMany({
       where: { accountId, clearedAt: null },

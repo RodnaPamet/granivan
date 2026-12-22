@@ -33,6 +33,8 @@ test('the repository: every foreign key is indexed', () => {
     'ReconcilerFinding.explains',
     'RecorderSeal.account',
     'TradingTrigger.account',
+    'LadderState.account',
+    'ExecutorOwnerCommand.account',
     'Verdict.account',
     'Ticket.account',
     'Ticket.verdict',

@@ -12,6 +12,7 @@ export * from './ledger-ready.ts';
 export * from './probe-server.ts';
 export * from './readiness.ts';
 export * from './replay-clock-source.ts';
+export * from './clock-skew.ts';
 export * from './shutdown.ts';
 export * from './signing-key.ts';
 export * from './start.ts';

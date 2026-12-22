@@ -9,9 +9,10 @@ import path from 'node:path';
 import { GranivanError, PROFIT_TAKE_FACTS, codeOf, publicKeyFromPem, type OrderPathProcess, type ProfitTakeParameters } from '@granivan/core';
 import { SkeletonParameters } from '@granivan/core/schemas/analyzer.ts';
 import { createLedgerWritableReader, isLedgerWritable } from '@granivan/ledger';
-import type { ExtendContext, ProcessExtension } from '@granivan/runtime';
+import { sntpReference, type ExtendContext, type ProcessExtension } from '@granivan/runtime';
 import { dbClockOf, type ExecutorDeps } from './deps.ts';
-import { hardCapsReader } from './hard-caps.ts';
+import { hardCapsReader, ownerPublicKeyReader } from './hard-caps.ts';
+import { ladderReader } from './owner-control.ts';
 import { brokerToolPins, clientTokenReader, tcpOrderService } from './order-service.ts';
 import { reconciledFromJournal } from './reconciled.ts';
 import { createExecutor } from './run.ts';
@@ -57,6 +58,8 @@ export function executorDeps(ctx: ExtendContext): ExecutorDeps {
     sealerSeenLimitMs: ledger.sealerSeenLimitMs,
     oldestUnsealedLimitMs: ledger.oldestUnsealedLimitMs,
   });
+  const ownerKey = ownerPublicKeyReader(ctx.secretsRoot, ctx.entry);
+  const base = { db: ctx.db, binding: ctx.binding, accountAlias: x.accountAlias };
   return {
     db: ctx.db,
     binding: ctx.binding,
@@ -85,6 +88,16 @@ export function executorDeps(ctx: ExtendContext): ExecutorDeps {
       profitTakeParameters: profitTakeParametersReader(x.skeletonParametersFile),
       profitTakeFacts: PROFIT_TAKE_FACTS,
     },
+    ownerControl: { dir: x.ownerControlDir, widenDwellMicros: BigInt(x.ladderWidenDwellSeconds) * 1_000_000n, publicKey: ownerKey },
+    ladder: ladderReader(base, ownerKey),
+    clockSkew:
+      x.clockSkew === null
+        ? null
+        : {
+            reference: sntpReference(ctx.clock, x.clockSkew.ntpHost, x.clockSkew.ntpPort, x.clockSkew.timeoutMs),
+            maxSkewMicros: BigInt(x.clockSkew.maxSkewMs) * 1000n,
+            intervalMicros: BigInt(x.clockSkew.intervalSeconds) * 1_000_000n,
+          },
   };
 }
 

@@ -11,7 +11,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdtempSync, writeFileSync, chmodSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { GranivanError, canonicalJsonText, contentId, createLogger, generateKeyPairPem, Instant, InMemoryMetrics, Money, privateKeyFromPem, publicKeyFromPem, signHardCaps, signTicket, systemClock, type Clock } from '@granivan/core';
+import { GranivanError, canonicalJsonText, contentId, createLogger, generateKeyPairPem, Instant, InMemoryMetrics, Money, privateKeyFromPem, publicKeyFromPem, signHardCaps, signTicket, systemClock, type Clock, type LadderReading } from '@granivan/core';
 import type { HardCapsBody } from '@granivan/core/schemas/executor.ts';
 import type { TicketBody } from '@granivan/core/schemas/validator.ts';
 import { AccountRepository, ExecutorRepository, ValidatorRepository, type AccountId, type DbClient, type Tx } from '@granivan/db';
@@ -326,10 +326,18 @@ export function depsFor(db: DbClient, alias: string, port: number, over: Partial
     spool: null,
     reconciled: NO_RECONCILER,
     reconciler: { runs: false, intervalMicros: 60_000_000n, legSkewMicros: 10_000_000n, profitTakeParameters: async () => SKELETON_EXITS, profitTakeFacts: PROFIT_TAKE_FACTS },
+    // Step 1g: the tests of Steps 1e to 1f send at AUTOMATIC with no owner-control directory and
+    // no clock-skew check; the ladder, owner-control and skew tests inject their own.
+    ownerControl: null,
+    ladder: async () => AUTOMATIC_LADDER,
+    clockSkew: null,
     ...over,
   };
   return { db, deps, logged };
 }
+
+/** The ladder at AUTOMATIC on PAPER, as the owner's signed moves would leave it. */
+export const AUTOMATIC_LADDER: LadderReading = { binding: 'PAPER', stored: 'AUTOMATIC', effective: 'AUTOMATIC', narrowedBy: null };
 
 /** The database clock shifted by `micros` (a week of simulated time, the absent rule's wait). */
 export const shiftedDbNow =

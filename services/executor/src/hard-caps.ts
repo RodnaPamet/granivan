@@ -52,6 +52,22 @@ export function hardCapsReader(file: string, secretsRoot: string, entry: OrderPa
   };
 }
 
+/**
+ * Step 1g: the stub owner key's public half (the hard-caps signer's, until Step 4h enrols the
+ * owner's devices), for owner commands and ladder rows; null when absent or malformed.
+ */
+export function ownerPublicKeyReader(secretsRoot: string, entry: OrderPathProcess): () => Promise<Uint8Array | null> {
+  const decl = entry.secrets.find((s) => s.kind === 'hard-caps-public-key');
+  return async () => {
+    if (decl === undefined) return null;
+    try {
+      return publicKeyFromPem(await readFile(path.join(secretsRoot, decl.name), 'utf8'));
+    } catch {
+      return null;
+    }
+  };
+}
+
 export interface Own {
   readonly binding: 'paper' | 'live';
   readonly accountAlias: string;

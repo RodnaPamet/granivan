@@ -240,6 +240,45 @@ describe('§6.4.5: each failed check refuses with its code, pages, and sends not
   });
 });
 
+describe('entering REDUCING or HALTED (Step 1g item 6, §5.4)', () => {
+  test.each(['RECONCILIATION_BREAK', 'HALT'])('%s cancels every working entry once and leaves the resting profit-take', async (code) => {
+    // A filled structure with its profit-take resting at the broker, and a second entry working.
+    const s = await enteredStructure();
+    const { out: exitOut } = await exitWith(intentFor(s), { reconciled: reconciledAs(s) });
+    expect(exitOut.kind).toBe('SENT');
+    const issued = await issueTicket(ALIAS, accountId, await sealStandIn(accountId));
+    const h = depsFor(db, ALIAS, fake.port);
+    const ex = createExecutor(h.deps);
+    try {
+      const sent = (await ex.pass()).entries.find((e) => e.ticketId === issued.ticketId);
+      if (sent?.kind !== 'SENT') throw new Error('the second entry was not sent');
+      const working = sent.clientOrderId;
+      const cancels = async () => (await fakeState(fake)).calls.filter((c) => c === 'cancel_order').length;
+      const before = await cancels();
+      await db.transaction((tx) => TradingTriggerRepository.hold(tx, accountId, { code, scope: 'ACCOUNT', structureId: null, once: false }));
+
+      const report = await ex.pass();
+      expect(report.cancelled?.map((c) => c.clientOrderId)).toEqual([working]);
+      const row = await db.transaction((tx) => ExecutorRepository.journalRow(tx, accountId, working));
+      expect(row?.state).toBe('CANCEL_ATTEMPTED');
+      const st = await fakeState(fake);
+      expect(st.orders.find((o) => o.client_order_id === working)?.status).toBe('CANCELED');
+      // The profit-take rests untouched: still working at the broker, no cancel named it.
+      const exits = await placedExits(s);
+      expect(exits.map((e) => e.state)).toEqual(['ACKNOWLEDGED']);
+      expect(st.orders.find((o) => o.client_order_id === exits[0]?.clientOrderId)?.status).not.toBe('CANCELED');
+      expect((await cancels()) - before).toBe(1);
+
+      // Never resent: the next pass settles it on the broker's record and cancels nothing.
+      const again = await ex.pass();
+      expect(again.cancelled).toEqual([]);
+      expect((await cancels()) - before).toBe(1);
+    } finally {
+      await ex.release();
+    }
+  });
+});
+
 describe('at most one working exit per structure (G38)', () => {
   test('a second exit while the first works is refused EXIT_WORKING_EXIT_EXISTS', async () => {
     const s = await enteredStructure();
