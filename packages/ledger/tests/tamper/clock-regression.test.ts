@@ -47,7 +47,10 @@ test('a sealer behind a row 3 s ahead records FAILURE, is not HALTED, and seals 
       try {
         await rig.writer.seal(synthetic(chain, 'waits for the clock'));
         await until(() => rig.events.some((e) => e.type === 'sealer.failure' && e.code === 'LEDGER_CLOCK_REGRESSION'), 10_000, 'a FAILURE');
+        // The sealer emits its failure event before it writes the FAILURE status row, so
+        // wait for the row before reading its verdict. Once written, it must say UNWRITABLE.
         await withConn('worker', 'paper', async (c) => {
+          await until(async () => (await verdict(c, chain, rig.processName)).reason !== 'NO_ROW', 10_000, 'the FAILURE status row');
           expect(await verdict(c, chain, rig.processName)).toEqual({ verdict: 'UNWRITABLE', reason: 'LATEST_ATTEMPT_FAILED' });
         }, db);
         expect(rig.sealer.state).toBe('RUNNING');
