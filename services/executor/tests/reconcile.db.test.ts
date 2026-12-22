@@ -3,7 +3,8 @@
 // account's whole journal with everything the broker holds, so no two tests share either.
 //
 // - each fault of Step 1a: a late fill after a cancel, a leg skew of 8 s (and one past
-//   leg_skew_s), an assignment (and AL-16's activity that posts after the position changed),
+//   leg_skew_s), an assignment (and AL-16's activity that posts after the position changed;
+//   and on a service with no activity feed, as the IBKR order service, a held break that is never an event),
 //   an auto-liquidation, a contract shared by two structures, and 404 for 20 s;
 // - a missing profit-take placed exactly once, and recorded with its reason while Step 1b2's
 //   facts are missing;
@@ -334,6 +335,49 @@ describe("Step 1a's faults (hardening 1, 2, 3, 8, 10)", () => {
       // No new break once explained.
       await runOnce(h, c);
       expect((await findings(c)).filter((f) => f.kind === 'POSITION_BREAK')).toHaveLength(1);
+    });
+  });
+
+  test('on a service with no activity feed (the IBKR order service): an assignment stays a held break, never read as an event, and the account still reaches the Observer', async () => {
+    // The owner's rulings of 2026-12-22: the IBKR order service serves get_account, and no get_activities
+    // (IBKR's API has none). A position change no execution explains is then a break, never
+    // guessed to be an assignment (G8), and the account, positions and open orders of the run
+    // are the reconciled records the Observer reads (item 1).
+    await withCtx('recon-14', async (c) => {
+      const sid = await enter(c);
+      await c.fake.control('fake/configure', { faults: { assignment: true } });
+      const h = reconciling(c);
+      const real = h.deps.orders;
+      const asked: string[] = [];
+      const ibkrOrders: OrderServiceConnector = {
+        open: async () => {
+          const s = await real.open();
+          return {
+            connection: s.connection,
+            lists: (name) => name !== 'get_activities' && s.lists(name),
+            call: (name, args) => {
+              asked.push(name);
+              return s.call(name, args);
+            },
+            close: () => s.close(),
+          };
+        },
+      };
+      const t = reconciling(c, { orders: ibkrOrders });
+      expect(await runOnce(t, c)).toMatchObject({ ran: true, outcome: 'BREAK' });
+      await c.fake.control('fake/advance_clock', { seconds: 30 });
+      await runOnce(t, c);
+      expect(asked).not.toContain('get_activities');
+      expect(asked.filter((x) => x === 'get_account')).toHaveLength(2);
+      // The fake posted the assignment's activity, but nothing read it: one held break, no event.
+      expect((await breaks(c)).map((f) => f.kind)).toEqual(['POSITION_BREAK']);
+      expect(await held(c)).toEqual(['RECONCILIATION_BREAK/ACCOUNT/-', `RECONCILIATION_BREAK/STRUCTURE/${sid}`]);
+      expect(pages(t, 'BROKER_EVENT')).toBe(0);
+      expect((await runs(c)).map((r) => JSON.parse(r.body) as { activities_read: boolean }).map((b) => b.activities_read)).toEqual([false, false]);
+      const worker = await connectAs('worker', 'paper');
+      const state = await worker.query<{ body: string }>('SELECT body FROM public.reconciled_state WHERE account_id = $1', [c.accountId]).finally(() => worker.close());
+      expect(state).toHaveLength(2);
+      for (const r of state) expect(JSON.parse(r.body)).toMatchObject({ broker: 'ibkr', account: { currency: 'USD' } });
     });
   });
 

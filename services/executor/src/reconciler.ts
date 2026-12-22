@@ -6,8 +6,9 @@
 // One run:
 //
 // 1. The broker, on the pass's session: positions, the open orders, the completed orders and
-//    the activities of the lookback, the day's executions, the account (where the service
-//    lists `get_activities` and `get_account`), and the positions again. A read that fails, or
+//    the activities of the lookback (where the service lists `get_activities`: the IBKR order service
+//    does not, IBKR's API having no activity feed), the day's executions, the account, and
+//    the positions again. A read that fails, or
 //    two position reads that differ (a fill between them), and the run stops: nothing is
 //    compared, recorded or held (a broker it cannot read is not a break), and it pages.
 // 2. One transaction: every execution kept once (order_execution); the journal rows they and
@@ -21,8 +22,9 @@
 //    structure at the venue when it touches none it can name (G10); the filled quantity and
 //    the average price beside each order (order_fill); an UNKNOWN row that exactly one broker
 //    record carries moved RECONCILED_PRESENT and on to that record's state (G7, G8: never by a
-//    timer); the run itself (reconciliation) and, when the account was read, the records the
-//    Observer reads (reconciled_state). A journal it cannot read or write sets SEND_BLOCKED.
+//    timer); the run itself (reconciliation) and the records the Observer reads
+//    (reconciled_state: the account, positions and open orders of these reads). A journal
+//    it cannot read or write sets SEND_BLOCKED.
 // 3. After the commit: a page for each new finding; then every OPEN structure without a
 //    working exit gets its profit-take through exitOne (once: a reconciler repair is placed
 //    at most once per structure), or a recorded reason (PROFIT_TAKE_MISSING, G38).
@@ -126,7 +128,7 @@ interface BrokerReads {
   readonly openIds: ReadonlySet<string>;
   readonly executions: readonly ExecForm[];
   readonly activities: z.infer<typeof GetActivitiesOutput>['activities'] | null;
-  readonly account: z.infer<typeof GetAccountOutput> | null;
+  readonly account: z.infer<typeof GetAccountOutput>;
 }
 
 const notRun = (detail: string): ReconcileOutcome => ({ ran: false, outcome: null, detail, findings: [], structures: [], repairs: [] });
@@ -153,12 +155,8 @@ async function readBroker(s: OrderSession): Promise<BrokerReads | string> {
     if (!a.ok) return `get_activities answered ${a.code}`;
     activities = a.value.activities;
   }
-  let account: BrokerReads['account'] = null;
-  if (s.lists('get_account')) {
-    const a = await s.call<z.infer<typeof GetAccountOutput>>('get_account', {});
-    if (!a.ok) return `get_account answered ${a.code}`;
-    account = a.value;
-  }
+  const account = await s.call<z.infer<typeof GetAccountOutput>>('get_account', {});
+  if (!account.ok) return `get_account answered ${account.code}`;
   const again = await s.call<z.infer<typeof GetPositionsOutput>>('get_positions', {});
   if (!again.ok) return `get_positions answered ${again.code}`;
   if (canonicalJsonText(again.value.positions) !== canonicalJsonText(first.value.positions)) return 'TORN';
@@ -172,7 +170,7 @@ async function readBroker(s: OrderSession): Promise<BrokerReads | string> {
     openIds: new Set(open.value.orders.map((o) => o.broker_order_id)),
     executions: execs.value.executions,
     activities,
-    account,
+    account: account.value,
   };
 }
 
@@ -415,7 +413,7 @@ async function compare(tx: Tx, deps: ExecutorDeps, accountId: AccountId, reason:
       activities_read: b.activities !== null,
     }),
   );
-  if (b.account !== null) {
+  {
     const body = ReconciledStateBody.safeParse({
       schema_version: 1,
       broker: b.broker,

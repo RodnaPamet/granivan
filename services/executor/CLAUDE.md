@@ -66,9 +66,12 @@ rules that bind this directory. A new rule that binds it goes here.
   priced by `profitTakeExitIntent`; while Step 1b2's facts are missing it is recorded as
   PROFIT_TAKE_MISSING and nothing is sent. `src/reconciled.ts` reads the latest
   `reconciliation` row: only a structure that run attributed OPEN passes the exit's
-  reconciliation check. The order service's `get_activities` and `get_account` are
-  optional tools (`EXECUTOR_OPTIONAL_TOOLS`): without activities every position change is a
-  break; without the account no `reconciled_state` row is written. The dev stack runs no
+  reconciliation check. The account (`get_account`) is a needed tool, so every completed
+  run writes the `reconciled_state` row the Observer reads; ibkr-orders serves it since the
+  owner's ruling of 2026-12-22. `get_activities` is the one optional tool
+  (`EXECUTOR_OPTIONAL_TOOLS`): ibkr-orders does not serve it (IBKR's API has no activity
+  feed), and without it every position change no execution explains is a held break,
+  never read as an event (G8; `tests/reconcile.db.test.ts`). The dev stack runs no
   Reconciler (`dev_reconciler.run: false`).
 - Named constants: `UNKNOWN_SCOPE` (OD-06's default) and the trigger codes in
   `src/send.ts` and `src/entry.ts`; `ABSENT_MIN_WAIT_S`, `ABSENT_MIN_LOOKUPS` in

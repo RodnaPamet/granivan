@@ -1,6 +1,6 @@
 -- Eight PAPER accounts for the paper template, with fake broker numbers, six more the
 -- Executor's tests hold triggers on (Step 1e), so no other test reads their trading state,
--- and thirteen the Reconciler's tests use one each (Step 1e2): a run compares an account's
+-- and fourteen the Reconciler's tests use one each (Step 1e2): a run compares an account's
 -- whole journal with the broker, so no two of its tests share one.
 -- No LIVE row is seeded anywhere (OD-89). account_id is drawn by the account_guard trigger.
 INSERT INTO account (alias, broker_account_number, binding) VALUES
@@ -30,4 +30,5 @@ INSERT INTO account (alias, broker_account_number, binding) VALUES
   ('recon-10', 'TESTPAPER24', 'PAPER'),
   ('recon-11', 'TESTPAPER25', 'PAPER'),
   ('recon-12', 'TESTPAPER26', 'PAPER'),
-  ('recon-13', 'TESTPAPER27', 'PAPER');
+  ('recon-13', 'TESTPAPER27', 'PAPER'),
+  ('recon-14', 'TESTPAPER40', 'PAPER');
