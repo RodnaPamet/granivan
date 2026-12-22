@@ -5,6 +5,8 @@
 // - the broker states another close: a hold CALENDAR_NOT_COVERED on the account (REDUCING);
 // - the read fails (the broker states no hours for the day): the same hold;
 // - the table does not cover the day: the same hold, without a read;
+// - however many checks fail, one hold is held (the owner's ruling of 2026-12-22: the worker
+//   reads the held rows and places CALENDAR_NOT_COVERED only when none is held);
 // - the broker's hours are never adopted: the table the cycle reads is unchanged after a run.
 // The comparison itself is pure (hoursDisagreement) and tested row by row.
 import { randomUUID } from 'node:crypto';
@@ -112,7 +114,7 @@ async function accountOf(alias: string): Promise<AccountId> {
   }
 }
 
-/** The account's held triggers, read as executor (the worker has no SELECT on trading_trigger). */
+/** The account's held triggers, read as executor (the role that clears them). */
 async function heldOn(accountId: AccountId): Promise<{ code: string; scope: string; held_by: string }[]> {
   const c = await connectAs('executor', 'paper');
   try {
@@ -198,7 +200,7 @@ test('a failed market-hours read holds REDUCING with CALENDAR_NOT_COVERED', asyn
   expect(reducing(held)).toBe('REDUCING');
 });
 
-test('a day the table does not cover holds REDUCING with CALENDAR_NOT_COVERED, without a read', async () => {
+test('a day the table does not cover holds REDUCING with CALENDAR_NOT_COVERED, without a read, and three failing checks hold it once', async () => {
   const account = await accountOf('hold-6');
   let reads = 0;
   const counted = services('hold-6', {
@@ -210,5 +212,10 @@ test('a day the table does not cover holds REDUCING with CALENDAR_NOT_COVERED, w
   // 2027-01-05: after the dev day's table ends (2026-12-24).
   expect(await runCheck(counted, at(Instant.parse('2027-01-05T14:05:00.000000Z')))).toEqual({ outcome: 'refused_recorded' });
   expect(reads).toBe(0);
+  expect(await heldOn(account)).toEqual(HELD);
+  // Two more failing checks, on the next days: each is refused and pages, and the hold is not repeated.
+  for (const d of ['2027-01-06', '2027-01-07']) {
+    expect(await runCheck(counted, at(Instant.parse(`${d}T14:05:00.000000Z`)))).toEqual({ outcome: 'refused_recorded' });
+  }
   expect(await heldOn(account)).toEqual(HELD);
 });

@@ -254,7 +254,7 @@ test('a missing chain is a recorded refusal at MARKET_DATA, with the records rea
   expect(tradingStateOf({ ok: true, held: held.map((h) => ({ code: h.code, scope: 'ACCOUNT' as const, structureId: null })) }).state).toBe('REDUCING');
 });
 
-/** The account's held triggers, read as executor (the worker has no SELECT on trading_trigger). */
+/** The account's held triggers, read as executor (the role that clears them). */
 async function heldOn(accountId: AccountId): Promise<{ code: string; scope: string; held_by: string }[]> {
   const c = await connectAs('executor', 'paper');
   try {
@@ -293,6 +293,12 @@ test('a table that ends inside the expiry window is CALENDAR_NOT_COVERED, never 
   expect(await proposalsOn(account)).toEqual([]);
   const c = cycleOf((await cyclesOn(account))[0]);
   expect(c.refusal).toEqual({ status: 'PRESENT', code: 'CALENDAR_NOT_COVERED', stage: 'SESSION' });
+  expect(await heldOn(account)).toEqual([{ code: 'CALENDAR_NOT_COVERED', scope: 'ACCOUNT', held_by: 'worker_paper' }]);
+  // The next day's cycle is refused the same way and recorded, and the hold is not repeated
+  // (the owner's ruling of 2026-12-22: the worker places a code only when none is held).
+  const nextDay: Clock = { now: () => IN_SESSION.plusMicros(86_400_000_000n), monotonicNs: () => systemClock.monotonicNs() };
+  expect(await runCycle(services('hold-2', { sessionTable: () => cut }), nextDay)).toEqual({ outcome: 'refused_recorded' });
+  expect((await cyclesOn(account)).length).toBe(2);
   expect(await heldOn(account)).toEqual([{ code: 'CALENDAR_NOT_COVERED', scope: 'ACCOUNT', held_by: 'worker_paper' }]);
 });
 
