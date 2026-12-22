@@ -95,6 +95,12 @@ export interface BrokerClientOptions {
   readonly pins: ReadonlyMap<string, BrokerToolPin>;
   /** The tools this caller uses; a remote without one of them is refused. */
   readonly needed: readonly BrokerToolName[];
+  /**
+   * Tools this caller uses when the remote lists them (Step 1e2: the Reconciler's activities
+   * and account reads, which the IBKR order service does not serve). One the remote lists is pinned and
+   * callable like a needed one; one it does not list is refused at the call, nothing sent.
+   */
+  readonly optional?: readonly BrokerToolName[];
   /** The deadline of each request, in ms. */
   readonly timeoutMs: number;
   readonly clientName: string;
@@ -130,8 +136,15 @@ export class BrokerClient {
     if (o.beforeList !== undefined) await o.beforeList(conn);
     const listed = await conn.request('tools/list', {}, o.timeoutMs);
     if (!isObject(listed) || !Array.isArray(listed['tools'])) throw new GranivanError('BROKER_RESPONSE_INVALID', 'tools/list did not answer a list of tools');
-    checkRemoteTools(listed['tools'] as unknown[], o.pins, o.needed);
-    return new BrokerClient(conn, o.timeoutMs, new Set(o.needed));
+    const remote = listed['tools'] as unknown[];
+    checkRemoteTools(remote, o.pins, o.needed);
+    const names = new Set(remote.map((d) => (isObject(d) && typeof d['name'] === 'string' ? d['name'] : '')));
+    return new BrokerClient(conn, o.timeoutMs, new Set([...o.needed, ...(o.optional ?? []).filter((n) => names.has(n))]));
+  }
+
+  /** Whether this client may call `name`: a needed tool, or an optional one the remote listed. */
+  lists(name: BrokerToolName): boolean {
+    return this.allowed.has(name);
   }
 
   /** Calls one tool. Arguments are checked before sending; the result after. Never retried. */

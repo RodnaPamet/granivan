@@ -64,6 +64,9 @@ const ORDER_PATH_CODES = [
   // hard-caps file, and an order whose outcome is not known: its page and its trigger code).
   'CYCLE_RECORD_NOT_SEALED', 'JOURNAL_STATE_CONFLICT', 'JOURNAL_TRANSITION_INVALID', 'HARD_CAPS_UNVERIFIED',
   'ORDER_OUTCOME_UNKNOWN',
+  // Step 1e2: the Reconciler (a break, a typed broker event, a missing profit-take with its
+  // recorded reason, and ADOPT_POSITION refused until Step 1g builds the command).
+  'RECONCILIATION_BREAK', 'BROKER_EVENT', 'PROFIT_TAKE_MISSING', 'ADOPT_POSITION_UNAVAILABLE',
 ] as const;
 
 /** Codes of libraries and tools no order-path process raises (each listed in its package's CLAUDE.md). */

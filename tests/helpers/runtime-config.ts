@@ -78,6 +78,7 @@ export function validConfig(kind: ProcessKind, profile: Profile): Doc {
   }
   if (kind === 'validator') doc['validator'] = VALIDATOR_FIXTURE(binding);
   if (kind === 'executor') doc['executor'] = EXECUTOR_FIXTURE(binding);
+  if (kind === 'executor' && profile === 'dev') doc['dev_reconciler'] = { run: false };
   return doc;
 }
 
@@ -92,6 +93,9 @@ export const EXECUTOR_FIXTURE = (binding: 'paper' | 'live'): Doc => ({
   quote_max_age_ms: 10_000,
   limit_tick: '0.01',
   exit_recon_max_age_s: 300,
+  recon_interval_s: 60,
+  leg_skew_s: 10,
+  skeleton_parameters_file: '/app/py/quant/skeleton/spy_skeleton.json',
   gateway_restart: { time_et: '23:45', window_before_minutes: 5, window_after_minutes: 20 },
 });
 

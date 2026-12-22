@@ -1,7 +1,7 @@
 // What the Executor's work needs (Step 1e), wired from the process in extension.ts and from
 // real Postgres and the fake broker in tests. Nothing here is a journal stand-in: the journal,
 // the lease, the nonce, the triggers and the ledger are the database's.
-import { GranivanError, Instant, type Clock, type ErrorCode, type Logger, type Price } from '@granivan/core';
+import { GranivanError, Instant, type Clock, type ErrorCode, type Logger, type Price, type ProfitTakeFacts, type ProfitTakeParameters } from '@granivan/core';
 import { AccountRepository, ExecutorRepository, type AccountId, type DbClient, type Tx } from '@granivan/db';
 import type { ChainId, LedgerRecordInput } from '@granivan/ledger';
 import type { Usd } from './arithmetic.ts';
@@ -19,6 +19,20 @@ export interface RecordSpool {
 export interface SendHooks {
   afterCommit?(state: 'RESERVED' | 'SEND_ATTEMPTED', clientOrderId: string): Promise<void> | void;
   afterSend?(clientOrderId: string): Promise<void> | void;
+}
+
+/** The Reconciler's settings (Step 1e2). */
+export interface ReconcilerSettings {
+  /** False only on the dev stack (`dev_reconciler.run`); paper and live always reconcile. */
+  readonly runs: boolean;
+  /** RECON_INTERVAL_S, in microseconds: the timer on the database clock. */
+  readonly intervalMicros: bigint;
+  /** §6.4.6's `leg_skew_s`, in microseconds on the broker's clock. */
+  readonly legSkewMicros: bigint;
+  /** The skeleton parameter file's `exits` group (Step 1c); throws when it cannot be read. */
+  readonly profitTakeParameters: () => Promise<ProfitTakeParameters>;
+  /** Step 1b2's two fact files; while either is null no profit-take is sent. */
+  readonly profitTakeFacts: ProfitTakeFacts;
 }
 
 export interface ExecutorDeps {
@@ -48,6 +62,7 @@ export interface ExecutorDeps {
   readonly ledgerWritable: (chainId: ChainId) => Promise<boolean>;
   readonly spool: RecordSpool | null;
   readonly reconciled: ReconciledStructures;
+  readonly reconciler: ReconcilerSettings;
   readonly hooks?: SendHooks;
 }
 

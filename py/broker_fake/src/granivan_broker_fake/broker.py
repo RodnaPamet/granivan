@@ -36,6 +36,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
+from functools import partial
 from typing import Final, Literal, cast
 
 from pydantic import BaseModel, ValidationError
@@ -484,22 +485,32 @@ class FakeBroker:
             row.average_price = price
         row.quantity = new
 
-    def _assign_shorts(self) -> None:
+    def _assign_shorts(self, activity_after_seconds: int = 0) -> None:
+        """Assign every short position now; its activity posts ``activity_after_seconds`` later.
+
+        AL-16: on Alpaca paper the OPASN activity can post after the position has already
+        changed (a day late), so a reader can see the change before its explanation.
+        """
         for key, row in list(self.positions.items()):
             if row.quantity.sign() >= 0:
                 continue
-            self.activities.append(
-                {
-                    "activity_id": self._next_id("fake-activity"),
-                    "type": "ASSIGNMENT",
-                    # AL-16: Alpaca reports assignment as the non-trade activity OPASN. IBKR's
-                    # own word is not yet recorded (Step 5a), so the contract's word stands.
-                    "type_raw": "OPASN" if self.personality == "alpaca" else "ASSIGNMENT",
-                    "contract": dict(row.contract),
-                    "quantity": row.quantity.abs().to_string(),
-                    "at": self._now().to_canonical(),
-                }
-            )
+            activity: JsonObject = {
+                "activity_id": self._next_id("fake-activity"),
+                "type": "ASSIGNMENT",
+                # AL-16: Alpaca reports assignment as the non-trade activity OPASN. IBKR's
+                # own word is not yet recorded (Step 5a), so the contract's word stands.
+                "type_raw": "OPASN" if self.personality == "alpaca" else "ASSIGNMENT",
+                "contract": dict(row.contract),
+                "quantity": row.quantity.abs().to_string(),
+                "at": self._now().to_canonical(),
+            }
+            if activity_after_seconds == 0:
+                self.activities.append(activity)
+            else:
+                self._schedule(
+                    self._later(activity_after_seconds),
+                    partial(self.activities.append, activity),
+                )
             del self.positions[key]
 
     def _liquidate(self) -> None:
@@ -899,7 +910,11 @@ class FakeBroker:
         if name == "torn_snapshot":
             self._torn = (self._now(), [r.wire() for r in self.positions.values()])
         elif name == "assignment":
-            self._schedule(self._later(cast(int, params["after_seconds"])), self._assign_shorts)
+            delay = cast(int, params["activity_after_seconds"])
+            self._schedule(
+                self._later(cast(int, params["after_seconds"])),
+                partial(self._assign_shorts, delay),
+            )
         elif name == "auto_liquidation":
             self._schedule(self._later(cast(int, params["after_seconds"])), self._liquidate)
 

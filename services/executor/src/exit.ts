@@ -8,14 +8,15 @@
 //   1. the structure: known by its entry in the journal (EXIT_STRUCTURE_UNKNOWN), not
 //      UNKNOWN and its entry not UNKNOWN (EXIT_STRUCTURE_UNKNOWN), not FROZEN
 //      (EXIT_STRUCTURE_FROZEN), broker-reconciled within `exit_recon_max_age_s`
-//      (EXIT_RECON_STALE; reconciled.ts: none before Step 1e2);
+//      (EXIT_RECON_STALE; reconciled.ts: the Reconciler's latest run, Step 1e2);
 //   2. one combination whose legs are exactly the reconciled open legs, sides reversed, ratios
 //      kept, every one CLOSE (EXIT_LEGS_MISMATCH);
 //   3. no working exit of the structure (EXIT_WORKING_EXIT_EXISTS, G38; the database's
 //      partial unique index holds it too), and the quantity within the reconciled open
 //      quantity (EXIT_QUANTITY_EXCEEDS_OPEN);
 //   4. a limit inside the exit price policy from a fresh VenueQuote (EXIT_NO_VENUE_QUOTE,
-//      EXIT_PRICE_OUTSIDE_POLICY; venue-quote.ts);
+//      EXIT_PRICE_OUTSIDE_POLICY; venue-quote.ts); a PROFIT_TAKE intent (Step 1e2) carries its
+//      own limit, still checked against the fresh quote's presence and the width;
 //   5. §5.4 allows it (above).
 //
 // The record: sealed with SEND_ATTEMPTED when the ledger is writable; otherwise the account
@@ -103,7 +104,7 @@ export async function exitOne(deps: ExecutorDeps, state: SenderState, session: P
     if (problems.length > 0) throw new Refusal('EXIT_NO_VENUE_QUOTE', true, problems.join('; '));
     const entryOrder = JSON.parse(entry.orderBody) as OrderForm;
     const width = widthOf(intent.legs.map((l) => ({ contract: ContractId.parseAs('USD', l.contract), side: l.side, ratio: l.ratio })));
-    const limit = exitLimit(built.quote, intent.price_policy, entryOrder.price_effect, width, deps.limitTick);
+    const limit = exitLimit(built.quote, intent.price_policy, entryOrder.price_effect, width, deps.limitTick, intent.limit);
     if (!limit.ok) throw new Refusal(limit.code, true, limit.detail);
     const positions = await s.call<z.infer<typeof GetPositionsOutput>>('get_positions', {});
     if (!positions.ok) throw new Refusal('BROKER_READ_FAILED', false, `get_positions answered ${positions.code}`);

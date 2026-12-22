@@ -143,3 +143,12 @@ decimal formatting; display vectors.
   content id under `granivan.exit-intent/1`. The host console signs (`apps/console`); the
   Executor verifies with `hard-caps-public-key-<binding>` (`SecretKind`
   `hard-caps-public-key`, checked-if-present: absent, every entry is refused).
+- **The profit-take** (`src/profit-take.ts`, Step 1e2): `profitTakeExitIntent` is the one
+  function that builds it, for the Reconciler's repair and for Step 1g2's exit rules: every
+  entry leg reversed and CLOSE, the reconciled open quantity, a DEBIT of the entry's average
+  credit × `profit_take_fraction` rounded DOWN to `profit_take_tick` (MK-7,
+  `profitTakeLimit`), the parameter file's time in force, price policy PROFIT_TAKE with its
+  own `limit` (the schema allows a limit with that policy and only with it). A debit entry,
+  a credit that rounds to zero or a non-whole quantity is ARITHMETIC_MISMATCH, never a zero
+  price. `PROFIT_TAKE_FACTS` names Step 1b2's two fact files; both are null until their
+  probes run, and while either is null no profit-take is sent.

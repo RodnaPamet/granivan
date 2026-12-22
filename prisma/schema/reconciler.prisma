@@ -1,0 +1,71 @@
+// Step 1e2: the Reconciler's tables (§4.8, §5.5, §6.4.6; G7, G8, G10, G38). Append-only for
+// every role; the stamps are the migration's. Money, price and quantity are in the JSON bodies
+// as decimal strings (G1).
+
+/// @scope account
+/// @append-only
+model OrderExecution {
+  executionId   String   @map("execution_id")
+  accountId     String   @map("account_id")
+  account       Account  @relation(fields: [accountId], references: [accountId], onDelete: Restrict, onUpdate: Restrict)
+  clientOrderId String   @map("client_order_id")
+  body          String
+  recordedAt    DateTime @map("recorded_at") @db.Timestamptz(6)
+
+  @@id([accountId, executionId], map: "order_execution_pkey")
+  @@index([accountId, clientOrderId], map: "order_execution_account_order")
+  @@map("order_execution")
+}
+
+/// @scope account
+/// @append-only
+model OrderFill {
+  fillId        String       @id @default(dbgenerated("gen_random_uuid()")) @map("fill_id") @db.Uuid
+  accountId     String       @map("account_id")
+  account       Account      @relation(fields: [accountId], references: [accountId], onDelete: Restrict, onUpdate: Restrict)
+  clientOrderId String       @map("client_order_id")
+  order         OrderJournal @relation(fields: [clientOrderId], references: [clientOrderId], onDelete: Restrict, onUpdate: Restrict)
+  body          String
+  recordedAt    DateTime     @map("recorded_at") @db.Timestamptz(6)
+
+  @@index([accountId, clientOrderId, recordedAt], map: "order_fill_account_order")
+  @@map("order_fill")
+}
+
+/// @scope account
+/// @append-only
+model Reconciliation {
+  reconciliationId String   @id @default(dbgenerated("gen_random_uuid()")) @map("reconciliation_id") @db.Uuid
+  accountId        String   @map("account_id")
+  account          Account  @relation(fields: [accountId], references: [accountId], onDelete: Restrict, onUpdate: Restrict)
+  reason           String
+  outcome          String
+  body             String
+  reconciledAt     DateTime @map("reconciled_at") @db.Timestamptz(6)
+
+  @@index([accountId, reconciledAt], map: "reconciliation_account_reconciled")
+  @@map("reconciliation")
+}
+
+/// @scope account
+/// @append-only
+model ReconcilerFinding {
+  findingId         String              @id @default(dbgenerated("gen_random_uuid()")) @map("finding_id") @db.Uuid
+  accountId         String              @map("account_id")
+  account           Account             @relation(fields: [accountId], references: [accountId], onDelete: Restrict, onUpdate: Restrict)
+  kind              String
+  subject           String
+  contractKey       String?             @map("contract_key")
+  activityId        String?             @map("activity_id")
+  explainsFindingId String?             @map("explains_finding_id") @db.Uuid
+  explains          ReconcilerFinding?  @relation("FindingExplains", fields: [explainsFindingId], references: [findingId], onDelete: Restrict, onUpdate: Restrict)
+  explainedBy       ReconcilerFinding[] @relation("FindingExplains")
+  structures        String
+  body              String
+  recordedAt        DateTime            @map("recorded_at") @db.Timestamptz(6)
+
+  @@unique([accountId, kind, subject], map: "reconciler_finding_once")
+  @@index([accountId, recordedAt], map: "reconciler_finding_account_recorded")
+  @@index([accountId, explainsFindingId], map: "reconciler_finding_account_explains")
+  @@map("reconciler_finding")
+}

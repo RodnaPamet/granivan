@@ -241,3 +241,34 @@ def test_a_fault_switched_on_fails_the_contract_suite(
     control.configure(**{fault: params})
     with pytest.raises(BrokerContractError):
         run(harness)
+
+
+@pytest.mark.parametrize("delay", [0, 30])
+def test_assignment_changes_the_position_at_once_and_posts_its_activity_after_its_delay(
+    harness: FakeHarness, delay: int
+) -> None:
+    # AL-16 (Step 1e2): the position changes first; the activity can post later.
+    control = harness.control()
+    assert control is not None
+    contract = fake_contract(600)
+    short = {
+        "contract": contract,
+        "quantity": "-1",
+        "average_price": {"currency": "USD", "price": "1.15"},
+    }
+    control.seed(positions=[short])
+    client = connect(harness)
+    control.configure(assignment={"activity_after_seconds": delay})
+    assert client.get_positions().positions == []
+    seen = client.get_activities(EPOCH).activities
+    if delay == 0:
+        assert [a.type for a in seen] == ["ASSIGNMENT"]
+        return
+    assert seen == []
+    control.advance(seconds=delay - 1)
+    assert client.get_activities(EPOCH).activities == []
+    control.advance(seconds=1)
+    posted = client.get_activities(EPOCH).activities
+    assert [(a.type, a.quantity) for a in posted] == [("ASSIGNMENT", "1")]
+    # The activity states when the assignment happened, not when it posted.
+    assert posted[0].at == DEFAULT_START

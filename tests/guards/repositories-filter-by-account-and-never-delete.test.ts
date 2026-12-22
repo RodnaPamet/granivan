@@ -14,7 +14,7 @@ const tables = scoped.map((m) => m.tableName);
 const planted = (name: string) => readFileSync(join(REPO_ROOT, 'tests/fixtures/repositories-planted', name), 'utf8');
 
 test('the account-scoped models are read from the schema', () => {
-  expect(delegates).toEqual(['orderJournal', 'orderJournalEvent', 'executorTicketRefusal', 'ownerCommand', 'reconciledState', 'tradingTrigger', 'verdict', 'ticket', 'ticketNonce', 'validatorAccountLock']);
+  expect(delegates).toEqual(['orderJournal', 'orderJournalEvent', 'executorTicketRefusal', 'ownerCommand', 'reconciledState', 'orderExecution', 'orderFill', 'reconciliation', 'reconcilerFinding', 'tradingTrigger', 'verdict', 'ticket', 'ticketNonce', 'validatorAccountLock']);
 });
 
 test('the repository\'s repositories', () => {

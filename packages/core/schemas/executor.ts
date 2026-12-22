@@ -17,7 +17,7 @@
  * Every price, money and quantity is a decimal string with its currency (G1).
  */
 import { z } from 'zod';
-import { Leg, MoneyForm, OrderRequest, QuantityText, TimeInForce } from './broker-contract.ts';
+import { Leg, MoneyForm, OrderRequest, PriceEffect, PriceForm, QuantityText, TimeInForce } from './broker-contract.ts';
 
 const ALIAS = z.string().regex(/^[a-z][a-z0-9-]{0,31}$/);
 const SHA256 = z.string().regex(/^[0-9a-f]{64}$/);
@@ -40,13 +40,21 @@ export const ExitIntent = z
     legs: z.array(Leg).min(1).max(4),
     /** Requested; the Executor caps it at the reconciled open quantity less working closes (§6.4.5). */
     quantity: QuantityText,
-    price_policy: z.enum(['EXIT_LADDER', 'FLATTEN']),
+    /**
+     * EXIT_LADDER starts at the fresh mid, FLATTEN at the natural (§6.4.5). PROFIT_TAKE (Step
+     * 1e2) is the resting profit-take at the intent's own `limit`, built by
+     * packages/core profitTakeExitIntent from the reconciled entry fill (D38).
+     */
+    price_policy: z.enum(['EXIT_LADDER', 'FLATTEN', 'PROFIT_TAKE']),
+    /** PROFIT_TAKE only: the net limit and its effect. Absent for every other policy (absent, not null: UI-25). */
+    limit: z.object({ net_limit: PriceForm, price_effect: PriceEffect }).strict().optional(),
     time_in_force: TimeInForce,
     origin: z.enum(['rules', 'reconciler', 'owner']),
     /** origin owner: the verified owner command's hash (Step 1g verifies it); null otherwise. */
     owner_command_hash: SHA256.nullable(),
   })
   .strict()
+  .refine((x) => (x.price_policy === 'PROFIT_TAKE') === (x.limit !== undefined), { message: 'a limit is given with PROFIT_TAKE and only with it' })
   .meta({ title: 'ExitIntent' });
 export type ExitIntent = z.infer<typeof ExitIntent>;
 

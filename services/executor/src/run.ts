@@ -8,22 +8,32 @@
 // read and write"). Then the journal's work (recovery.ts), the exits held for their record,
 // and the account's pending tickets, oldest first, up to the batch limit.
 //
+// The Reconciler (reconciler.ts, Step 1e2) runs in the pass after the journal's work, before
+// the held exits and the entries, when the sender is not SEND_BLOCKED and it is due: after a
+// restart (the first pass of a process), after a connect (an order-service session that opens
+// after one that failed), and on the timer (RECON_INTERVAL_S since the account's latest run, on
+// the database clock). A run that could not compare (a broker read failed) is tried again one
+// interval later by the process clock, or at the next connect, so it pages once per interval.
+//
 // A settle that updated zero rows (JOURNAL_STATE_CONFLICT) stops the Executor: no further
 // pass runs until a restart, and it pages. A failure to read or write the journal or the
 // trading state sets SEND_BLOCKED and pages; the next pass tries again.
-import { GranivanError, codeOf } from '@granivan/core';
-import { ExecutorRepository, TradingTriggerRepository, type AccountId } from '@granivan/db';
-import { accountOf, type ExecutorDeps, type SenderState } from './deps.ts';
+import { GranivanError, codeOf, type Instant } from '@granivan/core';
+import { ExecutorRepository, ReconcilerRepository, TradingTriggerRepository, type AccountId } from '@granivan/db';
+import { accountOf, instantOf, type ExecutorDeps, type SenderState } from './deps.ts';
 import { enterOne, type EntryOutcome } from './entry.ts';
 import { exitOne, type ExitOutcome } from './exit.ts';
+import { reconcile, type ReconcileOutcome, type ReconcileReason } from './reconciler.ts';
 import { recover } from './recovery.ts';
 import { VENUE } from './send.ts';
-import { passSession } from './session.ts';
+import { passSession, type PassSession } from './session.ts';
 
 export interface PassReport {
   readonly leaseHeld: boolean;
   readonly entries: readonly EntryOutcome[];
   readonly exits: readonly ExitOutcome[];
+  /** The Reconciler's run in this pass, or null when none was due. */
+  readonly reconciled: ReconcileOutcome | null;
 }
 
 export interface Executor {
@@ -40,6 +50,18 @@ export function createExecutor(deps: ExecutorDeps): Executor {
   const state: SenderState & { stopped: boolean } = { epoch: null, sendBlocked: false, stopped: false };
   const held: unknown[] = [];
   let account: AccountId | null = null;
+  // The Reconciler's triggers: a restart (this process's first run), a connect after a failed one.
+  let restartPending = true;
+  let connectPending = false;
+  let lastOpenFailed = false;
+  let retryAfter: Instant | null = null;
+  const onOpen = (ok: boolean) => {
+    if (ok && lastOpenFailed) {
+      connectPending = true;
+      retryAfter = null;
+    }
+    lastOpenFailed = !ok;
+  };
   let lock: Promise<unknown> = Promise.resolve();
   const serial = <T>(work: () => Promise<T>): Promise<T> => {
     const run = lock.then(work, work);
@@ -85,8 +107,28 @@ export function createExecutor(deps: ExecutorDeps): Executor {
     }
   }
 
+  /** Whether the Reconciler is due in this pass: a restart or a connect not yet reconciled, or the timer. */
+  async function reconcileDue(accountId: AccountId): Promise<boolean> {
+    if (!deps.reconciler.runs) return false;
+    if (connectPending) return true;
+    if (retryAfter !== null && deps.clock.now().microsSince(retryAfter) < 0n) return false;
+    if (restartPending) return true;
+    return deps.db.transaction(async (tx) => {
+      const latest = await ReconcilerRepository.latestReconciliation(tx, accountId);
+      if (latest === null) return true;
+      const now = await deps.dbNow(tx);
+      return now.microsSince(instantOf(latest.reconciledAt)) >= deps.reconciler.intervalMicros;
+    });
+  }
+
+  /** The run's reason, read once its session has opened (an open after a failed one is a connect). */
+  async function reconcileReason(session: PassSession): Promise<ReconcileReason> {
+    await session.get().catch(() => undefined);
+    return restartPending ? 'RESTART' : connectPending ? 'CONNECT' : 'TIMER';
+  }
+
   async function exitNow(accountId: AccountId, intent: unknown): Promise<ExitOutcome> {
-    const session = passSession(deps.orders);
+    const session = passSession(deps.orders, onOpen);
     try {
       const out = await exitOne(deps, state, session, accountId, intent);
       if (out.kind === 'HELD') held.push(intent);
@@ -100,24 +142,37 @@ export function createExecutor(deps: ExecutorDeps): Executor {
     state,
     pass: () =>
       serial(async () => {
-        if (state.stopped) return { leaseHeld: false, entries: [], exits: [] };
+        if (state.stopped) return { leaseHeld: false, entries: [], exits: [], reconciled: null };
         try {
           account ??= await accountOf(deps);
         } catch (err) {
           if (codeOf(err) === 'CONFIG_REFUSED') throw err;
           blocked('the account could not be read');
-          return { leaseHeld: false, entries: [], exits: [] };
+          return { leaseHeld: false, entries: [], exits: [], reconciled: null };
         }
         const accountId = account;
         const leaseHeld = await lease();
-        if (!leaseHeld) return { leaseHeld, entries: [], exits: [] };
+        if (!leaseHeld) return { leaseHeld, entries: [], exits: [], reconciled: null };
         if (await healthy(accountId)) state.sendBlocked = false;
         else blocked('the trading state or the journal could not be read');
-        const session = passSession(deps.orders);
+        const session = passSession(deps.orders, onOpen);
         const entries: EntryOutcome[] = [];
         const exits: ExitOutcome[] = [];
+        let reconciled: ReconcileOutcome | null = null;
         try {
           if (!state.sendBlocked) await recover(deps, state, session, accountId);
+          if (!state.sendBlocked && (await reconcileDue(accountId))) {
+            const reason = await reconcileReason(session);
+            reconciled = await reconcile(deps, state, session, accountId, reason);
+            if (reconciled.ran) {
+              if (reason === 'RESTART') restartPending = false;
+              connectPending = false;
+              retryAfter = null;
+            } else {
+              connectPending = false;
+              retryAfter = deps.clock.now().plusMicros(deps.reconciler.intervalMicros);
+            }
+          }
           for (const intent of held.splice(0)) {
             const out = await exitOne(deps, state, session, accountId, intent);
             if (out.kind === 'HELD') held.push(intent);
@@ -132,7 +187,7 @@ export function createExecutor(deps: ExecutorDeps): Executor {
         } finally {
           await session.close();
         }
-        return { leaseHeld, entries, exits };
+        return { leaseHeld, entries, exits, reconciled };
       }),
     exit: (intent) =>
       serial(async (): Promise<ExitOutcome> => {

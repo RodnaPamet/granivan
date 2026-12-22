@@ -43,6 +43,9 @@ They differ only where a fact row says the brokers differ, and each difference i
 margin and commission (IB-15, IB-36); IBKR replaces in place (IB-17), Alpaca answers a new
 order (an assumption with no fact row; Step 1H-review probes an `mleg` replace in place); Alpaca's assignment code is `OPASN` (AL-16) and its
 auto-liquidation source `alpaca::auto_liquidate` (AL-11). A new difference needs its fact.
+The `assignment` fault's `activity_after_seconds` (Step 1e2) posts the activity after the
+position has changed, as AL-16 reports on Alpaca paper; the activity states when the
+assignment happened.
 
 ## Layout
 

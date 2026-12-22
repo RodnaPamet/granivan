@@ -25,27 +25,28 @@ model RestoreEpoch {
 
 /// @scope account
 model OrderJournal {
-  clientOrderId     String              @id @map("client_order_id")
-  accountId         String              @map("account_id")
-  account           Account             @relation(fields: [accountId], references: [accountId], onDelete: Restrict, onUpdate: Restrict)
-  binding           String
-  venue             String
-  intent            String
-  ticketId          String?             @unique(map: "order_journal_ticket_once") @map("ticket_id")
-  ticket            Ticket?             @relation(fields: [ticketId], references: [ticketId], onDelete: Restrict, onUpdate: Restrict)
-  exitIntentHash    String?             @map("exit_intent_hash")
-  structureId       String              @map("structure_id")
-  origin            String
-  orderBody         String              @map("order_body")
-  venueQuoteSha256  String?             @map("venue_quote_sha256")
-  preSendPositions  String              @map("pre_send_positions")
-  senderEpoch       BigInt              @map("sender_epoch")
-  restoreEpoch      Int                 @map("restore_epoch")
-  state             String
-  reservedAt        DateTime            @map("reserved_at") @db.Timestamptz(6)
-  sendAttemptedAt   DateTime?           @map("send_attempted_at") @db.Timestamptz(6)
-  updatedAt         DateTime            @map("updated_at") @db.Timestamptz(6)
-  events            OrderJournalEvent[]
+  clientOrderId    String              @id @map("client_order_id")
+  accountId        String              @map("account_id")
+  account          Account             @relation(fields: [accountId], references: [accountId], onDelete: Restrict, onUpdate: Restrict)
+  binding          String
+  venue            String
+  intent           String
+  ticketId         String?             @unique(map: "order_journal_ticket_once") @map("ticket_id")
+  ticket           Ticket?             @relation(fields: [ticketId], references: [ticketId], onDelete: Restrict, onUpdate: Restrict)
+  exitIntentHash   String?             @map("exit_intent_hash")
+  structureId      String              @map("structure_id")
+  origin           String
+  orderBody        String              @map("order_body")
+  venueQuoteSha256 String?             @map("venue_quote_sha256")
+  preSendPositions String              @map("pre_send_positions")
+  senderEpoch      BigInt              @map("sender_epoch")
+  restoreEpoch     Int                 @map("restore_epoch")
+  state            String
+  reservedAt       DateTime            @map("reserved_at") @db.Timestamptz(6)
+  sendAttemptedAt  DateTime?           @map("send_attempted_at") @db.Timestamptz(6)
+  updatedAt        DateTime            @map("updated_at") @db.Timestamptz(6)
+  events           OrderJournalEvent[]
+  fills            OrderFill[]
 
   @@index([accountId, state, reservedAt], map: "order_journal_account_state")
   @@map("order_journal")
