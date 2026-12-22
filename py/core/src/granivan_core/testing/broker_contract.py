@@ -442,6 +442,31 @@ class BrokerContractSuite:
             lambda: client.replace_order("suite-replace-x", "suite-replace-y", "1", limit),
         )
 
+    def test_a_listed_contract_resolves_to_this_brokers_id_and_an_unlisted_one_fails_the_read(
+        self, harness: BrokerHarness
+    ) -> None:
+        # Step 1b0's follow-up (the owner's 1d ruling, 2026-12-22): a contract asked for by
+        # its terms alone comes back with the serving broker's own id, in the order asked;
+        # a contract the broker does not list fails the read (G18), never a shorter answer.
+        client = connect(harness)
+        client.place_order(single(harness, "suite-resolve-1"))
+        listed = harness.contract(600)
+        no_ids: dict[str, str] = {}
+        bare: JsonObject = {**listed, "broker_ids": no_ids}
+        answer = client.resolve_contracts([bare]).model_dump(mode="json")
+        assert answer["broker"] == harness.personality
+        (resolved,) = cast(list[JsonObject], answer["contracts"])
+        ids = cast(dict[str, str], resolved["broker_ids"])
+        own = cast(dict[str, str], listed["broker_ids"])[harness.personality]
+        assert ids == {harness.personality: own}
+        assert {k: v for k, v in resolved.items() if k != "broker_ids"} == {
+            k: v for k, v in bare.items() if k != "broker_ids"
+        }
+        unlisted: JsonObject = {**harness.contract(1), "broker_ids": no_ids}
+        with pytest.raises(BrokerToolRefusedError) as refused:
+            client.resolve_contracts([bare, unlisted])
+        assert refused.value.code == "BROKER_CALL_FAILED"
+
     def test_an_unknown_client_order_id_is_not_found(self, harness: BrokerHarness) -> None:
         client = connect(harness)
         refused("BROKER_ORDER_NOT_FOUND", lambda: client.get_order("suite-never-placed"))

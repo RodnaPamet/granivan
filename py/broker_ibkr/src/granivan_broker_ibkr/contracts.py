@@ -9,6 +9,9 @@ table, one row per underlying this service serves, as py/broker_alpaca's does
 date, registered by Step 2d). An underlying the table lacks, a trading class other than the
 row's root, or a multiplier or currency other than the row's is refused, never guessed.
 
+A contract without a conId is found by its OCC symbol (``option_by_local_symbol``,
+``resolve_contracts``), and the answer is held to the requested terms the same way.
+
 A requested contract reaches IBKR by its conId alone (``broker_ids["ibkr"]``). Before a
 quote is asked for, the service reads the conId's contract details and holds them to the
 requested terms (``same_terms``), so a conId of another contract is refused
@@ -123,6 +126,24 @@ def con_id_of(cid: ContractId) -> int:
 
 def option_by_con_id(con_id: int) -> Contract:
     return Contract(conId=con_id, exchange=SMART)
+
+
+def option_by_local_symbol(local_symbol: str) -> Contract:
+    """An option asked for by its OCC symbol, IBKR's ``localSymbol`` (MK-28: padded).
+
+    The symbol's root names the table row, whose underlying and currency go with it; the
+    strike travels inside the symbol, as text, so no float carries it (G1).
+    """
+    spec = CONTRACT_SPECS.get(local_symbol[:6].rstrip(" "))
+    if spec is None:
+        raise ContractRefusedError("an underlying outside the contract table")
+    return Contract(
+        secType="OPT",
+        symbol=spec.underlying,
+        localSymbol=local_symbol,
+        exchange=SMART,
+        currency=spec.currency,
+    )
 
 
 def stock_of(symbol: str) -> Contract:

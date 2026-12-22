@@ -87,7 +87,7 @@ def sent(r: Replay, name: str) -> int:
 # ---- the tool table (§3.5) -----------------------------------------------------------------
 
 
-def test_the_tool_table_is_seven_reads_and_three_writes_each_the_contracts_kind() -> None:
+def test_the_tool_table_is_eight_reads_and_three_writes_each_the_contracts_kind() -> None:
     kinds = {row[0]: row[1] for row in BROKER_TOOL_TABLE}
     assert {t: kinds[t] for t in ORDER_TOOLS} == dict(ORDER_TOOLS)
     assert sorted(t for t, k in ORDER_TOOLS.items() if k == "write") == [
@@ -95,12 +95,24 @@ def test_the_tool_table_is_seven_reads_and_three_writes_each_the_contracts_kind(
         "place_order",
         "replace_order",
     ]
-    # No account tool, no chain, no activities, no untracked orders, no market hours.
-    assert "get_account" not in ORDER_TOOLS
+    # The account (ruling of 2026-12-22); no chain, no activities (IBKR's API has no such
+    # feed), no untracked orders, no market hours, no conId lookup.
+    assert "get_account" in ORDER_TOOLS
+    for absent in (
+        "get_activities",
+        "get_option_chain",
+        "get_untracked_orders",
+        "get_market_hours",
+        "resolve_contracts",
+    ):
+        assert absent not in ORDER_TOOLS
     r = run("orders_healthy")
     try:
         assert sorted(r.service.handlers()) == sorted(ORDER_TOOLS)
-        assert r.call("get_account").get("rpc_error") is not None
+        assert (
+            r.call("get_activities", {"since": "2026-12-21T00:00:00.000000Z"}).get("rpc_error")
+            is not None
+        )
     finally:
         r.close()
 
@@ -109,7 +121,7 @@ def test_a_tool_outside_the_table_stops_the_start() -> None:
     handlers: dict[str, object] = dict.fromkeys(ORDER_TOOLS, object())
     check_tool_table(handlers)
     with pytest.raises(BrokerContractError) as e:
-        check_tool_table({**handlers, "get_account": object()})
+        check_tool_table({**handlers, "get_activities": object()})
     assert e.value.code == "BROKER_TOOL_UNCLASSIFIED"
     with pytest.raises(BrokerContractError) as e:
         check_tool_table({k: v for k, v in handlers.items() if k != "cancel_order"})
@@ -413,6 +425,54 @@ def test_get_order_of_an_unknown_id_is_not_found() -> None:
         assert r.problems == [] and r.connections[0].finished
     finally:
         r.close()
+
+
+# ---- the account (the owner's ruling of 2026-12-22 on Step 1e2) ------------------------------
+
+
+def test_the_account_is_read_on_the_order_session_and_carries_own() -> None:
+    r = run("orders_account")
+    try:
+        answer = r.call("get_account")
+    finally:
+        r.close()
+    assert {k: v for k, v in answer.items() if k != "as_of"} == {
+        "broker": "ibkr",
+        "account_ref": ACCOUNT_REF,
+        "currency": "USD",
+        "cash": {"amount": "100000.00", "currency": "USD"},
+        "net_liquidation": {"amount": "102500.50", "currency": "USD"},
+        "options_buying_power": {"amount": "80000.00", "currency": "USD"},
+        "options_level": None,
+        "licence": "OWN",
+    }
+    # The orders clientId (21) opened the session; one summary request, then its cancel.
+    assert r.problems == [] and sent(r, "AccountSummaryRequest") == 1
+
+
+@pytest.mark.parametrize("cassette", ["orders_account_timeout", "orders_account_other_account"])
+def test_an_account_read_that_times_out_or_names_another_account_is_a_failed_read(
+    cassette: str,
+) -> None:
+    # Never an empty or zero account (G18), and the request is not sent again (G7).
+    r = run(cassette)
+    try:
+        answer = r.call("get_account")
+    finally:
+        r.close()
+    assert error_code(answer) == "BROKER_CALL_FAILED"
+    assert r.problems == [] and sent(r, "AccountSummaryRequest") == 1
+
+
+def test_an_account_read_in_the_restart_window_fails_and_never_reaches_the_gateway() -> None:
+    clock = FixedClock(Instant.parse_rfc3339("2026-12-22T04:40:00Z", sub_micro="REFUSE"))
+    r = orders_replay(load("orders_healthy"), clock=clock)
+    try:
+        answer = r.call("get_account")
+    finally:
+        r.close()
+    assert error_code(answer) == "BROKER_CALL_FAILED"
+    assert "AccountSummaryRequest" not in r.sent
 
 
 # ---- typed events: executions and commissions -----------------------------------------------

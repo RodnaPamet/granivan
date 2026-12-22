@@ -36,6 +36,8 @@ from granivan_core.generated.broker_preview_order_input import PreviewOrderInput
 from granivan_core.generated.broker_preview_order_output import PreviewOrderOutput
 from granivan_core.generated.broker_replace_order_input import ReplaceOrderInput
 from granivan_core.generated.broker_replace_order_output import ReplaceOrderOutput
+from granivan_core.generated.broker_resolve_contracts_input import ResolveContractsInput
+from granivan_core.generated.broker_resolve_contracts_output import ResolveContractsOutput
 
 BROKER_TOOL_TABLE: tuple[tuple[str, str, type[BaseModel], type[BaseModel]], ...] = (
     ("get_account", "read", GetAccountInput, GetAccountOutput),
@@ -44,6 +46,7 @@ BROKER_TOOL_TABLE: tuple[tuple[str, str, type[BaseModel], type[BaseModel]], ...]
     ("get_completed_orders", "read", GetCompletedOrdersInput, GetCompletedOrdersOutput),
     ("get_option_chain", "read", GetOptionChainInput, GetOptionChainOutput),
     ("get_quotes", "read", GetQuotesInput, GetQuotesOutput),
+    ("resolve_contracts", "read", ResolveContractsInput, ResolveContractsOutput),
     ("get_activities", "read", GetActivitiesInput, GetActivitiesOutput),
     ("get_executions", "read", GetExecutionsInput, GetExecutionsOutput),
     ("get_untracked_orders", "read", GetUntrackedOrdersInput, GetUntrackedOrdersOutput),
