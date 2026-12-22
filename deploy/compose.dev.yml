@@ -41,6 +41,7 @@ volumes:
   pgdata: {}
   spool-worker: {}
   spool-executor: {}
+  spool-validator: {}
 
 services:
   secrets-init:
@@ -133,16 +134,19 @@ services:
 
   validator-paper:
     <<: *zone
+    # Step 1d: the signer re-reads the account and quotes from the fake broker's IBKR
+    # personality (the dev stand-in for the paper read service), and its readiness waits for
+    # the ticket signing key db-setup draws into its own directory only (G28).
+    depends_on:
+      db-setup: { condition: service_completed_successfully }
+      replay-clock: { condition: service_healthy }
+      fake-broker-ibkr: { condition: service_started }
     command: ["node", "services/validator/src/main.ts", "--process", "validator-paper", "--config", "/app/deploy/config/dev/validator-paper.yaml", "--dev"]
     volumes:
+      - spool-validator:/var/lib/granivan/spool
       - { type: volume, source: secrets, target: /run/secrets, read_only: true, volume: { subpath: proc/validator-paper } }
-    # Its readiness waits for the ticket signing key, which Step 1d makes; until then it is
-    # live but not ready, and the smoke test checks its liveness only.
-    healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8082/livez').then((r) => process.exit(r.status === 200 ? 0 : 1), () => process.exit(1))"]
-      interval: 2s
-      timeout: 5s
-      retries: 60
+    healthcheck: *ready
+    environment: { PROBE_PORT: "8082" }
 
   validator-review-paper:
     <<: *zone
@@ -210,7 +214,7 @@ services:
       - executor-paper:8084
       - --probe
       - desk:8080
-      - --live
+      - --probe
       - validator-paper:8082
       - --model
       - claude=fake-claude:7400

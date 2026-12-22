@@ -1,0 +1,326 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "binding": {
+      "type": "string",
+      "enum": [
+        "paper",
+        "live"
+      ]
+    },
+    "account_alias": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,31}$"
+    },
+    "proposal": {
+      "type": "object",
+      "properties": {
+        "chain_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "seq": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]{0,18}$"
+        },
+        "record_hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "chain_id",
+        "seq",
+        "record_hash"
+      ],
+      "additionalProperties": false
+    },
+    "snapshot_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "candidate_set_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "candidate_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "evaluated_at": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
+    },
+    "decision": {
+      "type": "string",
+      "enum": [
+        "SIGN",
+        "REFUSE"
+      ]
+    },
+    "refusal_codes": {
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "SCHEMA_INVALID",
+          "LICENCE_NOT_CLEARED",
+          "DATA_NOT_DECISION_GRADE",
+          "SNAPSHOT_STALE",
+          "BROKER_READ_FAILED",
+          "SNAPSHOT_DISAGREES_WITH_BROKER",
+          "ARITHMETIC_MISMATCH",
+          "NOT_DEFINED_RISK",
+          "ENVELOPE_PER_TRADE",
+          "ENVELOPE_DAILY_LOSS",
+          "ENVELOPE_OPEN_RISK",
+          "ENVELOPE_DRAWDOWN",
+          "ENVELOPE_STRUCTURE_COUNT",
+          "QUOTE_STALE",
+          "SPREAD_TOO_WIDE",
+          "LIMIT_OUTSIDE_BAND",
+          "LEG_OVERLAP",
+          "OUTSIDE_WINDOW",
+          "PREVIEW_REFUSED",
+          "TRADING_STATE_FORBIDS"
+        ]
+      }
+    },
+    "checks": {
+      "minItems": 20,
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "SCHEMA_INVALID",
+              "LICENCE_NOT_CLEARED",
+              "DATA_NOT_DECISION_GRADE",
+              "SNAPSHOT_STALE",
+              "BROKER_READ_FAILED",
+              "SNAPSHOT_DISAGREES_WITH_BROKER",
+              "ARITHMETIC_MISMATCH",
+              "NOT_DEFINED_RISK",
+              "ENVELOPE_PER_TRADE",
+              "ENVELOPE_DAILY_LOSS",
+              "ENVELOPE_OPEN_RISK",
+              "ENVELOPE_DRAWDOWN",
+              "ENVELOPE_STRUCTURE_COUNT",
+              "QUOTE_STALE",
+              "SPREAD_TOO_WIDE",
+              "LIMIT_OUTSIDE_BAND",
+              "LEG_OVERLAP",
+              "OUTSIDE_WINDOW",
+              "PREVIEW_REFUSED",
+              "TRADING_STATE_FORBIDS"
+            ]
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "PASS",
+              "FAIL",
+              "UNTESTABLE"
+            ]
+          },
+          "blocked_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^(SCHEMA_INVALID|LICENCE_NOT_CLEARED|DATA_NOT_DECISION_GRADE|SNAPSHOT_STALE|BROKER_READ_FAILED|SNAPSHOT_DISAGREES_WITH_BROKER|ARITHMETIC_MISMATCH|NOT_DEFINED_RISK|ENVELOPE_PER_TRADE|ENVELOPE_DAILY_LOSS|ENVELOPE_OPEN_RISK|ENVELOPE_DRAWDOWN|ENVELOPE_STRUCTURE_COUNT|QUOTE_STALE|SPREAD_TOO_WIDE|LIMIT_OUTSIDE_BAND|LEG_OVERLAP|OUTSIDE_WINDOW|PREVIEW_REFUSED|TRADING_STATE_FORBIDS)$"
+          },
+          "figures": {
+            "maxItems": 24,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                },
+                "value": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "name",
+                "value"
+              ],
+              "additionalProperties": false,
+              "title": "CheckFigure"
+            }
+          }
+        },
+        "required": [
+          "code",
+          "outcome",
+          "blocked_by",
+          "figures"
+        ],
+        "additionalProperties": false,
+        "title": "CheckResult"
+      }
+    },
+    "reread": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "OK",
+            "FAILED"
+          ]
+        },
+        "as_of": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
+        },
+        "net_liquidation_usd": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+          "x-granivan-kind": "money"
+        },
+        "options_buying_power_usd": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+          "x-granivan-kind": "money"
+        },
+        "positions": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 500
+        },
+        "open_orders": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 500
+        },
+        "venue_quote_sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "status",
+        "as_of",
+        "net_liquidation_usd",
+        "options_buying_power_usd",
+        "positions",
+        "open_orders",
+        "venue_quote_sha256"
+      ],
+      "additionalProperties": false,
+      "title": "VerdictReread"
+    },
+    "preview": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "const": "UNSUPPORTED"
+        },
+        "rule": {
+          "type": "string",
+          "const": "OD-14-a"
+        },
+        "required_buying_power_usd": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+          "x-granivan-kind": "money"
+        }
+      },
+      "required": [
+        "status",
+        "rule",
+        "required_buying_power_usd"
+      ],
+      "additionalProperties": false,
+      "title": "VerdictPreview"
+    },
+    "review_verdicts": {
+      "maxItems": 0,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      }
+    },
+    "trading_state": {
+      "type": "string",
+      "enum": [
+        "ACTIVE",
+        "REDUCING",
+        "HALTED"
+      ]
+    },
+    "plumbing_only": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "schema_version",
+    "binding",
+    "account_alias",
+    "proposal",
+    "snapshot_id",
+    "candidate_set_id",
+    "candidate_id",
+    "evaluated_at",
+    "decision",
+    "refusal_codes",
+    "checks",
+    "reread",
+    "preview",
+    "review_verdicts",
+    "trading_state",
+    "plumbing_only"
+  ],
+  "additionalProperties": false,
+  "title": "Verdict"
+}

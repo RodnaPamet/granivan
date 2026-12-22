@@ -7,8 +7,8 @@ It checks, in order, and stops at the first failure (exit 1, one line naming the
 
 1. No egress (G49): a TCP connection to a public address and a lookup of a public name
    both fail from inside the stack's network.
-2. Every zone service's readiness probe answers 200; one named with ``--live`` (the
-   validator, whose readiness waits for the signing key Step 1d makes) its liveness probe.
+2. Every zone service's readiness probe answers 200; one named with ``--live`` its liveness
+   probe only (none since Step 1d made the validator's signing key).
 3. The replay clock is before the day's session open; the test advances it through the
    open, and each fake broker's own time (it reads the replay clock) follows within the
    poll interval.
@@ -90,7 +90,7 @@ def probes_ready(probes: Sequence[tuple[str, int]], live: Sequence[tuple[str, in
     for host, port in probes:
         status, _ = http_call(host, port, "GET", "/readyz")
         check(status == 200, f"readiness: {host}:{port}/readyz answered {status}")
-    for host, port in live:  # live, not yet ready by design (the validator until Step 1d)
+    for host, port in live:  # live, not yet ready by design (none since Step 1d)
         status, _ = http_call(host, port, "GET", "/livez")
         check(status == 200, f"liveness: {host}:{port}/livez answered {status}")
 

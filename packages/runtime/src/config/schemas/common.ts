@@ -22,7 +22,7 @@ export const probe = z.strictObject({
 export const STAGE_KEYS = {
   worker: ['stop_taking_work_ms', 'finish_or_release_job_ms', 'stop_sealer_ms', 'close_database_ms', 'flush_logs_ms'],
   executor: ['stop_taking_work_ms', 'stop_sealer_ms', 'close_database_ms', 'flush_logs_ms'],
-  validator: ['stop_taking_work_ms', 'close_database_ms', 'flush_logs_ms'],
+  validator: ['stop_taking_work_ms', 'finish_or_release_job_ms', 'stop_sealer_ms', 'close_database_ms', 'flush_logs_ms'],
   'validator-review': ['stop_taking_work_ms', 'close_database_ms', 'flush_logs_ms'],
   desk: ['stop_taking_work_ms', 'close_database_ms', 'flush_logs_ms'],
 } as const;
@@ -50,7 +50,7 @@ export const connection = z.strictObject({
   application_name: z.string().regex(/^[a-z][a-z0-9-]{0,62}$/),
 });
 
-/** 0d's required options for a process that seals (worker, executor). */
+/** 0d's required options for a process that seals (worker, executor, validator from Step 1d). */
 export const ledger = z.strictObject({
   spool_root: absolutePath,
   sealer_child_entry: absolutePath,

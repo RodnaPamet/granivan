@@ -26,7 +26,8 @@ run the stack Step 7b builds.
 make dev                    # build the images and start the stack; waits until it is healthy
 make dev-seed               # load the recorded day into both fake brokers
 make dev-smoke              # the smoke test, from inside the stack's network, then one
-                            # skeleton cycle to its sealed Proposal (Step 1c)
+                            # skeleton cycle to its sealed Proposal (Step 1c) and the
+                            # Validator's Verdict on it (Step 1d)
 make dev-down               # stop it and remove its volumes (database, secrets, spools)
 make dev DAY=2026-12-14     # replay another recorded day (deploy/dev/days/<DAY>.json);
                             # pass the same DAY to dev-seed and dev-smoke
@@ -46,7 +47,7 @@ exec <service> ...` or a `docker compose run` on the same network.
 | --- | --- | --- | --- |
 | `postgres` | the pinned Postgres image | 5432 | the paper database only (`granivan_paper`) |
 | `secrets-init` | python | — | one shot: the stack's secrets volume and a throwaway superuser password |
-| `db-setup` | node | — | one shot: the paper roles (`scripts/db/bootstrap-roles.ts`), the migrations (`scripts/db/migrate.ts`), each zone service's own password file, the paper account row `paper-main` with a made-up account number drawn per stack, and one `reconciled_state` row from the recorded day (`scripts/dev/setup-stack.ts`) |
+| `db-setup` | node | — | one shot: the paper roles (`scripts/db/bootstrap-roles.ts`), the migrations (`scripts/db/migrate.ts`), each zone service's own password file, the paper ticket key pair drawn per stack (`deploy/keys/ticket-keys.ts`; the signing key copied to validator-paper's directory only, the public key to executor-paper's), the paper account row `paper-main` with a made-up account number drawn per stack, and one `reconciled_state` row from the recorded day (`scripts/dev/setup-stack.ts`) |
 | `replay-clock` | python | 7300 | the replayed day: `GET /v1/now`, `POST /v1/advance` (`granivan_devstack.replay_clock_service`) |
 | `fake-broker-alpaca` | python | 7101 | the fake broker, `alpaca` personality, MCP over TCP |
 | `fake-broker-ibkr` | python | 7102 | the fake broker, `ibkr` personality, MCP over TCP |
@@ -54,12 +55,12 @@ exec <service> ...` or a `docker compose run` on the same network.
 | `fake-claude` | python | 7400 | answers only recorded fixtures (`dev/fixtures/claude/`) |
 | `fake-jev` | python | 7401 | answers only recorded fixtures (`dev/fixtures/jev/`) |
 | `worker-paper` | node | 8081 | probes `/livez`, `/readyz` |
-| `validator-paper` | node | 8082 | live; not ready until Step 1d writes its signing key |
+| `validator-paper` | node | 8082 | probes `/livez`, `/readyz` (its signing key and its ledger); polls sealed Proposals and re-reads `fake-broker-ibkr` (Step 1d) |
 | `validator-review-paper` | node | 8083 | |
 | `executor-paper` | node | 8084 | |
 | `desk` | node | 8080 | its live connection stays closed while the live brake holds |
 | `seed`, `smoke` | python | — | one-shot tools (`make dev-seed`, `make dev-smoke`) |
-| `cycle` | node | — | one shot, run by `make dev-smoke` after the smoke test: enqueues one `skeleton-cycle` as the worker and checks its sealed `analyzer.proposal` (origin rules, every slot OFF and ABSENT, its ALPACA_MSA blobs present, the account chain verified; `scripts/dev/cycle-check.ts`) |
+| `cycle` | node | — | one shot, run by `make dev-smoke` after the smoke test: enqueues one `skeleton-cycle` as the worker and checks its sealed `analyzer.proposal` (origin rules, every slot OFF and ABSENT, its ALPACA_MSA blobs present, then waits for validator-paper's `validator.verdict` on it: a SIGN with its `validator.ticket`, or a REFUSE listing every failed check; the account chain verified; `scripts/dev/cycle-check.ts`) |
 
 Each zone service starts with its file in `config/dev/` (profile `dev`, `--dev`, paper
 binding only); a missing or wrong key refuses the start (G12). Each mounts only its own
@@ -157,6 +158,14 @@ start (G31). Nothing here runs in CI (G49).
 - `/run/secrets/ibkr-orders-client-token-paper` (mode 0400): at least 32 characters, made
   on the host (for example `openssl rand -hex 32`), mounted only into `ibkr-orders-paper`
   and, from Step 1i, `executor-paper`.
+- The paper ticket key pair (Step 1d), drawn once on the host by the one-off generator,
+  which prints the paths it wrote and never a byte of either key, and refuses to overwrite
+  a key:
+  `node deploy/keys/ticket-keys.ts --signing-key <validator-paper's secrets directory>/ticket-signing-key-paper --public-key <executor-paper's secrets directory>/ticket-public-key-paper`.
+  Both files are mode 0400; the signing key is mounted only into `validator-paper` (G28),
+  the public key only into `executor-paper`. No live key exists before Phase 7 (G41). To
+  rotate, remove both files and draw again; tickets signed under the old key stop
+  verifying.
 - `/etc/granivan/ibkr-orders-paper.yaml`: the order service's configuration, ibkr-read's
   keys plus `write_deadline_ms` and `client_first_line_ms`.
 - `IBGW_PAPER_USERNAME` in the environment of `make`: the image has no file form of the

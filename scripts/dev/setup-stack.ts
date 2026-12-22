@@ -14,6 +14,10 @@
 //    and never in the repository; and one reconciled_state row from the recorded day
 //    (scripts/db/seed-reconciled-state.ts, as the executor), the stand-in for the
 //    Reconciler of Step 1e2 that the worker's cycle reads.
+// 5. Step 1d: the paper ticket key pair, drawn once into <root>/keys by the one-off
+//    generator (deploy/keys/ticket-keys.ts), then copied, mode 0400, to the one process that
+//    declares each half: the signing key to validator-paper alone, the public key to
+//    executor-paper (G28). A fresh stack draws a fresh pair; no key is in the repository.
 //
 // Idempotent: a second run reads the passwords already there. Run inside the stack as root,
 // by `make dev` (deploy/compose.dev.yml, service db-setup).
@@ -23,6 +27,7 @@ import { chmodSync, copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync }
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { declaredSecrets, PROCESSES, type ProcessEntry } from '../../packages/core/src/process-registry.ts';
+import { PAPER_PUBLIC_KEY, PAPER_SIGNING_KEY, writeTicketKeyPair } from '../../deploy/keys/ticket-keys.ts';
 
 /** The zone services of the dev stack: desk and every paper process. */
 export const DEV_PROCESSES: readonly ProcessEntry[] = Object.values(PROCESSES).filter((e) => !e.orderPath || e.binding === 'paper');
@@ -31,6 +36,13 @@ export const DEV_PROCESSES: readonly ProcessEntry[] = Object.values(PROCESSES).f
 export function devSecretFiles(entry: ProcessEntry): string[] {
   return declaredSecrets(entry)
     .filter((d) => d.kind === 'db-password' && d.binding === 'paper')
+    .map((d) => d.name);
+}
+
+/** The ticket key files a dev process mounts: the halves it declares, on the paper binding. */
+export function devKeyFiles(entry: ProcessEntry): string[] {
+  return declaredSecrets(entry)
+    .filter((d) => (d.kind === 'signing-key' || d.kind === 'ticket-public-key') && d.binding === 'paper')
     .map((d) => d.name);
 }
 
@@ -60,14 +72,17 @@ function main(): void {
   const scripts = path.join(import.meta.dirname, '..', 'db');
   run(path.join(scripts, 'bootstrap-roles.ts'), ['--binding', 'paper', '--host', host, '--port', port, '--superuser', 'postgres', '--superuser-password-file', path.join(root, 'postgres', 'pg-superuser'), '--secrets-dir', db]);
   run(path.join(scripts, 'migrate.ts'), ['--binding', 'paper', '--host', host, '--port', port, '--secrets-dir', db]);
+  const keys = path.join(root, 'keys');
+  mkdirSync(keys, { recursive: true, mode: 0o700 });
+  writeTicketKeyPair(path.join(keys, PAPER_SIGNING_KEY), path.join(keys, PAPER_PUBLIC_KEY));
   for (const entry of DEV_PROCESSES) {
     const dir = path.join(root, 'proc', entry.name);
     rmSync(dir, { recursive: true, force: true });
     mkdirSync(dir, { recursive: true, mode: 0o700 });
-    for (const name of devSecretFiles(entry)) {
-      const from = path.join(db, name);
-      if (!existsSync(from)) throw new Error(`the bootstrap wrote no ${name}`);
-      copyFileSync(from, path.join(dir, name));
+    const files = [...devSecretFiles(entry).map((n) => [db, n] as const), ...devKeyFiles(entry).map((n) => [keys, n] as const)];
+    for (const [from, name] of files) {
+      if (!existsSync(path.join(from, name))) throw new Error(`the setup wrote no ${name}`);
+      copyFileSync(path.join(from, name), path.join(dir, name));
       chmodSync(path.join(dir, name), 0o400);
     }
   }

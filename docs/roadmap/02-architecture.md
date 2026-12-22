@@ -182,7 +182,7 @@ directory is never backed up.
 | --- | --- | --- |
 | `desk` | append to `owner_command`; its session table | INSERT or UPDATE on `device_registry`, `mandate`, `ladder_state`, `slot_authority`, `trading_state`, `trading_trigger` (holds and clears, OD-88), `promotion` |
 | `worker` | cycles, snapshots, proposals, candidate sets, exit intents, model-call records, trigger holds it detects (INSERT on `trading_trigger`, never UPDATE; OD-88), queue tables; `vendor_blob` rows of class `ALPACA_MSA` it read (Step 1c, the owner's ruling of 2026-12-12; it reads `reconciled_state`, never writes it) | the tables `desk` may not write, except a hold inserted into `trading_trigger`; clearing a hold (UPDATE on `trading_trigger`, OD-88); journal; tickets |
-| `validator` | verdicts, tickets, approval requests, nonces, `mandate` (after verifying), `slot_authority` (after verifying), trigger holds it detects | journal; `review_verdict` |
+| `validator` | verdicts, tickets, approval requests, nonces, `mandate` (after verifying), `slot_authority` (after verifying), trigger holds it detects; as built in Step 1d: INSERT on `verdict`, `ticket` and `trading_trigger` (a ticket row carries its nonce; `executor` inserts into `ticket_nonce` when it consumes one, Step 1e), its own `validator_account_lock` row (the count-then-write lock), `vendor_blob` rows of class `IBKR` it read; it reads the `ALPACA_MSA` blobs of the Proposal it checks (G16's PAPER exception) | journal; `review_verdict`; clearing a hold (UPDATE on `trading_trigger`) |
 | `validator_review` | `review_verdict`; its own model-call records and spend reservations (one row per call, under a per-path lock); a trigger hold for the outage of a slot it runs at VETO or SELECT (§5.5) | everything else |
 | `executor` | journal, sender lease, reconciliation (`reconciled_state`, the records the Observer reads, Step 1c; INSERT only, no SELECT), `trading_state` and trigger clears (after verifying), `ladder_state` (after verifying) | tickets; verdicts; `mandate` |
 | `model_read` | nothing | everything (read-only on cleared views) |
@@ -835,6 +835,9 @@ reader", "the spool writer", "the sealer" and "the verifier" name both languages
 | `DATA_NOT_DECISION_GRADE` | validator, executor | Not decision-grade or `plumbing_only` at LIVE |
 | `BROKER_READ_FAILED` | validator | The broker re-read did not complete |
 | `SNAPSHOT_DISAGREES_WITH_BROKER` | validator | Position, order or leg difference, or NLV difference above 0.5% |
+| `SNAPSHOT_STALE` | validator | The snapshot's `as_of` is further from the evaluation clock than `snapshot_max_age_s` (Step 1d) |
+| `QUOTE_MISSING` | validator | ibkr-read's quote answer does not hold each leg exactly once in USD; recorded as the re-read's code under `BROKER_READ_FAILED` (Step 1d) |
+| `IBKR_CONTRACT_ID_ABSENT` | validator | A leg carries no IBKR conId, so ibkr-read cannot quote it; recorded as the re-read's code under `BROKER_READ_FAILED` (Step 1d) |
 | `NOT_DEFINED_RISK` | validator, executor | A short leg is not covered by a long leg of the same right and expiry |
 | `ARITHMETIC_MISMATCH` | validator | A proposer-stated number differs from the recomputed one |
 | `NOT_IN_MANDATE` | validator | Strategy, underlying, structure, DTE, venue, binding or window outside the Mandate |
@@ -868,6 +871,8 @@ reader", "the spool writer", "the sealer" and "the verifier" name both languages
 | `APPROVAL_SIGNATURE_INVALID` | validator, executor | The owner's assertion does not verify, or names a revoked credential |
 | `APPROVAL_SIGNATURE_MISSING` | executor | An APPROVE_EACH or `origin=owner` ticket without its bound signature |
 | `TICKET_INVALID` | executor | Signature does not verify under this binding's key |
+| `TICKET_KEY_INVALID` | validator, executor | The ticket signing key or public key file is not one Ed25519 key in PEM; its readiness check fails and nothing is signed (Step 1d) |
+| `TICKET_PUBLIC_KEY_ABSENT` | executor | The ticket public key file is absent, unreadable or not mode 0400; the Executor's readiness check fails (Step 1d) |
 | `TICKET_EXPIRED` | executor | Expired by the database clock |
 | `NONCE_USED` | executor | The ticket's nonce was consumed before |
 | `LEASE_NOT_HELD` | executor | The sender epoch does not match the lease (§6.4.1) |
@@ -933,8 +938,8 @@ reader", "the spool writer", "the sealer" and "the verifier" name both languages
 | `CONFIG_REFUSED` | every process at start | A missing, empty, unknown or invalid key; a connection string; a repeated secret value; a bad argument; a `PG*` variable set; a dev profile without `--dev` (Step 0e) |
 | `SECRET_NOT_IN_ZONE` | every process at start | A secret file, name or path the process does not declare (Step 0e) |
 | `SECRET_BINDING_MISMATCH` | every order-path process at start | A secret name or path that carries the other binding's token (Step 0e) |
-| `SIGNING_KEY_ABSENT` | validator readyz | The ticket signing key file is absent; until Step 1d writes it (Step 0e) |
-| `LEDGER_UNWRITABLE` | worker and executor readyz | The process's own `ledger_status` row on `system` reads UNKNOWN or UNWRITABLE, or its sealer child exited (Step 0e, OD-86) |
+| `SIGNING_KEY_ABSENT` | validator readyz | The ticket signing key file is absent (Step 0e); deploy/keys/ticket-keys.ts writes it (Step 1d) |
+| `LEDGER_UNWRITABLE` | worker, validator and executor readyz | The process's own `ledger_status` row on `system` reads UNKNOWN or UNWRITABLE, or its sealer child exited (Step 0e, OD-86) |
 | `DATABASE_UNREACHABLE` | every process at start and in readyz | The database did not answer within `connect_timeout_ms`, or the read failed (Step 0e) |
 | `READY_CHECK_TIMEOUT` | readyz | A readiness check did not finish within `probe.check_timeout_ms` (Step 0e) |
 | `SECRET_FILE_MODE` | every process at start and in readyz | A secret file's mode is not exactly 0400 (Step 0e) |

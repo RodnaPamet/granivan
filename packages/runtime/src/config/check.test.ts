@@ -231,3 +231,37 @@ test('a refusal is a GranivanError with a code of the union', () => {
   const r: GranivanError = refusal(() => run(entryOf('worker-paper'), 'profile: "paper"\n', []));
   expect(r.code).toBe('CONFIG_REFUSED');
 });
+
+// Step 1d (G12): the Validator's envelope and policy refuse a value that would close or open
+// every entry silently: a zero limit, and a per-trade limit not below the one-lot floor.
+describe('the Validator envelope and policy cross-key checks', () => {
+  const entry = entryOf('validator-paper');
+  const files = requiredFiles(entry);
+  const base = validConfig('validator', 'paper');
+  const zeroable = [
+    'validator.envelope.per_trade_max_loss_fraction',
+    'validator.envelope.one_lot_floor_fraction',
+    'validator.envelope.daily_loss_fraction',
+    'validator.envelope.open_risk_fraction',
+    'validator.envelope.drawdown_fraction',
+    'validator.policy.nlv_tolerance_fraction',
+  ];
+
+  test.each(zeroable)('%s at zero refuses naming it', (keyPath) => {
+    const r = refusal(() => run(entry, renderYaml(setPath(base, keyPath, '0.000')), files));
+    expect([r.code, r.fields.keyPath, r.message]).toEqual(['CONFIG_REFUSED', keyPath, `CONFIG_REFUSED: ${keyPath} must be above zero`]);
+  });
+
+  test.each(['validator.policy.spread_max', 'validator.policy.limit_tick'])('%s at zero refuses naming it', (keyPath) => {
+    const r = refusal(() => run(entry, renderYaml(setPath(base, keyPath, '0.00')), files));
+    expect([r.code, r.fields.keyPath]).toEqual(['CONFIG_REFUSED', keyPath]);
+  });
+
+  test('a per-trade limit equal to or above the one-lot floor refuses; one just below passes', () => {
+    for (const perTrade of ['0.02', '0.020', '0.03']) {
+      const r = refusal(() => run(entry, renderYaml(setPath(base, 'validator.envelope.per_trade_max_loss_fraction', perTrade)), files));
+      expect([r.code, r.fields.keyPath]).toEqual(['CONFIG_REFUSED', 'validator.envelope.one_lot_floor_fraction']);
+    }
+    expect(() => run(entry, renderYaml(setPath(base, 'validator.envelope.per_trade_max_loss_fraction', '0.019999')), files)).not.toThrow();
+  });
+});

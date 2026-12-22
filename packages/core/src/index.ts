@@ -36,3 +36,7 @@ export * from './analyzer-ids.ts';
 export * from './session-table.ts';
 export * from './spread-risk.ts';
 export * from './model-slots.ts';
+// Step 1d: the ticket, its key files and the trading-state rule.
+export * from './ticket.ts';
+export * from './ed25519-pem.ts';
+export * from './trading-state.ts';

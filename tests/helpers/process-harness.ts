@@ -89,9 +89,11 @@ function removeOurs(manifest: Record<string, string>): void {
 
 /**
  * Runs fn with /run/secrets holding exactly the process's start-required files (and the
- * `extra` declared names a test asks for, such as desk's live password).
+ * `extra` declared names a test asks for, such as desk's live password), mode 0400.
+ * `files` writes further files with the given contents (Step 1d: a throwaway ticket key the
+ * test generated; never a committed key).
  */
-export async function withRunSecrets<T>(processName: string, fn: () => Promise<T>, extra: readonly string[] = []): Promise<T> {
+export async function withRunSecrets<T>(processName: string, fn: () => Promise<T>, extra: readonly string[] = [], files: Readonly<Record<string, string>> = {}): Promise<T> {
   const entry = lookupProcess(processName) as ProcessEntry;
   const names = [
     ...declaredSecrets(entry)
@@ -105,8 +107,11 @@ export async function withRunSecrets<T>(processName: string, fn: () => Promise<T
     checkOnlyOurs(previous);
     removeOurs(previous);
     const manifest: Record<string, string> = {};
-    for (const name of names) {
-      const bytes = readFileSync(path.join(runRecord().roleSecretsDir, name));
+    const sources: [string, Buffer][] = [
+      ...names.map((name): [string, Buffer] => [name, readFileSync(path.join(runRecord().roleSecretsDir, name))]),
+      ...Object.entries(files).map(([name, text]): [string, Buffer] => [name, Buffer.from(text, 'utf8')]),
+    ];
+    for (const [name, bytes] of sources) {
       const file = path.join(RUN_SECRETS, name);
       try {
         writeFileSync(file, bytes, { mode: 0o600, flag: 'wx' });
@@ -231,7 +236,7 @@ export function processConfig(kind: ProcessKind, profile: Profile, over: Readonl
   for (const s of sections) {
     doc = setPath(setPath(setPath(doc, `${s}.host`, host), `${s}.port`, port), `${s}.pool_size`, 1);
   }
-  if (kind === 'worker' || kind === 'executor') {
+  if (kind === 'worker' || kind === 'executor' || kind === 'validator') {
     doc = setPath(setPath(setPath(doc, 'ledger.spool_root', spoolRoot), 'ledger.pass_interval_ms', 200), 'ledger.sealer_child_entry', CHILD_ENTRY);
   }
   for (const [k, v] of Object.entries(over)) doc = setPath(doc, k, v);

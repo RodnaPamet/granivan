@@ -32,6 +32,13 @@ rules that bind this directory. A new rule that binds it goes here.
 - **G39.** It verifies the owner signatures it acts on (lifts, unfreezes,
   ADOPT_POSITION); DESK never does.
 
+## As built
+
+- Step 1d: the `ticket_public_key` readiness check (`src/checks.ts`,
+  `packages/runtime/src/signing-key.ts`) reads `ticket-public-key-<binding>`, mode 0400,
+  one Ed25519 SPKI PEM: absent is TICKET_PUBLIC_KEY_ABSENT, unparsable TICKET_KEY_INVALID.
+  Verifying a ticket and consuming its nonce (`ticket_nonce`) are Step 1e's.
+
 ## Tests here (§13.6)
 
 Real Postgres and the fake broker in both personalities; crash tests that kill at each

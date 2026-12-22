@@ -59,7 +59,7 @@ export function validConfig(kind: ProcessKind, profile: Profile): Doc {
   if (kind === 'desk') return { ...common, connections: { paper: connection('paper', 'desk'), live: connection('live', 'desk') } };
   const binding = profile === 'live' ? 'live' : 'paper';
   const doc: Doc = { ...common, binding, database: connection(binding, `${kind}-${binding}`) };
-  if (kind === 'worker' || kind === 'executor') {
+  if (kind === 'worker' || kind === 'executor' || kind === 'validator') {
     doc['ledger'] = {
       spool_root: '/var/lib/granivan/spool',
       sealer_child_entry: CHILD_ENTRY,
@@ -76,8 +76,37 @@ export function validConfig(kind: ProcessKind, profile: Profile): Doc {
     doc['analyzer'] = ANALYZER_FIXTURE;
     if (profile === 'dev') doc['dev_session_table'] = { day_file: path.join(REPO_ROOT, 'deploy/dev/days/2026-12-14.json') };
   }
+  if (kind === 'validator') doc['validator'] = VALIDATOR_FIXTURE(binding);
   return doc;
 }
+
+/** Step 1d: the validator's section, D34's envelope and OD-08's 120 s ticket. */
+export const VALIDATOR_FIXTURE = (binding: 'paper' | 'live'): Doc => ({
+  account_alias: `${binding}-main`,
+  poll_interval_ms: 1000,
+  batch_limit: 10,
+  ticket_ttl_s: 120,
+  ibkr_read: { host: '127.0.0.1', port: 7102, connect_timeout_ms: 1000, call_timeout_ms: 2000 },
+  envelope: {
+    per_trade_max_loss_fraction: '0.005',
+    one_lot_floor_fraction: '0.02',
+    daily_loss_fraction: '0.015',
+    open_risk_fraction: '0.06',
+    drawdown_fraction: '0.10',
+    max_structures: 4,
+  },
+  policy: {
+    nlv_tolerance_fraction: '0.005',
+    snapshot_max_age_s: 300,
+    quote_max_age_ms: 10_000,
+    spread_max: '0.20',
+    limit_band: '0.05',
+    limit_tick: '0.01',
+    margin_house_factor: '1.02',
+    entry_after_open_minutes: 15,
+    entry_before_close_minutes: 30,
+  },
+});
 
 /** Step 1c: the worker's Observer section (the account alias is per binding). */
 export const OBSERVER_FIXTURE = (binding: 'paper' | 'live'): Doc => ({
@@ -96,7 +125,7 @@ export const ANALYZER_FIXTURE: Doc = {
 export const STAGE_FIXTURE: Readonly<Record<ProcessKind, Readonly<Record<string, number>>>> = {
   worker: { stop_taking_work_ms: 1000, finish_or_release_job_ms: 4000, stop_sealer_ms: 2000, close_database_ms: 1000, flush_logs_ms: 500 },
   executor: { stop_taking_work_ms: 1000, stop_sealer_ms: 2000, close_database_ms: 1000, flush_logs_ms: 500 },
-  validator: { stop_taking_work_ms: 1000, close_database_ms: 1000, flush_logs_ms: 500 },
+  validator: { stop_taking_work_ms: 1000, finish_or_release_job_ms: 4000, stop_sealer_ms: 2000, close_database_ms: 1000, flush_logs_ms: 500 },
   'validator-review': { stop_taking_work_ms: 1000, close_database_ms: 1000, flush_logs_ms: 500 },
   desk: { stop_taking_work_ms: 1000, close_database_ms: 1000, flush_logs_ms: 500 },
 };

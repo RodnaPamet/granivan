@@ -12,6 +12,9 @@ binds it goes here.
   change-class path rule classes every change here Significant.
 - **G14.** The Validator never calls quant: only the worker does (the Placements table of
   Phase 1). The Validator recomputes loss, quantity and price in its own TypeScript.
+  `granivan_quant.max_loss_driver` (stdin to stdout, no network) exists for the
+  Validator's cross-language property test only
+  (`services/validator/tests/max-loss-agrees-with-quant.test.ts`); no process runs it.
 - **G15.** A risk number has a test with a known worst case and a sign check:
   `granivan_quant.risk` passes `evals/analyzer/risk.json` (width 1.00, credit 0.10,
   multiplier 100, quantity 1 gives USD 90.00; a credit at or above the width, or a

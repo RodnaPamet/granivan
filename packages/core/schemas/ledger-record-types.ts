@@ -22,4 +22,9 @@ export const LEDGER_RECORD_TYPE_TABLE = [
   // Step 1c: the Analyzer's sealed Proposal, on the account's chain; its snapshot, candidate
   // set and raw market data are vendor_blob rows (ALPACA_MSA) named in payload_refs (G43).
   { type: 'analyzer.proposal', schemaVersion: 1, schema: 'proposal' },
+  // Step 1d: the Validator's Verdict on a Proposal, and the ticket it signed for a SIGN, on the
+  // account's chain (G26: a refusal is recorded as fully as a pass). The IBKR VenueQuote is a
+  // vendor_blob_ibkr row named in payload_refs (D39, G43).
+  { type: 'validator.verdict', schemaVersion: 1, schema: 'verdict' },
+  { type: 'validator.ticket', schemaVersion: 1, schema: 'signed-ticket' },
 ] as const satisfies readonly LedgerRecordTypeEntry[];

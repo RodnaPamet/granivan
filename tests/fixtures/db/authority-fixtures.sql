@@ -9,5 +9,4 @@ CREATE TABLE mandate         (id bigint PRIMARY KEY);
 CREATE TABLE ladder_state    (id bigint PRIMARY KEY);
 CREATE TABLE slot_authority  (id bigint PRIMARY KEY);
 CREATE TABLE trading_state   (id bigint PRIMARY KEY);
-CREATE TABLE trading_trigger (id bigint PRIMARY KEY);
 CREATE TABLE promotion       (id bigint PRIMARY KEY);

@@ -1,0 +1,18 @@
+// Step 1d (item 6a): one row per held trigger (§5.3, §5.5). Not append-only: a hold is
+// cleared once by an UPDATE of cleared_at that the database stamps; it is never deleted.
+/// @scope account
+model TradingTrigger {
+  triggerId   String    @id @default(dbgenerated("gen_random_uuid()")) @map("trigger_id") @db.Uuid
+  accountId   String    @map("account_id")
+  account     Account   @relation(fields: [accountId], references: [accountId], onDelete: Restrict, onUpdate: Restrict)
+  code        String
+  scope       String
+  structureId String?   @map("structure_id")
+  heldAt      DateTime  @map("held_at") @db.Timestamptz(6)
+  heldBy      String    @map("held_by")
+  clearedAt   DateTime? @map("cleared_at") @db.Timestamptz(6)
+  clearedBy   String?   @map("cleared_by")
+
+  @@index([accountId, clearedAt, heldAt], map: "trading_trigger_account_held")
+  @@map("trading_trigger")
+}

@@ -38,7 +38,37 @@ rules that bind this directory. A new rule that binds it goes here.
 - **G39.** The signer verifies the owner signatures it acts on (approvals, owner
   orders, Mandates, model-ladder moves).
 
+## As built (Step 1d)
+
+- `src/evaluate.ts` is the pure evaluator: (Proposal input, broker re-read, context) to
+  a Verdict and a ticket plan. It runs the twenty checks of `VALIDATOR_CHECK_CODES`
+  (`packages/core/schemas/validator.ts`) in order, each PASS, FAIL or UNTESTABLE with the
+  check that blocked it; no early return. Every limit is a fraction of the re-read NLV
+  rounded down to the cent; a value passes at or below its limit, the one-lot floor
+  strictly below. `src/arithmetic.ts` is the payoff arithmetic, `src/venue-quote.ts` the
+  VenueQuote, `src/policy.ts` the configuration's envelope and policy (no default).
+- `src/broker-reread.ts` is the one file that reads ibkr-read (the declared client of
+  `tests/guards/ibkr-read-clients-are-declared.test.ts`): account, positions, open
+  orders and quotes, each call once. A leg without an IBKR conId cannot be quoted and
+  refuses BROKER_READ_FAILED.
+- `src/run.ts` is the signer's pass: it polls sealed `analyzer.proposal` records with no
+  verdict, takes the account's row lock (`validator_account_lock`, never an advisory
+  lock) before the in-flight and peak reads, and writes the Verdict, its ledger record,
+  the IBKR VenueQuote bytes (`vendor_blob_ibkr`) and on SIGN the ticket in one
+  transaction. Expiry is the database clock plus `ticket_ttl_s` (OD-08); the private key
+  is read for each ticket and never logged.
+- The process (`src/main.ts`, `src/extension.ts`) has a ledger section, its spool, and
+  the `signing_key` readiness check; the dev stack draws its key with
+  `deploy/keys/ticket-keys.ts`.
+- `tests/guards/the-validator-imports-no-queue-and-no-quant.test.ts` (G14, G48) and
+  `tests/guards/live-refuses-data-that-is-not-decision-grade.test.ts` (G16) hold this
+  directory; `tests/guards/ticket-signing-key-reaches-only-its-validator.test.ts` holds
+  the key's mounts (G28).
+
 ## Tests here (§13.6)
 
-A case file per reason code; a mutation test per limit; real Postgres for
-reservations.
+A case file per reason code (`tests/cases/`, over the dev day's baseline in
+`tests/scenario.ts`); a mutation test per limit
+(`tests/envelope-limits-flip-at-one-minor-unit.test.ts`); the cross-language maximum-loss
+property test against the quant service's own function; real Postgres for the signer
+(`tests/signer.db.test.ts`).
