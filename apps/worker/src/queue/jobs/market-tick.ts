@@ -9,7 +9,7 @@
 //   day and the window, so a window runs one cycle however often its slot runs.
 // - Position checks every five minutes from the open (09:30 ET) to the product's own option
 //   close, read from the session table's option close per root (SPY 16:15 ET on a full day,
-//   MK-9). Each runs POSITION_CHECK_HOOKS, which Step 1g2 fills with the exit rules; empty here.
+//   MK-9). Each runs POSITION_CHECK_HOOKS: Step 1g2's exit rules (exits/position-check.ts).
 //   AL-24 (options extended hours) is not read here and the window is not widened.
 // - RISK_EVENT_HOOKS: the risk-event trigger hook Step 2e fills. Here it holds nothing.
 //
@@ -18,6 +18,7 @@
 import type { Instant, SessionDayView } from '@granivan/core';
 import type { JobContext, JobOutcome } from '../job-classes.ts';
 import { nySlot } from '../period.ts';
+import { positionCheckHook } from '../../exits/position-check.ts';
 
 /** OD-31's entry windows, in minutes from the session's open and before its close. */
 export const ENTRY_WINDOWS = Object.freeze({ afterOpenMinutes: 45, beforeCloseMinutes: 90 });
@@ -30,8 +31,8 @@ const MINUTE = 60_000_000n;
 
 /** A hook a later step fills; it runs inside the tick's claim transaction. */
 export type TickHook = (ctx: JobContext, day: SessionDayView, at: Instant) => Promise<void>;
-/** Step 1g2 fills this with the exit rules. */
-export const POSITION_CHECK_HOOKS: readonly TickHook[] = Object.freeze([]);
+/** Step 1g2: the exit rules (exits/position-check.ts): the time exits' ExitIntents and the expiry-day page. */
+export const POSITION_CHECK_HOOKS: readonly TickHook[] = Object.freeze([positionCheckHook]);
 /** Step 2e fills this with the risk-event triggers. Here it holds nothing. */
 export const RISK_EVENT_HOOKS: readonly TickHook[] = Object.freeze([]);
 
@@ -82,7 +83,8 @@ export function tickPlan(day: SessionDayView, at: Instant): TickPlan {
   };
 }
 
-export async function marketTick(ctx: JobContext): Promise<JobOutcome> {
+/** `positionHooks` is POSITION_CHECK_HOOKS; a test of the tick's plan alone passes none. */
+export async function marketTick(ctx: JobContext, _payload?: unknown, positionHooks: readonly TickHook[] = POSITION_CHECK_HOOKS): Promise<JobOutcome> {
   const table = ctx.cycle?.sessionTable() ?? null;
   if (table === null || ctx.period === null || ctx.at === null) return { kind: 'refused', code: 'CONFIG_REFUSED' };
   const lookup = table.session(ctx.period);
@@ -98,7 +100,7 @@ export async function marketTick(ctx: JobContext): Promise<JobOutcome> {
     ctx.log.info('tick.entry_window', { window: plan.entry.name });
   }
   if (plan.positionCheck) {
-    for (const hook of POSITION_CHECK_HOOKS) await hook(ctx, lookup.day, ctx.at);
+    for (const hook of positionHooks) await hook(ctx, lookup.day, ctx.at);
     for (const hook of RISK_EVENT_HOOKS) await hook(ctx, lookup.day, ctx.at);
   }
   return { kind: 'done' };

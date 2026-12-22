@@ -15,6 +15,11 @@
 // the database clock). A run that could not compare (a broker read failed) is tried again one
 // interval later by the process clock, or at the next connect, so it pages once per interval.
 //
+// Step 1g2: after the held exits and before the entries, the code exits (code-exit.ts): the
+// worker's live ExitIntents, each worked to its end over passes (the profit-take cancelled
+// first, the ladder's reprices). A code exit that waits for a reconciliation newer than its
+// structure's last exit change makes the Reconciler due on the next pass.
+//
 // Step 1f: at the end of a pass that held the lease, the Recorder step (recorder.ts) seals the
 // account's unsealed journal events, ticket refusals and fills as new ledger records; it never
 // throws into the pass, and a failure pages once (OUTCOME_RECORD_NOT_SEALED).
@@ -35,6 +40,7 @@ import { passSession, type PassSession } from './session.ts';
 import { cancelWorkingEntries, type CancelOutcome } from './cancel-entries.ts';
 import { ownerControlStep, type OwnerControlOutcome } from './owner-control.ts';
 import { checkClockSkew } from '@granivan/runtime';
+import { codeExits, type CodeExitReport } from './code-exit.ts';
 
 export interface PassReport {
   readonly leaseHeld: boolean;
@@ -48,6 +54,8 @@ export interface PassReport {
   readonly owner?: OwnerControlOutcome;
   /** Step 1g: the working entries cancelled because the account is REDUCING or HALTED. */
   readonly cancelled?: readonly CancelOutcome[];
+  /** Step 1g2: what the pass did with each live ExitIntent of the worker's rules. */
+  readonly codeExits?: readonly CodeExitReport[];
 }
 
 /** §5.5: the clock-skew trigger code (Step 1g). */
@@ -72,6 +80,8 @@ export function createExecutor(deps: ExecutorDeps): Executor {
   let connectPending = false;
   let lastOpenFailed = false;
   let retryAfter: Instant | null = null;
+  // Step 1g2: a code exit waits for a reconciliation newer than its structure's last exit change.
+  let reconcileRequested = false;
   // The Recorder step pages once when it cannot seal, and again only after it has sealed.
   let recorderPaged = false;
   // Step 1g: the clock-skew check runs at the first pass and then every interval (process clock).
@@ -169,6 +179,7 @@ export function createExecutor(deps: ExecutorDeps): Executor {
   async function reconcileDue(accountId: AccountId): Promise<boolean> {
     if (!deps.reconciler.runs) return false;
     if (connectPending) return true;
+    if (reconcileRequested) return true;
     if (retryAfter !== null && deps.clock.now().microsSince(retryAfter) < 0n) return false;
     if (restartPending) return true;
     return deps.db.transaction(async (tx) => {
@@ -224,11 +235,13 @@ export function createExecutor(deps: ExecutorDeps): Executor {
         const entries: EntryOutcome[] = [];
         const exits: ExitOutcome[] = [];
         let reconciled: ReconcileOutcome | null = null;
+        let coded: readonly CodeExitReport[] | undefined;
         try {
           if (!state.sendBlocked) await recover(deps, state, session, accountId);
           if (!state.sendBlocked && (await reconcileDue(accountId))) {
             const reason = await reconcileReason(session);
             reconciled = await reconcile(deps, state, session, accountId, reason);
+            reconcileRequested = false;
             if (reconciled.ran) {
               if (reason === 'RESTART') restartPending = false;
               connectPending = false;
@@ -246,6 +259,12 @@ export function createExecutor(deps: ExecutorDeps): Executor {
             const out = await exitOne(deps, state, session, accountId, intent);
             if (out.kind === 'HELD') held.push(intent);
             exits.push(out);
+          }
+          // Step 1g2: the worker's ExitIntents, before any entry (G11).
+          if (!state.sendBlocked) {
+            const ce = await codeExits(deps, state, session, accountId);
+            coded = ce.reports;
+            if (ce.wantsReconcile) reconcileRequested = true;
           }
           const pending = await deps.db.transaction((tx) => ExecutorRepository.pendingTickets(tx, accountId, deps.batchLimit));
           for (const row of pending) entries.push(await enterOne(deps, state, session, accountId, row));
@@ -266,6 +285,7 @@ export function createExecutor(deps: ExecutorDeps): Executor {
           ...(recorded === undefined ? {} : { recorded }),
           ...(owner === undefined ? {} : { owner }),
           ...(cancelled === undefined ? {} : { cancelled }),
+          ...(coded === undefined ? {} : { codeExits: coded }),
         };
       }),
     exit: (intent) =>

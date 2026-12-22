@@ -38,10 +38,12 @@ import { WORKING_STATES } from './journal.ts';
 import { inRestartWindow } from './restart-window.ts';
 import { sendReserved, VENUE, type SendResult } from './send.ts';
 import type { PassSession } from './session.ts';
-import { asOrderPrice, contractIdentity, exitLimit, quoteProblems, venueQuoteOf, type QuotesAnswer } from './venue-quote.ts';
+import type { OrderSession } from './order-service.ts';
+import { asOrderPrice, contractIdentity, exitLimit, ladderLimit, quoteProblems, venueQuoteOf, type LadderRung, type QuotesAnswer } from './venue-quote.ts';
+import type { VenueQuote } from '@granivan/core/schemas/validator.ts';
 
 export type ExitOutcome =
-  | { readonly kind: 'SENT'; readonly clientOrderId: string; readonly result: SendResult }
+  | { readonly kind: 'SENT'; readonly clientOrderId: string; readonly result: SendResult; readonly limit: string }
   | { readonly kind: 'REFUSED'; readonly code: ErrorCode; readonly detail: string }
   | { readonly kind: 'HELD'; readonly code: ErrorCode; readonly detail: string };
 
@@ -83,8 +85,27 @@ async function structureChecks(deps: ExecutorDeps, accountId: AccountId, intent:
   return entry;
 }
 
+/** Step 1g2: how the code-exit step (code-exit.ts) asks for one send. */
+export interface ExitOptions {
+  /** An EXIT_LADDER intent is priced at this rung of the ladder (venue-quote.ts ladderLimit), not at its start. */
+  readonly ladder?: LadderRung;
+  /** The caller pages a refusal itself, once per intent and code; exitOne logs it only. */
+  readonly quiet?: boolean;
+}
+
+/** A fresh VenueQuote of `legs` on the pass's session, or why there is none (EXIT_NO_VENUE_QUOTE). */
+export async function freshVenueQuote(deps: ExecutorDeps, s: OrderSession, legs: ExitIntent['legs']): Promise<{ readonly ok: true; readonly quote: VenueQuote } | { readonly ok: false; readonly detail: string }> {
+  const quotes = await s.call<QuotesAnswer>('get_quotes', { contracts: legs.map((l) => l.contract), underlyings: [] });
+  if (!quotes.ok) return { ok: false, detail: `get_quotes answered ${quotes.code}` };
+  const built = venueQuoteOf(legs, quotes.value, deps.clock.now());
+  if (!built.ok) return { ok: false, detail: built.detail };
+  const problems = quoteProblems(built.quote, deps.clock.now(), deps.quoteMaxAgeMicros);
+  if (problems.length > 0) return { ok: false, detail: problems.join('; ') };
+  return { ok: true, quote: built.quote };
+}
+
 /** Sends one ExitIntent, or refuses it, or holds it (the record held nowhere). */
-export async function exitOne(deps: ExecutorDeps, state: SenderState, session: PassSession, accountId: AccountId, given: unknown): Promise<ExitOutcome> {
+export async function exitOne(deps: ExecutorDeps, state: SenderState, session: PassSession, accountId: AccountId, given: unknown, opts: ExitOptions = {}): Promise<ExitOutcome> {
   try {
     const parsed = ExitIntent.safeParse(given);
     if (!parsed.success) throw new Refusal('SCHEMA_INVALID', true, 'the ExitIntent fails its schema');
@@ -99,15 +120,17 @@ export async function exitOne(deps: ExecutorDeps, state: SenderState, session: P
     if (inRestartWindow(deps.clock.now(), deps.gatewayRestart)) throw new Refusal('GATEWAY_RESTART_WINDOW', false, "inside the gateway's restart window");
     const entry = await structureChecks(deps, accountId, intent, ts.frozen);
     const s = await session.get();
-    const quotes = await s.call<QuotesAnswer>('get_quotes', { contracts: intent.legs.map((l) => l.contract), underlyings: [] });
-    if (!quotes.ok) throw new Refusal('EXIT_NO_VENUE_QUOTE', true, `get_quotes answered ${quotes.code}`);
-    const built = venueQuoteOf(intent.legs, quotes.value, deps.clock.now());
-    if (!built.ok) throw new Refusal('EXIT_NO_VENUE_QUOTE', true, built.detail);
-    const problems = quoteProblems(built.quote, deps.clock.now(), deps.quoteMaxAgeMicros);
-    if (problems.length > 0) throw new Refusal('EXIT_NO_VENUE_QUOTE', true, problems.join('; '));
+    const fresh = await freshVenueQuote(deps, s, intent.legs);
+    if (!fresh.ok) throw new Refusal('EXIT_NO_VENUE_QUOTE', true, fresh.detail);
+    const built = { quote: fresh.quote };
     const entryOrder = JSON.parse(entry.orderBody) as OrderForm;
     const width = widthOf(intent.legs.map((l) => ({ contract: ContractId.parseAs('USD', l.contract), side: l.side, ratio: l.ratio })));
-    const limit = exitLimit(built.quote, intent.price_policy, entryOrder.price_effect, width, deps.limitTick, intent.limit);
+    // Step 1g2: a rung after the first of an EXIT_LADDER intent is priced by the ladder; the
+    // first rung (and every other policy) by exitLimit, as Step 1e built it.
+    const limit =
+      opts.ladder !== undefined && opts.ladder.step > 0 && intent.price_policy === 'EXIT_LADDER'
+        ? ladderLimit(built.quote, entryOrder.price_effect, width, deps.limitTick, opts.ladder)
+        : exitLimit(built.quote, intent.price_policy, entryOrder.price_effect, width, deps.limitTick, intent.limit);
     if (!limit.ok) throw new Refusal(limit.code, true, limit.detail);
     const positions = await s.call<z.infer<typeof GetPositionsOutput>>('get_positions', {});
     if (!positions.ok) throw new Refusal('BROKER_READ_FAILED', false, `get_positions answered ${positions.code}`);
@@ -191,10 +214,11 @@ export async function exitOne(deps: ExecutorDeps, state: SenderState, session: P
       throw err;
     }
     deps.log.info('executor.exit_sent', { client_order_id: r.clientOrderId, state: result.state, disposition: result.disposition });
-    return { kind: 'SENT', clientOrderId: r.clientOrderId, result };
+    return { kind: 'SENT', clientOrderId: r.clientOrderId, result, limit: limit.credit.text() };
   } catch (err) {
     if (!(err instanceof Refusal)) throw err;
-    deps.log.page('executor.exit_refused', err.code, { detail: err.message.slice(0, 200) });
+    if (opts.quiet === true) deps.log.warn('executor.exit_refused', { code: err.code, detail: err.message.slice(0, 200) });
+    else deps.log.page('executor.exit_refused', err.code, { detail: err.message.slice(0, 200) });
     return { kind: 'REFUSED', code: err.code, detail: err.message };
   }
 }

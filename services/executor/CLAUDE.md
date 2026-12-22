@@ -102,6 +102,18 @@ rules that bind this directory. A new rule that binds it goes here.
   hold. An unreadable directory reads HALTED. Clock skew against one SNTP reference holds
   CLOCK_SKEW before the lease (`runtime` `checkClockSkew`, at most 1 s). Tests take
   `state-01` to `state-12` (`tests/trading-state.db.test.ts`).
+- Step 1g2: the code exits (`src/code-exit.ts`), each pass after the held exits and before
+  the tickets, skipped while SEND_BLOCKED. It polls `exit_intent` (G48), checks each intent
+  itself (schema, hash, structure, account) and records what it did in `exit_intent_event`
+  (REFUSED once per code and paged once, CANCEL_REQUESTED, SENT with its Order Efficiency
+  Ratio actions, ENDED). A resting profit-take is cancelled first, only with a fresh
+  VenueQuote and §5.4's leave (CANCEL_ATTEMPTED, then `cancel_order` once); the exit is
+  sent only after the broker's record confirms the cancel and a reconciliation newer than
+  it, at the reconciled open quantity. The ladder (`venue-quote.ts` `ladderLimit`) starts at
+  the mid and moves at least a tick each `exit_step_s`, at the natural by `exit_max_min`,
+  never past the width; a reprice is a cancel and a new order. The Reconciler places no
+  profit-take beside a live code exit (PROFIT_TAKE_MISSING, CODE_EXIT_LIVE). Tests take
+  `toexit-01` to `toexit-10` (`tests/code-exit.db.test.ts`).
 
 ## Tests here (§13.6)
 

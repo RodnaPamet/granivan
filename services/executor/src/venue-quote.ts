@@ -159,3 +159,55 @@ export function exitLimit(
   if (credit.compare(floor) < 0) return { ok: false, code: 'EXIT_PRICE_OUTSIDE_POLICY', detail: `${credit.text()} is below ${floor.text()}` };
   return { ok: true, credit };
 }
+
+/** Step 1g2 (§6.4.5): where one rung of the exit price ladder stands. */
+export interface LadderRung {
+  /** The rung's number: 0 for the first order, one more for each reprice. */
+  readonly step: number;
+  /** Since the ladder's first order, on the database clock. */
+  readonly elapsedMicros: bigint;
+  /** `exit_max_min` in microseconds: the ladder is at the natural by then. */
+  readonly maxMicros: bigint;
+}
+
+/** A credit-terms price as a whole number of ticks (rounded as `mode`). */
+const ticksOf = (p: Price<Usd>, tick: Price<Usd>, mode: 'FLOOR' | 'CEILING'): bigint => p.value.dividedBy(tick.value, 0, mode).toUnscaled(0);
+
+/**
+ * The exit ladder's limit at one rung, in credit terms (Step 1g2 item 5; §6.4.5). It starts at
+ * the fresh mid (rounded to the tick toward the natural, as the first exit limit is) and steps
+ * toward the natural: at least one tick per rung, and at least the share of the way that the
+ * time since the first order is of `exit_max_min`, so it reaches the natural within
+ * `exit_max_min` however many rungs there were. It never goes past the natural (rounded to the
+ * tick toward the mid), and never past the policy's floor: closing a credit entry pays at most
+ * the width (credit ≥ −width), closing a debit entry accepts at least zero. A rung below the
+ * floor is held at the floor (`clamped`), never refused: the floor is the most the exit may
+ * pay, and a limit there still closes. Each rung reads a fresh VenueQuote: the mid and the
+ * natural are the quote's now, not the first order's.
+ */
+export function ladderLimit(
+  q: VenueQuote,
+  entryEffect: 'CREDIT' | 'DEBIT',
+  width: Price<Usd>,
+  tick: Price<Usd>,
+  rung: LadderRung,
+): { readonly ok: true; readonly credit: Price<Usd>; readonly atNatural: boolean; readonly clamped: boolean } | { readonly ok: false; readonly code: 'EXIT_NO_VENUE_QUOTE'; readonly detail: string } {
+  if (q.combination.mid === null || q.combination.natural === null) return { ok: false, code: 'EXIT_NO_VENUE_QUOTE', detail: 'no mid or natural to ladder between' };
+  const start = ticksOf(usd(q.combination.mid), tick, 'FLOOR');
+  const natural = ticksOf(usd(q.combination.natural), tick, 'CEILING');
+  const span = start > natural ? start - natural : 0n;
+  const elapsed = rung.elapsedMicros < 0n ? 0n : rung.elapsedMicros;
+  let byTime = span;
+  if (rung.maxMicros > 0n && elapsed < rung.maxMicros) byTime = (span * elapsed + rung.maxMicros - 1n) / rung.maxMicros;
+  const steps = BigInt(Math.max(0, Math.trunc(rung.step)));
+  const moved = (steps > byTime ? steps : byTime) > span ? span : steps > byTime ? steps : byTime;
+  const priceTicks = start - moved;
+  let credit = Price.of('USD', Dec.fromInteger(priceTicks).times(tick.value), tick.scale);
+  const floor = entryEffect === 'CREDIT' ? width.negated() : usd('0.00');
+  let clamped = false;
+  if (credit.compare(floor) < 0) {
+    credit = toTick(floor, tick, 'CEILING');
+    clamped = true;
+  }
+  return { ok: true, credit, atNatural: moved === span, clamped };
+}

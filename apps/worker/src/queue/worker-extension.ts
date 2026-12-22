@@ -3,7 +3,8 @@
 // schedules of its binding, a heartbeat readiness check per watched class, and its part of the
 // staged shutdown (stop fetching; let the job in flight finish, or abort it on the cut).
 import { randomBytes } from 'node:crypto';
-import { GranivanError, noopTracer, type MetricSink } from '@granivan/core';
+import { GranivanError, codeOf, noopTracer, type MetricSink } from '@granivan/core';
+import { loadSkeleton } from '../analyzer/parameters.ts';
 import { readPasswordFile } from '@granivan/db';
 import type { ExtendContext, ProcessExtension } from '@granivan/runtime';
 import type { RunDeps } from './deps.ts';
@@ -20,6 +21,7 @@ import type { WorkerCycleConfig } from '@granivan/runtime';
 /** The cycle's reads from configuration (Step 1c). The session table is read at start (Step 1g0: the committed one on paper and live), so a missing or refused table stops the start. */
 export function cycleServices(c: WorkerCycleConfig, binding: 'paper' | 'live', clientName: string): CycleServices {
   const table = sessionTableFor(c);
+  exitLadderFitsTheTimeExit(c);
   const pins = brokerToolPins();
   return {
     binding,
@@ -36,6 +38,21 @@ export function cycleServices(c: WorkerCycleConfig, binding: 'paper' | 'live', c
     marketHours: tcpMarketHours(c.marketData, pins, clientName),
     quant: (signal) => httpQuant(c.quant, signal),
   };
+}
+
+/**
+ * Step 1g2 (§6.4.5, G12): the exit ladder must reach the natural before the session closes, so
+ * `exit_max_min` is below the skeleton's `time_exit_minutes_before_close`; otherwise the start
+ * stops (CONFIG_REFUSED), found before a structure needs an exit.
+ */
+export function exitLadderFitsTheTimeExit(c: WorkerCycleConfig): void {
+  let minutes: number;
+  try {
+    minutes = loadSkeleton(c.parametersFile).timeExitMinutesBeforeClose;
+  } catch (err) {
+    throw new GranivanError('CONFIG_REFUSED', `the skeleton parameter file is refused (${codeOf(err) ?? 'STRATEGY_PARAMETERS_INVALID'})`);
+  }
+  if (c.exits.exitMaxMinutes >= minutes) throw new GranivanError('CONFIG_REFUSED', 'exits.exit_max_min must be below the time exit\'s minutes before the close');
 }
 
 /** pg-boss's error events, counted by kind; the line names the error class and SQLSTATE only. */

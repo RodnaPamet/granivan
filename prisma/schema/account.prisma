@@ -22,6 +22,8 @@ model Account {
   recorderSeals       RecorderSeal[]
   ladderStates        LadderState[]
   ownerCommandsTaken  ExecutorOwnerCommand[]
+  exitIntents         ExitIntent[]
+  exitIntentEvents    ExitIntentEvent[]
 
   @@map("account")
 }

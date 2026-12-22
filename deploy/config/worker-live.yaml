@@ -102,3 +102,8 @@ analyzer:
 # Step 1g0: the one committed session table, read at start (G3; py/quant's generator writes it).
 session_table:
   file: "/app/py/quant/calendar/session-table.json"
+# Step 1g2 (architecture 6.4.5): the exit ladder's policy keys, the executor's own, required here too so a
+# missing one stops the worker's start (G12); exit_max_min is below the time exit's 30 minutes.
+exits:
+  exit_step_s: 30
+  exit_max_min: 10

@@ -55,6 +55,7 @@ import type {
 import { ReconciledStateBody } from '@granivan/core/schemas/snapshot.ts';
 import {
   ExecutorRepository,
+  ExitIntentRepository,
   ReconciledStateRepository,
   ReconcilerRepository,
   TradingTriggerRepository,
@@ -452,11 +453,19 @@ async function repair(deps: ExecutorDeps, state: SenderState, session: PassSessi
   const open = c.views.filter((v) => v.status === 'OPEN');
   if (open.length === 0) return out;
   const ts = await readState(deps, state, accountId);
+  const live = await deps.db.transaction((tx) => ExitIntentRepository.live(tx, accountId));
+  const coding = new Set(live.rows.map((r) => r.structureId));
   for (const v of open) {
     const mine = c.rows.filter((r) => r.structureId === v.structureId);
     const entry = mine.find((r) => r.intent === 'ENTRY');
     if (entry === undefined) continue;
     if (mine.some((r) => r.intent === 'EXIT' && WORKING_STATES.includes(r.state))) continue;
+    // Step 1g2: a structure a code exit is closing gets no profit-take beside it (G38): the
+    // code exit cancelled it, or will send its own order once a cancel is confirmed.
+    if (coding.has(v.structureId)) {
+      await missing(deps, accountId, v.structureId, 'CODE_EXIT_LIVE', notes);
+      continue;
+    }
     const why = await (async (): Promise<string | ExitOutcome> => {
       if (!ENTRY_DONE.has(entry.state)) return 'ENTRY_STILL_WORKING';
       if (ts.state === 'HALTED') return 'HALTED';

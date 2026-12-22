@@ -7,6 +7,7 @@ import { CalendarDate, Instant, type SessionDayView } from '@granivan/core';
 import { REPO_ROOT } from '../../../../../tests/helpers/repo-files.ts';
 import { sessionTableFromFile } from '../../observer/session-table-source.ts';
 import { nySlot } from '../period.ts';
+import { positionCheckHook } from '../../exits/position-check.ts';
 import { ENTRY_WINDOWS, POSITION_CHECK_HOOKS, RISK_EVENT_HOOKS, entryWindowsOf, marketTick, positionChecksOf, slotStart, tickPlan } from './market-tick.ts';
 
 const table = sessionTableFromFile(path.join(REPO_ROOT, 'py/quant/calendar/session-table.json'));
@@ -70,8 +71,9 @@ test('a slot acts only on what falls inside it', () => {
   expect(ny(slotStart(at('14:33:20')))).toBe('1430');
 });
 
-test('the hooks later steps fill hold nothing here', () => {
-  expect(POSITION_CHECK_HOOKS).toEqual([]);
+test('the position checks run the exit rules (Step 1g2); the risk-event hooks hold nothing yet', () => {
+  expect(POSITION_CHECK_HOOKS).toEqual([positionCheckHook]);
+  expect(Object.isFrozen(POSITION_CHECK_HOOKS)).toBe(true);
   expect(RISK_EVENT_HOOKS).toEqual([]);
   expect(Object.isFrozen(RISK_EVENT_HOOKS)).toBe(true);
 });
@@ -89,7 +91,7 @@ describe('the handler', () => {
         return Promise.resolve();
       },
     } as unknown as Parameters<typeof marketTick>[0];
-    return { out: await marketTick(ctx), enqueued };
+    return { out: await marketTick(ctx, {}, []), enqueued };
   };
   test('the slot of a window enqueues one skeleton cycle keyed by the day and the window', async () => {
     expect(await run('2026-12-14', '15:16:30')).toEqual({ out: { kind: 'done' }, enqueued: ['skeleton-cycle|skeleton-cycle:2026-12-14:1015'] });

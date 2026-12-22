@@ -5,7 +5,8 @@
 -- tests use one each (Step 1f): a replay reads a whole account chain; and seven the worker's
 -- calendar-hold tests use one each (Step 1g0): a hold sets the account REDUCING; and twelve
 -- the trading-state tests use one each (Step 1g): each holds, lifts or moves its own ladder;
--- and two the cycle's stale-data holds use (Step 1g): a DATA_STALE hold sets REDUCING.
+-- and two the cycle's stale-data holds use (Step 1g): a DATA_STALE hold sets REDUCING; and ten
+-- the Executor's code-exit tests and three the worker's exit-rule tests use one each (Step 1g2).
 -- No LIVE row is seeded anywhere (OD-89). account_id is drawn by the account_guard trigger.
 INSERT INTO account (alias, broker_account_number, binding) VALUES
   ('fixture-1', 'TESTPAPER01', 'PAPER'),
@@ -68,4 +69,17 @@ INSERT INTO account (alias, broker_account_number, binding) VALUES
   ('state-09', 'TESTPAPER56', 'PAPER'),
   ('state-10', 'TESTPAPER57', 'PAPER'),
   ('state-11', 'TESTPAPER58', 'PAPER'),
-  ('state-12', 'TESTPAPER59', 'PAPER');
+  ('state-12', 'TESTPAPER59', 'PAPER'),
+  ('toexit-01', 'TESTPAPER62', 'PAPER'),
+  ('toexit-02', 'TESTPAPER63', 'PAPER'),
+  ('toexit-03', 'TESTPAPER64', 'PAPER'),
+  ('toexit-04', 'TESTPAPER65', 'PAPER'),
+  ('toexit-05', 'TESTPAPER66', 'PAPER'),
+  ('toexit-06', 'TESTPAPER67', 'PAPER'),
+  ('toexit-07', 'TESTPAPER68', 'PAPER'),
+  ('toexit-08', 'TESTPAPER69', 'PAPER'),
+  ('toexit-09', 'TESTPAPER70', 'PAPER'),
+  ('toexit-10', 'TESTPAPER71', 'PAPER'),
+  ('toexit-w1', 'TESTPAPER72', 'PAPER'),
+  ('toexit-w2', 'TESTPAPER73', 'PAPER'),
+  ('toexit-w3', 'TESTPAPER74', 'PAPER');

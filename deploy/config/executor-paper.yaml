@@ -51,6 +51,10 @@ executor:
   quote_max_age_ms: 10000
   limit_tick: "0.01"
   exit_recon_max_age_s: 300
+  # Step 1g2 (architecture 6.4.5): the exit ladder, one tick toward the natural every exit_step_s, at the
+  # natural within exit_max_min. Required, no default (G12); a missing key stops the start.
+  exit_step_s: 30
+  exit_max_min: 10
   recon_interval_s: 60
   leg_skew_s: 10
   skeleton_parameters_file: "/app/py/quant/skeleton/spy_skeleton.json"

@@ -9,10 +9,10 @@ import { accountScopeProblems } from './lib/account-scope.ts';
 const planted = (name: string) =>
   parseSchemaModels(readFileSync(join(REPO_ROOT, 'tests/fixtures/prisma-schema', name), 'utf8'), name);
 
-test('the repository schema passes, and reads the 0c, 0d, 0f, 1c, 1d, 1e, 1e2, 1f and 1g models', () => {
+test('the repository schema passes, and reads the 0c, 0d, 0f, 1c, 1d, 1e, 1e2, 1f, 1g and 1g2 models', () => {
   const models = repoSchemaModels();
   expect(models.map((m) => m.name).sort()).toEqual([
-    'Account', 'DatabaseBinding', 'ExecutorOwnerCommand', 'ExecutorTicketRefusal', 'GranivanMigration', 'JobIdempotency', 'LadderState', 'LedgerRecord', 'LedgerStatus', 'OrderExecution', 'OrderFill', 'OrderJournal', 'OrderJournalEvent',
+    'Account', 'DatabaseBinding', 'ExecutorOwnerCommand', 'ExecutorTicketRefusal', 'ExitIntent', 'ExitIntentEvent', 'GranivanMigration', 'JobIdempotency', 'LadderState', 'LedgerRecord', 'LedgerStatus', 'OrderExecution', 'OrderFill', 'OrderJournal', 'OrderJournalEvent',
     'OwnerCommand', 'ReconciledState', 'ReconcilerFinding', 'Reconciliation', 'RecorderSeal', 'RestoreEpoch', 'SenderLease', 'Ticket', 'TicketNonce',
     'TradingTrigger', 'ValidatorAccountLock', 'VendorBlob', 'VendorBlobIbkr', 'Verdict', 'WorkerHeartbeat',
   ]);

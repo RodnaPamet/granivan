@@ -74,6 +74,7 @@ export function executorDeps(ctx: ExtendContext): ExecutorDeps {
     limitTick: usd(x.limitTick),
     quoteMaxAgeMicros: BigInt(x.quoteMaxAgeMs) * 1000n,
     exitReconMaxAgeMicros: BigInt(x.exitReconMaxAgeSeconds) * 1_000_000n,
+    exitLadder: { stepMicros: BigInt(x.exitStepSeconds) * 1_000_000n, maxMicros: BigInt(x.exitMaxMinutes) * 60_000_000n },
     gatewayRestart: x.gatewayRestart,
     orders: tcpOrderService(x.ibkrOrders, brokerToolPins(), ctx.entry.name, clientTokenReader(ctx.secretsRoot, ctx.entry)),
     ticketPublicKey: ticketPublicKeyReader(ctx.secretsRoot, ctx.entry),

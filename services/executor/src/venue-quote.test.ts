@@ -6,7 +6,7 @@ import { Instant } from '@granivan/core';
 import type { Leg } from '@granivan/core/schemas/broker-contract.ts';
 import type { z } from 'zod';
 import { seedContract } from '../../validator/tests/scenario.ts';
-import { asOrderPrice, creditOf, entryLimit, exitLimit, quoteProblems, toTick, usd, venueQuoteOf, type QuotesAnswer } from './venue-quote.ts';
+import { asOrderPrice, creditOf, entryLimit, exitLimit, ladderLimit, quoteProblems, toTick, usd, venueQuoteOf, type QuotesAnswer } from './venue-quote.ts';
 
 type LegForm = z.infer<typeof Leg>;
 const NOW = Instant.parse('2026-12-14T14:30:01.000000Z');
@@ -122,5 +122,61 @@ describe('the exit limit', () => {
     const noMid = venueQuoteOf(EXIT, answer([q(SHORT, null, '0.72'), q(LONG, '0.49', '0.53')]), NOW);
     if (!noMid.ok) throw new Error('not built');
     expect(exitLimit(noMid.quote, 'PROFIT_TAKE', 'CREDIT', usd('5.00'), TICK, debit)).toMatchObject({ ok: false, code: 'EXIT_NO_VENUE_QUOTE' });
+  });
+});
+
+// Step 1g2 item 5 (§6.4.5): the exit ladder. Mid -0.19, natural -0.23: four ticks between.
+describe('the exit ladder', () => {
+  const built = venueQuoteOf(EXIT, DAY, NOW);
+  if (!built.ok) throw new Error('not built');
+  const MAX = 600_000_000n;
+  const rung = (step: number, elapsedS: number, width = '5.00', effect: 'CREDIT' | 'DEBIT' = 'CREDIT') => ladderLimit(built.quote, effect, usd(width), TICK, { step, elapsedMicros: BigInt(elapsedS) * 1_000_000n, maxMicros: MAX });
+  const text = (r: ReturnType<typeof rung>) => (r.ok ? r.credit.text() : r.code);
+
+  test('rung 0 is the mid; each rung moves at least one tick toward the natural; it stops at the natural', () => {
+    expect([0, 1, 2, 3, 4, 5, 9].map((s) => text(rung(s, 0)))).toEqual(['-0.19', '-0.20', '-0.21', '-0.22', '-0.23', '-0.23', '-0.23']);
+    expect(rung(3, 0)).toMatchObject({ atNatural: false });
+    expect(rung(4, 0)).toMatchObject({ atNatural: true });
+  });
+
+  test('time moves it too: at exit_max_min it is at the natural whatever the rung', () => {
+    // A share of the four ticks, rounded up: 1 s of 600 is already one tick; 300 s is two.
+    expect(text(rung(0, 1))).toBe('-0.20');
+    expect(text(rung(1, 300))).toBe('-0.21');
+    expect(text(rung(1, 599))).toBe('-0.23');
+    expect(rung(1, 600)).toMatchObject({ ok: true, atNatural: true });
+    expect(text(rung(0, 3600))).toBe('-0.23');
+  });
+
+  test('closing a credit entry never pays more than the width, however far the natural is (held at the width, never past it)', () => {
+    // A width of 0.21: the natural (-0.23) is past it; every rung stops at -0.21.
+    for (const [s, e] of [
+      [2, 0],
+      [3, 0],
+      [9, 0],
+      [1, 600],
+    ] as const) {
+      const r = rung(s, e, '0.21');
+      expect(r.ok && r.credit.compare(usd('-0.21'))).toBeGreaterThanOrEqual(0);
+    }
+    expect(rung(4, 0, '0.21')).toMatchObject({ ok: true, clamped: true });
+    expect(text(rung(4, 0, '0.21'))).toBe('-0.21');
+  });
+
+  test('closing a debit entry never accepts less than zero', () => {
+    const r = rung(4, 0, '5.00', 'DEBIT');
+    expect(r).toMatchObject({ ok: true, clamped: true });
+    expect(text(r)).toBe('0.00');
+  });
+
+  test('every rung is a limit on the tick (never a market order): no mid or no natural, no rung', () => {
+    for (let s = 0; s < 8; s++) {
+      const r = rung(s, s * 30);
+      expect(r.ok && toTick(r.credit, TICK, 'FLOOR').compare(r.credit)).toBe(0);
+      expect(r.ok && asOrderPrice(r.credit)).toMatchObject({ net_limit: { currency: 'USD' }, price_effect: 'DEBIT' });
+    }
+    const noBid = venueQuoteOf(EXIT, answer([q(SHORT, '0.68', '0.72'), q(LONG, null, '0.53')]), NOW);
+    if (!noBid.ok) throw new Error('not built');
+    expect(ladderLimit(noBid.quote, 'CREDIT', usd('5.00'), TICK, { step: 1, elapsedMicros: 0n, maxMicros: MAX })).toMatchObject({ ok: false, code: 'EXIT_NO_VENUE_QUOTE' });
   });
 });

@@ -315,3 +315,30 @@ describe("the Reconciler's keys (Step 1e2)", () => {
     expect([r.code, r.fields.keyPath]).toEqual(['CONFIG_REFUSED', 'dev_reconciler']);
   });
 });
+
+describe("the exit ladder's keys (Step 1g2; §6.4.5, G12)", () => {
+  const executorOf = (c: ProcessConfig) => ('executor' in c ? c.executor : null);
+
+  test('executor-paper reads exit_step_s and exit_max_min', () => {
+    const entry = entryOf('executor-paper');
+    const c = executorOf(run(entry, renderYaml(validConfig('executor', 'paper')), requiredFiles(entry)));
+    expect([c?.exitStepSeconds, c?.exitMaxMinutes]).toEqual([30, 10]);
+  });
+
+  test.each<[string, string, string | number | undefined]>([
+    ['executor-paper', 'executor.exit_step_s', undefined],
+    ['executor-paper', 'executor.exit_max_min', undefined],
+    ['executor-paper', 'executor.exit_step_s', 4],
+    ['executor-paper', 'executor.exit_step_s', 601],
+    ['executor-paper', 'executor.exit_max_min', 0],
+    ['executor-paper', 'executor.exit_max_min', 61],
+    ['worker-paper', 'exits.exit_step_s', undefined],
+    ['worker-paper', 'exits.exit_max_min', undefined],
+    ['worker-paper', 'exits.exit_max_min', 0],
+  ])('%s: %s = %p refuses the start naming it', (process, keyPath, value) => {
+    const entry = entryOf(process);
+    const kind = process.startsWith('executor') ? 'executor' : 'worker';
+    const r = refusal(() => run(entry, renderYaml(setPath(validConfig(kind, 'paper'), keyPath, value)), requiredFiles(entry)));
+    expect([r.code, r.fields.keyPath]).toEqual(['CONFIG_REFUSED', keyPath]);
+  });
+});

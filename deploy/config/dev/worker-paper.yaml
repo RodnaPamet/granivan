@@ -108,3 +108,8 @@ dev_replay_clock:
 # Step 1c, dev only: the session table of the recorded day (its session_table member).
 dev_session_table:
   day_file: "/app/deploy/dev/days/2026-12-14.json"
+# Step 1g2 (architecture 6.4.5): the exit ladder's policy keys, the executor's own, required here too so a
+# missing one stops the worker's start (G12); exit_max_min is below the time exit's 30 minutes.
+exits:
+  exit_step_s: 30
+  exit_max_min: 10

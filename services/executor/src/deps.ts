@@ -73,6 +73,14 @@ export interface ExecutorDeps {
   readonly ladder: (accountId: AccountId, venue: string, strategy: string) => Promise<LadderReading>;
   /** Step 1g: the clock-skew check against the NTP reference; null on the dev stack (its replay clock). */
   readonly clockSkew: ClockSkewSettings | null;
+  /** Step 1g2 (§6.4.5): the exit price ladder's policy keys, `exit_step_s` and `exit_max_min`, in microseconds. No code default (G12). */
+  readonly exitLadder: ExitLadderSettings;
+}
+
+/** Step 1g2: one tick toward the natural every `stepMicros`; at the natural within `maxMicros`. */
+export interface ExitLadderSettings {
+  readonly stepMicros: bigint;
+  readonly maxMicros: bigint;
 }
 
 /** Step 1g (§5.5, §17): the process clock against the NTP reference, at start and every interval. */

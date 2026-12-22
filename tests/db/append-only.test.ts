@@ -18,11 +18,13 @@ const tagged = repoSchemaModels()
   .map((m) => m.tableName)
   .sort();
 
-test('the append-only tables of Steps 0c, 0d, 1c, 1d, 1e, 1e2, 1f and 1g are tagged', () => {
+test('the append-only tables of Steps 0c, 0d, 1c, 1d, 1e, 1e2, 1f, 1g and 1g2 are tagged', () => {
   expect(tagged).toEqual([
     'database_binding',
     'executor_owner_command',
     'executor_ticket_refusal',
+    'exit_intent',
+    'exit_intent_event',
     'ladder_state',
     'ledger_record',
     'order_execution',

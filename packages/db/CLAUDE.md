@@ -153,7 +153,11 @@ files, and remove this line. Step 7c changes it for `deploy/secrets.yaml`: a
    the rung) and `executor_owner_command` (each owner command taken once, its outcome);
    `executor` may SELECT `owner_command`, and a hold coded HALT is refused to every role
    but `executor` (`trading_trigger_stamp`). Only the Executor's owner-control step clears
-   a hold (`TradingTriggerRepository.clearCode`, `clearStructure`). The step that adds `granivan_authority` to `TRADING_DATABASES`'s list (4c or
+   a hold (`TradingTriggerRepository.clearCode`, `clearStructure`). Step 1g2 built
+   `exit_intent` (the worker's ExitIntents: INSERT only, no SELECT, so its insert names no
+   conflict target; once per structure, rule and New York day) and `exit_intent_event`
+   (the executor's SELECT and INSERT: what it did with each), both append-only, and grants
+   `worker` SELECT on `reconciliation`. The step that adds `granivan_authority` to `TRADING_DATABASES`'s list (4c or
    4h) extends the authority-grant guard to that database.
 5. `pg_restore` of `account` needs `--disable-triggers`: its trigger refuses a supplied id.
 
@@ -211,6 +215,7 @@ The codes the database raises to a writer, and `LIVE_MIGRATION_NOT_ALLOWED`, are
 | `JOURNAL_NOT_WRITTEN`, `LEASE_NOT_WRITTEN` | `ExecutorRepository` | A journal, event, nonce or refusal insert wrote no row, or the lease row or the database clock did not answer (Step 1e). A settle that updates zero rows is `JOURNAL_STATE_CONFLICT`, an order-path row of §6.3.1 |
 | `JOURNAL_NOT_WRITTEN` | `ReconcilerRepository` | An execution, fill, reconciliation or finding insert wrote no row (Step 1e2: `order_execution`, `order_fill`, `reconciliation`, `reconciler_finding`, each append-only, the executor's INSERT and SELECT only). A finding is kept once per account, kind and subject; a second insert of one is not an error, it answers `created: false` |
 | `RECORD_NOT_MARKED` | `RecorderRepository.markSealed` | The mark of a sealed Executor row wrote no row (Step 1f: `recorder_seal`, append-only, the executor's INSERT and SELECT only). A second mark of one row is refused by its primary key, which rolls back the seal it came with |
+| `EXIT_INTENT_NOT_WRITTEN` | `ExitIntentRepository.emit` | The worker's ExitIntent insert wrote neither one row nor none (Step 1g2: `exit_intent`, append-only, the worker's INSERT only, no SELECT; a second insert of one structure, rule and day is not an error, it answers `false`). The executor's `exit_intent_event` record answers `created: false` for a repeated (intent, kind, subject) |
 | `MIGRATION_NAME_INVALID`, `MIGRATION_MISSING`, `MIGRATION_EDITED`, `MIGRATION_OUT_OF_ORDER`, `MIGRATION_FAILED` | the runner | A bad name; an applied file gone or changed; an unapplied file older than the newest applied; a file that failed and rolled back |
 | `MIGRATE_ARGS_INVALID`, `MIGRATE_DATABASE_NAME_REFUSED` | the migrate command | An unknown flag, a password or URL argument; a database outside its binding |
 | `PAPER_ACCOUNT_ARGS_INVALID`, `PAPER_ACCOUNT_DATABASE_REFUSED`, `PAPER_ACCOUNT_SECRET_INVALID`, `PAPER_ACCOUNT_CONFLICT` | the paper account command | An unknown flag, a password, URL or account-number argument, a bad alias; a database that is not paper's; an account-id file that is loose, empty or not an account number; another account row already there. Nothing is written when any is raised |

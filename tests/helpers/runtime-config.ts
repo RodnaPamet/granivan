@@ -74,6 +74,7 @@ export function validConfig(kind: ProcessKind, profile: Profile): Doc {
     doc['jobs'] = { sample_daily_seal: jobPolicyFixture(), skeleton_cycle: jobPolicyFixture(), calendar_check: jobPolicyFixture(), market_tick: jobPolicyFixture() };
     doc['observer'] = OBSERVER_FIXTURE(binding);
     doc['analyzer'] = ANALYZER_FIXTURE;
+    doc['exits'] = { exit_step_s: 30, exit_max_min: 10 };
     if (profile === 'dev') doc['dev_session_table'] = { day_file: path.join(REPO_ROOT, 'deploy/dev/days/2026-12-14.json') };
     else doc['session_table'] = { file: path.join(REPO_ROOT, 'py/quant/calendar/session-table.json') };
   }
@@ -95,6 +96,8 @@ export const EXECUTOR_FIXTURE = (binding: 'paper' | 'live'): Doc => ({
   quote_max_age_ms: 10_000,
   limit_tick: '0.01',
   exit_recon_max_age_s: 300,
+  exit_step_s: 30,
+  exit_max_min: 10,
   recon_interval_s: 60,
   leg_skew_s: 10,
   skeleton_parameters_file: '/app/py/quant/skeleton/spy_skeleton.json',
