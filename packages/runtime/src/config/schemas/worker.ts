@@ -3,7 +3,8 @@
 // required (no retry, expiry or retention default is taken from pg-boss). Its dev file also
 // names the replay clock (devOnlyShape, Step 1a2), which replaced Step 0e's placeholder
 // dev_fake_broker: nothing read it, and the worker reaches no broker. Step 1c adds the
-// Observer's and the Analyzer's keys (observer, analyzer) and the dev stack's session table.
+// Observer's and the Analyzer's keys (observer, analyzer) and the dev stack's session table;
+// Step 1g0 the committed session table on paper and live, and the calendar_check job class.
 import { z } from 'zod';
 import { absolutePath, devOnlyShape, int, ledger, orderPathShape, text, type ProfileSchemas } from './common.ts';
 
@@ -12,7 +13,7 @@ import { absolutePath, devOnlyShape, int, ledger, orderPathShape, text, type Pro
  * `sample-daily-seal` is `sample_daily_seal`). apps/worker's registry is held equal to this
  * list by apps/worker/src/queue/job-classes.test.ts.
  */
-export const WORKER_JOB_CLASS_KEYS = ['sample_daily_seal', 'skeleton_cycle'] as const;
+export const WORKER_JOB_CLASS_KEYS = ['sample_daily_seal', 'skeleton_cycle', 'calendar_check'] as const;
 
 export const queue = z.strictObject({ pool_size: int(1, 32), polling_interval_s: int(1, 60) });
 
@@ -57,15 +58,21 @@ export const analyzer = z.strictObject({
 
 /**
  * Step 1c, dev only: the session table the dev stack's cycle reads, the `session_table`
- * member of the recorded day file. Paper and live have no session table until Step 1g0, so
- * a cycle there is refused before it writes anything (SNAPSHOT_INPUT_MISSING).
+ * member of the recorded day file.
  */
 export const devSessionTable = z.strictObject({ day_file: absolutePath });
+
+/**
+ * Step 1g0, paper and live: the one committed session table
+ * (`py/quant/calendar/session-table.json`, py/quant's generator). Read once at start; a file
+ * that cannot be read or that the reader refuses stops the start (CONFIG_REFUSED).
+ */
+export const sessionTable = z.strictObject({ file: absolutePath });
 
 const cycle = { observer, analyzer };
 
 export const workerSchemas: ProfileSchemas = {
   dev: z.strictObject({ ...orderPathShape('dev', 'worker'), ledger, queue, jobs, ...cycle, ...devOnlyShape, dev_session_table: devSessionTable }),
-  paper: z.strictObject({ ...orderPathShape('paper', 'worker'), ledger, queue, jobs, ...cycle }),
-  live: z.strictObject({ ...orderPathShape('live', 'worker'), ledger, queue, jobs, ...cycle }),
+  paper: z.strictObject({ ...orderPathShape('paper', 'worker'), ledger, queue, jobs, ...cycle, session_table: sessionTable }),
+  live: z.strictObject({ ...orderPathShape('live', 'worker'), ledger, queue, jobs, ...cycle, session_table: sessionTable }),
 };

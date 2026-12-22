@@ -79,6 +79,7 @@ class JobPolicy(ConfigSection):
 class Jobs(ConfigSection):
     sample_daily_seal: JobPolicy
     skeleton_cycle: JobPolicy
+    calendar_check: JobPolicy
 
 
 type UsdAmount = Annotated[str, Field(pattern=r"^(0|[1-9][0-9]{0,5})\.[0-9]{2}$")]
@@ -177,6 +178,7 @@ class Worker(GranivanSettings):
         for name, job in (
             ("sample_daily_seal", self.jobs.sample_daily_seal),
             ("skeleton_cycle", self.jobs.skeleton_cycle),
+            ("calendar_check", self.jobs.calendar_check),
         ):
             if job.expire_s * 1000 <= db.transaction_timeout_ms + stages.finish_or_release_job_ms:
                 return (
@@ -209,8 +211,13 @@ class Worker(GranivanSettings):
         return None
 
 
+class SessionTableFile(ConfigSection):
+    file: AbsolutePath
+
+
 class WorkerPaper(Worker):
     profile: Literal["paper"]
+    session_table: SessionTableFile
 
 
 class DevReplayClock(ConfigSection):

@@ -412,6 +412,10 @@ class OptionClose(GeneratedModel):
         StrictStr,
         Field(pattern="^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"),
     ]
+    expiring_close: Annotated[
+        StrictStr | None,
+        Field(pattern="^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"),
+    ]
 
 
 class Expiry(RootModel[StrictStr]):
@@ -434,6 +438,8 @@ class SessionDay(GeneratedModel):
     early_close: StrictBool
     option_close: Annotated[list[OptionClose], Field(max_length=50)]
     expiries: Annotated[list[Expiry], Field(max_length=50)]
+    quarterly_expiry: StrictBool
+    post_quarterly_expiry: StrictBool
 
 
 class Date(RootModel[StrictStr]):

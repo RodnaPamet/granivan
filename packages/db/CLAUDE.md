@@ -146,8 +146,9 @@ files, and remove this line. Step 7c changes it for `deploy/secrets.yaml`: a
    `ladder_state`, `slot_authority`, `trading_state`, `promotion`) removes its line from
    `tests/fixtures/db/authority-fixtures.sql` in the same pull request. Step 1d built
    `trading_trigger` (`BUILT_AUTHORITY_TABLES` in `src/grants.ts`): `validator` and
-   `executor` insert holds, only `executor` clears, `desk` and `worker` hold nothing
-   (`tests/db/authority-grants.test.ts`). The step that adds `granivan_authority` to `TRADING_DATABASES`'s list (4c or
+   `executor` insert holds, only `executor` clears; Step 1g0 grants `worker` INSERT on the
+   four columns a hold names, never SELECT or UPDATE (OD-88, its calendar hold); `desk`
+   holds nothing (`tests/db/authority-grants.test.ts`). The step that adds `granivan_authority` to `TRADING_DATABASES`'s list (4c or
    4h) extends the authority-grant guard to that database.
 5. `pg_restore` of `account` needs `--disable-triggers`: its trigger refuses a supplied id.
 

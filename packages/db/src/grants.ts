@@ -133,13 +133,16 @@ export const GRANTS: readonly TableGrants[] = [
     columnPrivileges: { validator: { INSERT: ['account_id'], UPDATE: ['locked_at'] } },
   },
   // Step 1d (item 6a, §3.4, OD-88): validator and executor insert the holds they detect;
-  // only executor clears one (UPDATE of cleared_at). desk and worker hold nothing yet.
+  // only executor clears one (UPDATE of cleared_at). Step 1g0 (item 7): worker inserts its
+  // calendar hold, and reads the held rows so it holds a code once (the owner's ruling of
+  // 2026-12-22); never UPDATE. desk holds nothing.
   {
     table: 'trading_trigger',
     testOnly: false,
-    tablePrivileges: { validator: ['SELECT'], executor: ['SELECT'] },
+    tablePrivileges: { validator: ['SELECT'], worker: ['SELECT'], executor: ['SELECT'] },
     columnPrivileges: {
       validator: { INSERT: ['account_id', 'code', 'scope', 'structure_id'] },
+      worker: { INSERT: ['account_id', 'code', 'scope', 'structure_id'] },
       executor: { INSERT: ['account_id', 'code', 'scope', 'structure_id'], UPDATE: ['cleared_at'] },
     },
   },

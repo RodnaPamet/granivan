@@ -96,8 +96,9 @@ calendar). A committed day is synthetic or `OWN` data; `granivan_devstack.day` r
 header that says otherwise. To replay a different day, add its file and run
 `make dev DAY=<date>`, then `make dev-seed DAY=<date>`.
 
-A day may also hold `session_table` (Step 1c): the stand-in for the session and
-ex-dividend tables Step 1g0 builds, in the session-table document form, `PUBLIC`.
+A day may also hold `session_table` (Step 1c): the dev stack's stand-in for the committed
+session and ex-dividend table py/quant generates (Step 1g0), in the session-table document
+form, `PUBLIC`.
 `granivan_devstack.day` refuses one that does not hold the day's session as
 `market_hours` states it. The worker's dev file names the 2026-12-14 day
 (`dev_session_table.day_file`); replaying another day needs that key changed too, or the

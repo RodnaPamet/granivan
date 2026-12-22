@@ -1,8 +1,11 @@
 // T-RUN-1 (Step 0e, spec 3.3; Step 0f): worker-paper starts on the real granivan_paper; /livez
-// is 200; /readyz is 200 with database, database_binding, ledger and the sample job's heartbeat
-// ok once its sealer child has written its own row; a sample-daily-seal job sent to the queue is
+// is 200; /readyz is 200 with database, database_binding, ledger and the heartbeat of each
+// watched class (the calendar check, Step 1g0, and the sample job) ok once its sealer child has
+// written its own row; it starts on the committed session table (Step 1g0); a sample-daily-seal job sent to the queue is
 // run by the process (the period's claim completes, the job completes); SIGTERM runs the
 // shutdown stages and exits 0, the sealer child is gone and the spool owner lock is released.
+// withRunSecrets holds pg-boss's cron pass for the run, so no scheduled job runs beside the
+// one sent here, whatever the hour (tests/helpers/process-harness.test.ts).
 import { readdirSync } from 'node:fs';
 import { queueTxPort } from '@granivan/db';
 import { connectAs, dbClientAs, realDatabase, reserveConnections } from '../../../tests/helpers/db/harness.ts';
@@ -29,6 +32,7 @@ test('worker-paper: livez, readyz, SIGTERM', async () => {
               { name: 'database', status: 'ok' },
               { name: 'database_binding', status: 'ok' },
               { name: 'ledger', status: 'ok' },
+              { name: 'worker_heartbeat', status: 'ok' },
               { name: 'worker_heartbeat', status: 'ok' },
             ],
             failed: [],

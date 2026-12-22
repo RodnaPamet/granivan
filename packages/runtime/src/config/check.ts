@@ -124,8 +124,10 @@ export interface WorkerCycleConfig {
   readonly quant: { readonly host: string; readonly port: number; readonly deadlineMs: number };
   /** IB-36's v0 fee row, USD decimal strings. */
   readonly feeRow: { readonly perContract: string; readonly perOrderMinimum: string };
-  /** The dev stack's recorded day file whose `session_table` the cycle reads; null on paper and live (no table until Step 1g0). */
+  /** The dev stack's recorded day file whose `session_table` the cycle reads; null on paper and live. */
   readonly devSessionTableDayFile: string | null;
+  /** Step 1g0: the committed session table (py/quant's generator) on paper and live; null under the dev profile. */
+  readonly sessionTableFile: string | null;
 }
 
 /**
@@ -325,6 +327,7 @@ function cycleOf(d: Record<string, unknown>): WorkerCycleConfig | null {
   const a = d['analyzer'] as { parameters_file: string; quant: Record<string, string | number>; fee_row: Record<string, string> } | undefined;
   if (o === undefined || a === undefined) return null;
   const st = d['dev_session_table'] as { day_file: string } | undefined;
+  const table = d['session_table'] as { file: string } | undefined;
   return {
     accountAlias: o.account_alias,
     marketData: {
@@ -337,6 +340,7 @@ function cycleOf(d: Record<string, unknown>): WorkerCycleConfig | null {
     quant: { host: a.quant['host'] as string, port: a.quant['port'] as number, deadlineMs: a.quant['deadline_ms'] as number },
     feeRow: { perContract: a.fee_row['per_contract'] as string, perOrderMinimum: a.fee_row['per_order_minimum'] as string },
     devSessionTableDayFile: st === undefined ? null : st.day_file,
+    sessionTableFile: table === undefined ? null : table.file,
   };
 }
 

@@ -6,8 +6,17 @@
 //   2. /run/secrets must hold nothing but the names its manifest recorded, with the same
 //      SHA-256; anything else fails the test, naming the file;
 //   3. it copies the process's start-required files from the harness role-secrets
-//      directory (mode 0400), runs the test, then removes them and the manifest.
+//      directory (mode 0400), runs the test, then removes them and the manifest;
+//   4. for a worker, it holds pg-boss's cron pass on the real granivan_<binding> while the test
+//      runs (holdCronPass), so no scheduled job reaches the process under test.
 // Role passwords are cluster-wide, so the harness's files work for granivan_paper.
+//
+// Why 4: a worker registers its binding's schedules (apps/worker/src/queue/schedules.ts) and
+// pg-boss fires them on the database clock, not on the process clock (apps/worker/CLAUDE.md, G3),
+// so no injected clock can move them. A process test that spanned a cron instant ran that job
+// against a database with no account row and no broker service, and its job.failed line landed
+// on the stderr the test reads exactly (the calendar check at 09:05 New York, Step 1g0). The
+// scheduled classes are proven on harness clones with their own clocks (apps/worker/src/queue).
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
@@ -16,7 +25,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { systemClock } from '../../packages/core/src/clock.ts';
 import { declaredSecrets, lookupProcess, type ProcessEntry, type ProcessKind } from '../../packages/core/src/process-registry.ts';
-import { runRecord } from './db/harness.ts';
+import type { Binding } from '../../packages/db/src/roles.ts';
+import { connectAs, realDatabase, runRecord, type TestDatabase } from './db/harness.ts';
 import { REPO_ROOT } from './repo-files.ts';
 import { processNameOf, renderYaml, setPath, validConfig, type Profile } from './runtime-config.ts';
 
@@ -88,6 +98,48 @@ function removeOurs(manifest: Record<string, string>): void {
 }
 
 /**
+ * What pg-boss's cron claim reads while a test holds the pass: a `cron_on` in the far future.
+ * pg-boss's timekeeper runs a cron pass only when it moves `pgboss.version.cron_on`, and only
+ * when that stamp is at least one monitor interval old by the database clock (pg-boss 12's
+ * trySetCronTime); a stamp in the future is never old enough, so every claim is refused and no
+ * occurrence is sent. The refused instance retries one interval later (no busy loop, no error).
+ * The column is the repository's own (prisma/migrations/20261210210100_queue_pgboss_schema),
+ * and `worker` holds UPDATE on it (20261210210200_queue_grants_and_tables).
+ */
+export const CRON_PASS_HELD = '9999-12-31 00:00:00+00';
+
+/**
+ * Holds pg-boss's cron pass on `db` as worker_<binding> until the returned release, which puts
+ * back the stamp it found (the harness never leaves a value it did not find).
+ */
+export async function holdCronPass(binding: Binding, db: TestDatabase): Promise<() => Promise<void>> {
+  const stamp = async (sql: string, params: readonly unknown[]) => {
+    const c = await connectAs('worker', binding, db);
+    try {
+      return await c.query<{ prior: string | null }>(sql, params);
+    } finally {
+      await c.close();
+    }
+  };
+  // One statement: the stamp found and the hold, so nothing claims in between.
+  const rows = await stamp(
+    `UPDATE pgboss.version v SET cron_on = $1::timestamptz FROM (SELECT version, cron_on FROM pgboss.version FOR UPDATE) p
+      WHERE v.version = p.version RETURNING to_char(p.cron_on AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS.US') AS prior`,
+    [CRON_PASS_HELD],
+  );
+  if (rows.length !== 1) throw new Error(`pgboss.version of ${db.name} holds ${String(rows.length)} rows, not one; the cron pass cannot be held`);
+  const prior = rows[0]?.prior ?? null;
+  return async () => {
+    await stamp(`UPDATE pgboss.version SET cron_on = $1::timestamp AT TIME ZONE 'UTC'`, [prior]);
+  };
+}
+
+/** Whether withRunSecrets holds the cron pass for a process: every worker, the one process that runs a queue (G48). */
+export function holdsCronPass(entry: ProcessEntry): entry is ProcessEntry & { readonly orderPath: true; readonly kind: 'worker' } {
+  return entry.orderPath && entry.kind === 'worker';
+}
+
+/**
  * Runs fn with /run/secrets holding exactly the process's start-required files (and the
  * `extra` declared names a test asks for, such as desk's live password), mode 0400.
  * `files` writes further files with the given contents (Step 1d: a throwaway ticket key the
@@ -123,7 +175,13 @@ export async function withRunSecrets<T>(processName: string, fn: () => Promise<T
     }
     writeFileSync(MANIFEST, JSON.stringify(manifest));
     try {
-      return await fn();
+      // 4. Inside the lock, so two process tests never hold and put back over each other.
+      const release = holdsCronPass(entry) ? await holdCronPass(entry.binding, realDatabase(entry.binding)) : null;
+      try {
+        return await fn();
+      } finally {
+        await release?.();
+      }
     } finally {
       removeOurs(manifest);
     }

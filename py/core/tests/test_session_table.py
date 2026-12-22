@@ -1,4 +1,4 @@
-"""Runs evals/analyzer/session-table.json through granivan_core.session_table (Step 1c).
+"""Runs evals/analyzer/session-table.json through granivan_core.session_table (Steps 1c, 1g0).
 
 The twin of packages/core/src/analyzer-vectors.test.ts: both read the one file and the one
 test-only fixture, so the table hash and every lookup agree.
@@ -39,7 +39,10 @@ def test_session(vector: dict[str, Any]) -> None:
     assert str(got.day.close) == expected["close"]
     assert got.day.early_close is expected["early_close"]
     assert {k: str(v) for k, v in got.day.option_close.items()} == expected["option_close"]
+    assert {k: str(v) for k, v in got.day.expiring_close.items()} == expected["expiring_close"]
     assert sorted(got.day.expiries) == expected["expiries"]
+    assert got.day.quarterly_expiry is expected["quarterly_expiry"]
+    assert got.day.post_quarterly_expiry is expected["post_quarterly_expiry"]
 
 
 @pytest.mark.parametrize(

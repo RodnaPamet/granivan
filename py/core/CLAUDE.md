@@ -63,7 +63,9 @@ that binds it goes here.
 - **G33.** Every dependency is pinned exactly.
 - **G3 (Step 1c).** `session_table.py` is the twin of packages/core's session-table reader:
   the one interface to sessions, early closes, expiry days and ex-dividend dates, with a
-  typed NOT_COVERED, passing the same vectors (`evals/analyzer/session-table.json`).
+  typed NOT_COVERED, passing the same vectors (`evals/analyzer/session-table.json`). Step
+  1g0 adds each expiring root's close, the quarterly flags, the table's version and each
+  ex-dividend date's source and retrieval date, in both readers.
 
 ## Layout
 

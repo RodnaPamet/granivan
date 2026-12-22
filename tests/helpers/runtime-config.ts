@@ -71,10 +71,11 @@ export function validConfig(kind: ProcessKind, profile: Profile): Doc {
   }
   if (kind === 'worker') {
     doc['queue'] = { pool_size: 2, polling_interval_s: 1 };
-    doc['jobs'] = { sample_daily_seal: jobPolicyFixture(), skeleton_cycle: jobPolicyFixture() };
+    doc['jobs'] = { sample_daily_seal: jobPolicyFixture(), skeleton_cycle: jobPolicyFixture(), calendar_check: jobPolicyFixture() };
     doc['observer'] = OBSERVER_FIXTURE(binding);
     doc['analyzer'] = ANALYZER_FIXTURE;
     if (profile === 'dev') doc['dev_session_table'] = { day_file: path.join(REPO_ROOT, 'deploy/dev/days/2026-12-14.json') };
+    else doc['session_table'] = { file: path.join(REPO_ROOT, 'py/quant/calendar/session-table.json') };
   }
   if (kind === 'validator') doc['validator'] = VALIDATOR_FIXTURE(binding);
   if (kind === 'executor') doc['executor'] = EXECUTOR_FIXTURE(binding);

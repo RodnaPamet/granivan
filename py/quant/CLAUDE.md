@@ -26,9 +26,16 @@ binds it goes here.
 - **G13.** Every structure the generator does not propose has a stable skip code
   (`CANDIDATE_SKIP_REASONS`), and every candidate the rules twin sets aside a stable
   rejection code (`RULES_REJECT_REASONS`), both in `packages/core/schemas/analyzer.ts`.
-- **G3.** No session time is computed here: the calendar (sessions, early closes, expiry
-  days, ex-dividend dates) is the snapshot's, read from the one session table. The service
-  log's clock only stamps its lines.
+- **G3.** The skeleton computes no session time: the calendar (sessions, early closes,
+  expiry days, ex-dividend dates) is the snapshot's, read from the one session table. The
+  service log's clock only stamps its lines. The session table itself is generated here,
+  and only here (Step 1g0, below): `src/granivan_quant/calendar/` is the one place that
+  loads a calendar library or writes a session time
+  (`tests/guards/no-calendar-library-or-session-time-outside-the-generator.test.ts`).
+- **G33.** `pandas-market-calendars` is pinned exactly in this package's `dev` dependency
+  group (MIT; its notice ships in the installed distribution's metadata, which the
+  generator's tests check), so the service image (`--no-dev`) does not carry it.
+  `calendar/library.py` is its one reader and refuses any other installed version.
 - **G49.** Tests run in process, or as a child on loopback through the guarded helper; the
   service opens no outbound connection and holds no database role (§3.2).
 
@@ -46,3 +53,24 @@ binds it goes here.
 - **The service.** `python -m granivan_quant --params <file> --listen <host>:<port>` serves
   `POST /v1/skeleton/analyze` (canonical JSON both ways; `granivan_quant.service`) and
   `GET /healthz`. A request for another pin or snapshot id is refused with a QuantError.
+
+## The session table (Step 1g0)
+
+- **Generated, committed, checked.** `python -m granivan_quant.calendar write --generated-at
+  <instant> --from <date> --to <date>` builds `calendar/session-table.json` (canonical JSON,
+  licence PUBLIC, with its content id in `calendar/session-table.content-id`) from
+  pandas_market_calendars' NYSE and CBOE_Index_Options calendars (MK-24), and writes a new
+  version only when the body changed. `python -m granivan_quant.calendar check` regenerates
+  it and refuses SESSION_TABLE_DRIFT on any difference; `tests/test_calendar.py` runs the
+  same check in CI's test-py job.
+- **Facts, not guesses.** The generator refuses CALENDAR_FACT_MISMATCH when the library's
+  holidays or 13:00 closes differ from MK-17 and MK-18 (`build.py` holds them by year; a
+  year without facts cannot be generated), or when the two calendars disagree. SPY's
+  option close is the equity close plus 15 minutes on a full day (MK-9, AL-24); XSP's and
+  SPX's are the index calendar's close (MK-1); every expiring series closes with the equity
+  session, written as unverified for SPY. The quarterly-expiry flag is the third Friday of
+  March, June, September and December, or the session before it when that Friday is closed
+  (MK-19, OD-101); the post-quarterly flag is the next session.
+- **Ex-dividend dates** are entered by hand in `calendar/ex-dividend.json` (PUBLIC), each
+  with its source and retrieval date; no code fetches them, and a range with no table is
+  NOT_COVERED.

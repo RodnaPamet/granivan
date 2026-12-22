@@ -1,13 +1,14 @@
 // The session table's hand-written test fixture is loaded by tests only (Step 1c item 1a; G3).
-// The real session and ex-dividend tables arrive with Step 1g0; until then no production path
-// may read the fixture as if it were the calendar. The population is every source,
+// The real session table is py/quant's generated one (Step 1g0); no production path may read
+// the fixture as if it were the calendar. The population is every source,
 // configuration and data file git lists outside docs/: a file that names the fixture (its
 // directory or its file name) must be a test file (under tests/, a *.test.ts, or a
 // py/<package>/tests/ file) or a shared test vector under evals/. Production code reaches a
-// session table only through the worker's session-table source, which answers the dev day's
-// table under the dev profile and null otherwise.
+// session table only through the worker's session-table source, which answers the committed
+// table on paper and live, the dev day's under the dev profile, and refuses the start otherwise.
 import path from 'node:path';
 import { readRepoFile, repoFiles, REPO_ROOT } from '../helpers/repo-files.ts';
+import { codeOf } from '@granivan/core';
 import { sessionTableFor } from '../../apps/worker/src/observer/session-table-source.ts';
 
 export const FIXTURE = 'tests/fixtures/sessions/session-table.test-only.json';
@@ -38,12 +39,25 @@ test('the repository: only tests name the session fixture, and tests do load it'
   expect(fixtureProblems(files)).toEqual([]);
 });
 
-test("production's session table is the dev day's under the dev profile and none otherwise, never the fixture", () => {
-  expect(sessionTableFor(null)).toBeNull();
-  const dev = sessionTableFor(path.join(REPO_ROOT, 'deploy/dev/days/2026-12-14.json'));
-  expect(dev?.coveredFrom.toString()).toBe('2026-12-14');
+const refusalOf = (f: () => unknown): string | null => {
+  try {
+    f();
+    return null;
+  } catch (err) {
+    return codeOf(err);
+  }
+};
+
+test("production's session table is the committed one, or the dev day's under the dev profile, never the fixture", () => {
+  expect(refusalOf(() => sessionTableFor({ sessionTableFile: null, devSessionTableDayFile: null }))).toBe('CONFIG_REFUSED');
+  const dev = sessionTableFor({ sessionTableFile: null, devSessionTableDayFile: path.join(REPO_ROOT, 'deploy/dev/days/2026-12-14.json') });
+  expect(dev.coveredFrom.toString()).toBe('2026-12-14');
+  const committed = sessionTableFor({ sessionTableFile: path.join(REPO_ROOT, 'py/quant/calendar/session-table.json'), devSessionTableDayFile: null });
+  expect(committed.coveredFrom.toString()).toBe('2026-01-01');
   // The fixture's table starts on 2026-11-23: a reader that loaded it would show it.
-  expect(dev?.coveredFrom.toString()).not.toBe('2026-11-23');
+  for (const t of [dev, committed]) expect(t.coveredFrom.toString()).not.toBe('2026-11-23');
+  // A file the reader refuses stops the start.
+  expect(refusalOf(() => sessionTableFor({ sessionTableFile: path.join(REPO_ROOT, 'package.json'), devSessionTableDayFile: null }))).toBe('CONFIG_REFUSED');
 });
 
 describe('planted failures', () => {

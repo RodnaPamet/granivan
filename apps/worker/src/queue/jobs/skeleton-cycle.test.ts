@@ -6,9 +6,12 @@
 // - Step 1f: every cycle seals a `recorder.cycle` record (PROPOSED, NO_TRADE or REFUSED, G26);
 //   a refusal of the cycle (reconciled records, chain, session table, parameter file) is
 //   recorded with its code, its stage and the inputs read up to it, and seals no Proposal;
-//   a failure that is not a refusal still rolls the whole job back.
+//   a failure that is not a refusal still rolls the whole job back;
+// - Step 1g0: a day the session table does not cover (no table, the entry date or a day of the
+//   expiry window outside it) is a recorded refusal CALENDAR_NOT_COVERED that holds the
+//   account REDUCING with that code in the same transaction.
 import { randomUUID } from 'node:crypto';
-import { GranivanError, InMemoryMetrics, InMemoryTracer, canonicalJsonText, createLogger, parseJson, systemClock, type Clock } from '@granivan/core';
+import { GranivanError, InMemoryMetrics, InMemoryTracer, canonicalJsonText, createLogger, parseJson, sessionTableFromDocument, systemClock, tradingStateOf, type Clock } from '@granivan/core';
 import { Proposal } from '@granivan/core/schemas/analyzer.ts';
 import { CycleRecord } from '@granivan/core/schemas/recorder.ts';
 import { AccountRepository, ReconciledStateRepository, type AccountId, type DbClient } from '@granivan/db';
@@ -53,6 +56,7 @@ const services = (alias: string, over: Partial<CycleServices> = {}): CycleServic
   feeRow: FEE_ROW,
   sessionTable: () => devSessionTable(),
   marketData: fakeMarketData,
+  marketHours: () => Promise.reject(new Error('the cycle reads no market hours')),
   quant: (signal) => httpQuant({ host: '127.0.0.1', port: quant.port, deadlineMs: 10_000 }, signal),
   ...over,
 });
@@ -63,7 +67,7 @@ interface Rig {
   readonly deps: RunDeps;
 }
 
-async function rig(cycle: CycleServices): Promise<Rig> {
+async function rig(cycle: CycleServices, at: Clock = clock): Promise<Rig> {
   const q = queueAs('paper');
   const db = dbClientAs('worker', 'paper', undefined, { poolSize: 2 });
   const metrics = new InMemoryMetrics({ job: [JOB] });
@@ -78,7 +82,7 @@ async function rig(cycle: CycleServices): Promise<Rig> {
     metrics,
     tracer: new InMemoryTracer(systemClock),
     db,
-    clock,
+    clock: at,
     processName: 'worker-paper',
     binding: 'paper',
     transactionTimeoutMs: 30_000,
@@ -89,8 +93,8 @@ async function rig(cycle: CycleServices): Promise<Rig> {
   return { q, db, deps };
 }
 
-async function runCycle(cycle: CycleServices): Promise<{ outcome: RunOutcome } | { error: string }> {
-  const r = await rig(cycle);
+async function runCycle(cycle: CycleServices, at: Clock = clock): Promise<{ outcome: RunOutcome } | { error: string }> {
+  const r = await rig(cycle, at);
   try {
     await r.db.transaction((tx) => enqueue(tx, r.deps, JOB, {}, { idempotencyKey: `test-cycle:${randomUUID()}`, trace: TRACE }));
     const result = await new Promise<{ outcome: RunOutcome } | { error: string }>((resolve) => {
@@ -245,13 +249,63 @@ test('a missing chain is a recorded refusal at MARKET_DATA, with the records rea
   expect(c.reconciled.status === 'PRESENT' ? c.reconciled.body : null).toEqual(devReconciledBody());
 });
 
-test('no session table (paper and live until Step 1g0) is a recorded refusal at SESSION', async () => {
-  const account = await accountOf('fixture-4');
+/** The account's held triggers, read as executor (the role that clears them). */
+async function heldOn(accountId: AccountId): Promise<{ code: string; scope: string; held_by: string }[]> {
+  const c = await connectAs('executor', 'paper');
+  try {
+    return await c.query('SELECT code, scope, held_by FROM public.trading_trigger WHERE account_id = $1 AND cleared_at IS NULL ORDER BY held_at', [accountId]);
+  } finally {
+    await c.close();
+  }
+}
+
+test('no session table is a recorded refusal at SESSION, CALENDAR_NOT_COVERED, and holds the account REDUCING (Step 1g0 item 4)', async () => {
+  const account = await accountOf('hold-1');
   await seedReconciled(account);
-  expect(await runCycle(services('fixture-4', { sessionTable: () => null }))).toEqual({ outcome: 'refused_recorded' });
+  expect(await heldOn(account)).toEqual([]);
+  expect(await runCycle(services('hold-1', { sessionTable: () => null }))).toEqual({ outcome: 'refused_recorded' });
   expect(await proposalsOn(account)).toEqual([]);
   const c = cycleOf((await cyclesOn(account))[0]);
-  expect([c.refusal, c.session_table]).toEqual([{ status: 'PRESENT', code: 'SNAPSHOT_INPUT_MISSING', stage: 'SESSION' }, { status: 'ABSENT' }]);
+  expect([c.refusal, c.session_table]).toEqual([{ status: 'PRESENT', code: 'CALENDAR_NOT_COVERED', stage: 'SESSION' }, { status: 'ABSENT' }]);
+  const held = await heldOn(account);
+  expect(held).toEqual([{ code: 'CALENDAR_NOT_COVERED', scope: 'ACCOUNT', held_by: 'worker_paper' }]);
+  expect(tradingStateOf({ ok: true, held: held.map((h) => ({ code: h.code, scope: 'ACCOUNT' as const, structureId: null })) }).state).toBe('REDUCING');
+});
+
+test('a table that ends inside the expiry window is CALENDAR_NOT_COVERED, never a guess that the days beyond it hold no expiry', async () => {
+  const account = await accountOf('hold-2');
+  await seedReconciled(account);
+  // The dev day's table cut at 2026-12-18: the window (entry + 2 to entry + 7 days) runs to 2026-12-21.
+  const doc = parseJson(canonicalJsonText(devDay()['session_table'] as never)) as { covered_to: string; sessions: { date: string }[]; ex_dividend: { covered_to: string; dates: { date: string }[] }[] };
+  doc.covered_to = '2026-12-18';
+  doc.sessions = doc.sessions.filter((r) => r.date <= '2026-12-18');
+  for (const t of doc.ex_dividend) {
+    t.covered_to = '2026-12-18';
+    t.dates = t.dates.filter((d) => d.date <= '2026-12-18');
+  }
+  const cut = sessionTableFromDocument(doc);
+  expect(await runCycle(services('hold-2', { sessionTable: () => cut }))).toEqual({ outcome: 'refused_recorded' });
+  expect(await proposalsOn(account)).toEqual([]);
+  const c = cycleOf((await cyclesOn(account))[0]);
+  expect(c.refusal).toEqual({ status: 'PRESENT', code: 'CALENDAR_NOT_COVERED', stage: 'SESSION' });
+  expect(await heldOn(account)).toEqual([{ code: 'CALENDAR_NOT_COVERED', scope: 'ACCOUNT', held_by: 'worker_paper' }]);
+  // The next day's cycle is refused the same way and recorded, and the hold is not repeated
+  // (the owner's ruling of 2026-12-22: the worker places a code only when none is held).
+  const nextDay: Clock = { now: () => IN_SESSION.plusMicros(86_400_000_000n), monotonicNs: () => systemClock.monotonicNs() };
+  expect(await runCycle(services('hold-2', { sessionTable: () => cut }), nextDay)).toEqual({ outcome: 'refused_recorded' });
+  expect((await cyclesOn(account)).length).toBe(2);
+  expect(await heldOn(account)).toEqual([{ code: 'CALENDAR_NOT_COVERED', scope: 'ACCOUNT', held_by: 'worker_paper' }]);
+});
+
+test('a closed day is SESSION_NOT_OPEN and holds nothing: only an uncovered day holds', async () => {
+  const account = await accountOf('fixture-4');
+  await seedReconciled(account);
+  // 2026-12-19, a Saturday inside the dev day's table.
+  const saturday: Clock = { now: () => IN_SESSION.plusMicros(5n * 86_400_000_000n), monotonicNs: () => systemClock.monotonicNs() };
+  expect(await runCycle(services('fixture-4'), saturday)).toEqual({ outcome: 'refused_recorded' });
+  const c = cycleOf((await cyclesOn(account))[0]);
+  expect(c.refusal).toEqual({ status: 'PRESENT', code: 'SESSION_NOT_OPEN', stage: 'SESSION' });
+  expect(await heldOn(account)).toEqual([]);
 });
 
 test('a parameter file that cannot be read is a recorded refusal at admission, STRATEGY_PARAMETERS_INVALID', async () => {

@@ -22,15 +22,28 @@ that binds it goes here.
   heartbeat limit is a required key of `jobs.<class>` in the worker's configuration; the
   adapter passes each to pg-boss, so no pg-boss default reaches a job. The heartbeat limit
   is at least three cadences (`tests/guards/heartbeat-limits-span-three-occurrences.test.ts`).
-- **G3.** Schedules are crons in America/New_York (pg-boss evaluates them); a period is the
-  New York calendar date (`src/queue/period.ts`). Step 1g0 rebinds both to the session
-  table (a dated marker in `src/queue/schedules.ts`). No schedule runs within 30 minutes of
-  New York midnight (`src/queue/schedules.test.ts`). The worker's clock is the one its
+- **G3.** Schedules are crons in America/New_York (pg-boss evaluates them), never a session
+  time; a period is the New York calendar date with the session table's answer for it,
+  OPEN, CLOSED or NOT_COVERED (`src/queue/period.ts`, Step 1g0). A class whose trigger runs on
+  `session-days` completes without its handler on a CLOSED day (`src/queue/run-job.ts`); a
+  handler sees NOT_COVERED and refuses, never a guessed day. The session table is the
+  committed one (`session_table.file`) on paper and live, the dev day's under the dev
+  profile, read once at start (`src/observer/session-table-source.ts`); no other code
+  knows the market's hours
+  (`tests/guards/no-calendar-library-or-session-time-outside-the-generator.test.ts`). No
+  schedule runs within 30 minutes of New York midnight (`src/queue/schedules.test.ts`). The worker's clock is the one its
   start gives it (`ExtendContext.clock`): the replay clock on the dev stack (Step 1a2).
   pg-boss's schedules and the heartbeat stay on real time there, like every rule that reads
   the database clock (deploy/README.md).
 - **G25, G26.** A job's writes, its ledger seal, its claim, its heartbeat and pg-boss's
   completion commit in one transaction (`src/queue/run-job.ts`).
+- **OD-88, G3 (Step 1g0).** The worker's one write on `trading_trigger` is the hold
+  CALENDAR_NOT_COVERED (`src/queue/jobs/calendar-hold.ts`): INSERT, never UPDATE, so it can
+  never clear a hold; it reads the held rows (SELECT, the owner's ruling of 2026-12-22) and
+  places the hold only when none of its code is held, so it never repeats. The daily calendar check
+  (`src/queue/jobs/calendar-check.ts`, 09:05 New York) compares the table's row with
+  alpaca-read's `get_market_hours`; a disagreement or a failed read holds, and the
+  broker's hours are never adopted. A cycle refused CALENDAR_NOT_COVERED holds too.
 
 - **G45, G46 (Step 1c).** The skeleton cycle (`src/queue/jobs/skeleton-cycle.ts`) seals
   every Proposal with origin `rules`; every model slot (`src/model-slots/`) is created at
@@ -54,7 +67,9 @@ the ALPACA_MSA bytes into vendor_blob and the `analyzer.proposal` record on the 
 chain, all in the claim transaction. Its calls out are reads, bounded by the transaction
 timeout (the configuration refuses `call_timeout_ms + quant.deadline_ms` at or above it).
 The session table is the dev day's under the dev profile (`dev_session_table.day_file`) and
-none on paper and live until Step 1g0, where every cycle is refused SNAPSHOT_INPUT_MISSING.
+the committed one on paper and live (`session_table.file`, Step 1g0); a day it does not
+cover, at entry or in the expiry window, refuses the cycle CALENDAR_NOT_COVERED and holds
+the account REDUCING.
 On the dev stack `make dev-smoke` runs one cycle to its sealed Proposal
 (`scripts/dev/cycle-check.ts`).
 
@@ -98,4 +113,8 @@ On the dev stack `make dev-smoke` runs one cycle to its sealed Proposal
 
 Real Postgres on harness clones as `worker_paper` (`src/queue/*.test.ts`), the spawned main
 on the real `granivan_paper` (`tests/start.process.test.ts` runs the sample job through the
-process), and pure tests of the period, the envelope, staleness and the schedules.
+process), and pure tests of the period, the envelope, staleness and the schedules. A spawned
+worker fires its schedules on the database clock, which no injected clock moves, so the
+process harness holds pg-boss's cron pass for every worker it runs (`withRunSecrets`,
+`tests/helpers/process-harness.test.ts`): a process test sees no scheduled job whatever the
+hour. A scheduled class is proven here, on a clone, never through the spawned main.
