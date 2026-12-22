@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "licence": "PUBLIC",
-  "note": "SPY's ex-dividend dates, entered by hand from the fund issuer's published distribution schedule (Step 1g0, item 1a); no code fetches them. Each table names its underlying and the range it covers; each date names the page it was read from (source) and the day it was read (retrieved_on). 2026: transcribed by Claude from State Street's \"Dividend Distribution Schedule, Calendar Year 2026\" (the quarterly table, SPY's row), the owner checks each row (the owner's ruling of 2026-12-22). 2027 is not entered (not yet published): a range past 2026-12-31 is not covered, and the skeleton proposes no structure whose life that range spans.",
+  "note": "SPY's ex-dividend dates, entered by hand from the fund issuer's published distribution schedule (Step 1g0, item 1a); no code fetches them. Each table names its underlying and the range it covers; each date names the page it was read from (source) and the day it was read (retrieved_on). 2026: transcribed by Claude from State Street's \"Dividend Distribution Schedule, Calendar Year 2026\" (the quarterly table, SPY's row), the owner checks each row (the owner's ruling of 2026-12-22). 2026-12-31 is the schedule's \"Potential Excise Distribution\" (record 2026-12-31, payable 2027-01-29, in the SPY/MDY group), counted as an ex-dividend date at the owner's ruling of 2026-12-22. 2027 is not entered (not yet published): a range past 2026-12-31 is not covered, and the skeleton proposes no structure whose life that range spans.",
   "tables": [
     {
       "underlying": "SPY",
@@ -25,6 +25,11 @@
         },
         {
           "date": "2026-12-18",
+          "source": "https://www.ssga.com/library-content/products/fund-data/etfs/us/distribution/SPDR_Dividend_Distribution_Schedule.pdf",
+          "retrieved_on": "2026-12-22"
+        },
+        {
+          "date": "2026-12-31",
           "source": "https://www.ssga.com/library-content/products/fund-data/etfs/us/distribution/SPDR_Dividend_Distribution_Schedule.pdf",
           "retrieved_on": "2026-12-22"
         }
