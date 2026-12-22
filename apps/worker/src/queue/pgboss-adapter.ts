@@ -134,8 +134,22 @@ function isConnectionFailure(err: unknown): boolean {
 
 const PGBOSS_PACKAGE_SCHEMA = 48;
 
-export function createQueueClient(o: QueueDbOptions, events: QueueEventSink, test: { readonly clock?: unknown } = {}): QueueClient {
-  const options = { ...constructorOptions(o), ...(test.clock === undefined ? {} : { clock: test.clock }) };
+/**
+ * Test hooks, which production passes neither of: pg-boss's TestClock (test-clock.ts), and a
+ * supervise interval shorter than pg-boss's 60 s, so a test sees the supervisor's pass run as
+ * the worker without waiting a minute.
+ */
+export interface QueueClientTestHooks {
+  readonly clock?: unknown;
+  readonly superviseIntervalSeconds?: number;
+}
+
+export function createQueueClient(o: QueueDbOptions, events: QueueEventSink, test: QueueClientTestHooks = {}): QueueClient {
+  const options = {
+    ...constructorOptions(o),
+    ...(test.clock === undefined ? {} : { clock: test.clock }),
+    ...(test.superviseIntervalSeconds === undefined ? {} : { superviseIntervalSeconds: test.superviseIntervalSeconds }),
+  };
   const boss = new PgBoss(options as ConstructorParameters<typeof PgBoss>[0]);
   boss.on('error', (err: unknown) => events.error('pgboss', err));
 

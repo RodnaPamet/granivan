@@ -25,7 +25,11 @@ export interface TestQueue {
   stop(): Promise<void>;
 }
 
-export function queueAs(binding: Binding, db: TestDatabase = testDatabase(binding), o: { poolSize?: number; port?: number; clock?: unknown } = {}): TestQueue {
+export function queueAs(
+  binding: Binding,
+  db: TestDatabase = testDatabase(binding),
+  o: { poolSize?: number; port?: number; clock?: unknown; superviseIntervalSeconds?: number } = {},
+): TestQueue {
   const run = runRecord();
   const poolSize = o.poolSize ?? 2;
   const release = reserveConnections(poolSize);
@@ -50,7 +54,10 @@ export function queueAs(binding: Binding, db: TestDatabase = testDatabase(bindin
       connectTimeoutMs: 2000,
     },
     sink,
-    o.clock === undefined ? {} : { clock: o.clock },
+    {
+      ...(o.clock === undefined ? {} : { clock: o.clock }),
+      ...(o.superviseIntervalSeconds === undefined ? {} : { superviseIntervalSeconds: o.superviseIntervalSeconds }),
+    },
   );
   let stopped = false;
   return {
