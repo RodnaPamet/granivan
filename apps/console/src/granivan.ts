@@ -7,7 +7,7 @@
 // Exit status: 0 done, 1 refused (a verification that failed, a key file that is unsafe, a
 // cycle not found), 2 arguments that do not parse, 3 a replay that did not match (a DIFF, an
 // absent blob or a chain break). A refusal prints its code and detail, never a key byte.
-import { codeOf, systemClock, type Clock } from '@granivan/core';
+import { codeOf } from '@granivan/core';
 import { hardCapsCommand, type Io } from './hard-caps.ts';
 import { ownerCommand } from './owner-command.ts';
 import { replayCommand } from './replay/command.ts';
@@ -18,12 +18,11 @@ function refused(err: unknown, io: Io): number {
   return code === 'CONSOLE_ARGS_INVALID' ? 2 : 1;
 }
 
-/** `clock` is the host's: the console is run by the owner, not by a process of the stack. */
-export function main(argv: readonly string[], io: Io, clock: Clock = systemClock): number | Promise<number> {
+export function main(argv: readonly string[], io: Io): number | Promise<number> {
   const [command, ...rest] = argv;
   try {
     if (command === 'hard-caps') return hardCapsCommand(rest, io);
-    if (command === 'halt' || command === 'command') return ownerCommand(command, rest, io, clock);
+    if (command === 'halt' || command === 'command') return ownerCommand(command, rest, io);
     if (command === 'replay') return replayCommand(rest, io).catch((err: unknown) => refused(err, io));
     io.out('usage: granivan hard-caps keygen|sign|verify | granivan replay <cycle-id>|--day <date> ... | granivan halt --dir <dir> | granivan command sign lift|unfreeze|ladder|adopt ...');
     return 2;

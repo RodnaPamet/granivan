@@ -5,7 +5,7 @@
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { FixedClock, Instant, generateKeyPairPem, publicKeyFromPem, verifyOwnerCommand } from '@granivan/core';
+import { Instant, generateKeyPairPem, publicKeyFromPem, verifyOwnerCommand } from '@granivan/core';
 import { main } from './granivan.ts';
 import { PAPER_HARD_CAPS_PUBLIC_KEY } from './hard-caps.ts';
 import { COMMAND_LIFE_MICROS, ownerCommand } from './owner-command.ts';
@@ -31,7 +31,7 @@ beforeEach(() => {
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 const sign = (kind: string, ...flags: string[]) =>
-  ownerCommand('command', ['sign', kind, '--private-key', priv, '--dir', control, '--binding', 'paper', '--account', 'paper-main', '--reason', 'reconciled by hand', ...flags], io, new FixedClock(AT));
+  ownerCommand('command', ['sign', kind, '--private-key', priv, '--dir', control, '--binding', 'paper', '--account', 'paper-main', '--reason', 'reconciled by hand', '--issued-at', AT.toString(), ...flags], io);
 const written = () => readdirSync(path.join(control, 'commands')).map((f) => JSON.parse(readFileSync(path.join(control, 'commands', f), 'utf8')) as unknown);
 
 test('halt writes the sentinel only, and again is a no-op', () => {
@@ -71,10 +71,11 @@ test('the key and the arguments are refused', () => {
   expect(() => sign('lift', '--code', 'HALT')).toThrow(/HARD_CAPS_KEY_UNSAFE/);
   chmodSync(priv, 0o400);
   expect(() => sign('lift')).toThrow(/--code is required/);
+  expect(() => ownerCommand('command', ['sign', 'lift', '--private-key', priv, '--dir', control, '--binding', 'paper', '--account', 'a', '--reason', 'abc', '--issued-at', 'now', '--code', 'HALT'], io)).toThrow(/UTC instant/);
   expect(() => sign('widen', '--code', 'X')).toThrow(/usage/);
   expect(() => sign('lift', '--code', 'not a code')).toThrow(/SCHEMA_INVALID/);
-  expect(() => ownerCommand('command', ['sign', 'lift', '--private-key', priv, '--dir', control, '--binding', 'live', '--account', 'a', '--reason', 'abc', '--code', 'HALT'], io, new FixedClock(AT))).toThrow(/paper in this phase/);
+  expect(() => ownerCommand('command', ['sign', 'lift', '--private-key', priv, '--dir', control, '--binding', 'live', '--account', 'a', '--reason', 'abc', '--issued-at', AT.toString(), '--code', 'HALT'], io)).toThrow(/paper in this phase/);
   // A private key inside the repository is refused before it is read.
-  expect(() => ownerCommand('command', ['sign', 'lift', '--private-key', path.join(REPO, 'package.json'), '--dir', control, '--binding', 'paper', '--account', 'a', '--reason', 'abc', '--code', 'HALT'], io, new FixedClock(AT))).toThrow(/HARD_CAPS_KEY_UNSAFE/);
+  expect(() => ownerCommand('command', ['sign', 'lift', '--private-key', path.join(REPO, 'package.json'), '--dir', control, '--binding', 'paper', '--account', 'a', '--reason', 'abc', '--issued-at', AT.toString(), '--code', 'HALT'], io)).toThrow(/HARD_CAPS_KEY_UNSAFE/);
   expect(written()).toEqual([]);
 });

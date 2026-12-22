@@ -7,14 +7,15 @@
 // - `command sign <lift|unfreeze|ladder|adopt> ...` signs an owner command with the stub owner
 //   key (the hard-caps signer's, until Step 4h) and writes it into `<dir>/commands/`, where the
 //   Executor verifies it when it runs (G39): the binding, the account, a fresh nonce, the time
-//   it is issued and an expiry four minutes later (§15.5: at most five).
+//   it is issued (`--issued-at`, a UTC instant the operator gives: the console reads no clock
+//   for anything it signs) and an expiry four minutes later (§15.5: at most five).
 // It reads no environment variable and no prompt; the private key stays with the operator and
 // is refused inside a git work tree or with group or other bits (G28).
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { GranivanError, canonicalJsonText, ownerCommandId, privateKeyFromPem, signOwnerCommand, type Clock, type SignedCommandBody } from '@granivan/core';
+import { GranivanError, Instant, canonicalJsonText, ownerCommandId, privateKeyFromPem, signOwnerCommand, type SignedCommandBody } from '@granivan/core';
 import { refuseUnsafeKeyFile, writeExclusive, type Io } from './hard-caps.ts';
 
 /** The sentinel's and the commands' names in the owner-control directory (the Executor's HALT_STORE). */
@@ -48,8 +49,14 @@ export function halt(dir: string, io: Io): void {
 
 type Options = Record<string, string | undefined>;
 
-function bodyOf(kind: string, o: Options, need: (k: string) => string, clock: Clock): SignedCommandBody {
-  const issued = clock.now();
+function bodyOf(kind: string, o: Options, need: (k: string) => string): SignedCommandBody {
+  let issued: Instant;
+  try {
+    issued = Instant.parse(need('issued-at'));
+  } catch (err) {
+    if (err instanceof GranivanError) throw err;
+    throw args('--issued-at must be a UTC instant, as `date -u +%Y-%m-%dT%H:%M:%S.000000Z` prints it');
+  }
   const header = {
     schema_version: 1 as const,
     binding: need('binding') as 'paper' | 'live',
@@ -74,7 +81,7 @@ function bodyOf(kind: string, o: Options, need: (k: string) => string, clock: Cl
   }
 }
 
-export function signCommand(kind: string, o: Options, io: Io, clock: Clock): void {
+export function signCommand(kind: string, o: Options, io: Io): void {
   const need = (k: string): string => {
     const v = o[k];
     if (typeof v !== 'string' || v === '') throw args(`--${k} is required`);
@@ -92,7 +99,7 @@ export function signCommand(kind: string, o: Options, io: Io, clock: Clock): voi
   }
   let signed;
   try {
-    signed = signOwnerCommand(key, bodyOf(kind, o, need, clock));
+    signed = signOwnerCommand(key, bodyOf(kind, o, need));
   } catch (err) {
     if (err instanceof GranivanError) throw err;
     throw new GranivanError('SCHEMA_INVALID', 'the command is outside its schema (a reason of 3 to 500 characters, a code, structure, venue, strategy or alias in its shape)');
@@ -103,10 +110,10 @@ export function signCommand(kind: string, o: Options, io: Io, clock: Clock): voi
   io.out(`command sign: wrote ${out} (${signed.body.kind}, expires ${signed.body.expires_at})`);
 }
 
-const OPTIONS = ['private-key', 'dir', 'binding', 'account', 'reason', 'code', 'structure', 'venue', 'strategy', 'ladder-binding', 'authority', 'contract-key', 'quantity'] as const;
+const OPTIONS = ['private-key', 'dir', 'issued-at', 'binding', 'account', 'reason', 'code', 'structure', 'venue', 'strategy', 'ladder-binding', 'authority', 'contract-key', 'quantity'] as const;
 
 /** `granivan halt ...` and `granivan command sign ...`; returns the exit status. */
-export function ownerCommand(command: 'halt' | 'command', argv: readonly string[], io: Io, clock: Clock): number {
+export function ownerCommand(command: 'halt' | 'command', argv: readonly string[], io: Io): number {
   const [sub, ...rest] = command === 'halt' ? ['halt', ...argv] : argv;
   const [kind, ...flags] = command === 'halt' ? ['', ...rest] : rest;
   const { values } = (() => {
@@ -124,6 +131,6 @@ export function ownerCommand(command: 'halt' | 'command', argv: readonly string[
     return 0;
   }
   if (sub !== 'sign' || kind === undefined) throw args('usage: granivan command sign lift|unfreeze|ladder|adopt --private-key <file> --dir <owner-control dir> ...');
-  signCommand(kind, o, io, clock);
+  signCommand(kind, o, io);
   return 0;
 }
