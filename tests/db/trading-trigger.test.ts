@@ -72,8 +72,9 @@ test('a read past the bound is cut short and reads HALTED, and so does a read th
     await v.close();
     await e.close();
   }
-  // A read that fails (here: worker holds no privilege on the table in this step) is HALTED.
-  const db = dbClientAs('worker', 'paper');
+  // A read that fails (here: desk holds no privilege on the table; worker reads it since the
+  // owner's ruling of 2026-12-22) is HALTED.
+  const db = dbClientAs('desk', 'paper');
   try {
     const failed = await db.transaction((tx) => TradingTriggerRepository.held(tx, id)).then(
       () => tradingStateOf({ ok: true, held: [] }),
