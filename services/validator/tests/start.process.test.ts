@@ -17,10 +17,12 @@ const base = [
 ];
 
 test.each([
-  ['no key', {}, 503, { name: 'signing_key', status: 'error', code: 'SIGNING_KEY_ABSENT' }],
-  ['a generated key', { [KEY]: generateKeyPairPem().privatePem }, 200, { name: 'signing_key', status: 'ok' }],
-  ['a public key in its place', { [KEY]: generateKeyPairPem().publicPem }, 503, { name: 'signing_key', status: 'error', code: 'TICKET_KEY_INVALID' }],
-] as const)('validator-paper with %s: readyz %s, SIGTERM 0', async (_label, files, status, keyCheck) => {
+  ['no key', 503, () => ({}), { name: 'signing_key', status: 'error', code: 'SIGNING_KEY_ABSENT' }],
+  ['a generated key', 200, () => ({ [KEY]: generateKeyPairPem().privatePem }), { name: 'signing_key', status: 'ok' }],
+  ['a public key in its place', 503, () => ({ [KEY]: generateKeyPairPem().publicPem }), { name: 'signing_key', status: 'error', code: 'TICKET_KEY_INVALID' }],
+] as const)('validator-paper with %s: readyz %s, SIGTERM 0', async (_label, status, makeFiles, keyCheck) => {
+  // The key is drawn here, never in the row, so no key text reaches a test title or a log.
+  const files = makeFiles();
   const release = reserveConnections(2);
   const config = processConfig('validator', 'paper');
   try {

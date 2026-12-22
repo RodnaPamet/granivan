@@ -16,10 +16,12 @@ const base = [
 ];
 
 test.each([
-  ['no key', {}, 503, { name: 'ticket_public_key', status: 'error', code: 'TICKET_PUBLIC_KEY_ABSENT' }],
-  ['a generated public key', { [KEY]: generateKeyPairPem().publicPem }, 200, { name: 'ticket_public_key', status: 'ok' }],
-  ['a private key in its place', { [KEY]: generateKeyPairPem().privatePem }, 503, { name: 'ticket_public_key', status: 'error', code: 'TICKET_KEY_INVALID' }],
-] as const)('executor-paper with %s: readyz %s, SIGTERM 0', async (_label, files, status, keyCheck) => {
+  ['no key', 503, () => ({}), { name: 'ticket_public_key', status: 'error', code: 'TICKET_PUBLIC_KEY_ABSENT' }],
+  ['a generated public key', 200, () => ({ [KEY]: generateKeyPairPem().publicPem }), { name: 'ticket_public_key', status: 'ok' }],
+  ['a private key in its place', 503, () => ({ [KEY]: generateKeyPairPem().privatePem }), { name: 'ticket_public_key', status: 'error', code: 'TICKET_KEY_INVALID' }],
+] as const)('executor-paper with %s: readyz %s, SIGTERM 0', async (_label, status, makeFiles, keyCheck) => {
+  // The key is drawn here, never in the row, so no key text reaches a test title or a log.
+  const files = makeFiles();
   const release = reserveConnections(2);
   const config = processConfig('executor', 'paper');
   try {
