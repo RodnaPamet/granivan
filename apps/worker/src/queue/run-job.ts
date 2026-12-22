@@ -5,7 +5,9 @@
 // writes (a ledger seal included). A failure rolls all of it back; pg-boss retries per the
 // class policy, and the last failing attempt records the failure so the key is not stuck. A
 // handler that refuses and records its refusal itself (`refused-recorded`, Step 1f) commits
-// like a success, then pages with the refusal's code.
+// like a success, then pages with the refusal's code. Step 1g0: a scheduled run's period is
+// read from the session table (period.ts); a `session-days` class on a day the table states
+// CLOSED completes as `closed` (its claim, heartbeat and completion, no handler).
 //
 // What the queue cannot guarantee: delivery is at least once (an expired or failed-over job runs
 // again; only writes inside the claim transaction are made once); an effect outside the
@@ -18,12 +20,12 @@ import { JobIdempotencyRepository, WorkerHeartbeatRepository, queueTxPort, type 
 import { definitionOf, type RunDeps } from './deps.ts';
 import { parseEnvelope } from './envelope.ts';
 import type { ClaimedJob } from './pgboss-adapter.ts';
-import { nyCalendarDate, periodKey } from './period.ts';
+import { periodKey, periodOf, type Period } from './period.ts';
 
-export type RunOutcome = 'done' | 'duplicate' | 'refused' | 'refused_recorded' | 'failed' | 'failed_final';
+export type RunOutcome = 'done' | 'closed' | 'duplicate' | 'refused' | 'refused_recorded' | 'failed' | 'failed_final';
 
 /** The closed outcome set of job.runs and of a span (packages/core metrics): a final failure is a failure; the page tells it apart. */
-const METRIC_OUTCOME = { done: 'ok', duplicate: 'duplicate', refused: 'refused', refused_recorded: 'refused', failed: 'failed', failed_final: 'failed' } as const satisfies Record<RunOutcome, SpanOutcome>;
+const METRIC_OUTCOME = { done: 'ok', closed: 'skipped', duplicate: 'duplicate', refused: 'refused', refused_recorded: 'refused', failed: 'failed', failed_final: 'failed' } as const satisfies Record<RunOutcome, SpanOutcome>;
 
 /** An error pg-boss stores as the code alone: no message text, no stack. */
 export function jobError(code: ErrorCode): Error {
@@ -50,7 +52,7 @@ export async function runJob(deps: RunDeps, job: ClaimedJob): Promise<RunOutcome
   };
 
   let key: string;
-  let period: ReturnType<typeof nyCalendarDate> | null = null;
+  let period: Period | null = null;
   let parent = null;
   let payload: unknown;
   try {
@@ -60,8 +62,10 @@ export async function runJob(deps: RunDeps, job: ClaimedJob): Promise<RunOutcome
     if (!parsed.success) throw new Refused('JOB_PAYLOAD_INVALID');
     payload = parsed.data;
     if (def.trigger.kind === 'schedule') {
-      period = nyCalendarDate(Instant.fromEpochMillis(job.createdOn.getTime()));
-      key = periodKey(job.name, period);
+      // The period is read from the session table (Step 1g0, G3); a process without one (a
+      // test's own deps) covers no day.
+      period = periodOf(Instant.fromEpochMillis(job.createdOn.getTime()), deps.cycle?.sessionTable() ?? null);
+      key = periodKey(job.name, period.date);
     } else {
       key = envelope.idempotencyKey as string;
       parent = envelope.trace;
@@ -85,12 +89,21 @@ export async function runJob(deps: RunDeps, job: ClaimedJob): Promise<RunOutcome
         await deps.client.completeIn(port, job.name, job.id);
         return 'duplicate' as const;
       }
+      // A session-days class on a day the session table states closed: the run completes, and
+      // counts as the period's run, without its handler.
+      if (def.trigger.kind === 'schedule' && def.trigger.days === 'session-days' && period?.session === 'CLOSED') {
+        await JobIdempotencyRepository.markCompleted(tx, job.name, key, job.id);
+        await WorkerHeartbeatRepository.record(tx, job.name, job.id);
+        await deps.client.completeIn(port, job.name, job.id);
+        return 'closed' as const;
+      }
       const result = await def.handler(
         {
           job: def.name,
           jobId: job.id,
           attempt: job.retryCount + 1,
-          period,
+          period: period?.date ?? null,
+          session: period?.session ?? null,
           tx,
           log,
           span,

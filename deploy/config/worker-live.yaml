@@ -54,13 +54,24 @@ jobs:
     delete_after_s: 604800
     concurrency: 1
     heartbeat_limit_s: 259200
+  # Step 1g0: the daily calendar check (before the first entry window). Its broker read and
+  # its hold are the outcome, so a failed run is final: retry_limit 0, like the cycle.
+  calendar_check:
+    retry_limit: 0
+    retry_delay_s: 0
+    retry_backoff: false
+    retry_delay_max_s: 0
+    expire_s: 120
+    retention_s: 1209600
+    delete_after_s: 604800
+    concurrency: 1
+    heartbeat_limit_s: 259200
 # Step 1c: the Observer reads the account row by alias (never its number) and the chain and
 # the underlying quote from the market-data read service; the Analyzer calls py/quant once
 # per cycle with the skeleton's parameter file pinned at admission, and states costs from the
 # v0 IBKR fee row (IB-36) until Step 2d. A cycle's two calls fit in its claim transaction.
-# The hosts are the names Step 7b gives the market-data service and the quant container;
-# until Step 1g0 there is no session table outside the dev stack, so a cycle here is refused
-# before it writes anything (SNAPSHOT_INPUT_MISSING).
+# The hosts are the names Step 7b gives the market-data service and the quant container.
+# The same market-data service answers the daily calendar check's market-hours read.
 observer:
   account_alias: "live-main"
   market_data:
@@ -77,3 +88,6 @@ analyzer:
   fee_row:
     per_contract: "0.65"
     per_order_minimum: "1.00"
+# Step 1g0: the one committed session table, read at start (G3; py/quant's generator writes it).
+session_table:
+  file: "/app/py/quant/calendar/session-table.json"

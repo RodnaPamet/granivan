@@ -291,6 +291,8 @@ def test_expiries_outside_the_range_or_not_listed_are_skipped() -> None:
     for row in table["sessions"]:
         if row["date"] == "2026-12-18":
             row["expiries"] = []
+            for oc in row["option_close"]:
+                oc["expiring_close"] = None
     cs, _ = run(snap(table=table))
     assert reasons(cs) == [("2026-12-18", None, "NOT_AN_EXPIRY")]
 

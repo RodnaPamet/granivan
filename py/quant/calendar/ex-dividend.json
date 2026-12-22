@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "licence": "PUBLIC",
+  "note": "SPY's ex-dividend dates, entered by hand from the fund issuer's published distribution schedule (Step 1g0, item 1a); no code fetches them. Each table names its underlying and the range it covers; each date names the page it was read from (source) and the day it was read (retrieved_on). Empty until the owner enters them: until then every ex-dividend range is not covered, and the skeleton proposes no structure whose life that range spans.",
+  "tables": []
+}

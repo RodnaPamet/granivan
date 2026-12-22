@@ -23,9 +23,9 @@ text. This file names the rules that bind this directory. A new rule that binds 
 - **G19.** A recorded day (`deploy/dev/days/<date>.json`) states its source and its licence
   class in its header, holds no vendor-licensed bytes (`vendor_bytes: false`), and is `OWN`
   or `PUBLIC`; `day.py` refuses any other. Vendor data never enters the repository.
-- **G3 (Step 1c).** A recorded day's `session_table` is the dev stack's only session table
-  until Step 1g0; `day.py` refuses one its reader refuses or that disagrees with the day's
-  `market_hours`.
+- **G3 (Step 1c).** A recorded day's `session_table` is the dev stack's session table (paper
+  and live read py/quant's committed one from Step 1g0); `day.py` refuses one its reader
+  refuses or that disagrees with the day's `market_hours`.
 - **G49.** The stack's network is internal: nothing on it reaches the internet, and the
   smoke test proves it before anything else. Tests here use loopback only.
 - **G7.** The seed command waits for a fake broker to listen, but never resends a call.

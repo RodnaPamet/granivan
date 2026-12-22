@@ -12,14 +12,14 @@ import { JOB_HANDLER_REGISTRY } from './job-classes.ts';
 import { createQueueClient, type JobClassPolicy, type QueueEventSink } from './pgboss-adapter.ts';
 import { startQueue } from './start.ts';
 import { httpQuant } from '../analyzer/quant-client.ts';
-import { brokerToolPins, tcpMarketData } from '../observer/market-data.ts';
+import { brokerToolPins, tcpMarketData, tcpMarketHours } from '../observer/market-data.ts';
 import { sessionTableFor } from '../observer/session-table-source.ts';
 import type { CycleServices } from './jobs/skeleton-cycle.ts';
 import type { WorkerCycleConfig } from '@granivan/runtime';
 
-/** The cycle's reads from configuration (Step 1c). The session table is read at start, so a bad dev day file stops the start. */
+/** The cycle's reads from configuration (Step 1c). The session table is read at start (Step 1g0: the committed one on paper and live), so a missing or refused table stops the start. */
 export function cycleServices(c: WorkerCycleConfig, binding: 'paper' | 'live', clientName: string): CycleServices {
-  const table = sessionTableFor(c.devSessionTableDayFile);
+  const table = sessionTableFor(c);
   const pins = brokerToolPins();
   return {
     binding,
@@ -33,6 +33,7 @@ export function cycleServices(c: WorkerCycleConfig, binding: 'paper' | 'live', c
     },
     sessionTable: () => table,
     marketData: tcpMarketData(c.marketData, pins, clientName),
+    marketHours: tcpMarketHours(c.marketData, pins, clientName),
     quant: (signal) => httpQuant(c.quant, signal),
   };
 }

@@ -19,10 +19,24 @@ import { BrokerClient, parseBrokerToolPins, type BrokerToolPin } from '@granivan
 import { JsonRpcConnection } from '@granivan/core/src/mcp/json-rpc.ts';
 import { tcpTransport } from '@granivan/core/src/mcp/tcp.ts';
 import type { BrokerToolName } from '@granivan/core/schemas/broker-tools.ts';
+import type { GetMarketHoursOutput } from '@granivan/core/schemas/broker-contract.ts';
+import type { z } from 'zod';
 import { chainOfAnswer, underlyingOfAnswer, type ChainAnswer, type UnderlyingAnswer } from './market-answers.ts';
 
 /** The tools this client calls; the start gate refuses a service without them. */
 export const OBSERVER_MARKET_DATA_TOOLS = ['get_option_chain', 'get_quotes'] as const satisfies readonly BrokerToolName[];
+
+/**
+ * Step 1g0: the daily calendar check's one tool, on its own connection (the client
+ * `worker-market-hours` of tests/guards/alpaca-read-clients-are-declared.test.ts). The broker's
+ * hours are compared with the session table and never adopted.
+ */
+export const CALENDAR_MARKET_HOURS_TOOLS = ['get_market_hours'] as const satisfies readonly BrokerToolName[];
+
+export type MarketHoursAnswer = z.infer<typeof GetMarketHoursOutput>;
+
+/** One day's hours as alpaca-read states them; a refusal, a failure or another day's answer is a failed read. */
+export type MarketHoursConnector = (date: string) => Promise<MarketHoursAnswer>;
 
 export type { ChainAnswer, UnderlyingAnswer } from './market-answers.ts';
 
@@ -103,5 +117,45 @@ export function tcpMarketData(endpoint: MarketDataEndpoint, pins: ReadonlyMap<st
       throw missing(`the market-data service: ${codeOf(err) ?? 'BROKER_CALL_FAILED'}`);
     }
     return marketDataSession(client);
+  };
+}
+
+const hoursFailed = (what: string): GranivanError => new GranivanError('BROKER_READ_FAILED', `the market hours: ${what}`);
+
+/** One day's market hours over a connected client (exported for tests that bring their own client). */
+export async function marketHoursOf(client: Pick<BrokerClient, 'call'>, date: string): Promise<MarketHoursAnswer> {
+  let r;
+  try {
+    r = await client.call('get_market_hours', { date });
+  } catch (err) {
+    throw hoursFailed(codeOf(err) ?? 'BROKER_CALL_FAILED');
+  }
+  if (!r.ok) throw hoursFailed(`the service answered ${r.code}`);
+  const value: MarketHoursAnswer = r.value;
+  if (value.date !== date) throw hoursFailed('the answer is for another day');
+  if (value.is_open !== (value.open !== null && value.close !== null)) throw hoursFailed('an open day without its hours, or a closed day with hours');
+  return value;
+}
+
+/** Connects once per check over TCP through the start gate, reads one day, and closes. */
+export function tcpMarketHours(endpoint: MarketDataEndpoint, pins: ReadonlyMap<string, BrokerToolPin>, clientName: string): MarketHoursConnector {
+  return async (date) => {
+    let client: BrokerClient;
+    try {
+      const transport = await tcpTransport(endpoint.host, endpoint.port, endpoint.connectTimeoutMs);
+      client = await BrokerClient.connect(new JsonRpcConnection(transport), {
+        pins,
+        needed: CALENDAR_MARKET_HOURS_TOOLS,
+        timeoutMs: endpoint.callTimeoutMs,
+        clientName,
+      });
+    } catch (err) {
+      throw hoursFailed(`the market-data service: ${codeOf(err) ?? 'BROKER_CALL_FAILED'}`);
+    }
+    try {
+      return await marketHoursOf(client, date);
+    } finally {
+      await client.close().catch(() => undefined);
+    }
   };
 }

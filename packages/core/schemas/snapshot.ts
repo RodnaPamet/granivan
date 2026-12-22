@@ -6,8 +6,9 @@
  *   tests and the dev stack's setup do. It never carries the broker account number (G37):
  *   the worker reads it, and the worker sees an alias only.
  * - `SessionTableDocument`: the session table and the ex-dividend table in the one form
- *   the reader of `src/session-table.ts` (and its Python twin) reads. Step 1g0 builds the
- *   real table; here it is read from a hand-written test fixture or the dev stack's day.
+ *   the reader of `src/session-table.ts` (and its Python twin) reads. Step 1g0 generates
+ *   the real table (py/quant's generator, `py/quant/calendar/session-table.json`); tests also
+ *   read a hand-written test-only fixture, and the dev stack its recorded day's.
  * - `Snapshot`: the exact view one cycle decides on, content-addressed
  *   (`granivan.snapshot/1`, src/analyzer-ids.ts). Every field group carries `src`, `feed`,
  *   `licence`, `quality`, its event time and its receipt time. The market fields are the
@@ -78,8 +79,16 @@ export type ReconciledStateBody = z.infer<typeof ReconciledStateBody>;
 
 // ---- The session table (PUBLIC) ----------------------------------------------------------
 
-/** One root's option close on a session day (SPY's options trade to 16:15 ET, MK-9). */
-export const OptionClose = z.object({ root: ROOT, close: InstantText }).strict().meta({ title: 'OptionClose' });
+/**
+ * One root's option closes on a session day. `close` is the close of its series that do not
+ * expire that day (SPY's options trade to 16:15 ET on a full day, MK-9); `expiring_close` is
+ * the close of its series that expire that day (expiring XSP 16:00 ET, MK-1), null exactly
+ * when the root has no expiry that day (Step 1g0).
+ */
+export const OptionClose = z
+  .object({ root: ROOT, close: InstantText, expiring_close: InstantText.nullable() })
+  .strict()
+  .meta({ title: 'OptionClose' });
 
 /** One open session day; a date the table covers and does not list is closed. */
 export const SessionDay = z
@@ -92,13 +101,27 @@ export const SessionDay = z
     option_close: z.array(OptionClose).max(50),
     /** The roots with a standard expiry on this day. */
     expiries: z.array(ROOT).max(50),
+    /**
+     * OD-101: the day the standard monthly series of March, June, September and December
+     * expire (the third Friday, or the session before it when that Friday is a holiday,
+     * MK-19), and the next session after it. A typed flag only, written by the generator,
+     * never derived by a reader (G3).
+     */
+    quarterly_expiry: z.boolean(),
+    post_quarterly_expiry: z.boolean(),
   })
   .strict()
   .meta({ title: 'SessionDay' });
 
+/** One ex-dividend date, with the published page it was entered from by hand and when (Step 1g0, item 1a). */
+export const ExDividendDate = z
+  .object({ date: DateText, source: z.string().min(1).max(400), retrieved_on: DateText })
+  .strict()
+  .meta({ title: 'ExDividendDate' });
+
 /** One underlying's ex-dividend dates over the range the table covers for it. */
 export const ExDividendTable = z
-  .object({ underlying: UNDERLYING, covered_from: DateText, covered_to: DateText, dates: z.array(DateText).max(400) })
+  .object({ underlying: UNDERLYING, covered_from: DateText, covered_to: DateText, dates: z.array(ExDividendDate).max(400) })
   .strict()
   .meta({ title: 'ExDividendTable' });
 
@@ -109,9 +132,13 @@ export const ExDividendTable = z
 export const SessionTableDocument = z
   .object({
     schema_version: z.literal(1),
+    /** The table's version: the generator raises it whenever the content changes (Step 1g0). */
+    version: z.int().min(1).max(1_000_000),
     label: z.string().min(1).max(200),
     source: z.string().min(1).max(400),
     licence: z.literal('PUBLIC'),
+    /** What the table states without a fact behind it, one line each (Step 1g0). */
+    unverified: z.array(z.string().min(1).max(400)).max(20),
     generated_at: InstantText,
     covered_from: DateText,
     covered_to: DateText,

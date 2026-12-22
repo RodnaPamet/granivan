@@ -105,8 +105,11 @@ decimal formatting; display vectors.
   `granivan.session-table/1`. Vectors shared with py/core and py/quant: `evals/analyzer/`.
 - **The session-table reader** (`src/session-table.ts`, twin `granivan_core.session_table`)
   is the one interface to sessions, early closes, option closes, expiry days and
-  ex-dividend dates, with a typed NOT_COVERED. Step 1g0 fills it; no session time is
-  computed elsewhere (G3).
+  ex-dividend dates, with a typed NOT_COVERED. Step 1g0 fills it from py/quant's generated
+  table (`py/quant/calendar/session-table.json`, versioned and hashed): each row also gives
+  each expiring root's close and the quarterly and post-quarterly flags, and every
+  ex-dividend date its source and retrieval date. No session time is computed elsewhere
+  (G3; `tests/guards/no-calendar-library-or-session-time-outside-the-generator.test.ts`).
 - **Spread risk** (`src/spread-risk.ts`, G15): maximum loss is (width − credit) ×
   multiplier × quantity through `notional()`; the profit-take is rounded DOWN to the tick.
 - **Model slots** (`src/model-slots.ts`, G46): §6's ten slots, each at OFF; `createSlot`

@@ -110,12 +110,23 @@ describe('evals/analyzer/session-table.json', () => {
     const got = table.session(CalendarDate.parse(date));
     expect(got.kind).toBe(s.expected.kind);
     if (got.kind !== 'OPEN') return;
-    const e = s.expected as { open: string; close: string; early_close: boolean; option_close: Record<string, string>; expiries: string[] };
+    const e = s.expected as {
+      open: string;
+      close: string;
+      early_close: boolean;
+      option_close: Record<string, string>;
+      expiring_close: Record<string, string>;
+      expiries: string[];
+      quarterly_expiry: boolean;
+      post_quarterly_expiry: boolean;
+    };
     expect(got.day.open.toString()).toBe(e.open);
     expect(got.day.close.toString()).toBe(e.close);
     expect(got.day.earlyClose).toBe(e.early_close);
     expect(Object.fromEntries([...got.day.optionClose].map(([k, v]) => [k, v.toString()]))).toEqual(e.option_close);
+    expect(Object.fromEntries([...got.day.expiringClose].map(([k, v]) => [k, v.toString()]))).toEqual(e.expiring_close);
     expect([...got.day.expiries].sort()).toEqual(e.expiries);
+    expect([got.day.quarterlyExpiry, got.day.postQuarterlyExpiry]).toEqual([e.quarterly_expiry, e.post_quarterly_expiry]);
   });
 
   it.each(sessions.ex_dividend.map((x) => [`${x.underlying} ${x.from}..${x.to}`, x] as const))('ex-dividend %s', (_n, x) => {

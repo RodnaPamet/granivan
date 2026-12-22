@@ -2,7 +2,8 @@
 -- Executor's tests hold triggers on (Step 1e), so no other test reads their trading state,
 -- and fourteen the Reconciler's tests use one each (Step 1e2): a run compares an account's
 -- whole journal with the broker, so no two of its tests share one; and twelve the Recorder's
--- tests use one each (Step 1f): a replay reads a whole account chain.
+-- tests use one each (Step 1f): a replay reads a whole account chain; and seven the worker's
+-- calendar-hold tests use one each (Step 1g0): a hold sets the account REDUCING.
 -- No LIVE row is seeded anywhere (OD-89). account_id is drawn by the account_guard trigger.
 INSERT INTO account (alias, broker_account_number, binding) VALUES
   ('fixture-1', 'TESTPAPER01', 'PAPER'),
@@ -44,4 +45,11 @@ INSERT INTO account (alias, broker_account_number, binding) VALUES
   ('record-10', 'TESTPAPER37', 'PAPER'),
   ('record-11', 'TESTPAPER38', 'PAPER'),
   ('record-12', 'TESTPAPER39', 'PAPER'),
-  ('recon-14', 'TESTPAPER40', 'PAPER');
+  ('recon-14', 'TESTPAPER40', 'PAPER'),
+  ('hold-1', 'TESTPAPER41', 'PAPER'),
+  ('hold-2', 'TESTPAPER42', 'PAPER'),
+  ('hold-3', 'TESTPAPER43', 'PAPER'),
+  ('hold-4', 'TESTPAPER44', 'PAPER'),
+  ('hold-5', 'TESTPAPER45', 'PAPER'),
+  ('hold-6', 'TESTPAPER46', 'PAPER'),
+  ('hold-7', 'TESTPAPER47', 'PAPER');

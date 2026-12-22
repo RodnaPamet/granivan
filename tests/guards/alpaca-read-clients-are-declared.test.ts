@@ -30,7 +30,14 @@ export const ALPACA_READ_CLIENTS: readonly ReadServiceClient[] = [
     // market-data.ts is the client; the snapshot and the cycle read its answers.
     files: ['apps/worker/src/observer/market-data.ts', 'apps/worker/src/observer/snapshot.ts', 'apps/worker/src/queue/jobs/skeleton-cycle.ts'],
   },
-  { name: 'worker-market-hours', process: 'worker', tools: ['get_market_hours'], step: '1g0', files: [] },
+  {
+    name: 'worker-market-hours',
+    process: 'worker',
+    tools: ['get_market_hours'],
+    step: '1g0',
+    // market-data.ts holds the read (tcpMarketHours, its own connection); the daily calendar check uses it.
+    files: ['apps/worker/src/observer/market-data.ts', 'apps/worker/src/queue/jobs/calendar-check.ts'],
+  },
 ];
 
 /** Files (or directories, ending in /) that name alpaca-read without being a client of it. */

@@ -5,7 +5,10 @@
 // - a handler failure rolls all of them back, and the final attempt records the failure, so
 //   the key can be enqueued again;
 // - a completed claim makes a later run a duplicate whose handler never runs;
-// - a scheduled class is never enqueued, and its run seals the sample record of its period.
+// - a scheduled class is never enqueued, and its run seals the sample record of its period;
+// - Step 1g0: a scheduled run's period carries the session table's answer for its date; a
+//   session-days class on a day the table states CLOSED completes without its handler, and
+//   on a day the table does not cover the handler runs and sees NOT_COVERED.
 import { GranivanError, InMemoryMetrics, Instant, InMemoryTracer, createLogger, systemClock, type ErrorCode } from '@granivan/core';
 import { JobIdempotencyRepository, queueTxPort, type DbClient } from '@granivan/db';
 import { LEDGER_RECORD_TYPES, LEDGER_SYNTHETIC_TYPE, QUEUE_SAMPLE_TYPE, sealInTransaction, systemChain } from '@granivan/ledger';
@@ -17,7 +20,9 @@ import { enqueue } from './enqueue.ts';
 import { scheduledEnvelope } from './envelope.ts';
 import { JOB_HANDLER_REGISTRY, type JobDefinition, type JobOutcome } from './job-classes.ts';
 import type { ClaimedJob } from './pgboss-adapter.ts';
-import { nyCalendarDate, periodKey } from './period.ts';
+import type { SessionTableReader } from '@granivan/core';
+import type { CycleServices } from './jobs/skeleton-cycle.ts';
+import { nyCalendarDate, periodKey, type PeriodSession } from './period.ts';
 import { jobError, runJob, type RunOutcome } from './run-job.ts';
 
 jest.setTimeout(60_000);
@@ -60,7 +65,7 @@ interface Rig {
   readonly lines: string[];
 }
 
-async function rig(registry: Record<string, JobDefinition>): Promise<Rig> {
+async function rig(registry: Record<string, JobDefinition>, cycle: CycleServices | null = null): Promise<Rig> {
   const q = queueAs('paper');
   const db = dbClientAs('worker', 'paper', undefined, { poolSize: 2 });
   const metrics = new InMemoryMetrics({ job: Object.keys(registry) });
@@ -84,7 +89,7 @@ async function rig(registry: Record<string, JobDefinition>): Promise<Rig> {
     transactionTimeoutMs: 10_000,
     ledgerLockTimeoutMs: 5_000,
     signal: new AbortController().signal,
-    cycle: null,
+    cycle,
   };
   return { q, db, deps, metrics, tracer, lines };
 }
@@ -333,6 +338,63 @@ test('the sample job seals one record of its New York period; a second run of th
   } finally {
     await teardown(r);
   }
+});
+
+/** A scheduled test class that records the session its period carries. */
+function sessionClass(name: string, days: 'every-day' | 'session-days', seen: (PeriodSession | null)[]): JobDefinition {
+  return {
+    name: name as never,
+    payload: z.strictObject({}) as z.ZodType<unknown>,
+    trigger: { kind: 'schedule', days },
+    heartbeat: 'watched',
+    handler: (ctx): Promise<JobOutcome> => {
+      seen.push(ctx.session);
+      return Promise.resolve({ kind: 'done' });
+    },
+  };
+}
+
+/** Cycle services whose session table answers `kind` for every date (only sessionTable is read by runJob). */
+const tableSaying = (kind: 'OPEN' | 'CLOSED'): CycleServices =>
+  ({ sessionTable: () => ({ session: () => (kind === 'CLOSED' ? { kind } : { kind, day: {} }) }) as unknown as SessionTableReader }) as unknown as CycleServices;
+
+describe('the period reads the session table (Step 1g0)', () => {
+  const runScheduled = async (r: Rig, name: string): Promise<{ outcome: RunOutcome } | { error: string }> => {
+    await r.db.transaction((tx) => r.q.client.send(queueTxPort(tx), name, scheduledEnvelope(), TEST_POLICY));
+    return runOne(r, name);
+  };
+
+  test('a session-days class on a CLOSED day completes without its handler, once; its period is claimed', async () => {
+    const name = `t-closed-${hex()}`;
+    const seen: (PeriodSession | null)[] = [];
+    const r = await rig({ [name]: sessionClass(name, 'session-days', seen) }, tableSaying('CLOSED'));
+    try {
+      expect(await runScheduled(r, name)).toEqual({ outcome: 'closed' });
+      expect(await runScheduled(r, name)).toEqual({ outcome: 'duplicate' });
+      expect(seen).toEqual([]);
+      const claims = await sql<{ completed: boolean }>(`SELECT completed_at IS NOT NULL AS completed FROM public.job_idempotency WHERE job_class = $1`, [name]);
+      expect(claims).toEqual([{ completed: true }]);
+      expect(r.metrics.sum('job.runs', { job: name, outcome: 'skipped' })).toBe(1);
+    } finally {
+      await teardown(r);
+    }
+  });
+
+  test.each([
+    ['an every-day class on a CLOSED day runs and sees CLOSED', 'every-day', tableSaying('CLOSED'), 'CLOSED'],
+    ['a session-days class on an OPEN day runs and sees OPEN', 'session-days', tableSaying('OPEN'), 'OPEN'],
+    ['a session-days class with no table runs and sees NOT_COVERED, never a guessed day', 'session-days', null, 'NOT_COVERED'],
+  ] as const)('%s', async (_why, days, cycle, want) => {
+    const name = `t-session-${hex()}`;
+    const seen: (PeriodSession | null)[] = [];
+    const r = await rig({ [name]: sessionClass(name, days, seen) }, cycle);
+    try {
+      expect(await runScheduled(r, name)).toEqual({ outcome: 'done' });
+      expect(seen).toEqual([want]);
+    } finally {
+      await teardown(r);
+    }
+  });
 });
 
 test('jobError carries the code alone: pg-boss stores no message text and no stack', () => {

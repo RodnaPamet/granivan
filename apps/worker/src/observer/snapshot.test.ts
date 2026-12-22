@@ -76,18 +76,20 @@ test('a missing underlying quote fails the cycle with SNAPSHOT_INPUT_MISSING', a
   expect(await refusal(observe(inputs(), () => Promise.resolve(devRecords()), () => Promise.resolve(stub.session)))).toBe('SNAPSHOT_INPUT_MISSING');
 });
 
-test('no session table, a closed day, an instant outside the session, or no expiry in the window refuses before any read', async () => {
+test('no session table, a day outside it, a closed day, an instant outside the session, or no expiry in the window refuses before any read', async () => {
   let reads = 0;
   const records = () => (reads++, Promise.resolve(devRecords()));
   const connect = () => (reads++, Promise.resolve(stubMarketData().session));
-  expect(await refusal(observe(inputs({ table: null }), records, connect))).toBe('SNAPSHOT_INPUT_MISSING');
+  // Step 1g0: no table, or a day it does not cover, is CALENDAR_NOT_COVERED (the cycle holds REDUCING).
+  expect(await refusal(observe(inputs({ table: null }), records, connect))).toBe('CALENDAR_NOT_COVERED');
   // 2026-12-19 is a Saturday: covered, not open.
   expect(await refusal(observe(inputs({ asOf: Instant.parse('2026-12-19T15:00:00.000000Z') }), records, connect))).toBe('SESSION_NOT_OPEN');
   // Before the open and at the close of 2026-12-14.
   expect(await refusal(observe(inputs({ asOf: Instant.parse('2026-12-14T14:29:59.999999Z') }), records, connect))).toBe('SESSION_NOT_OPEN');
   expect(await refusal(observe(inputs({ asOf: Instant.parse('2026-12-14T21:00:00.000000Z') }), records, connect))).toBe('SESSION_NOT_OPEN');
-  // Outside the table.
-  expect(await refusal(observe(inputs({ asOf: Instant.parse('2027-02-01T15:00:00.000000Z') }), records, connect))).toBe('SESSION_NOT_OPEN');
+  // Outside the table, and a window (2026-12-23 to 2026-12-28) that runs past its end (2026-12-24).
+  expect(await refusal(observe(inputs({ asOf: Instant.parse('2027-02-01T15:00:00.000000Z') }), records, connect))).toBe('CALENDAR_NOT_COVERED');
+  expect(await refusal(observe(inputs({ asOf: Instant.parse('2026-12-21T15:00:00.000000Z') }), records, connect))).toBe('CALENDAR_NOT_COVERED');
   // From 2026-12-17, the window 2 to 7 days holds no listed expiry.
   expect(await refusal(observe(inputs({ asOf: Instant.parse('2026-12-17T15:00:00.000000Z') }), records, connect))).toBe('SNAPSHOT_INPUT_MISSING');
   expect(reads).toBe(0);

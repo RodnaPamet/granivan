@@ -102,6 +102,8 @@ const TOOL_CODES = [
   'CONSOLE_ARGS_INVALID', 'HARD_CAPS_KEY_UNSAFE',
   // apps/console (Step 1f): `granivan replay`.
   'REPLAY_CYCLE_NOT_FOUND',
+  // py/quant (Step 1g0): the session-table generator, run by hand and by the drift test.
+  'CALENDAR_FACT_MISMATCH', 'SESSION_TABLE_DRIFT',
 ] as const;
 
 export type ErrorCode = (typeof ORDER_PATH_CODES)[number] | (typeof TOOL_CODES)[number];

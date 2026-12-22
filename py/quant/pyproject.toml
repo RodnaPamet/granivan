@@ -13,3 +13,11 @@ granivan-core = { workspace = true }
 [build-system]
 requires = ["uv_build==0.13.15"]
 build-backend = "uv_build"
+
+# Step 1g0: the session-table generator's calendar library (MK-24), pinned exactly. A
+# development group: the generated table is committed and read as data, so the quant image
+# (`uv sync --no-dev`) and every process run without it.
+[dependency-groups]
+dev = [
+    "pandas-market-calendars==5.7.2",
+]

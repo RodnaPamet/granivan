@@ -32,6 +32,7 @@ class Refusal1(GeneratedModel):
         "STRATEGY_PARAMETERS_INVALID",
         "SNAPSHOT_INPUT_MISSING",
         "SESSION_NOT_OPEN",
+        "CALENDAR_NOT_COVERED",
         "LICENCE_NOT_CLEARED",
         "QUANT_CALL_FAILED",
         "QUANT_RESPONSE_INVALID",

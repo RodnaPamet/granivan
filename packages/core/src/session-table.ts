@@ -2,17 +2,19 @@
  * The session-table reader (Step 1c item 1a; §17, G3). Its Python twin is
  * granivan_core.session_table; both pass the same fixture.
  *
- * Step 1g0 builds the session table and the ex-dividend table (from pandas_market_calendars,
- * MK-24, and a PUBLIC dividend source) and fills this same interface. Until then there is
- * no production table: a cycle on paper finds today not covered (CALENDAR_NOT_COVERED). The
- * reader computes no session time: every open, close, early-close flag, option close,
- * expiry day and ex-dividend date is read from the document as written.
+ * Step 1g0 generates the one production table in py/quant (granivan_quant.calendar, from
+ * pandas_market_calendars, MK-24, with the hand-entered PUBLIC ex-dividend table) and commits
+ * it as `py/quant/calendar/session-table.json`; this same interface reads it. The reader
+ * computes no session time: every open, close, early-close flag, option close, expiry day,
+ * quarterly-expiry flag and ex-dividend date is read from the document as written. A date the
+ * table does not cover is NOT_COVERED, never a guessed normal day; its caller holds the
+ * account REDUCING with CALENDAR_NOT_COVERED (§5.5).
  *
  * `sessionTableFromDocument` reads the document form (schemas/snapshot.ts,
- * SessionTableDocument). Two documents exist today, and neither is production data:
- * the hand-written test-only fixture (evals/analyzer/session-table.json names it; no production path
- * loads it, tests/guards/session-fixture-is-loaded-only-by-tests.test.ts) and the dev
- * stack's recorded day (deploy/dev/days/, read only under the dev profile).
+ * SessionTableDocument). Three documents exist: the generated table (the worker's on paper
+ * and live), the hand-written test-only fixture (evals/analyzer/session-table.json names it;
+ * no production path loads it, tests/guards/session-fixture-is-loaded-only-by-tests.test.ts)
+ * and the dev stack's recorded day (deploy/dev/days/, read only under the dev profile).
  */
 import { sessionTableHash } from './analyzer-ids.ts';
 import { GranivanError } from './errors.ts';
@@ -26,10 +28,15 @@ export interface SessionDayView {
   readonly open: Instant;
   readonly close: Instant;
   readonly earlyClose: boolean;
-  /** Root to that root's option close. */
+  /** Root to that root's option close (its series that do not expire this day). */
   readonly optionClose: ReadonlyMap<string, Instant>;
+  /** Root to the close of its series that expire this day; only the roots in `expiries`. */
+  readonly expiringClose: ReadonlyMap<string, Instant>;
   /** The roots with an expiry on this day. */
   readonly expiries: ReadonlySet<string>;
+  /** OD-101: the standard quarterly expiry day, and the session after it (typed flags only). */
+  readonly quarterlyExpiry: boolean;
+  readonly postQuarterlyExpiry: boolean;
   /** The row as the document wrote it (for a snapshot). */
   readonly row: SessionTableDocumentType['sessions'][number];
 }
@@ -48,6 +55,8 @@ export interface SessionTableReader {
   readonly coveredTo: CalendarDate;
   /** The table's generation time (its event time). */
   readonly generatedAt: Instant;
+  /** The table's version as the generator wrote it. */
+  readonly version: number;
   /** The document the reader was built from (Step 1f: the cycle records its bytes for replay). */
   readonly document: SessionTableDocumentType;
   /** The day's session, CLOSED for a covered day it does not list, NOT_COVERED outside the table. */
@@ -76,12 +85,29 @@ export function sessionTableFromDocument(json: unknown): SessionTableReader {
     const open = Instant.parse(row.open);
     const close = Instant.parse(row.close);
     if (open.compare(close) >= 0) throw invalid('a session closes before it opens');
+    const expiries = new Set(row.expiries);
+    if (expiries.size !== row.expiries.length) throw invalid('a root expires twice on one day');
     const optionClose = new Map<string, Instant>();
+    const expiringClose = new Map<string, Instant>();
     for (const oc of row.option_close) {
       if (optionClose.has(oc.root)) throw invalid('a root has two option closes on one day');
       optionClose.set(oc.root, Instant.parse(oc.close));
+      if ((oc.expiring_close !== null) !== expiries.has(oc.root)) throw invalid('an expiring close is given exactly for a root that expires that day');
+      if (oc.expiring_close !== null) expiringClose.set(oc.root, Instant.parse(oc.expiring_close));
     }
-    days.set(date.epochDay(), { date, open, close, earlyClose: row.early_close, optionClose, expiries: new Set(row.expiries), row });
+    for (const root of expiries) if (!optionClose.has(root)) throw invalid('a root that expires has no option close');
+    days.set(date.epochDay(), {
+      date,
+      open,
+      close,
+      earlyClose: row.early_close,
+      optionClose,
+      expiringClose,
+      expiries,
+      quarterlyExpiry: row.quarterly_expiry,
+      postQuarterlyExpiry: row.post_quarterly_expiry,
+      row,
+    });
     last = date;
   }
   const exDiv = new Map<string, { from: CalendarDate; to: CalendarDate; dates: CalendarDate[] }>();
@@ -90,7 +116,7 @@ export function sessionTableFromDocument(json: unknown): SessionTableReader {
     const from = CalendarDate.parse(t.covered_from);
     const to = CalendarDate.parse(t.covered_to);
     if (from.compare(to) > 0) throw invalid('an ex-dividend table ends before it starts');
-    const dates = t.dates.map((d) => CalendarDate.parse(d));
+    const dates = t.dates.map((d) => CalendarDate.parse(d.date));
     for (let i = 1; i < dates.length; i++) if ((dates[i] as CalendarDate).compare(dates[i - 1] as CalendarDate) <= 0) throw invalid('ex-dividend dates are not in order');
     exDiv.set(t.underlying, { from, to, dates });
   }
@@ -100,6 +126,7 @@ export function sessionTableFromDocument(json: unknown): SessionTableReader {
     coveredFrom,
     coveredTo,
     generatedAt: Instant.parse(doc.generated_at),
+    version: doc.version,
     document: doc,
     session(date) {
       if (!within(date, coveredFrom, coveredTo)) return { kind: NOT_COVERED };

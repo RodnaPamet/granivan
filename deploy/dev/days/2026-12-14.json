@@ -1208,9 +1208,11 @@
  },
  "session_table": {
   "schema_version": 1,
+  "version": 1,
   "label": "dev stack only: synthetic, not a session table (Step 1g0 builds the real one)",
   "source": "synthetic: written for the dev stack (Step 1c); the hours are the exchange calendar's regular and early-close shape, the expiry and ex-dividend dates are invented",
   "licence": "PUBLIC",
+  "unverified": [],
   "generated_at": "2026-12-12T00:00:00.000000Z",
   "covered_from": "2026-12-14",
   "covered_to": "2026-12-24",
@@ -1223,10 +1225,13 @@
     "option_close": [
      {
       "root": "SPY",
-      "close": "2026-12-14T21:15:00.000000Z"
+      "close": "2026-12-14T21:15:00.000000Z",
+      "expiring_close": null
      }
     ],
-    "expiries": []
+    "expiries": [],
+    "quarterly_expiry": false,
+    "post_quarterly_expiry": false
    },
    {
     "date": "2026-12-15",
@@ -1236,10 +1241,13 @@
     "option_close": [
      {
       "root": "SPY",
-      "close": "2026-12-15T21:15:00.000000Z"
+      "close": "2026-12-15T21:15:00.000000Z",
+      "expiring_close": null
      }
     ],
-    "expiries": []
+    "expiries": [],
+    "quarterly_expiry": false,
+    "post_quarterly_expiry": false
    },
    {
     "date": "2026-12-16",
@@ -1249,10 +1257,13 @@
     "option_close": [
      {
       "root": "SPY",
-      "close": "2026-12-16T21:15:00.000000Z"
+      "close": "2026-12-16T21:15:00.000000Z",
+      "expiring_close": null
      }
     ],
-    "expiries": []
+    "expiries": [],
+    "quarterly_expiry": false,
+    "post_quarterly_expiry": false
    },
    {
     "date": "2026-12-17",
@@ -1262,10 +1273,13 @@
     "option_close": [
      {
       "root": "SPY",
-      "close": "2026-12-17T21:15:00.000000Z"
+      "close": "2026-12-17T21:15:00.000000Z",
+      "expiring_close": null
      }
     ],
-    "expiries": []
+    "expiries": [],
+    "quarterly_expiry": false,
+    "post_quarterly_expiry": false
    },
    {
     "date": "2026-12-18",
@@ -1275,12 +1289,15 @@
     "option_close": [
      {
       "root": "SPY",
-      "close": "2026-12-18T21:15:00.000000Z"
+      "close": "2026-12-18T21:15:00.000000Z",
+      "expiring_close": "2026-12-18T21:00:00.000000Z"
      }
     ],
     "expiries": [
      "SPY"
-    ]
+    ],
+    "quarterly_expiry": true,
+    "post_quarterly_expiry": false
    },
    {
     "date": "2026-12-21",
@@ -1290,10 +1307,13 @@
     "option_close": [
      {
       "root": "SPY",
-      "close": "2026-12-21T21:15:00.000000Z"
+      "close": "2026-12-21T21:15:00.000000Z",
+      "expiring_close": null
      }
     ],
-    "expiries": []
+    "expiries": [],
+    "quarterly_expiry": false,
+    "post_quarterly_expiry": true
    },
    {
     "date": "2026-12-22",
@@ -1303,10 +1323,13 @@
     "option_close": [
      {
       "root": "SPY",
-      "close": "2026-12-22T21:15:00.000000Z"
+      "close": "2026-12-22T21:15:00.000000Z",
+      "expiring_close": null
      }
     ],
-    "expiries": []
+    "expiries": [],
+    "quarterly_expiry": false,
+    "post_quarterly_expiry": false
    },
    {
     "date": "2026-12-23",
@@ -1316,10 +1339,13 @@
     "option_close": [
      {
       "root": "SPY",
-      "close": "2026-12-23T21:15:00.000000Z"
+      "close": "2026-12-23T21:15:00.000000Z",
+      "expiring_close": null
      }
     ],
-    "expiries": []
+    "expiries": [],
+    "quarterly_expiry": false,
+    "post_quarterly_expiry": false
    },
    {
     "date": "2026-12-24",
@@ -1329,10 +1355,13 @@
     "option_close": [
      {
       "root": "SPY",
-      "close": "2026-12-24T18:15:00.000000Z"
+      "close": "2026-12-24T18:15:00.000000Z",
+      "expiring_close": null
      }
     ],
-    "expiries": []
+    "expiries": [],
+    "quarterly_expiry": false,
+    "post_quarterly_expiry": false
    }
   ],
   "ex_dividend": [
@@ -1341,7 +1370,11 @@
     "covered_from": "2026-12-14",
     "covered_to": "2026-12-24",
     "dates": [
-     "2026-12-18"
+     {
+      "date": "2026-12-18",
+      "source": "dev stack only: an invented date, not the issuer's schedule",
+      "retrieved_on": "2026-12-12"
+     }
     ]
    }
   ]

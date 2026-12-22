@@ -1,6 +1,7 @@
 // §3.4 and OD-88 on the real migrations: desk and worker hold no write on any authority
-// table (the fixtures stand in for the tables later steps build), and the guard finds
-// nothing. The planted migrations that must pass or fail the guard are in
+// table (the fixtures stand in for the tables later steps build), except the one OD-88
+// permits: worker INSERT on trading_trigger (Step 1g0, its calendar hold), never UPDATE,
+// DELETE or TRUNCATE; and the guard finds nothing. The planted migrations that must pass or fail the guard are in
 // tests/tamper/authority-grant-planted.test.ts.
 import { BINDINGS } from '../../packages/db/src/roles.ts';
 import { sqlstateOf } from '../../packages/db/src/errors.ts';
@@ -35,14 +36,19 @@ describe.each(BINDINGS)('%s', (binding) => {
     try {
       for (const table of AUTHORITY_TABLES) {
         for (const [privilege, sql] of Object.entries(WRITES)) {
-          let state: string | null = 'not refused';
+          // Each write in its own transaction, rolled back: a granted one leaves no row behind.
+          let state: string | null = null;
+          await c.query('BEGIN');
           try {
             await c.query(sql(table));
           } catch (err) {
             state = sqlstateOf(err);
+          } finally {
+            await c.query('ROLLBACK');
           }
-          // worker INSERT into trading_trigger is also refused today: Step 1g0 grants it (OD-88 permits one).
-          expect([table, privilege, state]).toEqual([table, privilege, '42501']);
+          // The one exception (Step 1g0, OD-88): worker inserts a hold into trading_trigger.
+          const granted = base === 'worker' && table === 'trading_trigger' && privilege === 'INSERT';
+          expect([table, privilege, state]).toEqual([table, privilege, granted ? null : '42501']);
         }
       }
     } finally {
@@ -92,6 +98,36 @@ describe.each(['paper'] as const)('trading_trigger in the %s clone', (binding) =
       expect(del).toBe('42501');
     } finally {
       await validator.close();
+      await executor.close();
+    }
+  });
+
+  // Step 1g0 (item 7, OD-88): worker places a hold and cannot clear, read, delete or forge one.
+  test('worker inserts a hold, stamped by the database, and is refused when it clears, reads or deletes one', async () => {
+    const worker = await connectAs('worker', binding);
+    const executor = await connectAs('executor', binding);
+    try {
+      const accountId = await accountOf(worker, 'hold-7');
+      expect(accountId).not.toBe('');
+      await worker.query(`INSERT INTO public.trading_trigger (account_id, code, scope) VALUES ($1, 'CALENDAR_NOT_COVERED', 'ACCOUNT')`, [accountId]);
+      const rows = await executor.query<{ trigger_id: string; held_by: string; cleared_at: Date | null }>(
+        'SELECT trigger_id, held_by, cleared_at FROM public.trading_trigger WHERE account_id = $1',
+        [accountId],
+      );
+      expect(rows.map((r) => [r.held_by, r.cleared_at])).toEqual([[`worker_${binding}`, null]]);
+      const id = rows[0]?.trigger_id ?? '';
+      const refused = async (text: string, values: unknown[]) => worker.query(text, values).then(() => 'not refused', (err: unknown) => sqlstateOf(err));
+      // The stamps are not the worker's; nor is a clear, a read or a delete.
+      expect(await refused(`INSERT INTO public.trading_trigger (account_id, code, scope, held_by) VALUES ($1, 'CALENDAR_NOT_COVERED', 'ACCOUNT', 'someone')`, [accountId])).toBe('42501');
+      expect(await refused(`INSERT INTO public.trading_trigger (account_id, code, scope, cleared_at) VALUES ($1, 'CALENDAR_NOT_COVERED', 'ACCOUNT', now())`, [accountId])).toBe('42501');
+      expect(await refused('UPDATE public.trading_trigger SET cleared_at = now() WHERE trigger_id = $1', [id])).toBe('42501');
+      expect(await refused('SELECT code FROM public.trading_trigger WHERE trigger_id = $1', [id])).toBe('42501');
+      expect(await refused('DELETE FROM public.trading_trigger WHERE trigger_id = $1', [id])).toBe('42501');
+      expect(await refused('TRUNCATE public.trading_trigger', [])).toBe('42501');
+      const after = await executor.query<{ cleared_at: Date | null }>('SELECT cleared_at FROM public.trading_trigger WHERE trigger_id = $1', [id]);
+      expect(after.map((r) => r.cleared_at)).toEqual([null]);
+    } finally {
+      await worker.close();
       await executor.close();
     }
   });

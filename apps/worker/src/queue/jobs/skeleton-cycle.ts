@@ -1,7 +1,7 @@
 // The skeleton cycle (Step 1c): one Observer → Analyzer pass that ends in one sealed Proposal
 // of origin `rules` (G45), or in a refusal with its reason code before anything is written
-// (G13, G18). Enqueued (the dev stack's cycle tool enqueues it; Step 1g0 schedules it on the
-// session table). In order, inside the claim transaction:
+// (G13, G18). Enqueued (the dev stack's cycle tool enqueues it; Step 1g schedules it at
+// OD-31's windows on the session table). In order, inside the claim transaction:
 //
 //   1. admission: the clock's instant and the strategy pin {name, version, parameters_hash},
 //      read once from the "skeleton only" parameter file and never re-read in the cycle;
@@ -20,7 +20,10 @@
 // A refusal of the cycle (CYCLE_REFUSAL_CODES: a missing input, a closed session, an
 // uncleared licence, py/quant's failure or refusal) is no longer a rolled-back job (Step 1f,
 // G26): the cycle record is sealed with the code, the stage and every input read up to there,
-// and the job ends `refused-recorded`, which commits the claim and pages with the code.
+// and the job ends `refused-recorded`, which commits the claim and pages with the code. A
+// CALENDAR_NOT_COVERED refusal (the session table does not cover the entry date or a day of
+// the expiry window, Step 1g0 item 4) also holds the account REDUCING with that code, in the
+// same transaction; the day is never guessed a normal one.
 //
 // The calls out (alpaca-read, py/quant) run inside the claim transaction, bounded by its
 // timeout; the configuration refuses a call budget that does not fit in it
@@ -37,11 +40,12 @@ import { buildProposal, decide, type Selection } from '../../analyzer/proposal.t
 import type { QuantCaller } from '../../analyzer/quant-client.ts';
 import { readQuantAnswer } from '../../analyzer/quant-reader.ts';
 import { askAll, workerSlots } from '../../model-slots/index.ts';
-import type { MarketDataConnector } from '../../observer/market-data.ts';
+import type { MarketDataConnector, MarketHoursConnector } from '../../observer/market-data.ts';
 import { accountIdOf, readReconciled } from '../../observer/reconciled.ts';
 import { observe, type Observation } from '../../observer/snapshot.ts';
 import { emptyDraft, sealCycleRecord, type CycleIdentity } from '../../recorder/cycle-record.ts';
 import type { JobContext, JobOutcome } from '../job-classes.ts';
+import { CALENDAR_TRIGGER_CODE, holdCalendarNotCovered } from './calendar-hold.ts';
 
 export const PROPOSAL_TYPE = 'analyzer.proposal';
 
@@ -51,9 +55,11 @@ export interface CycleServices {
   readonly accountAlias: string;
   readonly parametersFile: string;
   readonly feeRow: FeeRow;
-  /** The session table, or null where none exists yet (paper and live until Step 1g0). */
+  /** The session table: the committed one on paper and live, the dev day's under the dev profile (Step 1g0); null only in a test's own deps. */
   readonly sessionTable: () => SessionTableReader | null;
   readonly marketData: MarketDataConnector;
+  /** alpaca-read's market hours, for the daily calendar check (Step 1g0 item 6). */
+  readonly marketHours: MarketHoursConnector;
   readonly quant: (signal: AbortSignal) => QuantCaller;
 }
 
@@ -126,7 +132,11 @@ export async function skeletonCycle(ctx: JobContext): Promise<JobOutcome> {
     if (code === null || !(CYCLE_REFUSAL_CODES as readonly string[]).includes(code)) throw err;
     const refusal = { code: code as (typeof CYCLE_REFUSAL_CODES)[number], stage };
     const sealed = await sealCycleRecord(ctx.tx, identity(), draft, { outcome: 'REFUSED', refusal, origin: null, proposal: null }, ctx.ledger.lockTimeoutMs);
-    ctx.log.info('cycle.refused', { code: refusal.code, stage: refusal.stage, record_hash: sealed.recordHash });
+    // Step 1g0 item 4: a day the table does not cover holds the account REDUCING. The account
+    // is read before the session (stage ACCOUNT), so it is known here.
+    const held = refusal.code === CALENDAR_TRIGGER_CODE && accountId !== null;
+    if (held) await holdCalendarNotCovered(ctx.tx, accountId as AccountId);
+    ctx.log.info('cycle.refused', { code: refusal.code, stage: refusal.stage, record_hash: sealed.recordHash, held });
     return { kind: 'refused-recorded', code: refusal.code };
   }
 

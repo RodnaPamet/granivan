@@ -5,13 +5,21 @@
 import type { ActorContext, CalendarDate, Clock, ErrorCode, Logger, Span } from '@granivan/core';
 import type { Tx } from '@granivan/db';
 import { z } from 'zod';
+import { calendarCheck } from './jobs/calendar-check.ts';
 import { sampleDailySeal } from './jobs/sample-daily-seal.ts';
 import { skeletonCycle, type CycleServices } from './jobs/skeleton-cycle.ts';
+import type { PeriodSession } from './period.ts';
 
-export type JobClass = 'sample-daily-seal' | 'skeleton-cycle';
-export const JOB_CLASSES: readonly JobClass[] = ['sample-daily-seal', 'skeleton-cycle'];
+export type JobClass = 'calendar-check' | 'sample-daily-seal' | 'skeleton-cycle';
+export const JOB_CLASSES: readonly JobClass[] = ['calendar-check', 'sample-daily-seal', 'skeleton-cycle'];
 
-export type JobTrigger = { readonly kind: 'schedule' } | { readonly kind: 'enqueue' };
+/**
+ * A scheduled class runs on `every-day` or only on `session-days` (Step 1g0, G3): a
+ * session-days run whose period the session table states CLOSED completes without its handler;
+ * on an OPEN or NOT_COVERED period the handler runs and sees the period's session, so a
+ * NOT_COVERED day is refused by the handler, never guessed a normal day.
+ */
+export type JobTrigger = { readonly kind: 'schedule'; readonly days: 'every-day' | 'session-days' } | { readonly kind: 'enqueue' };
 
 export interface JobContext {
   readonly job: JobClass;
@@ -19,6 +27,8 @@ export interface JobContext {
   readonly attempt: number;
   /** The New York period of a scheduled run; null for an enqueued job. */
   readonly period: CalendarDate | null;
+  /** The session table's answer for that period (Step 1g0); null for an enqueued job. */
+  readonly session: PeriodSession | null;
   /** The claim transaction: every write of the run commits or rolls back with the claim. */
   readonly tx: Tx;
   readonly log: Logger;
@@ -51,15 +61,24 @@ export interface JobDefinition<P = unknown> {
 export type JobRegistry = { readonly [C in JobClass]: JobDefinition };
 
 export const JOB_HANDLER_REGISTRY: JobRegistry = {
+  // Step 1g0: the daily comparison of the session table with the market-data service's market hours, every
+  // day (a weekend is compared as closed), before the first entry window.
+  'calendar-check': {
+    name: 'calendar-check',
+    payload: z.strictObject({}),
+    trigger: { kind: 'schedule', days: 'every-day' },
+    heartbeat: 'watched',
+    handler: calendarCheck,
+  },
   'sample-daily-seal': {
     name: 'sample-daily-seal',
     payload: z.strictObject({}),
-    trigger: { kind: 'schedule' },
+    trigger: { kind: 'schedule', days: 'every-day' },
     heartbeat: 'watched',
     handler: sampleDailySeal,
   },
-  // Step 1c: enqueued (the dev stack's cycle tool; Step 1g0 schedules it on the session
-  // table). On-demand: an absent cycle is not a stale worker.
+  // Step 1c: enqueued (the dev stack's cycle tool; Step 1g schedules it at OD-31's windows on
+  // the session table). On-demand: an absent cycle is not a stale worker.
   'skeleton-cycle': {
     name: 'skeleton-cycle',
     payload: z.strictObject({}),

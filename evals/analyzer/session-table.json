@@ -1,7 +1,7 @@
 {
-  "description": "Step 1c: the session-table reader over the test-only fixture (tests/fixtures/sessions/session-table.test-only.json), passed by packages/core/src/session-table.ts and py/core (granivan_core.session_table). Each lookup states what the fixture says, as written; each refusal is a document the reader refuses with SCHEMA_INVALID.",
+  "description": "Steps 1c and 1g0: the session-table reader over the test-only fixture (tests/fixtures/sessions/session-table.test-only.json), passed by packages/core/src/session-table.ts and py/core (granivan_core.session_table). Each lookup states what the fixture says, as written; each refusal is a document the reader refuses with SCHEMA_INVALID.",
   "fixture": "tests/fixtures/sessions/session-table.test-only.json",
-  "expected_table_hash": "b050e3423fcf70ad05e4d864f62e6b75cf257822783826ac62df0284cba35b6c",
+  "expected_table_hash": "10cf52afe80da6775cbbcc629172612dd7e4d980283600b5bb8152e0fa07ac20",
   "sessions": [
     {
       "date": "2026-12-14",
@@ -15,7 +15,12 @@
         },
         "expiries": [
           "SPY"
-        ]
+        ],
+        "expiring_close": {
+          "SPY": "2026-12-14T21:00:00.000000Z"
+        },
+        "quarterly_expiry": false,
+        "post_quarterly_expiry": false
       }
     },
     {
@@ -31,7 +36,12 @@
         },
         "expiries": [
           "SPY"
-        ]
+        ],
+        "expiring_close": {
+          "SPY": "2026-11-27T18:00:00.000000Z"
+        },
+        "quarterly_expiry": false,
+        "post_quarterly_expiry": false
       }
     },
     {
@@ -47,7 +57,12 @@
         },
         "expiries": [
           "SPY"
-        ]
+        ],
+        "expiring_close": {
+          "SPY": "2026-12-24T18:00:00.000000Z"
+        },
+        "quarterly_expiry": false,
+        "post_quarterly_expiry": false
       }
     },
     {
@@ -82,6 +97,48 @@
       "note": "the day after the table ends",
       "expected": {
         "kind": "NOT_COVERED"
+      }
+    },
+    {
+      "date": "2026-12-18",
+      "note": "the December quarterly expiry (third Friday, OD-101)",
+      "expected": {
+        "kind": "OPEN",
+        "open": "2026-12-18T14:30:00.000000Z",
+        "close": "2026-12-18T21:00:00.000000Z",
+        "early_close": false,
+        "option_close": {
+          "SPY": "2026-12-18T21:15:00.000000Z"
+        },
+        "expiries": [
+          "SPY"
+        ],
+        "expiring_close": {
+          "SPY": "2026-12-18T21:00:00.000000Z"
+        },
+        "quarterly_expiry": true,
+        "post_quarterly_expiry": false
+      }
+    },
+    {
+      "date": "2026-12-21",
+      "note": "the session after the December quarterly expiry",
+      "expected": {
+        "kind": "OPEN",
+        "open": "2026-12-21T14:30:00.000000Z",
+        "close": "2026-12-21T21:00:00.000000Z",
+        "early_close": false,
+        "option_close": {
+          "SPY": "2026-12-21T21:15:00.000000Z"
+        },
+        "expiries": [
+          "SPY"
+        ],
+        "expiring_close": {
+          "SPY": "2026-12-21T21:00:00.000000Z"
+        },
+        "quarterly_expiry": false,
+        "post_quarterly_expiry": true
       }
     }
   ],
@@ -139,9 +196,11 @@
       "name": "sessions out of order",
       "document": {
         "schema_version": 1,
+        "version": 1,
         "label": "test only",
         "source": "hand-written",
         "licence": "PUBLIC",
+        "unverified": [],
         "generated_at": "2026-11-20T00:00:00.000000Z",
         "covered_from": "2026-12-14",
         "covered_to": "2026-12-18",
@@ -152,7 +211,9 @@
             "close": "2026-12-15T21:00:00Z",
             "early_close": false,
             "option_close": [],
-            "expiries": []
+            "expiries": [],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
           },
           {
             "date": "2026-12-14",
@@ -160,7 +221,9 @@
             "close": "2026-12-14T21:00:00Z",
             "early_close": false,
             "option_close": [],
-            "expiries": []
+            "expiries": [],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
           }
         ],
         "ex_dividend": []
@@ -170,9 +233,11 @@
       "name": "two rows for one day",
       "document": {
         "schema_version": 1,
+        "version": 1,
         "label": "test only",
         "source": "hand-written",
         "licence": "PUBLIC",
+        "unverified": [],
         "generated_at": "2026-11-20T00:00:00.000000Z",
         "covered_from": "2026-12-14",
         "covered_to": "2026-12-18",
@@ -183,7 +248,9 @@
             "close": "2026-12-14T21:00:00Z",
             "early_close": false,
             "option_close": [],
-            "expiries": []
+            "expiries": [],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
           },
           {
             "date": "2026-12-14",
@@ -191,7 +258,9 @@
             "close": "2026-12-14T21:00:00Z",
             "early_close": false,
             "option_close": [],
-            "expiries": []
+            "expiries": [],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
           }
         ],
         "ex_dividend": []
@@ -201,9 +270,11 @@
       "name": "a session outside the covered range",
       "document": {
         "schema_version": 1,
+        "version": 1,
         "label": "test only",
         "source": "hand-written",
         "licence": "PUBLIC",
+        "unverified": [],
         "generated_at": "2026-11-20T00:00:00.000000Z",
         "covered_from": "2026-12-14",
         "covered_to": "2026-12-18",
@@ -214,7 +285,9 @@
             "close": "2026-12-21T21:00:00Z",
             "early_close": false,
             "option_close": [],
-            "expiries": []
+            "expiries": [],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": true
           }
         ],
         "ex_dividend": []
@@ -224,9 +297,11 @@
       "name": "a session that closes before it opens",
       "document": {
         "schema_version": 1,
+        "version": 1,
         "label": "test only",
         "source": "hand-written",
         "licence": "PUBLIC",
+        "unverified": [],
         "generated_at": "2026-11-20T00:00:00.000000Z",
         "covered_from": "2026-12-14",
         "covered_to": "2026-12-18",
@@ -237,7 +312,9 @@
             "close": "2026-12-14T14:00:00Z",
             "early_close": false,
             "option_close": [],
-            "expiries": []
+            "expiries": [],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
           }
         ],
         "ex_dividend": []
@@ -247,9 +324,11 @@
       "name": "a root with two option closes",
       "document": {
         "schema_version": 1,
+        "version": 1,
         "label": "test only",
         "source": "hand-written",
         "licence": "PUBLIC",
+        "unverified": [],
         "generated_at": "2026-11-20T00:00:00.000000Z",
         "covered_from": "2026-12-14",
         "covered_to": "2026-12-18",
@@ -262,14 +341,18 @@
             "option_close": [
               {
                 "root": "SPY",
-                "close": "2026-12-14T21:15:00.000000Z"
+                "close": "2026-12-14T21:15:00.000000Z",
+                "expiring_close": null
               },
               {
                 "root": "SPY",
-                "close": "2026-12-14T21:00:00.000000Z"
+                "close": "2026-12-14T21:00:00.000000Z",
+                "expiring_close": null
               }
             ],
-            "expiries": []
+            "expiries": [],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
           }
         ],
         "ex_dividend": []
@@ -279,9 +362,11 @@
       "name": "covered_from after covered_to",
       "document": {
         "schema_version": 1,
+        "version": 1,
         "label": "test only",
         "source": "hand-written",
         "licence": "PUBLIC",
+        "unverified": [],
         "generated_at": "2026-11-20T00:00:00.000000Z",
         "covered_from": "2026-12-19",
         "covered_to": "2026-12-18",
@@ -293,9 +378,11 @@
       "name": "an extra key",
       "document": {
         "schema_version": 1,
+        "version": 1,
         "label": "test only",
         "source": "hand-written",
         "licence": "PUBLIC",
+        "unverified": [],
         "generated_at": "2026-11-20T00:00:00.000000Z",
         "covered_from": "2026-12-14",
         "covered_to": "2026-12-18",
@@ -308,9 +395,11 @@
       "name": "a licence other than PUBLIC",
       "document": {
         "schema_version": 1,
+        "version": 1,
         "label": "test only",
         "source": "hand-written",
         "licence": "OWN",
+        "unverified": [],
         "generated_at": "2026-11-20T00:00:00.000000Z",
         "covered_from": "2026-12-14",
         "covered_to": "2026-12-18",
@@ -322,9 +411,11 @@
       "name": "ex-dividend dates out of order",
       "document": {
         "schema_version": 1,
+        "version": 1,
         "label": "test only",
         "source": "hand-written",
         "licence": "PUBLIC",
+        "unverified": [],
         "generated_at": "2026-11-20T00:00:00.000000Z",
         "covered_from": "2026-12-14",
         "covered_to": "2026-12-18",
@@ -335,8 +426,16 @@
             "covered_from": "2026-12-14",
             "covered_to": "2026-12-18",
             "dates": [
-              "2026-12-18",
-              "2026-12-15"
+              {
+                "date": "2026-12-18",
+                "source": "test only",
+                "retrieved_on": "2026-11-20"
+              },
+              {
+                "date": "2026-12-15",
+                "source": "test only",
+                "retrieved_on": "2026-11-20"
+              }
             ]
           }
         ]
@@ -346,9 +445,11 @@
       "name": "two ex-dividend tables for one underlying",
       "document": {
         "schema_version": 1,
+        "version": 1,
         "label": "test only",
         "source": "hand-written",
         "licence": "PUBLIC",
+        "unverified": [],
         "generated_at": "2026-11-20T00:00:00.000000Z",
         "covered_from": "2026-12-14",
         "covered_to": "2026-12-18",
@@ -365,6 +466,3838 @@
             "covered_from": "2026-12-14",
             "covered_to": "2026-12-18",
             "dates": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "an expiring close for a root that does not expire that day",
+      "document": {
+        "schema_version": 1,
+        "version": 1,
+        "label": "test only: a hand-written session table, not market data; no production path loads it",
+        "source": "hand-written for the tests of Step 1c; the holidays and early closes follow the published NYSE calendar for the dates, the option closes and expiries are illustrative",
+        "licence": "PUBLIC",
+        "unverified": [],
+        "generated_at": "2026-11-20T00:00:00.000000Z",
+        "covered_from": "2026-11-23",
+        "covered_to": "2027-01-22",
+        "sessions": [
+          {
+            "date": "2026-11-23",
+            "open": "2026-11-23T14:30:00.000000Z",
+            "close": "2026-11-23T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-11-23T21:15:00.000000Z",
+                "expiring_close": "2026-11-23T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-11-24",
+            "open": "2026-11-24T14:30:00.000000Z",
+            "close": "2026-11-24T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-11-24T21:15:00.000000Z",
+                "expiring_close": "2026-11-24T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-11-25",
+            "open": "2026-11-25T14:30:00.000000Z",
+            "close": "2026-11-25T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-11-25T21:15:00.000000Z",
+                "expiring_close": "2026-11-25T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-11-27",
+            "open": "2026-11-27T14:30:00.000000Z",
+            "close": "2026-11-27T18:00:00.000000Z",
+            "early_close": true,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-11-27T18:15:00.000000Z",
+                "expiring_close": "2026-11-27T18:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-11-30",
+            "open": "2026-11-30T14:30:00.000000Z",
+            "close": "2026-11-30T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-11-30T21:15:00.000000Z",
+                "expiring_close": "2026-11-30T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-01",
+            "open": "2026-12-01T14:30:00.000000Z",
+            "close": "2026-12-01T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-01T21:15:00.000000Z",
+                "expiring_close": "2026-12-01T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-02",
+            "open": "2026-12-02T14:30:00.000000Z",
+            "close": "2026-12-02T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-02T21:15:00.000000Z",
+                "expiring_close": "2026-12-02T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-03",
+            "open": "2026-12-03T14:30:00.000000Z",
+            "close": "2026-12-03T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-03T21:15:00.000000Z",
+                "expiring_close": "2026-12-03T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-04",
+            "open": "2026-12-04T14:30:00.000000Z",
+            "close": "2026-12-04T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-04T21:15:00.000000Z",
+                "expiring_close": "2026-12-04T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-07",
+            "open": "2026-12-07T14:30:00.000000Z",
+            "close": "2026-12-07T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-07T21:15:00.000000Z",
+                "expiring_close": "2026-12-07T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-08",
+            "open": "2026-12-08T14:30:00.000000Z",
+            "close": "2026-12-08T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-08T21:15:00.000000Z",
+                "expiring_close": "2026-12-08T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-09",
+            "open": "2026-12-09T14:30:00.000000Z",
+            "close": "2026-12-09T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-09T21:15:00.000000Z",
+                "expiring_close": "2026-12-09T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-10",
+            "open": "2026-12-10T14:30:00.000000Z",
+            "close": "2026-12-10T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-10T21:15:00.000000Z",
+                "expiring_close": "2026-12-10T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-11",
+            "open": "2026-12-11T14:30:00.000000Z",
+            "close": "2026-12-11T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-11T21:15:00.000000Z",
+                "expiring_close": "2026-12-11T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-14",
+            "open": "2026-12-14T14:30:00.000000Z",
+            "close": "2026-12-14T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-14T21:15:00.000000Z",
+                "expiring_close": "2026-12-14T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-15",
+            "open": "2026-12-15T14:30:00.000000Z",
+            "close": "2026-12-15T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-15T21:15:00.000000Z",
+                "expiring_close": "2026-12-15T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-16",
+            "open": "2026-12-16T14:30:00.000000Z",
+            "close": "2026-12-16T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-16T21:15:00.000000Z",
+                "expiring_close": "2026-12-16T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-17",
+            "open": "2026-12-17T14:30:00.000000Z",
+            "close": "2026-12-17T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-17T21:15:00.000000Z",
+                "expiring_close": "2026-12-17T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-18",
+            "open": "2026-12-18T14:30:00.000000Z",
+            "close": "2026-12-18T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-18T21:15:00.000000Z",
+                "expiring_close": "2026-12-18T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": true,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-21",
+            "open": "2026-12-21T14:30:00.000000Z",
+            "close": "2026-12-21T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-21T21:15:00.000000Z",
+                "expiring_close": "2026-12-21T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": true
+          },
+          {
+            "date": "2026-12-22",
+            "open": "2026-12-22T14:30:00.000000Z",
+            "close": "2026-12-22T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-22T21:15:00.000000Z",
+                "expiring_close": "2026-12-22T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-23",
+            "open": "2026-12-23T14:30:00.000000Z",
+            "close": "2026-12-23T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-23T21:15:00.000000Z",
+                "expiring_close": "2026-12-23T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-24",
+            "open": "2026-12-24T14:30:00.000000Z",
+            "close": "2026-12-24T18:00:00.000000Z",
+            "early_close": true,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-24T18:15:00.000000Z",
+                "expiring_close": "2026-12-24T18:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-28",
+            "open": "2026-12-28T14:30:00.000000Z",
+            "close": "2026-12-28T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-28T21:15:00.000000Z",
+                "expiring_close": "2026-12-28T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-29",
+            "open": "2026-12-29T14:30:00.000000Z",
+            "close": "2026-12-29T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-29T21:15:00.000000Z",
+                "expiring_close": "2026-12-29T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-30",
+            "open": "2026-12-30T14:30:00.000000Z",
+            "close": "2026-12-30T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-30T21:15:00.000000Z",
+                "expiring_close": "2026-12-30T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-31",
+            "open": "2026-12-31T14:30:00.000000Z",
+            "close": "2026-12-31T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-31T21:15:00.000000Z",
+                "expiring_close": "2026-12-31T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-04",
+            "open": "2027-01-04T14:30:00.000000Z",
+            "close": "2027-01-04T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-04T21:15:00.000000Z",
+                "expiring_close": "2027-01-04T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-05",
+            "open": "2027-01-05T14:30:00.000000Z",
+            "close": "2027-01-05T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-05T21:15:00.000000Z",
+                "expiring_close": "2027-01-05T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-06",
+            "open": "2027-01-06T14:30:00.000000Z",
+            "close": "2027-01-06T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-06T21:15:00.000000Z",
+                "expiring_close": "2027-01-06T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-07",
+            "open": "2027-01-07T14:30:00.000000Z",
+            "close": "2027-01-07T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-07T21:15:00.000000Z",
+                "expiring_close": "2027-01-07T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-08",
+            "open": "2027-01-08T14:30:00.000000Z",
+            "close": "2027-01-08T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-08T21:15:00.000000Z",
+                "expiring_close": "2027-01-08T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-11",
+            "open": "2027-01-11T14:30:00.000000Z",
+            "close": "2027-01-11T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-11T21:15:00.000000Z",
+                "expiring_close": "2027-01-11T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-12",
+            "open": "2027-01-12T14:30:00.000000Z",
+            "close": "2027-01-12T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-12T21:15:00.000000Z",
+                "expiring_close": "2027-01-12T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-13",
+            "open": "2027-01-13T14:30:00.000000Z",
+            "close": "2027-01-13T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-13T21:15:00.000000Z",
+                "expiring_close": "2027-01-13T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-14",
+            "open": "2027-01-14T14:30:00.000000Z",
+            "close": "2027-01-14T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-14T21:15:00.000000Z",
+                "expiring_close": "2027-01-14T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-15",
+            "open": "2027-01-15T14:30:00.000000Z",
+            "close": "2027-01-15T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-15T21:15:00.000000Z",
+                "expiring_close": "2027-01-15T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-19",
+            "open": "2027-01-19T14:30:00.000000Z",
+            "close": "2027-01-19T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-19T21:15:00.000000Z",
+                "expiring_close": "2027-01-19T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-20",
+            "open": "2027-01-20T14:30:00.000000Z",
+            "close": "2027-01-20T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-20T21:15:00.000000Z",
+                "expiring_close": "2027-01-20T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-21",
+            "open": "2027-01-21T14:30:00.000000Z",
+            "close": "2027-01-21T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-21T21:15:00.000000Z",
+                "expiring_close": "2027-01-21T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-22",
+            "open": "2027-01-22T14:30:00.000000Z",
+            "close": "2027-01-22T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-22T21:15:00.000000Z",
+                "expiring_close": "2027-01-22T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          }
+        ],
+        "ex_dividend": [
+          {
+            "underlying": "SPY",
+            "covered_from": "2026-11-23",
+            "covered_to": "2027-01-22",
+            "dates": [
+              {
+                "date": "2026-12-18",
+                "source": "test only: an invented date, not the issuer's schedule",
+                "retrieved_on": "2026-11-20"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a root that expires with no expiring close",
+      "document": {
+        "schema_version": 1,
+        "version": 1,
+        "label": "test only: a hand-written session table, not market data; no production path loads it",
+        "source": "hand-written for the tests of Step 1c; the holidays and early closes follow the published NYSE calendar for the dates, the option closes and expiries are illustrative",
+        "licence": "PUBLIC",
+        "unverified": [],
+        "generated_at": "2026-11-20T00:00:00.000000Z",
+        "covered_from": "2026-11-23",
+        "covered_to": "2027-01-22",
+        "sessions": [
+          {
+            "date": "2026-11-23",
+            "open": "2026-11-23T14:30:00.000000Z",
+            "close": "2026-11-23T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-11-23T21:15:00.000000Z",
+                "expiring_close": null
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-11-24",
+            "open": "2026-11-24T14:30:00.000000Z",
+            "close": "2026-11-24T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-11-24T21:15:00.000000Z",
+                "expiring_close": "2026-11-24T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-11-25",
+            "open": "2026-11-25T14:30:00.000000Z",
+            "close": "2026-11-25T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-11-25T21:15:00.000000Z",
+                "expiring_close": "2026-11-25T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-11-27",
+            "open": "2026-11-27T14:30:00.000000Z",
+            "close": "2026-11-27T18:00:00.000000Z",
+            "early_close": true,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-11-27T18:15:00.000000Z",
+                "expiring_close": "2026-11-27T18:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-11-30",
+            "open": "2026-11-30T14:30:00.000000Z",
+            "close": "2026-11-30T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-11-30T21:15:00.000000Z",
+                "expiring_close": "2026-11-30T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-01",
+            "open": "2026-12-01T14:30:00.000000Z",
+            "close": "2026-12-01T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-01T21:15:00.000000Z",
+                "expiring_close": "2026-12-01T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-02",
+            "open": "2026-12-02T14:30:00.000000Z",
+            "close": "2026-12-02T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-02T21:15:00.000000Z",
+                "expiring_close": "2026-12-02T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-03",
+            "open": "2026-12-03T14:30:00.000000Z",
+            "close": "2026-12-03T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-03T21:15:00.000000Z",
+                "expiring_close": "2026-12-03T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-04",
+            "open": "2026-12-04T14:30:00.000000Z",
+            "close": "2026-12-04T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-04T21:15:00.000000Z",
+                "expiring_close": "2026-12-04T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-07",
+            "open": "2026-12-07T14:30:00.000000Z",
+            "close": "2026-12-07T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-07T21:15:00.000000Z",
+                "expiring_close": "2026-12-07T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-08",
+            "open": "2026-12-08T14:30:00.000000Z",
+            "close": "2026-12-08T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-08T21:15:00.000000Z",
+                "expiring_close": "2026-12-08T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-09",
+            "open": "2026-12-09T14:30:00.000000Z",
+            "close": "2026-12-09T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-09T21:15:00.000000Z",
+                "expiring_close": "2026-12-09T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-10",
+            "open": "2026-12-10T14:30:00.000000Z",
+            "close": "2026-12-10T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-10T21:15:00.000000Z",
+                "expiring_close": "2026-12-10T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-11",
+            "open": "2026-12-11T14:30:00.000000Z",
+            "close": "2026-12-11T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-11T21:15:00.000000Z",
+                "expiring_close": "2026-12-11T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-14",
+            "open": "2026-12-14T14:30:00.000000Z",
+            "close": "2026-12-14T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-14T21:15:00.000000Z",
+                "expiring_close": "2026-12-14T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-15",
+            "open": "2026-12-15T14:30:00.000000Z",
+            "close": "2026-12-15T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-15T21:15:00.000000Z",
+                "expiring_close": "2026-12-15T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-16",
+            "open": "2026-12-16T14:30:00.000000Z",
+            "close": "2026-12-16T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-16T21:15:00.000000Z",
+                "expiring_close": "2026-12-16T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-17",
+            "open": "2026-12-17T14:30:00.000000Z",
+            "close": "2026-12-17T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-17T21:15:00.000000Z",
+                "expiring_close": "2026-12-17T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-18",
+            "open": "2026-12-18T14:30:00.000000Z",
+            "close": "2026-12-18T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-18T21:15:00.000000Z",
+                "expiring_close": "2026-12-18T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": true,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-21",
+            "open": "2026-12-21T14:30:00.000000Z",
+            "close": "2026-12-21T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-21T21:15:00.000000Z",
+                "expiring_close": "2026-12-21T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": true
+          },
+          {
+            "date": "2026-12-22",
+            "open": "2026-12-22T14:30:00.000000Z",
+            "close": "2026-12-22T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-22T21:15:00.000000Z",
+                "expiring_close": "2026-12-22T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-23",
+            "open": "2026-12-23T14:30:00.000000Z",
+            "close": "2026-12-23T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-23T21:15:00.000000Z",
+                "expiring_close": "2026-12-23T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-24",
+            "open": "2026-12-24T14:30:00.000000Z",
+            "close": "2026-12-24T18:00:00.000000Z",
+            "early_close": true,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-24T18:15:00.000000Z",
+                "expiring_close": "2026-12-24T18:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-28",
+            "open": "2026-12-28T14:30:00.000000Z",
+            "close": "2026-12-28T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-28T21:15:00.000000Z",
+                "expiring_close": "2026-12-28T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-29",
+            "open": "2026-12-29T14:30:00.000000Z",
+            "close": "2026-12-29T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-29T21:15:00.000000Z",
+                "expiring_close": "2026-12-29T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-30",
+            "open": "2026-12-30T14:30:00.000000Z",
+            "close": "2026-12-30T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-30T21:15:00.000000Z",
+                "expiring_close": "2026-12-30T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-31",
+            "open": "2026-12-31T14:30:00.000000Z",
+            "close": "2026-12-31T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-31T21:15:00.000000Z",
+                "expiring_close": "2026-12-31T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-04",
+            "open": "2027-01-04T14:30:00.000000Z",
+            "close": "2027-01-04T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-04T21:15:00.000000Z",
+                "expiring_close": "2027-01-04T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-05",
+            "open": "2027-01-05T14:30:00.000000Z",
+            "close": "2027-01-05T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-05T21:15:00.000000Z",
+                "expiring_close": "2027-01-05T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-06",
+            "open": "2027-01-06T14:30:00.000000Z",
+            "close": "2027-01-06T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-06T21:15:00.000000Z",
+                "expiring_close": "2027-01-06T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-07",
+            "open": "2027-01-07T14:30:00.000000Z",
+            "close": "2027-01-07T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-07T21:15:00.000000Z",
+                "expiring_close": "2027-01-07T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-08",
+            "open": "2027-01-08T14:30:00.000000Z",
+            "close": "2027-01-08T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-08T21:15:00.000000Z",
+                "expiring_close": "2027-01-08T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-11",
+            "open": "2027-01-11T14:30:00.000000Z",
+            "close": "2027-01-11T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-11T21:15:00.000000Z",
+                "expiring_close": "2027-01-11T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-12",
+            "open": "2027-01-12T14:30:00.000000Z",
+            "close": "2027-01-12T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-12T21:15:00.000000Z",
+                "expiring_close": "2027-01-12T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-13",
+            "open": "2027-01-13T14:30:00.000000Z",
+            "close": "2027-01-13T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-13T21:15:00.000000Z",
+                "expiring_close": "2027-01-13T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-14",
+            "open": "2027-01-14T14:30:00.000000Z",
+            "close": "2027-01-14T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-14T21:15:00.000000Z",
+                "expiring_close": "2027-01-14T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-15",
+            "open": "2027-01-15T14:30:00.000000Z",
+            "close": "2027-01-15T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-15T21:15:00.000000Z",
+                "expiring_close": "2027-01-15T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-19",
+            "open": "2027-01-19T14:30:00.000000Z",
+            "close": "2027-01-19T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-19T21:15:00.000000Z",
+                "expiring_close": "2027-01-19T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-20",
+            "open": "2027-01-20T14:30:00.000000Z",
+            "close": "2027-01-20T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-20T21:15:00.000000Z",
+                "expiring_close": "2027-01-20T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-21",
+            "open": "2027-01-21T14:30:00.000000Z",
+            "close": "2027-01-21T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-21T21:15:00.000000Z",
+                "expiring_close": "2027-01-21T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-22",
+            "open": "2027-01-22T14:30:00.000000Z",
+            "close": "2027-01-22T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-22T21:15:00.000000Z",
+                "expiring_close": "2027-01-22T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          }
+        ],
+        "ex_dividend": [
+          {
+            "underlying": "SPY",
+            "covered_from": "2026-11-23",
+            "covered_to": "2027-01-22",
+            "dates": [
+              {
+                "date": "2026-12-18",
+                "source": "test only: an invented date, not the issuer's schedule",
+                "retrieved_on": "2026-11-20"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a root that expires with no option close",
+      "document": {
+        "schema_version": 1,
+        "version": 1,
+        "label": "test only: a hand-written session table, not market data; no production path loads it",
+        "source": "hand-written for the tests of Step 1c; the holidays and early closes follow the published NYSE calendar for the dates, the option closes and expiries are illustrative",
+        "licence": "PUBLIC",
+        "unverified": [],
+        "generated_at": "2026-11-20T00:00:00.000000Z",
+        "covered_from": "2026-11-23",
+        "covered_to": "2027-01-22",
+        "sessions": [
+          {
+            "date": "2026-11-23",
+            "open": "2026-11-23T14:30:00.000000Z",
+            "close": "2026-11-23T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-11-24",
+            "open": "2026-11-24T14:30:00.000000Z",
+            "close": "2026-11-24T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-11-24T21:15:00.000000Z",
+                "expiring_close": "2026-11-24T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-11-25",
+            "open": "2026-11-25T14:30:00.000000Z",
+            "close": "2026-11-25T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-11-25T21:15:00.000000Z",
+                "expiring_close": "2026-11-25T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-11-27",
+            "open": "2026-11-27T14:30:00.000000Z",
+            "close": "2026-11-27T18:00:00.000000Z",
+            "early_close": true,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-11-27T18:15:00.000000Z",
+                "expiring_close": "2026-11-27T18:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-11-30",
+            "open": "2026-11-30T14:30:00.000000Z",
+            "close": "2026-11-30T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-11-30T21:15:00.000000Z",
+                "expiring_close": "2026-11-30T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-01",
+            "open": "2026-12-01T14:30:00.000000Z",
+            "close": "2026-12-01T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-01T21:15:00.000000Z",
+                "expiring_close": "2026-12-01T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-02",
+            "open": "2026-12-02T14:30:00.000000Z",
+            "close": "2026-12-02T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-02T21:15:00.000000Z",
+                "expiring_close": "2026-12-02T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-03",
+            "open": "2026-12-03T14:30:00.000000Z",
+            "close": "2026-12-03T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-03T21:15:00.000000Z",
+                "expiring_close": "2026-12-03T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-04",
+            "open": "2026-12-04T14:30:00.000000Z",
+            "close": "2026-12-04T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-04T21:15:00.000000Z",
+                "expiring_close": "2026-12-04T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-07",
+            "open": "2026-12-07T14:30:00.000000Z",
+            "close": "2026-12-07T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-07T21:15:00.000000Z",
+                "expiring_close": "2026-12-07T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-08",
+            "open": "2026-12-08T14:30:00.000000Z",
+            "close": "2026-12-08T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-08T21:15:00.000000Z",
+                "expiring_close": "2026-12-08T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-09",
+            "open": "2026-12-09T14:30:00.000000Z",
+            "close": "2026-12-09T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-09T21:15:00.000000Z",
+                "expiring_close": "2026-12-09T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-10",
+            "open": "2026-12-10T14:30:00.000000Z",
+            "close": "2026-12-10T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-10T21:15:00.000000Z",
+                "expiring_close": "2026-12-10T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-11",
+            "open": "2026-12-11T14:30:00.000000Z",
+            "close": "2026-12-11T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-11T21:15:00.000000Z",
+                "expiring_close": "2026-12-11T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-14",
+            "open": "2026-12-14T14:30:00.000000Z",
+            "close": "2026-12-14T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-14T21:15:00.000000Z",
+                "expiring_close": "2026-12-14T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-15",
+            "open": "2026-12-15T14:30:00.000000Z",
+            "close": "2026-12-15T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-15T21:15:00.000000Z",
+                "expiring_close": "2026-12-15T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-16",
+            "open": "2026-12-16T14:30:00.000000Z",
+            "close": "2026-12-16T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-16T21:15:00.000000Z",
+                "expiring_close": "2026-12-16T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-17",
+            "open": "2026-12-17T14:30:00.000000Z",
+            "close": "2026-12-17T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-17T21:15:00.000000Z",
+                "expiring_close": "2026-12-17T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-18",
+            "open": "2026-12-18T14:30:00.000000Z",
+            "close": "2026-12-18T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-18T21:15:00.000000Z",
+                "expiring_close": "2026-12-18T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": true,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-21",
+            "open": "2026-12-21T14:30:00.000000Z",
+            "close": "2026-12-21T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-21T21:15:00.000000Z",
+                "expiring_close": "2026-12-21T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": true
+          },
+          {
+            "date": "2026-12-22",
+            "open": "2026-12-22T14:30:00.000000Z",
+            "close": "2026-12-22T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-22T21:15:00.000000Z",
+                "expiring_close": "2026-12-22T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-23",
+            "open": "2026-12-23T14:30:00.000000Z",
+            "close": "2026-12-23T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-23T21:15:00.000000Z",
+                "expiring_close": "2026-12-23T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-24",
+            "open": "2026-12-24T14:30:00.000000Z",
+            "close": "2026-12-24T18:00:00.000000Z",
+            "early_close": true,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-24T18:15:00.000000Z",
+                "expiring_close": "2026-12-24T18:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-28",
+            "open": "2026-12-28T14:30:00.000000Z",
+            "close": "2026-12-28T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-28T21:15:00.000000Z",
+                "expiring_close": "2026-12-28T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-29",
+            "open": "2026-12-29T14:30:00.000000Z",
+            "close": "2026-12-29T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-29T21:15:00.000000Z",
+                "expiring_close": "2026-12-29T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-30",
+            "open": "2026-12-30T14:30:00.000000Z",
+            "close": "2026-12-30T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-30T21:15:00.000000Z",
+                "expiring_close": "2026-12-30T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-31",
+            "open": "2026-12-31T14:30:00.000000Z",
+            "close": "2026-12-31T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-31T21:15:00.000000Z",
+                "expiring_close": "2026-12-31T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-04",
+            "open": "2027-01-04T14:30:00.000000Z",
+            "close": "2027-01-04T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-04T21:15:00.000000Z",
+                "expiring_close": "2027-01-04T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-05",
+            "open": "2027-01-05T14:30:00.000000Z",
+            "close": "2027-01-05T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-05T21:15:00.000000Z",
+                "expiring_close": "2027-01-05T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-06",
+            "open": "2027-01-06T14:30:00.000000Z",
+            "close": "2027-01-06T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-06T21:15:00.000000Z",
+                "expiring_close": "2027-01-06T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-07",
+            "open": "2027-01-07T14:30:00.000000Z",
+            "close": "2027-01-07T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-07T21:15:00.000000Z",
+                "expiring_close": "2027-01-07T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-08",
+            "open": "2027-01-08T14:30:00.000000Z",
+            "close": "2027-01-08T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-08T21:15:00.000000Z",
+                "expiring_close": "2027-01-08T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-11",
+            "open": "2027-01-11T14:30:00.000000Z",
+            "close": "2027-01-11T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-11T21:15:00.000000Z",
+                "expiring_close": "2027-01-11T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-12",
+            "open": "2027-01-12T14:30:00.000000Z",
+            "close": "2027-01-12T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-12T21:15:00.000000Z",
+                "expiring_close": "2027-01-12T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-13",
+            "open": "2027-01-13T14:30:00.000000Z",
+            "close": "2027-01-13T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-13T21:15:00.000000Z",
+                "expiring_close": "2027-01-13T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-14",
+            "open": "2027-01-14T14:30:00.000000Z",
+            "close": "2027-01-14T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-14T21:15:00.000000Z",
+                "expiring_close": "2027-01-14T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-15",
+            "open": "2027-01-15T14:30:00.000000Z",
+            "close": "2027-01-15T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-15T21:15:00.000000Z",
+                "expiring_close": "2027-01-15T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-19",
+            "open": "2027-01-19T14:30:00.000000Z",
+            "close": "2027-01-19T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-19T21:15:00.000000Z",
+                "expiring_close": "2027-01-19T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-20",
+            "open": "2027-01-20T14:30:00.000000Z",
+            "close": "2027-01-20T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-20T21:15:00.000000Z",
+                "expiring_close": "2027-01-20T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-21",
+            "open": "2027-01-21T14:30:00.000000Z",
+            "close": "2027-01-21T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-21T21:15:00.000000Z",
+                "expiring_close": "2027-01-21T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-22",
+            "open": "2027-01-22T14:30:00.000000Z",
+            "close": "2027-01-22T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-22T21:15:00.000000Z",
+                "expiring_close": "2027-01-22T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          }
+        ],
+        "ex_dividend": [
+          {
+            "underlying": "SPY",
+            "covered_from": "2026-11-23",
+            "covered_to": "2027-01-22",
+            "dates": [
+              {
+                "date": "2026-12-18",
+                "source": "test only: an invented date, not the issuer's schedule",
+                "retrieved_on": "2026-11-20"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "version 0",
+      "document": {
+        "schema_version": 1,
+        "version": 0,
+        "label": "test only: a hand-written session table, not market data; no production path loads it",
+        "source": "hand-written for the tests of Step 1c; the holidays and early closes follow the published NYSE calendar for the dates, the option closes and expiries are illustrative",
+        "licence": "PUBLIC",
+        "unverified": [],
+        "generated_at": "2026-11-20T00:00:00.000000Z",
+        "covered_from": "2026-11-23",
+        "covered_to": "2027-01-22",
+        "sessions": [
+          {
+            "date": "2026-11-23",
+            "open": "2026-11-23T14:30:00.000000Z",
+            "close": "2026-11-23T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-11-23T21:15:00.000000Z",
+                "expiring_close": "2026-11-23T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-11-24",
+            "open": "2026-11-24T14:30:00.000000Z",
+            "close": "2026-11-24T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-11-24T21:15:00.000000Z",
+                "expiring_close": "2026-11-24T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-11-25",
+            "open": "2026-11-25T14:30:00.000000Z",
+            "close": "2026-11-25T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-11-25T21:15:00.000000Z",
+                "expiring_close": "2026-11-25T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-11-27",
+            "open": "2026-11-27T14:30:00.000000Z",
+            "close": "2026-11-27T18:00:00.000000Z",
+            "early_close": true,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-11-27T18:15:00.000000Z",
+                "expiring_close": "2026-11-27T18:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-11-30",
+            "open": "2026-11-30T14:30:00.000000Z",
+            "close": "2026-11-30T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-11-30T21:15:00.000000Z",
+                "expiring_close": "2026-11-30T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-01",
+            "open": "2026-12-01T14:30:00.000000Z",
+            "close": "2026-12-01T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-01T21:15:00.000000Z",
+                "expiring_close": "2026-12-01T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-02",
+            "open": "2026-12-02T14:30:00.000000Z",
+            "close": "2026-12-02T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-02T21:15:00.000000Z",
+                "expiring_close": "2026-12-02T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-03",
+            "open": "2026-12-03T14:30:00.000000Z",
+            "close": "2026-12-03T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-03T21:15:00.000000Z",
+                "expiring_close": "2026-12-03T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-04",
+            "open": "2026-12-04T14:30:00.000000Z",
+            "close": "2026-12-04T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-04T21:15:00.000000Z",
+                "expiring_close": "2026-12-04T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-07",
+            "open": "2026-12-07T14:30:00.000000Z",
+            "close": "2026-12-07T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-07T21:15:00.000000Z",
+                "expiring_close": "2026-12-07T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-08",
+            "open": "2026-12-08T14:30:00.000000Z",
+            "close": "2026-12-08T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-08T21:15:00.000000Z",
+                "expiring_close": "2026-12-08T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-09",
+            "open": "2026-12-09T14:30:00.000000Z",
+            "close": "2026-12-09T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-09T21:15:00.000000Z",
+                "expiring_close": "2026-12-09T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-10",
+            "open": "2026-12-10T14:30:00.000000Z",
+            "close": "2026-12-10T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-10T21:15:00.000000Z",
+                "expiring_close": "2026-12-10T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-11",
+            "open": "2026-12-11T14:30:00.000000Z",
+            "close": "2026-12-11T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-11T21:15:00.000000Z",
+                "expiring_close": "2026-12-11T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-14",
+            "open": "2026-12-14T14:30:00.000000Z",
+            "close": "2026-12-14T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-14T21:15:00.000000Z",
+                "expiring_close": "2026-12-14T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-15",
+            "open": "2026-12-15T14:30:00.000000Z",
+            "close": "2026-12-15T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-15T21:15:00.000000Z",
+                "expiring_close": "2026-12-15T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-16",
+            "open": "2026-12-16T14:30:00.000000Z",
+            "close": "2026-12-16T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-16T21:15:00.000000Z",
+                "expiring_close": "2026-12-16T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-17",
+            "open": "2026-12-17T14:30:00.000000Z",
+            "close": "2026-12-17T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-17T21:15:00.000000Z",
+                "expiring_close": "2026-12-17T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-18",
+            "open": "2026-12-18T14:30:00.000000Z",
+            "close": "2026-12-18T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-18T21:15:00.000000Z",
+                "expiring_close": "2026-12-18T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": true,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-21",
+            "open": "2026-12-21T14:30:00.000000Z",
+            "close": "2026-12-21T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-21T21:15:00.000000Z",
+                "expiring_close": "2026-12-21T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": true
+          },
+          {
+            "date": "2026-12-22",
+            "open": "2026-12-22T14:30:00.000000Z",
+            "close": "2026-12-22T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-22T21:15:00.000000Z",
+                "expiring_close": "2026-12-22T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-23",
+            "open": "2026-12-23T14:30:00.000000Z",
+            "close": "2026-12-23T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-23T21:15:00.000000Z",
+                "expiring_close": "2026-12-23T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-24",
+            "open": "2026-12-24T14:30:00.000000Z",
+            "close": "2026-12-24T18:00:00.000000Z",
+            "early_close": true,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-24T18:15:00.000000Z",
+                "expiring_close": "2026-12-24T18:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-28",
+            "open": "2026-12-28T14:30:00.000000Z",
+            "close": "2026-12-28T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-28T21:15:00.000000Z",
+                "expiring_close": "2026-12-28T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-29",
+            "open": "2026-12-29T14:30:00.000000Z",
+            "close": "2026-12-29T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-29T21:15:00.000000Z",
+                "expiring_close": "2026-12-29T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-30",
+            "open": "2026-12-30T14:30:00.000000Z",
+            "close": "2026-12-30T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-30T21:15:00.000000Z",
+                "expiring_close": "2026-12-30T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-31",
+            "open": "2026-12-31T14:30:00.000000Z",
+            "close": "2026-12-31T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-31T21:15:00.000000Z",
+                "expiring_close": "2026-12-31T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-04",
+            "open": "2027-01-04T14:30:00.000000Z",
+            "close": "2027-01-04T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-04T21:15:00.000000Z",
+                "expiring_close": "2027-01-04T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-05",
+            "open": "2027-01-05T14:30:00.000000Z",
+            "close": "2027-01-05T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-05T21:15:00.000000Z",
+                "expiring_close": "2027-01-05T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-06",
+            "open": "2027-01-06T14:30:00.000000Z",
+            "close": "2027-01-06T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-06T21:15:00.000000Z",
+                "expiring_close": "2027-01-06T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-07",
+            "open": "2027-01-07T14:30:00.000000Z",
+            "close": "2027-01-07T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-07T21:15:00.000000Z",
+                "expiring_close": "2027-01-07T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-08",
+            "open": "2027-01-08T14:30:00.000000Z",
+            "close": "2027-01-08T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-08T21:15:00.000000Z",
+                "expiring_close": "2027-01-08T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-11",
+            "open": "2027-01-11T14:30:00.000000Z",
+            "close": "2027-01-11T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-11T21:15:00.000000Z",
+                "expiring_close": "2027-01-11T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-12",
+            "open": "2027-01-12T14:30:00.000000Z",
+            "close": "2027-01-12T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-12T21:15:00.000000Z",
+                "expiring_close": "2027-01-12T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-13",
+            "open": "2027-01-13T14:30:00.000000Z",
+            "close": "2027-01-13T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-13T21:15:00.000000Z",
+                "expiring_close": "2027-01-13T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-14",
+            "open": "2027-01-14T14:30:00.000000Z",
+            "close": "2027-01-14T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-14T21:15:00.000000Z",
+                "expiring_close": "2027-01-14T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-15",
+            "open": "2027-01-15T14:30:00.000000Z",
+            "close": "2027-01-15T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-15T21:15:00.000000Z",
+                "expiring_close": "2027-01-15T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-19",
+            "open": "2027-01-19T14:30:00.000000Z",
+            "close": "2027-01-19T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-19T21:15:00.000000Z",
+                "expiring_close": "2027-01-19T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-20",
+            "open": "2027-01-20T14:30:00.000000Z",
+            "close": "2027-01-20T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-20T21:15:00.000000Z",
+                "expiring_close": "2027-01-20T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-21",
+            "open": "2027-01-21T14:30:00.000000Z",
+            "close": "2027-01-21T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-21T21:15:00.000000Z",
+                "expiring_close": "2027-01-21T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-22",
+            "open": "2027-01-22T14:30:00.000000Z",
+            "close": "2027-01-22T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-22T21:15:00.000000Z",
+                "expiring_close": "2027-01-22T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          }
+        ],
+        "ex_dividend": [
+          {
+            "underlying": "SPY",
+            "covered_from": "2026-11-23",
+            "covered_to": "2027-01-22",
+            "dates": [
+              {
+                "date": "2026-12-18",
+                "source": "test only: an invented date, not the issuer's schedule",
+                "retrieved_on": "2026-11-20"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "an ex-dividend date without its source",
+      "document": {
+        "schema_version": 1,
+        "version": 1,
+        "label": "test only: a hand-written session table, not market data; no production path loads it",
+        "source": "hand-written for the tests of Step 1c; the holidays and early closes follow the published NYSE calendar for the dates, the option closes and expiries are illustrative",
+        "licence": "PUBLIC",
+        "unverified": [],
+        "generated_at": "2026-11-20T00:00:00.000000Z",
+        "covered_from": "2026-11-23",
+        "covered_to": "2027-01-22",
+        "sessions": [
+          {
+            "date": "2026-11-23",
+            "open": "2026-11-23T14:30:00.000000Z",
+            "close": "2026-11-23T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-11-23T21:15:00.000000Z",
+                "expiring_close": "2026-11-23T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-11-24",
+            "open": "2026-11-24T14:30:00.000000Z",
+            "close": "2026-11-24T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-11-24T21:15:00.000000Z",
+                "expiring_close": "2026-11-24T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-11-25",
+            "open": "2026-11-25T14:30:00.000000Z",
+            "close": "2026-11-25T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-11-25T21:15:00.000000Z",
+                "expiring_close": "2026-11-25T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-11-27",
+            "open": "2026-11-27T14:30:00.000000Z",
+            "close": "2026-11-27T18:00:00.000000Z",
+            "early_close": true,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-11-27T18:15:00.000000Z",
+                "expiring_close": "2026-11-27T18:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-11-30",
+            "open": "2026-11-30T14:30:00.000000Z",
+            "close": "2026-11-30T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-11-30T21:15:00.000000Z",
+                "expiring_close": "2026-11-30T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-01",
+            "open": "2026-12-01T14:30:00.000000Z",
+            "close": "2026-12-01T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-01T21:15:00.000000Z",
+                "expiring_close": "2026-12-01T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-02",
+            "open": "2026-12-02T14:30:00.000000Z",
+            "close": "2026-12-02T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-02T21:15:00.000000Z",
+                "expiring_close": "2026-12-02T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-03",
+            "open": "2026-12-03T14:30:00.000000Z",
+            "close": "2026-12-03T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-03T21:15:00.000000Z",
+                "expiring_close": "2026-12-03T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-04",
+            "open": "2026-12-04T14:30:00.000000Z",
+            "close": "2026-12-04T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-04T21:15:00.000000Z",
+                "expiring_close": "2026-12-04T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-07",
+            "open": "2026-12-07T14:30:00.000000Z",
+            "close": "2026-12-07T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-07T21:15:00.000000Z",
+                "expiring_close": "2026-12-07T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-08",
+            "open": "2026-12-08T14:30:00.000000Z",
+            "close": "2026-12-08T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-08T21:15:00.000000Z",
+                "expiring_close": "2026-12-08T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-09",
+            "open": "2026-12-09T14:30:00.000000Z",
+            "close": "2026-12-09T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-09T21:15:00.000000Z",
+                "expiring_close": "2026-12-09T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-10",
+            "open": "2026-12-10T14:30:00.000000Z",
+            "close": "2026-12-10T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-10T21:15:00.000000Z",
+                "expiring_close": "2026-12-10T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-11",
+            "open": "2026-12-11T14:30:00.000000Z",
+            "close": "2026-12-11T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-11T21:15:00.000000Z",
+                "expiring_close": "2026-12-11T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-14",
+            "open": "2026-12-14T14:30:00.000000Z",
+            "close": "2026-12-14T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-14T21:15:00.000000Z",
+                "expiring_close": "2026-12-14T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-15",
+            "open": "2026-12-15T14:30:00.000000Z",
+            "close": "2026-12-15T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-15T21:15:00.000000Z",
+                "expiring_close": "2026-12-15T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-16",
+            "open": "2026-12-16T14:30:00.000000Z",
+            "close": "2026-12-16T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-16T21:15:00.000000Z",
+                "expiring_close": "2026-12-16T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-17",
+            "open": "2026-12-17T14:30:00.000000Z",
+            "close": "2026-12-17T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-17T21:15:00.000000Z",
+                "expiring_close": "2026-12-17T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-18",
+            "open": "2026-12-18T14:30:00.000000Z",
+            "close": "2026-12-18T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-18T21:15:00.000000Z",
+                "expiring_close": "2026-12-18T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": true,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-21",
+            "open": "2026-12-21T14:30:00.000000Z",
+            "close": "2026-12-21T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-21T21:15:00.000000Z",
+                "expiring_close": "2026-12-21T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": true
+          },
+          {
+            "date": "2026-12-22",
+            "open": "2026-12-22T14:30:00.000000Z",
+            "close": "2026-12-22T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-22T21:15:00.000000Z",
+                "expiring_close": "2026-12-22T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-23",
+            "open": "2026-12-23T14:30:00.000000Z",
+            "close": "2026-12-23T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-23T21:15:00.000000Z",
+                "expiring_close": "2026-12-23T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-24",
+            "open": "2026-12-24T14:30:00.000000Z",
+            "close": "2026-12-24T18:00:00.000000Z",
+            "early_close": true,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-24T18:15:00.000000Z",
+                "expiring_close": "2026-12-24T18:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-28",
+            "open": "2026-12-28T14:30:00.000000Z",
+            "close": "2026-12-28T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-28T21:15:00.000000Z",
+                "expiring_close": "2026-12-28T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-29",
+            "open": "2026-12-29T14:30:00.000000Z",
+            "close": "2026-12-29T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-29T21:15:00.000000Z",
+                "expiring_close": "2026-12-29T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-30",
+            "open": "2026-12-30T14:30:00.000000Z",
+            "close": "2026-12-30T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-30T21:15:00.000000Z",
+                "expiring_close": "2026-12-30T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2026-12-31",
+            "open": "2026-12-31T14:30:00.000000Z",
+            "close": "2026-12-31T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2026-12-31T21:15:00.000000Z",
+                "expiring_close": "2026-12-31T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-04",
+            "open": "2027-01-04T14:30:00.000000Z",
+            "close": "2027-01-04T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-04T21:15:00.000000Z",
+                "expiring_close": "2027-01-04T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-05",
+            "open": "2027-01-05T14:30:00.000000Z",
+            "close": "2027-01-05T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-05T21:15:00.000000Z",
+                "expiring_close": "2027-01-05T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-06",
+            "open": "2027-01-06T14:30:00.000000Z",
+            "close": "2027-01-06T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-06T21:15:00.000000Z",
+                "expiring_close": "2027-01-06T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-07",
+            "open": "2027-01-07T14:30:00.000000Z",
+            "close": "2027-01-07T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-07T21:15:00.000000Z",
+                "expiring_close": "2027-01-07T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-08",
+            "open": "2027-01-08T14:30:00.000000Z",
+            "close": "2027-01-08T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-08T21:15:00.000000Z",
+                "expiring_close": "2027-01-08T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-11",
+            "open": "2027-01-11T14:30:00.000000Z",
+            "close": "2027-01-11T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-11T21:15:00.000000Z",
+                "expiring_close": "2027-01-11T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-12",
+            "open": "2027-01-12T14:30:00.000000Z",
+            "close": "2027-01-12T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-12T21:15:00.000000Z",
+                "expiring_close": "2027-01-12T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-13",
+            "open": "2027-01-13T14:30:00.000000Z",
+            "close": "2027-01-13T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-13T21:15:00.000000Z",
+                "expiring_close": "2027-01-13T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-14",
+            "open": "2027-01-14T14:30:00.000000Z",
+            "close": "2027-01-14T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-14T21:15:00.000000Z",
+                "expiring_close": "2027-01-14T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-15",
+            "open": "2027-01-15T14:30:00.000000Z",
+            "close": "2027-01-15T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-15T21:15:00.000000Z",
+                "expiring_close": "2027-01-15T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-19",
+            "open": "2027-01-19T14:30:00.000000Z",
+            "close": "2027-01-19T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-19T21:15:00.000000Z",
+                "expiring_close": "2027-01-19T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-20",
+            "open": "2027-01-20T14:30:00.000000Z",
+            "close": "2027-01-20T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-20T21:15:00.000000Z",
+                "expiring_close": "2027-01-20T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-21",
+            "open": "2027-01-21T14:30:00.000000Z",
+            "close": "2027-01-21T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-21T21:15:00.000000Z",
+                "expiring_close": "2027-01-21T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          },
+          {
+            "date": "2027-01-22",
+            "open": "2027-01-22T14:30:00.000000Z",
+            "close": "2027-01-22T21:00:00.000000Z",
+            "early_close": false,
+            "option_close": [
+              {
+                "root": "SPY",
+                "close": "2027-01-22T21:15:00.000000Z",
+                "expiring_close": "2027-01-22T21:00:00.000000Z"
+              }
+            ],
+            "expiries": [
+              "SPY"
+            ],
+            "quarterly_expiry": false,
+            "post_quarterly_expiry": false
+          }
+        ],
+        "ex_dividend": [
+          {
+            "underlying": "SPY",
+            "covered_from": "2026-11-23",
+            "covered_to": "2027-01-22",
+            "dates": [
+              {
+                "date": "2026-12-18",
+                "source": "",
+                "retrieved_on": "2026-11-20"
+              }
+            ]
           }
         ]
       }

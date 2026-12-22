@@ -1,8 +1,11 @@
 // Every scheduled job, its cron in America/New_York and why it runs then (Step 0f, spec 2.3.3).
 // A worker registers only the rows of its own binding and removes every other schedule
-// (register-schedules.ts). G3 routes schedules through the session table, which arrives in
-// Step 1g0: DEFERRED-UNTIL: 2027-03-31 Step 1g0 rebinds the period seam (period.ts) and the
-// schedule evaluation to the session table, and removes this marker.
+// (register-schedules.ts). G3 routes schedules through the session table (Step 1g0): pg-boss
+// fires a cron at a fixed New York wall time, and every run's period is read from the table
+// (period.ts): a class whose trigger runs on `session-days` completes without its handler on a
+// day the table states closed, and a handler sees OPEN or NOT_COVERED, never a guess. No cron
+// here is a session time: a time inside a session is the table's (open, close, early close),
+// read by the handler; Step 1g places OD-31's windows that way.
 import type { Binding } from '@granivan/core';
 import type { JobClass } from './job-classes.ts';
 
@@ -19,6 +22,14 @@ export interface ScheduleRow {
 export const SCHEDULE_KEY = 'v1';
 
 export const SCHEDULES: readonly ScheduleRow[] = [
+  {
+    job: 'calendar-check',
+    cron: '5 9 * * *',
+    missed: 'skip',
+    bindings: ['paper'],
+    reason:
+      "Compares the session table with the market-data service's market hours (Step 1g0 item 6) once a New York day, weekends included. 09:05 is before every session's open in MK-17 and OD-31's first window, and far from midnight.",
+  },
   {
     job: 'sample-daily-seal',
     cron: '17 4 * * *',

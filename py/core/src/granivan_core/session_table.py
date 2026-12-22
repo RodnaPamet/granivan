@@ -2,10 +2,12 @@
 src/session-table.ts. Both pass the same hand-written test-only fixture and vectors
 (evals/analyzer/session-table.json).
 
-Step 1g0 builds the session and ex-dividend tables and fills this same interface. The reader
-computes no session time: every open, close, early-close flag, option close, expiry day and
-ex-dividend date is read from the document as written. ``session_table_from_document`` reads
-the document form (``SessionTableDocument``, packages/core/schemas/snapshot.ts). No
+Step 1g0 generates the one production table (``granivan_quant.calendar``, committed as
+py/quant/calendar/session-table.json) and this same interface reads it. The reader computes
+no session time: every open, close, early-close flag, option close, expiry day,
+quarterly-expiry flag and ex-dividend date is read from the document as written; a date the
+table does not cover is NOT_COVERED, never a guessed normal day. ``session_table_from_document``
+reads the document form (``SessionTableDocument``, packages/core/schemas/snapshot.ts). No
 production path loads the test fixture
 (tests/guards/session-fixture-is-loaded-only-by-tests.test.ts).
 """
@@ -34,7 +36,10 @@ class SessionDayView:
     close: Instant
     early_close: bool
     option_close: dict[str, Instant]
+    expiring_close: dict[str, Instant]
     expiries: frozenset[str]
+    quarterly_expiry: bool
+    post_quarterly_expiry: bool
 
 
 @dataclass(frozen=True)
@@ -66,6 +71,7 @@ class SessionTableReader:
     covered_from: CalendarDate
     covered_to: CalendarDate
     generated_at: Instant
+    version: int
 
     def __init__(self, document: object) -> None:
         try:
@@ -76,6 +82,7 @@ class SessionTableReader:
         self.covered_from = CalendarDate.parse(doc.covered_from)
         self.covered_to = CalendarDate.parse(doc.covered_to)
         self.generated_at = Instant.parse(doc.generated_at)
+        self.version = doc.version
         if self.covered_from.compare(self.covered_to) > 0:
             raise _invalid("covered_from is after covered_to")
         self._days: dict[int, SessionDayView] = {}
@@ -89,14 +96,33 @@ class SessionTableReader:
             opens, closes = Instant.parse(row.open), Instant.parse(row.close)
             if opens.compare(closes) >= 0:
                 raise _invalid("a session closes before it opens")
+            expiries = frozenset(e.root for e in row.expiries)
+            if len(expiries) != len(row.expiries):
+                raise _invalid("a root expires twice on one day")
             option_close: dict[str, Instant] = {}
+            expiring_close: dict[str, Instant] = {}
             for oc in row.option_close:
                 if oc.root in option_close:
                     raise _invalid("a root has two option closes on one day")
                 option_close[oc.root] = Instant.parse(oc.close)
-            expiries = frozenset(e.root for e in row.expiries)
+                if (oc.expiring_close is not None) != (oc.root in expiries):
+                    raise _invalid(
+                        "an expiring close is given exactly for a root that expires that day"
+                    )
+                if oc.expiring_close is not None:
+                    expiring_close[oc.root] = Instant.parse(oc.expiring_close)
+            if not expiries <= option_close.keys():
+                raise _invalid("a root that expires has no option close")
             self._days[date.epoch_day()] = SessionDayView(
-                date, opens, closes, row.early_close, option_close, expiries
+                date,
+                opens,
+                closes,
+                row.early_close,
+                option_close,
+                expiring_close,
+                expiries,
+                row.quarterly_expiry,
+                row.post_quarterly_expiry,
             )
             last = date
         self._ex_div: dict[str, tuple[CalendarDate, CalendarDate, tuple[CalendarDate, ...]]] = {}
@@ -106,7 +132,7 @@ class SessionTableReader:
             a, b = CalendarDate.parse(t.covered_from), CalendarDate.parse(t.covered_to)
             if a.compare(b) > 0:
                 raise _invalid("an ex-dividend table ends before it starts")
-            dates = tuple(CalendarDate.parse(d.root) for d in t.dates)
+            dates = tuple(CalendarDate.parse(d.date) for d in t.dates)
             for x, y in pairwise(dates):
                 if y.compare(x) <= 0:
                     raise _invalid("ex-dividend dates are not in order")

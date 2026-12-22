@@ -69,6 +69,7 @@ const services = (over: Partial<CycleServices> = {}): CycleServices => ({
   feeRow: FEE_ROW,
   sessionTable: () => devSessionTable(),
   marketData: () => Promise.resolve(stubMarketData().session),
+  marketHours: () => Promise.reject(new Error('the cycle reads no market hours')),
   quant: (signal) => httpQuant({ host: '127.0.0.1', port: quant.port, deadlineMs: 10_000 }, signal),
   ...over,
 });
@@ -82,6 +83,7 @@ async function cycle(worker: DbClient, at: Instant, cycleServices: CycleServices
       jobId: randomUUID(),
       attempt: 1,
       period: null,
+      session: null,
       tx,
       log: quiet(),
       span: noopTracer.startSpan('job.run'),
@@ -109,7 +111,7 @@ async function recordDay(db: TestDatabase): Promise<AccountId> {
       ReconciledStateRepository.append(tx, { stateId: randomUUID(), accountId, body: parseJson(canonicalJsonText({ ...devReconciledBody(), positions: [], open_orders: [] })) as never }),
     );
 
-    // A trade, a NO_TRADE cycle, a refusal at MARKET_DATA, a refusal at SESSION.
+    // A trade, a NO_TRADE cycle, a refusal at MARKET_DATA; the refusal at SESSION comes after the send.
     expect(await cycle(worker, IN_SESSION, services())).toBe('done');
     const noDelta: MarketDataSession = {
       ...stubMarketData().session,
@@ -122,7 +124,6 @@ async function recordDay(db: TestDatabase): Promise<AccountId> {
     expect(await cycle(worker, IN_SESSION.plusMicros(60_000_000n), services({ marketData: () => Promise.resolve(noDelta) }))).toBe('done');
     const missing = stubMarketData({ chain: () => Promise.reject(new GranivanError('SNAPSHOT_INPUT_MISSING', 'the chain: the service answered no entry')) });
     expect(await cycle(worker, IN_SESSION.plusMicros(120_000_000n), services({ marketData: () => Promise.resolve(missing.session) }))).toBe('refused-recorded');
-    expect(await cycle(worker, IN_SESSION.plusMicros(180_000_000n), services({ sessionTable: () => null }))).toBe('refused-recorded');
 
     // The signer: the trade's Proposal is the one pending (a NO_TRADE Proposal is not).
     const pending = await validator.transaction((tx) => ValidatorRepository.pendingProposals(tx, accountId, 100));
@@ -163,6 +164,9 @@ async function recordDay(db: TestDatabase): Promise<AccountId> {
     } finally {
       await ex.release();
     }
+    // The refusal at SESSION: no session table is CALENDAR_NOT_COVERED, which also holds the
+    // account REDUCING (Step 1g0), so it runs after the trade has been signed and sent.
+    expect(await cycle(worker, IN_SESSION.plusMicros(180_000_000n), services({ sessionTable: () => null }))).toBe('refused-recorded');
     return accountId;
   } finally {
     await fake.stop();
@@ -205,7 +209,7 @@ const summaryOf = (cli: Cli) => (parseJson(cli.lines.at(-1) ?? '{}') as { summar
 
 async function ledgerRows(su: RoleConnection, accountId: AccountId) {
   return su.query<{ seq: string; type: string; payload: string; payload_refs: string; written_at: Date }>(
-    'SELECT seq::text AS seq, type, payload, payload_refs, written_at FROM public.ledger_record WHERE chain_id = $1 ORDER BY seq',
+    'SELECT seq::text AS seq, type, payload, payload_refs, written_at FROM public.ledger_record WHERE chain_id = $1 ORDER BY ledger_record.seq',
     [accountId],
   );
 }
@@ -254,7 +258,7 @@ test('a recorded day: complete records, sealed before the send, replayed 100% tw
         const run = await replay({ source: postgresReplaySource(validator), quant: httpQuant({ host: '127.0.0.1', port: quant.port, deadlineMs: 10_000 }, new AbortController().signal) }, { day: CalendarDate.parse(DAY) });
         const report = dayReport(run);
         expect(report).toMatchObject({ cycles: 4, trades: 1, no_trade: 1, match_rate: '100.00', chains_verified: true, layers: { DIFF: 0, BLOB_ABSENT: 0 } });
-        expect(report.refusals).toEqual({ 'cycle:SNAPSHOT_INPUT_MISSING': 2 });
+        expect(report.refusals).toEqual({ 'cycle:CALENDAR_NOT_COVERED': 1, 'cycle:SNAPSHOT_INPUT_MISSING': 1 });
         const trade = run.cycles[0];
         expect(trade?.layers.map((l) => [l.layer, l.result])).toEqual([
           ['SESSION', 'MATCH'],

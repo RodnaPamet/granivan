@@ -3,7 +3,10 @@
 // refuses the cycle on the first one missing, before any row exists (the inflect
 // required-input pattern, ported from its description):
 //
-//   1. the session table (item 1a): none on paper and live until Step 1g0 → SNAPSHOT_INPUT_MISSING;
+//   1. the session table (item 1a; Step 1g0's committed table on paper and live): none, or a
+//      table that does not cover the entry date or a day of the expiry window →
+//      CALENDAR_NOT_COVERED, which the cycle answers with the account's REDUCING hold (Step
+//      1g0 item 4); a day is never guessed a normal one;
 //   2. the entry session: the New York date of the cycle's instant must be an OPEN session of
 //      the table and the instant inside [open, close) → SESSION_NOT_OPEN;
 //   3. the expiries to read: the table's SPY expiry days in [entry + min, entry + max]
@@ -66,19 +69,22 @@ export interface Observation {
 }
 
 const missing = (what: string): GranivanError => new GranivanError('SNAPSHOT_INPUT_MISSING', what);
+const notCovered = (what: string): GranivanError => new GranivanError('CALENDAR_NOT_COVERED', what);
 
 /** The entry session and the expiries to read: steps 1 to 3, before any read. */
 export function admitSession(inputs: ObserveInputs): { table: SessionTableReader; entry: CalendarDate; expiries: CalendarDate[] } {
   const table = inputs.table;
-  if (table === null) throw missing('the session table: none on this binding until Step 1g0');
+  if (table === null) throw notCovered('the session table: this process has none');
   const entry = nyCalendarDate(inputs.asOf);
   const s = table.session(entry);
-  if (s.kind !== 'OPEN') throw new GranivanError('SESSION_NOT_OPEN', `${entry.toString()} is ${s.kind === 'CLOSED' ? 'a closed day' : 'not covered by the session table'}`);
+  if (s.kind === 'NOT_COVERED') throw notCovered(`${entry.toString()} is not covered by the session table`);
+  if (s.kind !== 'OPEN') throw new GranivanError('SESSION_NOT_OPEN', `${entry.toString()} is a closed day`);
   if (inputs.asOf.compare(s.day.open) < 0 || inputs.asOf.compare(s.day.close) >= 0) throw new GranivanError('SESSION_NOT_OPEN', `${inputs.asOf.toString()} is outside the ${entry.toString()} session`);
   const expiries: CalendarDate[] = [];
   for (let d = inputs.daysToExpiryMin; d <= inputs.daysToExpiryMax; d++) {
     const day = entry.plusDays(d);
     const x = table.session(day);
+    if (x.kind === 'NOT_COVERED') throw notCovered(`${day.toString()}, in the expiry window, is not covered by the session table`);
     if (x.kind === 'OPEN' && x.day.expiries.has(UNDERLYING)) expiries.push(day);
   }
   if (expiries.length === 0) throw missing(`the expiries: the session table lists no ${UNDERLYING} expiry ${String(inputs.daysToExpiryMin)} to ${String(inputs.daysToExpiryMax)} days after ${entry.toString()}`);
