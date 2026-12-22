@@ -17,9 +17,7 @@ ROOT = Path(__file__).resolve().parents[3]
 FILE = ROOT / "py/quant/skeleton/spy_skeleton.json"
 DOC: dict[str, Any] = json.loads(FILE.read_text("utf-8"))
 # The cases the worker's reader runs too (apps/worker/src/analyzer/parameters.test.ts).
-VECTORS: dict[str, Any] = json.loads(
-    (ROOT / "evals/analyzer/parameters.json").read_text("utf-8")
-)
+VECTORS: dict[str, Any] = json.loads((ROOT / "evals/analyzer/parameters.json").read_text("utf-8"))
 
 
 def refused(doc: object) -> str:

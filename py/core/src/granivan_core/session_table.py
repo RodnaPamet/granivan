@@ -1,5 +1,6 @@
 """The session-table reader (Step 1c item 1a; §17, G3); twin of packages/core
-src/session-table.ts. Both pass the same fixture (tests/fixtures/sessions/).
+src/session-table.ts. Both pass the same hand-written test-only fixture and vectors
+(evals/analyzer/session-table.json).
 
 Step 1g0 builds the session and ex-dividend tables and fills this same interface. The reader
 computes no session time: every open, close, early-close flag, option close, expiry day and

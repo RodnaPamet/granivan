@@ -5,9 +5,10 @@ from __future__ import annotations
 
 import json
 import threading
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from typing import Any
 
 import pytest
 from repo_files import REPO_ROOT, repo_files
@@ -74,6 +75,51 @@ def test_a_day_with_vendor_bytes_or_another_class_or_no_source_is_refused(
 ) -> None:
     with pytest.raises(DayFileError):
         parse_day(_day(**header))
+
+
+def _with_table(edit: Callable[[dict[str, Any]], None]) -> str:
+    doc = json.loads(DAYS[0].read_text("utf-8"))
+    edit(doc["session_table"])
+    return json.dumps(doc)
+
+
+def test_the_committed_day_holds_its_session_in_its_session_table() -> None:
+    day = parse_day(DAYS[0].read_text("utf-8"))
+    assert day.session_table is not None
+    found = day.session_table.session(day.day)
+    assert found.kind == "OPEN"
+    assert found.day is not None
+    assert found.day.expiries == frozenset()  # the day's SPY expiry is 2026-12-18
+
+
+def _shift_open(t: dict[str, Any]) -> None:
+    t["sessions"][0]["open"] = "2026-12-14T14:31:00.000000Z"
+
+
+def _drop_day(t: dict[str, Any]) -> None:
+    t["sessions"] = t["sessions"][1:]
+
+
+def _not_public(t: dict[str, Any]) -> None:
+    t["licence"] = "OWN"
+
+
+def _out_of_order(t: dict[str, Any]) -> None:
+    t["sessions"] = list(reversed(t["sessions"]))
+
+
+@pytest.mark.parametrize("edit", [_shift_open, _drop_day, _not_public, _out_of_order])
+def test_a_session_table_that_disagrees_with_the_day_or_is_refused_by_its_reader_is_refused(
+    edit: Callable[[dict[str, Any]], None],
+) -> None:
+    with pytest.raises(DayFileError):
+        parse_day(_with_table(edit))
+
+
+def test_a_day_without_a_session_table_still_loads() -> None:
+    doc = json.loads(DAYS[0].read_text("utf-8"))
+    del doc["session_table"]
+    assert parse_day(json.dumps(doc)).session_table is None
 
 
 # ---- the replay clock service -----------------------------------------------------------

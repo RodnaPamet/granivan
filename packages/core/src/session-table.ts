@@ -10,7 +10,7 @@
  *
  * `sessionTableFromDocument` reads the document form (schemas/snapshot.ts,
  * SessionTableDocument). Two documents exist today, and neither is production data:
- * the hand-written test fixture (tests/fixtures/sessions/, "test only"; no production path
+ * the hand-written test-only fixture (evals/analyzer/session-table.json names it; no production path
  * loads it, tests/guards/session-fixture-is-loaded-only-by-tests.test.ts) and the dev
  * stack's recorded day (deploy/dev/days/, read only under the dev profile).
  */
