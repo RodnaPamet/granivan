@@ -3,9 +3,9 @@ Executor (Step 1b2; §3.2 VAULT, §3.5, §4.8, §6.4; G5 to G8, G11).
 
 **The tool table (default deny, §3.5).** ``ORDER_TOOLS`` lists every tool the service
 serves with its kind; the start refuses (BROKER_TOOL_UNCLASSIFIED) if a handler is not in
-it, or a kind differs from the contract's classification table. Seven reads and three
+it, or a kind differs from the contract's classification table. Eight reads and three
 writes, nothing else: no generic request tool, no global cancel (``reqGlobalCancel`` is
-never called; a cancel names one client order id), no account tool. ``preview_order``
+never called; a cancel names one client order id). ``preview_order``
 answers ``UNSUPPORTED`` until Step 5c2 builds WhatIf (the Validator applies the Phase 1
 margin rule, Step 1d); the service never sends ``whatIf``.
 
@@ -15,7 +15,22 @@ opened read-write, with the health check at start and on every reconnect (Step 1
 reads are ibkr-read's own code (``IbkrReadService``) on this session, named ibkr-orders:
 the Executor takes its VenueQuote (each leg's quote, class ``IBKR``, a delayed or frozen
 quote a stale record) and the reconciler's reads (Steps 1e, 1e2) from here, the only
-broker service its zone reaches (§3.5).
+broker service its zone reaches (§3.5). On paper ``client_ids.orders`` is the gateway's
+master API client id (``settings``; the owner's ruling of 2026-12-22), so the reads of the
+open and completed orders and the executions show the orders of every clientId; a write
+still changes only an order this clientId placed.
+
+**The account and activities (the owner's ruling of 2026-12-22 on Step 1e2: "Yes,
+follow-up on 1b2").** ``get_account`` is ibkr-read's own read (cash ``TotalCashValue``,
+net liquidation, options buying power ``AvailableFunds``, class OWN), so the reconciler
+can write the reconciled account for the Observer. ``get_activities`` is **not** served:
+the contract's Activity is an assignment, exercise, expiry or option trade with the
+broker's own activity id and type code, and the TWS API that ib_async speaks has no such
+feed. It delivers orders, executions (with their commissions), positions and account
+values; none of IBKR's documented API callbacks states an assignment, an exercise or an
+expiry as such (IBKR states them in its statements, a separate service with its own host
+and token). An activity built from a position change would be a guess (G8), so the
+reconciler keeps reading an unexplained position change as a break (Step 1e2).
 
 **A write**, in this order:
 
@@ -108,6 +123,7 @@ type ToolKind = Literal["read", "write"]
 
 # The default-deny table (§3.5): every tool ibkr-orders serves, with its kind.
 ORDER_TOOLS: Final[Mapping[str, ToolKind]] = {
+    "get_account": "read",
     "get_order": "read",
     "get_open_orders": "read",
     "get_completed_orders": "read",
@@ -274,6 +290,7 @@ class IbkrOrdersService:
     def handlers(self) -> Mapping[str, ToolHandler]:
         reads = self._reads.handlers()
         handlers: dict[str, ToolHandler] = {
+            "get_account": reads["get_account"],
             "get_order": self._reads.guarded("get_order", self._get_order),
             "get_open_orders": reads["get_open_orders"],
             "get_completed_orders": reads["get_completed_orders"],

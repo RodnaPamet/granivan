@@ -191,6 +191,8 @@ def test_an_account_ref_that_holds_the_account_id_is_refused(tmp_path: Path) -> 
         (CONFIG.replace("  orders: 21\n", "  orders: 11\n"), "CONFIG_REFUSED"),
         (CONFIG.replace("  master: 21\n", "  master: 11\n"), "CONFIG_REFUSED"),
         (CONFIG.replace("  master: 21\n", "  master: 31\n"), "CONFIG_REFUSED"),
+        # On paper ibkr-orders is the gateway's master API client (ruling of 2026-12-22).
+        (CONFIG.replace("  master: 21\n", "  master: 41\n"), "CONFIG_REFUSED"),
         (CONFIG.replace('  time_et: "23:45"\n', '  time_et: "24:10"\n'), "CONFIG_REFUSED"),
         (CONFIG.replace("health_deadline_ms: 500\n", ""), "CONFIG_REFUSED"),
         (CONFIG.replace('account_ref: "paper-main"\n', ""), "CONFIG_REFUSED"),
