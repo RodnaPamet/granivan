@@ -1,9 +1,10 @@
 // The pg-boss adapter as worker_paper on a harness clone (Step 0f, spec 2.1.4): it starts on
 // the migrated schema with its own install off, sends in a caller's Prisma transaction (a
-// rollback leaves no job), works and completes a job, and maps start failures to codes.
+// rollback leaves no job), works and completes a job, runs pg-boss's supervise pass with no
+// error, and maps start failures to codes.
 import { createServer } from 'node:net';
 import { queueTxPort } from '@granivan/db';
-import { dbClientAs } from '../../../../tests/helpers/db/harness.ts';
+import { connectAs, dbClientAs } from '../../../../tests/helpers/db/harness.ts';
 import { queueAs, TEST_POLICY } from '../../../../tests/helpers/queue.ts';
 import { constructorOptions } from './pgboss-adapter.ts';
 
@@ -59,6 +60,33 @@ test('start, send in a transaction (rollback leaves no job, commit leaves one), 
   } finally {
     await q.stop();
     await db.close();
+  }
+});
+
+// pg-boss's supervisor prunes pgboss.instance on every pass whether or not this instance
+// registers (registerInstance is off): deleteOldInstances, a plain DELETE, then trimDeadInstances,
+// a DELETE whose rows are locked FOR UPDATE SKIP LOCKED first, which Postgres refuses without
+// UPDATE on one column of the table. pg-boss emits that refusal as an error, so before
+// 20261222110000_worker_pgboss_instance_lock every worker logged queue.error 42501 once a minute.
+// The pass runs here with the production constructor and a one-second interval in place of 60 s;
+// the queue's monitor claim, which the same pass stamps before it prunes, shows that it ran.
+test("pg-boss's supervise pass, its instance prune included, runs as the worker with no error", async () => {
+  const q = queueAs('paper', undefined, { poolSize: 1, superviseIntervalSeconds: 1 });
+  const c = await connectAs('worker', 'paper');
+  try {
+    const name = queueName();
+    await q.client.start();
+    await q.client.ensureQueue(name, TEST_POLICY);
+    const claimed = async () =>
+      (await c.query<{ claimed: boolean }>('SELECT monitor_claim_on IS NOT NULL AS claimed FROM pgboss.queue WHERE name = $1', [name]))[0]?.claimed === true;
+    for (let waited = 0; waited < 10_000 && !(await claimed()); waited += 100) await new Promise((r) => setTimeout(r, 100));
+    expect(await claimed()).toBe(true);
+    // The prune follows the claim within the same pass; two seconds cover it and the next pass.
+    for (let after = 0; after < 2_000 && q.errors.length === 0; after += 100) await new Promise((r) => setTimeout(r, 100));
+    expect(q.errors.map((e) => (e as { code?: unknown }).code ?? String(e))).toEqual([]);
+  } finally {
+    await c.close();
+    await q.stop();
   }
 });
 

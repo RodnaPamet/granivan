@@ -40,7 +40,7 @@ test('every privilege on a pgboss relation equals the manifest, both ways, and o
   expect(actual).toEqual(expected);
 });
 
-test('the only column privileges in pgboss are the four version stamps the worker updates', async () => {
+test("the only column privileges in pgboss are the worker's UPDATE on the four version stamps and on the instance row's stopped_on", async () => {
   const rows = await withConn('worker', (c) =>
     c.query<{ relation: string; col: string; grantee: string; privilege: string }>(
       `SELECT c.relname AS relation, at.attname AS col, COALESCE(r.rolname, '-') AS grantee, a.privilege_type AS privilege
@@ -112,6 +112,7 @@ test('the worker cannot create, alter or truncate in pgboss, delete a claim, or 
       `INSERT INTO public.worker_heartbeat (process_name, job_class) VALUES ('worker-paper', 'planted')`,
       `UPDATE public.worker_heartbeat SET last_finished_at = now()`,
       `UPDATE pgboss.version SET version = 1`,
+      `UPDATE pgboss.instance SET heartbeat_on = now()`,
     ]) {
       expect(`${sql}: ${(await refusalOf(c.query(sql))).sqlstate}`).toBe(`${sql}: 42501`);
     }
