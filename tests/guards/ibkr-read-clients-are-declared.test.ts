@@ -63,6 +63,7 @@ export const NOT_CLIENTS: Readonly<Record<string, string>> = {
   'tests/guards/ibkr-orders-clients-are-declared.test.ts': "names this guard among ibkr-orders' non-clients",
   'tests/guards/order-service-client-token-is-held-by-its-executor-only.test.ts': "plants ibkr-orders' client token into ibkr-read's declarations",
   'tests/guards/ibkr-read-clients-are-declared.test.ts': 'this guard',
+  'services/validator/tests/broker-reread.test.ts': "tests the Validator's declared client against a scripted ibkr-read",
   'tests/guards/every-live-process-refuses.test.ts': 'starts the live entry and expects LIVE_NOT_ENABLED',
   'tests/guards/no-console.test.ts': 'names the Python broker packages it scans',
   'tests/guards/paper-gateway-keeps-order-precautions-and-publishes-no-port.test.ts': 'the guard over its compose file',
