@@ -67,6 +67,10 @@ builder (`bag.py`) and the client gate (`client_gate.py`).
   order probes (`combo_price_sign.py`, `bag_gtc.py`, sharing `_bag_probe.py`) place one
   lot at a time through `bag.build_bag`, only outside the regular session by IBKR's clock,
   priced where the spread cannot fill, and confirm each cancelled by a read.
+- **G18, G7 (conIds).** `resolve_contracts` finds a leg's IBKR conId by its OCC symbol
+  (IBKR's `localSymbol`), never by a float strike, and holds IBKR's one answer to the
+  requested terms; no answer, two, or other terms is a failed read, never a guess
+  (`tests/test_service.py`). It was added on the owner's ruling of 2026-12-22 on Step 1d.
 - **§3.5.** ibkr-read's one client is the Validator signer, and no model tool reaches it
   (`tests/guards/ibkr-read-clients-are-declared.test.ts`). ibkr-orders' one client is the
   Executor (`tests/guards/ibkr-orders-clients-are-declared.test.ts`): the first message

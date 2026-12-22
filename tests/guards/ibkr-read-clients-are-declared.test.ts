@@ -1,7 +1,7 @@
 // Step 1b0 item 8 (§3.5, OD-97): ibkr-read has exactly the MCP clients declared here, and
 // no model tool is one of them. Its one client is the Validator signer, reading the paper
-// account, its positions, orders and executions and each leg's venue quote (Step 1d builds
-// the call). The Executor prices from its own order session (Step 1b2), and nothing in a
+// account, its positions, orders and executions, each leg's IBKR conId and each leg's venue
+// quote (Step 1d builds the call). The Executor prices from its own order session (Step 1b2), and nothing in a
 // model slot or in validator-review may read it (G4, G20).
 //
 // The population is every source, configuration and data file git lists outside docs/. A
@@ -25,7 +25,7 @@ export const IBKR_READ_CLIENTS: readonly ReadServiceClient[] = [
   {
     name: 'validator-signer-account-and-venue-quotes',
     process: 'validator',
-    tools: ['get_account', 'get_positions', 'get_open_orders', 'get_completed_orders', 'get_executions', 'get_quotes'],
+    tools: ['get_account', 'get_positions', 'get_open_orders', 'get_completed_orders', 'get_executions', 'get_quotes', 'resolve_contracts'],
     step: '1d',
     files: [],
   },
@@ -58,7 +58,7 @@ export const NOT_CLIENTS: Readonly<Record<string, string>> = {
   'tests/guards/paper-egress-allowlists-hold-no-live-host.test.ts': "the guard over the gateway's allowlist block",
 };
 
-export const IBKR_READ_TOOLS = ['get_account', 'get_positions', 'get_open_orders', 'get_completed_orders', 'get_executions', 'get_quotes'];
+export const IBKR_READ_TOOLS = ['get_account', 'get_positions', 'get_open_orders', 'get_completed_orders', 'get_executions', 'get_quotes', 'resolve_contracts'];
 const CLIENT_PROCESSES = new Set(['validator']);
 // Where a model's tools live (G46's model slots), and the processes that may not read it:
 // validator-review holds a model, and the Executor prices from its own order session.

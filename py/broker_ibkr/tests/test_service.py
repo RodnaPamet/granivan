@@ -66,7 +66,7 @@ def _failed(answer: dict[str, object]) -> bool:
     )
 
 
-def test_the_server_lists_the_six_read_tools_and_no_write_tool() -> None:
+def test_the_server_lists_the_seven_read_tools_and_no_write_tool() -> None:
     r = replay(load("health_healthy"))
     try:
         assert sorted(r.service.handlers()) == sorted(TOOLS)
@@ -295,6 +295,85 @@ def test_a_contract_outside_the_table_or_without_a_conid_is_refused_before_anyth
     assert r.sent == ["handshake", "StartApiRequest", "CurrentTimeRequest"]
 
 
+# ---- resolve_contracts ---------------------------------------------------------------------
+
+
+def _bare(strike: str, right: str = "PUT") -> dict[str, object]:
+    """A leg as the Observer picks it from Alpaca's chain: its terms, no IBKR conId."""
+    return {
+        **_leg(1, right, strike),
+        "broker_ids": {"alpaca": f"SPY270115{right[0]}00{strike[:3]}000"},
+    }
+
+
+def _resolve(*contracts: dict[str, object]) -> dict[str, object]:
+    return {"contracts": list(contracts)}
+
+
+def test_contracts_are_resolved_by_their_occ_symbols_to_ibkrs_conids_in_the_order_asked() -> None:
+    r = replay(load("resolve_two_legs"))
+    try:
+        answer = r.call("resolve_contracts", _resolve(_bare("600.000"), _bare("595.000")))
+        again = r.call("resolve_contracts", _resolve(_bare("595.000")))
+    finally:
+        r.close()
+    rows = _rows(answer, "contracts")
+    assert [row["broker_ids"] for row in rows] == [
+        {"alpaca": "SPY270115P00600000", "ibkr": "700001"},
+        {"alpaca": "SPY270115P00595000", "ibkr": "700002"},
+    ]
+    for row, asked in zip(rows, (_bare("600.000"), _bare("595.000")), strict=True):
+        assert {k: v for k, v in row.items() if k != "broker_ids"} == {
+            k: v for k, v in asked.items() if k != "broker_ids"
+        }
+    assert answer["broker"] == "ibkr"
+    # A conId once found is kept: the second lookup sends no request (G7, pacing).
+    assert _rows(again, "contracts")[0]["broker_ids"] == {
+        "alpaca": "SPY270115P00595000",
+        "ibkr": "700002",
+    }
+    assert r.problems == [] and r.sent.count("ContractDataRequest") == 2
+
+
+@pytest.mark.parametrize(
+    "cassette",
+    ["resolve_not_found", "resolve_timeout", "resolve_other_terms", "resolve_two_answers"],
+)
+def test_a_symbol_ibkr_does_not_state_as_one_contract_of_those_terms_fails_the_read(
+    cassette: str,
+) -> None:
+    # No contract (error 200), no answer in time, another contract, or two: a failed read,
+    # never a shorter list or a guessed conId (G18), and the request is not sent again (G7).
+    answer, r = _run(cassette, "resolve_contracts", _resolve(_bare("600.000")))
+    assert _failed(answer)
+    assert r.problems == [] and r.sent.count("ContractDataRequest") == 1
+
+
+def test_a_contract_that_names_another_conid_than_ibkrs_is_refused() -> None:
+    named = {**_bare("600.000"), "broker_ids": {"ibkr": "799999"}}
+    r = replay(load("resolve_two_legs"))
+    try:
+        answer = r.call("resolve_contracts", _resolve(named, _bare("595.000")))
+    finally:
+        r.close()
+    assert cast(dict[str, object], answer["error"])["code"] == "BROKER_REQUEST_INVALID"
+
+
+@pytest.mark.parametrize(
+    "contract",
+    [
+        {**_leg(1), "underlying": "QQQ", "root": "QQQ", "broker_ids": {}},
+        {**_leg(1), "strike": {"currency": "USD", "price": "600.0005"}, "broker_ids": {}},
+    ],
+)
+def test_a_contract_outside_the_table_is_refused_before_anything_is_sent(
+    contract: dict[str, object],
+) -> None:
+    answer, r = _run("health_healthy", "resolve_contracts", _resolve(contract))
+    assert cast(dict[str, object], answer["error"])["code"] == "BROKER_REQUEST_INVALID"
+    assert r.sent == ["handshake", "StartApiRequest", "CurrentTimeRequest"]
+
+
 # ---- the pacing gate ---------------------------------------------------------------------
 
 
@@ -339,6 +418,8 @@ def test_inside_the_restart_window_every_read_fails_and_the_gateway_is_not_touch
                 if tool == "get_executions"
                 else _quotes(_leg(700001))
                 if tool == "get_quotes"
+                else _resolve(_bare("600.000"))
+                if tool == "resolve_contracts"
                 else None,
             )
             for tool in TOOLS

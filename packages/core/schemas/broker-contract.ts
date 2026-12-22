@@ -276,6 +276,21 @@ export const GetQuotesOutput = z
   .meta({ title: 'GetQuotesOutput' });
 
 /**
+ * The broker's own id of each contract asked for, found by its terms (Step 1d's ruling of
+ * 2026-12-22: a leg the Observer picked from Alpaca's chain carries no IBKR conId, and the
+ * Validator asks ibkr-read for it before it quotes the leg). Each answer is the contract
+ * asked for, in the same order, with the same terms and with the serving broker's id
+ * added; a contract the broker does not list, or lists more than once, fails the read
+ * (G18), never answers fewer contracts. A request that already names this broker's id
+ * must name the id the broker gives for those terms (`BROKER_REQUEST_INVALID`).
+ */
+export const ResolveContractsInput = z.object({ contracts: z.array(ContractIdForm).min(1).max(8) }).strict().meta({ title: 'ResolveContractsInput' });
+export const ResolveContractsOutput = z
+  .object({ ...readHeader, contracts: z.array(LegContract).min(1).max(8) })
+  .strict()
+  .meta({ title: 'ResolveContractsOutput' });
+
+/**
  * Assignment, exercise and expiry are activities, not order events (AL-16). The contract
  * carries option activities only; a broker's other activity types (fees, transfers) are
  * not part of it.
