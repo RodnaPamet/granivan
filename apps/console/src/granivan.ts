@@ -9,6 +9,7 @@
 // absent blob or a chain break). A refusal prints its code and detail, never a key byte.
 import { codeOf } from '@granivan/core';
 import { hardCapsCommand, type Io } from './hard-caps.ts';
+import { ownerCommand } from './owner-command.ts';
 import { replayCommand } from './replay/command.ts';
 
 function refused(err: unknown, io: Io): number {
@@ -21,8 +22,9 @@ export function main(argv: readonly string[], io: Io): number | Promise<number> 
   const [command, ...rest] = argv;
   try {
     if (command === 'hard-caps') return hardCapsCommand(rest, io);
+    if (command === 'halt' || command === 'command') return ownerCommand(command, rest, io);
     if (command === 'replay') return replayCommand(rest, io).catch((err: unknown) => refused(err, io));
-    io.out('usage: granivan hard-caps keygen|sign|verify | granivan replay <cycle-id>|--day <date> ...');
+    io.out('usage: granivan hard-caps keygen|sign|verify | granivan replay <cycle-id>|--day <date> ... | granivan halt --dir <dir> | granivan command sign lift|unfreeze|ladder|adopt ...');
     return 2;
   } catch (err) {
     return refused(err, io);
