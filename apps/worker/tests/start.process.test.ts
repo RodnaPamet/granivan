@@ -32,6 +32,8 @@ test('worker-paper: livez, readyz, SIGTERM', async () => {
               { name: 'ledger', status: 'ok' },
               { name: 'worker_heartbeat', status: 'ok' },
               { name: 'worker_heartbeat', status: 'ok' },
+              // Step 1g: the market tick is a watched class too.
+              { name: 'worker_heartbeat', status: 'ok' },
             ],
             failed: [],
           },

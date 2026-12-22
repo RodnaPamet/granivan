@@ -92,6 +92,8 @@ async function cycle(worker: DbClient, at: Instant, cycleServices: CycleServices
       ledger: { lockTimeoutMs: 5000 },
       signal: new AbortController().signal,
       cycle: cycleServices,
+      at: null,
+      enqueue: () => Promise.reject(new Error('the cycle enqueues nothing')),
     }),
   );
   return out.kind;

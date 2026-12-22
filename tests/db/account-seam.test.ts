@@ -20,7 +20,7 @@ const RECORDER_FIXTURES = Array.from({ length: 12 }, (_, i) => `record-${String(
 const HOLD_FIXTURES = Array.from({ length: 7 }, (_, i) => `hold-${String(i + 1)}`);
 /** The trading-state tests (Step 1g), one per test: each holds, lifts or moves its own ladder. */
 const STATE_FIXTURES = Array.from({ length: 12 }, (_, i) => `state-${String(i + 1).padStart(2, '0')}`);
-const EXECUTOR_FIXTURES = [...HOLD_FIXTURES, ...RECONCILER_FIXTURES, ...RECORDER_FIXTURES, 'sender-1', 'sender-2', 'sender-3', 'sender-4', 'sender-5', 'sender-6', ...STATE_FIXTURES];
+const EXECUTOR_FIXTURES = [...HOLD_FIXTURES, ...RECONCILER_FIXTURES, ...RECORDER_FIXTURES, 'sender-1', 'sender-2', 'sender-3', 'sender-4', 'sender-5', 'sender-6', 'stale-1', 'stale-2', ...STATE_FIXTURES];
 
 const ALIAS_ONLY = ['worker', 'desk', 'validator_review', 'model_read'] as const;
 
@@ -44,7 +44,7 @@ describe.each(ALIAS_ONLY)('%s on paper', (base) => {
     const db = dbClientAs(base, 'paper');
     try {
       const visible = await db.transaction((tx) => AccountRepository.listVisible(tx));
-      expect(visible).toHaveLength(47);
+      expect(visible).toHaveLength(8 + EXECUTOR_FIXTURES.length);
       expect(Object.keys(visible[0] ?? {}).sort()).toEqual(['accountId', 'alias', 'binding']);
       let state: string | null = 'not refused';
       try {

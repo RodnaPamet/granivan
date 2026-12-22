@@ -45,7 +45,7 @@ import { accountIdOf, readReconciled } from '../../observer/reconciled.ts';
 import { observe, type Observation } from '../../observer/snapshot.ts';
 import { emptyDraft, sealCycleRecord, type CycleIdentity } from '../../recorder/cycle-record.ts';
 import type { JobContext, JobOutcome } from '../job-classes.ts';
-import { CALENDAR_TRIGGER_CODE, holdCalendarNotCovered } from './calendar-hold.ts';
+import { CALENDAR_TRIGGER_CODE, holdCalendarNotCovered, holdDataStale, isStaleData } from './calendar-hold.ts';
 
 export const PROPOSAL_TYPE = 'analyzer.proposal';
 
@@ -134,8 +134,10 @@ export async function skeletonCycle(ctx: JobContext): Promise<JobOutcome> {
     const sealed = await sealCycleRecord(ctx.tx, identity(), draft, { outcome: 'REFUSED', refusal, origin: null, proposal: null }, ctx.ledger.lockTimeoutMs);
     // Step 1g0 item 4: a day the table does not cover holds the account REDUCING. The account
     // is read before the session (stage ACCOUNT), so it is known here.
-    const held = refusal.code === CALENDAR_TRIGGER_CODE && accountId !== null;
-    if (held) await holdCalendarNotCovered(ctx.tx, accountId as AccountId);
+    const held = (refusal.code === CALENDAR_TRIGGER_CODE || isStaleData(refusal.code, refusal.stage)) && accountId !== null;
+    if (held && refusal.code === CALENDAR_TRIGGER_CODE) await holdCalendarNotCovered(ctx.tx, accountId as AccountId);
+    // Step 1g (§5.5): stale or unavailable decision data holds DATA_STALE (REDUCING).
+    else if (held) await holdDataStale(ctx.tx, accountId as AccountId);
     ctx.log.info('cycle.refused', { code: refusal.code, stage: refusal.stage, record_hash: sealed.recordHash, held });
     return { kind: 'refused-recorded', code: refusal.code };
   }

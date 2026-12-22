@@ -13,7 +13,7 @@ import { absolutePath, devOnlyShape, int, ledger, orderPathShape, text, type Pro
  * `sample-daily-seal` is `sample_daily_seal`). apps/worker's registry is held equal to this
  * list by apps/worker/src/queue/job-classes.test.ts.
  */
-export const WORKER_JOB_CLASS_KEYS = ['sample_daily_seal', 'skeleton_cycle', 'calendar_check'] as const;
+export const WORKER_JOB_CLASS_KEYS = ['sample_daily_seal', 'skeleton_cycle', 'calendar_check', 'market_tick'] as const;
 
 export const queue = z.strictObject({ pool_size: int(1, 32), polling_interval_s: int(1, 60) });
 

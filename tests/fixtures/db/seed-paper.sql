@@ -4,7 +4,8 @@
 -- whole journal with the broker, so no two of its tests share one; and twelve the Recorder's
 -- tests use one each (Step 1f): a replay reads a whole account chain; and seven the worker's
 -- calendar-hold tests use one each (Step 1g0): a hold sets the account REDUCING; and twelve
--- the trading-state tests use one each (Step 1g): each holds, lifts or moves its own ladder.
+-- the trading-state tests use one each (Step 1g): each holds, lifts or moves its own ladder;
+-- and two the cycle's stale-data holds use (Step 1g): a DATA_STALE hold sets REDUCING.
 -- No LIVE row is seeded anywhere (OD-89). account_id is drawn by the account_guard trigger.
 INSERT INTO account (alias, broker_account_number, binding) VALUES
   ('fixture-1', 'TESTPAPER01', 'PAPER'),
@@ -54,6 +55,8 @@ INSERT INTO account (alias, broker_account_number, binding) VALUES
   ('hold-5', 'TESTPAPER45', 'PAPER'),
   ('hold-6', 'TESTPAPER46', 'PAPER'),
   ('hold-7', 'TESTPAPER47', 'PAPER'),
+  ('stale-1', 'TESTPAPER60', 'PAPER'),
+  ('stale-2', 'TESTPAPER61', 'PAPER'),
   ('state-01', 'TESTPAPER48', 'PAPER'),
   ('state-02', 'TESTPAPER49', 'PAPER'),
   ('state-03', 'TESTPAPER50', 'PAPER'),

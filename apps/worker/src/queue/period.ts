@@ -30,7 +30,23 @@ export function periodOf(at: Instant, table: SessionTableReader | null): Period 
   return { date, session: table === null ? NOT_COVERED : table.session(date).kind };
 }
 
+const NY_TIME = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
+/** The New York wall time of an instant floored to `minutes`, as HHMM (Step 1g: the tick's slot). */
+export function nySlot(at: Instant, minutes: number): string {
+  const parts = NY_TIME.formatToParts(new Date(Number(at.epochMicros / 1000n)));
+  const h = Number(parts.find((p) => p.type === 'hour')?.value);
+  const m = Number(parts.find((p) => p.type === 'minute')?.value);
+  const floored = m - (m % minutes);
+  return `${String(h).padStart(2, '0')}${String(floored).padStart(2, '0')}`;
+}
+
 /** The idempotency key of one job class in one period. */
 export function periodKey(job: string, date: CalendarDate): string {
   return `${job}:${date.toString()}`;
+}
+
+/** Step 1g: the key of a class scheduled every five minutes, one run per New York slot. */
+export function slotKey(job: string, date: CalendarDate, slot: string): string {
+  return `${job}:${date.toString()}:${slot}`;
 }
