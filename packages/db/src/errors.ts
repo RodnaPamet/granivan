@@ -13,6 +13,8 @@ export const DB_RAISED_CODES = [
   'ACCOUNT_ID_NOT_GENERATED',
   'ACCOUNT_ID_IMMUTABLE',
   'DATABASE_BINDING_UNKNOWN',
+  // Step 1e: the order journal's one transition table, held by the database too.
+  'JOURNAL_TRANSITION_INVALID',
 ] as const;
 export type DbRaisedCode = (typeof DB_RAISED_CODES)[number];
 
@@ -25,6 +27,8 @@ export const DB_TOOL_CODES = [
   'RECONCILED_STATE_NOT_WRITTEN',
   'VERDICT_NOT_WRITTEN',
   'TICKET_NOT_WRITTEN',
+  'JOURNAL_NOT_WRITTEN',
+  'LEASE_NOT_WRITTEN',
   'MIGRATION_NAME_INVALID',
   'MIGRATION_MISSING',
   'MIGRATION_EDITED',

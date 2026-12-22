@@ -33,7 +33,7 @@ export const IBKR_ORDERS_TOOLS = [
 
 /** ibkr-orders' MCP clients. A new client is a reviewed change to this list. */
 export const IBKR_ORDERS_CLIENTS: readonly OrderServiceClient[] = [
-  { name: 'executor-orders-and-venue-quotes', process: 'executor', tools: IBKR_ORDERS_TOOLS, step: '1e', files: [] },
+  { name: 'executor-orders-and-venue-quotes', process: 'executor', tools: IBKR_ORDERS_TOOLS, step: '1e', files: ['services/executor/src/order-service.ts'] },
 ];
 
 /** Files (or directories, ending in /) that name ibkr-orders without being a client of it. */
@@ -53,6 +53,15 @@ export const NOT_CLIENTS: Readonly<Record<string, string>> = {
   'tests/guards/paper-egress-allowlists-hold-no-live-host.test.ts': 'the guard over its egress block',
   'tests/guards/ibkr-read-clients-are-declared.test.ts': "names its client-token guard among ibkr-read's non-clients",
   'tests/guards/alpaca-read-clients-are-declared.test.ts': "names its client-token guard among alpaca-read's non-clients",
+  'services/executor/src/restart-window.ts': "the Executor's twin of its restart window (it connects through order-service.ts)",
+  'services/executor/src/restart-window.test.ts': 'the twin agrees with its restart-window vectors',
+  'services/executor/src/venue-quote.ts': 'prices from the get_quotes answer read through order-service.ts',
+  'packages/runtime/src/config/schemas/executor.ts': "the Executor's configuration section for its endpoint",
+  'packages/runtime/src/config/check.ts': "reads the Executor's endpoint keys into its configuration",
+  'deploy/config/executor-paper.yaml': "the paper Executor's endpoint (host, port, timeouts)",
+  'deploy/config/executor-live.yaml': "the live Executor's endpoint (host, port, timeouts)",
+  'deploy/config/dev/executor-paper.yaml': "the dev Executor's endpoint (the fake broker stands in)",
+  'tests/helpers/runtime-config.ts': "the Executor's configuration fixture",
 };
 
 const CLIENT_PROCESS = 'executor';
@@ -108,6 +117,7 @@ describe('planted failures', () => {
 
   test('an undeclared client is reported, the worker or the Validator included', () => {
     const planted = files({
+      'services/executor/src/order-service.ts': '// ibkr-orders',
       'apps/worker/src/jobs/close.ts': "connect('ibkr-orders-paper', 7431)",
       'services/validator/src/venue.ts': "const host = 'ibkr_orders';",
     });

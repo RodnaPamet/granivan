@@ -12,6 +12,9 @@ import { refusalOf } from '../helpers/db/refusal.ts';
 
 jest.setTimeout(30_000);
 
+/** The Executor's test accounts (Step 1e, seed-paper.sql), one per test file. */
+const EXECUTOR_FIXTURES = ['sender-1', 'sender-2', 'sender-3', 'sender-4', 'sender-5', 'sender-6'];
+
 const ALIAS_ONLY = ['worker', 'desk', 'validator_review', 'model_read'] as const;
 
 describe.each(ALIAS_ONLY)('%s on paper', (base) => {
@@ -23,7 +26,7 @@ describe.each(ALIAS_ONLY)('%s on paper', (base) => {
       const rows = await c.query<{ account_id: string; alias: string; binding: string }>(
         'SELECT account_id, alias, binding FROM public.account ORDER BY alias',
       );
-      expect(rows.map((r) => r.alias)).toEqual(['fixture-1', 'fixture-2', 'fixture-3', 'fixture-4', 'fixture-5', 'fixture-6', 'fixture-7', 'fixture-8']);
+      expect(rows.map((r) => r.alias)).toEqual(['fixture-1', 'fixture-2', 'fixture-3', 'fixture-4', 'fixture-5', 'fixture-6', 'fixture-7', 'fixture-8', ...EXECUTOR_FIXTURES]);
       for (const r of rows) expect([r.account_id, r.binding]).toEqual([expect.stringMatching(ACCOUNT_ID_RE), 'PAPER']);
     } finally {
       await c.close();
@@ -34,7 +37,7 @@ describe.each(ALIAS_ONLY)('%s on paper', (base) => {
     const db = dbClientAs(base, 'paper');
     try {
       const visible = await db.transaction((tx) => AccountRepository.listVisible(tx));
-      expect(visible).toHaveLength(8);
+      expect(visible).toHaveLength(14);
       expect(Object.keys(visible[0] ?? {}).sort()).toEqual(['accountId', 'alias', 'binding']);
       let state: string | null = 'not refused';
       try {

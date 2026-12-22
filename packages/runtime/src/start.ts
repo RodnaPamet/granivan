@@ -95,6 +95,11 @@ export interface ExtendContext extends StartContext {
   readonly dbOptions: DbClientOptions;
   readonly log: Logger;
   readonly metrics: MetricSink;
+  /**
+   * Step 1e: this process's spool writer (null without a ledger section). The Executor seals
+   * an exit's record here when the ledger is unwritable (G25); `seal` resolves after fsync.
+   */
+  readonly spool: SpoolWriter | null;
 }
 
 /** A process's own work on top of the runtime's (the worker's queue, Step 0f). */
@@ -355,7 +360,7 @@ export async function runStart(o: RunStartOptions): Promise<StartOutcome> {
       }
       // 13b.
       if (o.extend !== undefined) {
-        const ext = await o.extend({ ...ctx, config, binding, db, dbOptions, log, metrics, clock });
+        const ext = await o.extend({ ...ctx, config, binding, db, dbOptions, log, metrics, clock, spool: writer });
         checks.push(...ext.checks);
         closers.push(async () => {
           await ext.stopTakingWork();

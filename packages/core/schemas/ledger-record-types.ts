@@ -27,4 +27,8 @@ export const LEDGER_RECORD_TYPE_TABLE = [
   // vendor_blob_ibkr row named in payload_refs (D39, G43).
   { type: 'validator.verdict', schemaVersion: 1, schema: 'verdict' },
   { type: 'validator.ticket', schemaVersion: 1, schema: 'signed-ticket' },
+  // Step 1e: the order as the Executor sends it, sealed on the account's chain (or fsynced in
+  // the spool, for an exit while the ledger is unwritable) before the broker sees it (G6, G25).
+  // The IBKR VenueQuote that priced it is a vendor_blob_ibkr row named in payload_refs (G43).
+  { type: 'executor.order', schemaVersion: 1, schema: 'executor-order' },
 ] as const satisfies readonly LedgerRecordTypeEntry[];

@@ -159,6 +159,24 @@ export interface ValidatorConfig {
   };
 }
 
+/**
+ * The Executor's section (Step 1e). The tick stays a decimal string here; services/executor
+ * parses it into its own Price (G1).
+ */
+export interface ExecutorConfig {
+  readonly accountAlias: string;
+  readonly pollIntervalMs: number;
+  readonly batchLimit: number;
+  readonly leaseTtlMs: number;
+  readonly ibkrOrders: { readonly host: string; readonly port: number; readonly connectTimeoutMs: number; readonly callTimeoutMs: number };
+  readonly hardCapsFile: string;
+  readonly quoteMaxAgeMs: number;
+  readonly limitTick: string;
+  /** §6.4.5 point 1's policy key: no code default. */
+  readonly exitReconMaxAgeSeconds: number;
+  readonly gatewayRestart: { readonly timeEt: string; readonly windowBeforeMinutes: number; readonly windowAfterMinutes: number };
+}
+
 export interface OrderPathConfig extends CommonConfig {
   readonly kind: 'order-path';
   readonly binding: Binding;
@@ -171,6 +189,8 @@ export interface OrderPathConfig extends CommonConfig {
   readonly cycle: WorkerCycleConfig | null;
   /** Present for the validator (Step 1d). */
   readonly validator: ValidatorConfig | null;
+  /** Present for the executor (Step 1e). */
+  readonly executor: ExecutorConfig | null;
 }
 
 export interface DeskConfig extends CommonConfig {
@@ -346,6 +366,25 @@ function validatorOf(d: Record<string, unknown>): ValidatorConfig | null {
   };
 }
 
+function executorOf(d: Record<string, unknown>): ExecutorConfig | null {
+  const x = d['executor'] as Record<string, unknown> | undefined;
+  if (x === undefined) return null;
+  const o = x['ibkr_orders'] as Record<string, string | number>;
+  const r = x['gateway_restart'] as Record<string, string | number>;
+  return {
+    accountAlias: x['account_alias'] as string,
+    pollIntervalMs: x['poll_interval_ms'] as number,
+    batchLimit: x['batch_limit'] as number,
+    leaseTtlMs: x['lease_ttl_ms'] as number,
+    ibkrOrders: { host: o['host'] as string, port: o['port'] as number, connectTimeoutMs: o['connect_timeout_ms'] as number, callTimeoutMs: o['call_timeout_ms'] as number },
+    hardCapsFile: x['hard_caps_file'] as string,
+    quoteMaxAgeMs: x['quote_max_age_ms'] as number,
+    limitTick: x['limit_tick'] as string,
+    exitReconMaxAgeSeconds: x['exit_recon_max_age_s'] as number,
+    gatewayRestart: { timeEt: r['time_et'] as string, windowBeforeMinutes: r['window_before_minutes'] as number, windowAfterMinutes: r['window_after_minutes'] as number },
+  };
+}
+
 /** A fraction or price key written as all zeros ("0.000"). */
 const isZeroText = (t: string): boolean => /^0(\.0+)?$/.test(t);
 
@@ -505,6 +544,15 @@ export function checkProcessConfig(i: ConfigInputs, opts: CheckOptions = {}): Pr
       });
     }
   }
+  // Step 1e: the entry limit's tick is above zero, and the lease outlives at least two polls
+  // (a lease that lapses between polls would let a second Executor take it mid-run).
+  const ex = d['executor'] as Record<string, unknown> | undefined;
+  if (ex !== undefined) {
+    if (isZeroText(ex['limit_tick'] as string)) refuse('CONFIG_REFUSED', 'executor.limit_tick must be above zero', { keyPath: 'executor.limit_tick' });
+    if ((ex['lease_ttl_ms'] as number) <= 2 * (ex['poll_interval_ms'] as number)) {
+      refuse('CONFIG_REFUSED', 'executor.lease_ttl_ms must exceed 2 x executor.poll_interval_ms', { keyPath: 'executor.lease_ttl_ms' });
+    }
+  }
   const ledgerRaw = d['ledger'] as Record<string, number | string> | undefined;
   if (ledgerRaw !== undefined) {
     const db = d['database'] as Record<string, number>;
@@ -557,6 +605,7 @@ export function checkProcessConfig(i: ConfigInputs, opts: CheckOptions = {}): Pr
     queue: queueOf(d),
     cycle: cycleOf(d),
     validator: validatorOf(d),
+    executor: executorOf(d),
     ledger:
       ledgerRaw === undefined
         ? null

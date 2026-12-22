@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "binding": {
+      "type": "string",
+      "enum": [
+        "paper",
+        "live"
+      ]
+    },
+    "venue": {
+      "type": "string",
+      "const": "ibkr"
+    },
+    "account_alias": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,31}$"
+    },
+    "defined_risk_only": {
+      "type": "boolean",
+      "const": true
+    },
+    "max_loss_per_trade": {
+      "type": "object",
+      "properties": {
+        "amount": {
+          "type": "string",
+          "pattern": "^((0|[1-9][0-9]*)(\\.[0-9]+)?|-([1-9][0-9]*(\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*))$",
+          "x-granivan-kind": "money"
+        },
+        "currency": {
+          "type": "string",
+          "enum": [
+            "USD",
+            "EUR"
+          ]
+        }
+      },
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "additionalProperties": false,
+      "title": "MoneyForm"
+    },
+    "max_contracts": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "universe": {
+      "minItems": 1,
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z0-9][A-Z0-9.]{0,15}$"
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "binding",
+    "venue",
+    "account_alias",
+    "defined_risk_only",
+    "max_loss_per_trade",
+    "max_contracts",
+    "universe"
+  ],
+  "additionalProperties": false,
+  "title": "HardCapsBody"
+}

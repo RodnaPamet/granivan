@@ -1,0 +1,85 @@
+// Step 1e: the Executor's tables (§4.8, §6.4.1, §6.4.2; G6, G7, G8, G38). The transition
+// table, the stamps and the one-working-exit index are the migration's.
+
+/// @scope binding
+model SenderLease {
+  venue     String
+  binding   String
+  holder    String
+  epoch     BigInt
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+  renewedAt DateTime @map("renewed_at") @db.Timestamptz(6)
+
+  @@id([venue, binding], map: "sender_lease_pkey")
+  @@map("sender_lease")
+}
+
+/// @scope binding
+model RestoreEpoch {
+  binding String   @id
+  epoch   Int
+  setAt   DateTime @map("set_at") @db.Timestamptz(6)
+
+  @@map("restore_epoch")
+}
+
+/// @scope account
+model OrderJournal {
+  clientOrderId     String              @id @map("client_order_id")
+  accountId         String              @map("account_id")
+  account           Account             @relation(fields: [accountId], references: [accountId], onDelete: Restrict, onUpdate: Restrict)
+  binding           String
+  venue             String
+  intent            String
+  ticketId          String?             @unique(map: "order_journal_ticket_once") @map("ticket_id")
+  ticket            Ticket?             @relation(fields: [ticketId], references: [ticketId], onDelete: Restrict, onUpdate: Restrict)
+  exitIntentHash    String?             @map("exit_intent_hash")
+  structureId       String              @map("structure_id")
+  origin            String
+  orderBody         String              @map("order_body")
+  venueQuoteSha256  String?             @map("venue_quote_sha256")
+  preSendPositions  String              @map("pre_send_positions")
+  senderEpoch       BigInt              @map("sender_epoch")
+  restoreEpoch      Int                 @map("restore_epoch")
+  state             String
+  reservedAt        DateTime            @map("reserved_at") @db.Timestamptz(6)
+  sendAttemptedAt   DateTime?           @map("send_attempted_at") @db.Timestamptz(6)
+  updatedAt         DateTime            @map("updated_at") @db.Timestamptz(6)
+  events            OrderJournalEvent[]
+
+  @@index([accountId, state, reservedAt], map: "order_journal_account_state")
+  @@map("order_journal")
+}
+
+/// @scope account
+/// @append-only
+model OrderJournalEvent {
+  eventId       String       @id @default(dbgenerated("gen_random_uuid()")) @map("event_id") @db.Uuid
+  accountId     String       @map("account_id")
+  account       Account      @relation(fields: [accountId], references: [accountId], onDelete: Restrict, onUpdate: Restrict)
+  clientOrderId String       @map("client_order_id")
+  order         OrderJournal @relation(fields: [clientOrderId], references: [clientOrderId], onDelete: Restrict, onUpdate: Restrict)
+  kind          String
+  fromState     String?      @map("from_state")
+  toState       String?      @map("to_state")
+  evidence      String
+  recordedAt    DateTime     @map("recorded_at") @db.Timestamptz(6)
+
+  @@index([accountId, clientOrderId, recordedAt], map: "order_journal_event_account_order")
+  @@index([clientOrderId], map: "order_journal_event_order")
+  @@map("order_journal_event")
+}
+
+/// @scope account
+/// @append-only
+model ExecutorTicketRefusal {
+  ticketId  String   @id @map("ticket_id")
+  ticket    Ticket   @relation(fields: [ticketId], references: [ticketId], onDelete: Restrict, onUpdate: Restrict)
+  accountId String   @map("account_id")
+  account   Account  @relation(fields: [accountId], references: [accountId], onDelete: Restrict, onUpdate: Restrict)
+  code      String
+  refusedAt DateTime @map("refused_at") @db.Timestamptz(6)
+
+  @@index([accountId, refusedAt], map: "executor_ticket_refusal_account_refused")
+  @@map("executor_ticket_refusal")
+}

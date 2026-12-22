@@ -32,6 +32,8 @@ model Ticket {
   maxLossMinor BigInt       @map("max_loss_minor")
   issuedAt     DateTime     @map("issued_at") @db.Timestamptz(6)
   consumed     TicketNonce[]
+  journal      OrderJournal?
+  refusal      ExecutorTicketRefusal?
 
   @@unique([nonce, accountId], map: "ticket_nonce_account")
   @@index([accountId, expiresAt], map: "ticket_account_expires")

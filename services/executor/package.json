@@ -6,6 +6,10 @@
   "type": "module",
   "main": "src/index.ts",
   "dependencies": {
-    "@granivan/runtime": "0.0.0"
+    "@granivan/core": "0.0.0",
+    "@granivan/db": "0.0.0",
+    "@granivan/ledger": "0.0.0",
+    "@granivan/runtime": "0.0.0",
+    "zod": "4.6.7"
   }
 }

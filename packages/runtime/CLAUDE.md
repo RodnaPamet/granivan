@@ -69,7 +69,12 @@ rules that bind this directory. A new rule that binds it goes here.
   the Validator's signer loop (`services/validator/src/extension.ts`) use it. The
   Validator has a `ledger` section and a `validator` section (account alias, poll,
   `ticket_ttl_s`, its ibkr-read endpoint, the D34 envelope and the check policy; every key
-  required, cross-key rules: no zero limit, per-trade below the one-lot floor).
+  required, cross-key rules: no zero limit, per-trade below the one-lot floor). Since Step
+  1e the Executor has an `executor` section (account alias, poll, batch, `lease_ttl_ms`,
+  its ibkr-orders endpoint, `hard_caps_file`, `quote_max_age_ms`, `limit_tick`,
+  `exit_recon_max_age_s`, the gateway's restart window; cross-key: a tick above zero and a
+  lease longer than two polls) and the `finish_or_release_job_ms` stage, and
+  `ExtendContext.spool` hands an extension the process's spool writer (null without one).
 - The process logger writes JSON lines to stderr at `warn` and above; its metrics sink is
   the no-op one until Step 7f.
 

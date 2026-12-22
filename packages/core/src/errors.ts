@@ -60,6 +60,10 @@ const ORDER_PATH_CODES = [
   'SNAPSHOT_ID_MISMATCH', 'MODEL_SLOT_ABOVE_SHADOW',
   // Step 1d: the Validator signer and the ticket keys (validator and executor readiness).
   'SNAPSHOT_STALE', 'TICKET_KEY_INVALID', 'TICKET_PUBLIC_KEY_ABSENT', 'QUOTE_MISSING', 'IBKR_CONTRACT_ID_ABSENT',
+  // Step 1e: the Executor (the cycle record's seal, the journal's transition table, the
+  // hard-caps file, and an order whose outcome is not known: its page and its trigger code).
+  'CYCLE_RECORD_NOT_SEALED', 'JOURNAL_STATE_CONFLICT', 'JOURNAL_TRANSITION_INVALID', 'HARD_CAPS_UNVERIFIED',
+  'ORDER_OUTCOME_UNKNOWN',
 ] as const;
 
 /** Codes of libraries and tools no order-path process raises (each listed in its package's CLAUDE.md). */
@@ -85,6 +89,10 @@ const TOOL_CODES = [
   // queue (G48), so none of these is a §6.3.1 row.
   'JOB_CLASS_NOT_ENQUEUABLE', 'JOB_HANDLER_FAILED', 'JOB_IDEMPOTENCY_KEY_MISSING', 'JOB_OUTCOME_LOST', 'JOB_PAYLOAD_INVALID',
   'QUEUE_SCHEMA_MISMATCH', 'QUEUE_START_FAILED', 'SHUTDOWN_STAGE_TIMEOUT', 'WORKER_STALE',
+  // packages/db (Step 1e): the Executor's journal and lease writes.
+  'JOURNAL_NOT_WRITTEN', 'LEASE_NOT_WRITTEN',
+  // apps/console (Step 1e): the host-console CLI, run by the owner, never a process.
+  'CONSOLE_ARGS_INVALID', 'HARD_CAPS_KEY_UNSAFE',
 ] as const;
 
 export type ErrorCode = (typeof ORDER_PATH_CODES)[number] | (typeof TOOL_CODES)[number];
