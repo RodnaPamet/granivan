@@ -102,8 +102,9 @@ describe.each(['paper'] as const)('trading_trigger in the %s clone', (binding) =
     }
   });
 
-  // Step 1g0 (item 7, OD-88): worker places a hold and cannot clear, read, delete or forge one.
-  test('worker inserts a hold, stamped by the database, and is refused when it clears, reads or deletes one', async () => {
+  // Step 1g0 (item 7, OD-88): worker places a hold and cannot clear, delete or forge one; it
+  // reads the held rows (the owner's ruling of 2026-12-22) so it places a code once.
+  test('worker inserts a hold, stamped by the database, reads it, and is refused when it clears or deletes one', async () => {
     const worker = await connectAs('worker', binding);
     const executor = await connectAs('executor', binding);
     try {
@@ -117,11 +118,13 @@ describe.each(['paper'] as const)('trading_trigger in the %s clone', (binding) =
       expect(rows.map((r) => [r.held_by, r.cleared_at])).toEqual([[`worker_${binding}`, null]]);
       const id = rows[0]?.trigger_id ?? '';
       const refused = async (text: string, values: unknown[]) => worker.query(text, values).then(() => 'not refused', (err: unknown) => sqlstateOf(err));
-      // The stamps are not the worker's; nor is a clear, a read or a delete.
+      // The worker reads the row it held (SELECT, 2026-12-22), and nothing more of the row is its own.
+      expect(await worker.query<{ code: string }>('SELECT code FROM public.trading_trigger WHERE trigger_id = $1', [id])).toEqual([{ code: 'CALENDAR_NOT_COVERED' }]);
+      // The stamps are not the worker's; nor is a clear or a delete.
       expect(await refused(`INSERT INTO public.trading_trigger (account_id, code, scope, held_by) VALUES ($1, 'CALENDAR_NOT_COVERED', 'ACCOUNT', 'someone')`, [accountId])).toBe('42501');
       expect(await refused(`INSERT INTO public.trading_trigger (account_id, code, scope, cleared_at) VALUES ($1, 'CALENDAR_NOT_COVERED', 'ACCOUNT', now())`, [accountId])).toBe('42501');
       expect(await refused('UPDATE public.trading_trigger SET cleared_at = now() WHERE trigger_id = $1', [id])).toBe('42501');
-      expect(await refused('SELECT code FROM public.trading_trigger WHERE trigger_id = $1', [id])).toBe('42501');
+      expect(await refused('UPDATE public.trading_trigger SET code = code WHERE trigger_id = $1', [id])).toBe('42501');
       expect(await refused('DELETE FROM public.trading_trigger WHERE trigger_id = $1', [id])).toBe('42501');
       expect(await refused('TRUNCATE public.trading_trigger', [])).toBe('42501');
       const after = await executor.query<{ cleared_at: Date | null }>('SELECT cleared_at FROM public.trading_trigger WHERE trigger_id = $1', [id]);

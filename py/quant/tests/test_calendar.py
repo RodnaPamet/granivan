@@ -13,6 +13,7 @@ import json
 import shutil
 from importlib.metadata import files, metadata
 from pathlib import Path
+from typing import Final, cast
 
 import pytest
 
@@ -24,7 +25,8 @@ from granivan_quant.calendar.build import Session, check_facts, merge, quarterly
 from granivan_quant.calendar.library import LibrarySession
 
 COMMITTED = generate.CALENDAR_DIR / generate.TABLE_FILE
-TABLE: SessionTableReader = session_table_from_document(json.loads(COMMITTED.read_text("utf-8")))
+DOC: dict[str, object] = json.loads(COMMITTED.read_text("utf-8"))
+TABLE: SessionTableReader = session_table_from_document(DOC)
 
 
 def _closes(date: str) -> dict[str, tuple[str, str | None]]:
@@ -122,11 +124,40 @@ def test_a_date_outside_the_table_is_not_covered(date: str) -> None:
     assert TABLE.session(CalendarDate.parse(date)).kind == "NOT_COVERED"
 
 
-def test_with_no_ex_dividend_table_entered_every_range_is_not_covered() -> None:
+SSGA_2026: Final = (
+    "https://www.ssga.com/library-content/products/fund-data/etfs/us/distribution/"
+    "SPDR_Dividend_Distribution_Schedule.pdf"
+)
+
+
+def test_spy_2026_ex_dividend_dates_are_entered_with_their_source_and_2027_is_not() -> None:
+    # The owner's ruling of 2026-12-22: Claude transcribes State Street's 2026 schedule (the
+    # quarterly table, SPY's row) and the owner checks each row; 2027 is not yet published.
     got = TABLE.ex_dividend_dates(
+        "SPY", CalendarDate.parse("2026-01-01"), CalendarDate.parse("2026-12-31")
+    )
+    assert (got.kind, [str(d) for d in got.dates]) == (
+        "COVERED",
+        ["2026-03-20", "2026-06-18", "2026-09-18", "2026-12-18"],
+    )
+    window = TABLE.ex_dividend_dates(
         "SPY", CalendarDate.parse("2026-12-14"), CalendarDate.parse("2026-12-18")
     )
-    assert got.kind == "NOT_COVERED"
+    assert (window.kind, [str(d) for d in window.dates]) == ("COVERED", ["2026-12-18"])
+    quiet = TABLE.ex_dividend_dates(
+        "SPY", CalendarDate.parse("2026-12-21"), CalendarDate.parse("2026-12-31")
+    )
+    assert (quiet.kind, quiet.dates) == ("COVERED", ())
+    # A range whose end passes 2026-12-31 is not covered: no 2027 row is entered.
+    past = TABLE.ex_dividend_dates(
+        "SPY", CalendarDate.parse("2026-12-28"), CalendarDate.parse("2027-01-04")
+    )
+    assert past.kind == "NOT_COVERED"
+    # Each committed date names its source and the day it was read.
+    tables = cast(list[dict[str, object]], DOC["ex_dividend"])
+    dates = cast(list[dict[str, str]], tables[0]["dates"])
+    assert {(d["source"], d["retrieved_on"]) for d in dates} == {(SSGA_2026, "2026-12-22")}
+    assert not any("Ex-dividend" in str(u) for u in cast(list[object], DOC["unverified"]))
 
 
 @pytest.mark.parametrize("year", [2026, 2027])
