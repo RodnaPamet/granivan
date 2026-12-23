@@ -1,7 +1,7 @@
 # The dev stack's Python image (Step 1a2): the replay clock, the fake brokers, the fake model
 # servers, the seed command and the smoke test. Development only. The base is pinned by its
 # index digest, on the Python minor every package names, built native linux/arm64 (MH-1).
-FROM --platform=linux/arm64 python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+FROM --platform=linux/arm64 python:3.12.16-slim-trixie@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
 
 ENV UV_PYTHON_DOWNLOADS=never \
     UV_LINK_MODE=copy \
