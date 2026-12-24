@@ -9,7 +9,7 @@ const DIGEST = '@sha256:' + 'a'.repeat(64);
 const wf = (services: string) => parseWorkflow(`jobs:\n  test-ts:\n    runs-on: ubuntu-24.04\n    services:\n${services}`);
 
 test('the pinned reference is PostgreSQL 18.7 by digest', () => {
-  expect(REF).toBe('postgres:18.7-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328');
+  expect(REF).toBe('postgres:18.7-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579');
 });
 
 test('the repository: every Postgres service names it, and test-ts and test-py have one', () => {
