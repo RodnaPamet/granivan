@@ -72,7 +72,7 @@ and [py/devstack](py/devstack/CLAUDE.md).
 
 ## Commands
 
-Node 26.15.0 and uv, as `package.json` and `pyproject.toml` pin them.
+Node 26.15.1 and uv, as `package.json` and `pyproject.toml` pin them.
 
 ```bash
 # Set up (npm ci also points git at .githooks through the prepare script)
