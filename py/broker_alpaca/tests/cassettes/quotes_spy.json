@@ -1,0 +1,42 @@
+{
+  "format": "granivan.alpaca-cassette/1",
+  "values": "synthetic",
+  "source": "Written by hand in the shape of Alpaca's API reference (docs.alpaca.markets/us/reference, read 2026-12-21). No value was recorded from Alpaca: alpaca-py's recordings could not be fetched (Step 1b note).",
+  "interactions": [
+    {
+      "request": {
+        "method": "GET",
+        "host": "data.alpaca.markets",
+        "path": "/v1beta1/options/quotes/latest",
+        "query": {"symbols": "SPY261218P00600000,SPY261218P00590000", "feed": "indicative"}
+      },
+      "response": {
+        "status": 200,
+        "headers": {"Content-Type": "application/json"},
+        "body": {
+          "quotes": {
+            "SPY261218P00600000": {"ap": 1.28, "as": 40, "ax": "C", "bp": 1.21, "bs": 12, "bx": "B", "c": "A", "t": "2026-12-14T15:31:02.123456789Z"}
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "host": "data.alpaca.markets",
+        "path": "/v2/stocks/quotes/latest",
+        "query": {"symbols": "SPY", "feed": "iex"}
+      },
+      "response": {
+        "status": 200,
+        "headers": {"Content-Type": "application/json"},
+        "body": {
+          "currency": "USD",
+          "quotes": {
+            "SPY": {"ap": 602.18, "as": 2, "ax": "V", "bp": 602.1, "bs": 3, "bx": "V", "c": ["R"], "t": "2026-12-14T15:31:01.987654321Z", "z": "B"}
+          }
+        }
+      }
+    }
+  ]
+}

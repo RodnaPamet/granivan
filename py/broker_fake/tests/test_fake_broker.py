@@ -173,6 +173,40 @@ def test_seeded_reads_answer_what_was_seeded(harness: FakeHarness) -> None:
     assert rpc_error(bad_seed) == -32602
 
 
+def test_market_data_carries_its_personalitys_tags_and_the_receipt_time_of_the_answer(
+    harness: FakeHarness,
+) -> None:
+    control = harness.control()
+    assert control is not None
+    contract = fake_contract(600)
+    quote: JsonObject = {
+        "currency": "USD",
+        "bid": "1.10",
+        "ask": "1.20",
+        "bid_size": "5",
+        "ask_size": "7",
+        "quote_time": DEFAULT_START,
+    }
+    stale = {"contract": fake_contract(605), **quote, "quality": "stale"}
+    control.seed(quotes={"option_quotes": [{"contract": contract, **quote}, stale]})
+    client = connect(harness)
+    later = control.advance(seconds=90)
+    tagged, overridden = client.get_quotes([contract, fake_contract(605)], []).option_quotes
+    if harness.personality == "alpaca":
+        # Alpaca's free plan as alpaca-read serves it (AL-25, DV-13, OD-98).
+        expected = ("alpaca", "alpaca_indicative", "ALPACA_MSA", "indicative", True)
+    else:
+        expected = ("ibkr", "ibkr_realtime", "IBKR", "ok", False)
+    got = (tagged.src, tagged.feed.root, tagged.licence.root, tagged.quality.root)
+    assert (*got, tagged.plumbing_only) == expected
+    # Event time is what was seeded; receipt time is the fake's clock when it answered.
+    assert (tagged.quote_time, tagged.receipt_time) == (DEFAULT_START, later)
+    assert overridden.quality.root == "stale"  # a seed may set a record's own tags
+    raw = RawSession(harness.transport())
+    bad = {"contract": contract, **quote, "licence": "NOT_A_CLASS"}
+    assert rpc_error(raw.request("fake/seed", {"chain": [bad]})) == -32602
+
+
 def test_an_order_placed_before_now_is_listed_by_completed_orders_since(
     harness: FakeHarness,
 ) -> None:

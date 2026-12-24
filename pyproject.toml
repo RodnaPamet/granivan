@@ -62,6 +62,8 @@ known-first-party = ["granivan_*"]
 "**/tests/**" = ["S101", "T20"]
 "tests/py/**" = ["S101", "T20"]
 "scripts/**" = ["T20"]
+# Step 1b's hand probes print what the owner pastes into a fact file; run by hand only (G49).
+"py/broker_alpaca/probes/**" = ["T20"]
 # The one reader of the wall clock, and the one importer of the decimal module (G1, G3).
 "py/core/src/granivan_core/clock.py" = ["TID251"]
 "py/core/src/granivan_core/decimals.py" = ["TID251"]

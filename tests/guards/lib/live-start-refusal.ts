@@ -5,6 +5,7 @@ import path from 'node:path';
 import type { ProcessEntry } from '../../../packages/core/src/process-registry.ts';
 import type { SecretsFs } from '../../../packages/runtime/src/config/read.ts';
 import type { RunStartOptions, StartOutcome } from '../../../packages/runtime/src/start.ts';
+import { runPythonChild } from '../../helpers/python-child.ts';
 import { REPO_ROOT } from '../../helpers/repo-files.ts';
 
 export type StartFn = (o: RunStartOptions) => Promise<StartOutcome>;
@@ -63,4 +64,32 @@ export function mainRefusalProblem(mainFile: string, processName: string, boundM
       resolve(null);
     });
   });
+}
+
+export interface PythonBrokerService {
+  readonly name: string;
+  readonly kind: string;
+  readonly binding: string;
+  readonly module: string;
+  readonly secrets: readonly string[];
+}
+
+/** The Python broker services' registry, as granivan_core.broker_services prints it. */
+export async function pythonBrokerServices(run: typeof runPythonChild = runPythonChild): Promise<PythonBrokerService[]> {
+  const r = await run({ module: 'granivan_core.broker_services', args: [], timeoutMs: 60_000 });
+  if (r.code !== 0) throw new Error(`granivan_core.broker_services exited ${String(r.code)}: ${r.stderr.slice(-500)}`);
+  return (JSON.parse(r.stdout) as { services: PythonBrokerService[] }).services;
+}
+
+/**
+ * Starts a Python broker service's module (through the guarded helper) with a live process
+ * name and a configuration file that does not exist. It must exit 64, with
+ * `refused LIVE_NOT_ENABLED` on stderr and nothing on stdout.
+ */
+export async function pythonRefusalProblem(module: string, processName: string, timeoutMs: number): Promise<string | null> {
+  const r = await runPythonChild({ module, args: ['--process', processName, '--config', '/nonexistent/c.yaml'], timeoutMs });
+  if (r.code !== 64) return `${module} ${processName}: exited ${String(r.code)}, not 64`;
+  if (!r.stderr.startsWith('refused LIVE_NOT_ENABLED')) return `${module} ${processName}: stderr is not the LIVE_NOT_ENABLED refusal`;
+  if (r.stdout !== '') return `${module} ${processName}: wrote to stdout before refusing`;
+  return null;
 }

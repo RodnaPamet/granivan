@@ -1,9 +1,15 @@
 [project]
 name = "granivan-broker-alpaca"
 version = "0.0.0"
-description = "granivan: Alpaca read and order services on alpaca-py"
+description = "granivan: the Alpaca market-data read service on alpaca-py (Step 1b); the order service is Phase 17's"
 requires-python = "==3.12.*"
-dependencies = []
+dependencies = [
+    "alpaca-py==0.45.0",
+    "granivan-core",
+]
+
+[tool.uv.sources]
+granivan-core = { workspace = true }
 
 [build-system]
 requires = ["uv_build==0.13.15"]
