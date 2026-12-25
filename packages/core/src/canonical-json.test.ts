@@ -1,5 +1,5 @@
 // Canonical JSON: the TypeScript-only refusals, and properties over generated values.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import {
   CANONICAL_VALUE_REFUSED,
   CanonicalJsonError,
@@ -113,16 +113,16 @@ function reorderKeys(value: unknown, reverse: boolean): unknown {
 }
 
 describe('properties', () => {
-  test('output does not change when keys are inserted in another order', () => {
-    fc.assert(
+  test('output does not change when keys are inserted in another order', async () => {
+    await fc.assert(
       fc.property(canonicalValue, (v) => {
         expect(canonicalJsonText(reorderKeys(v, true))).toBe(canonicalJsonText(v));
       }),
     );
   });
 
-  test('parsing the output and canonicalising again gives the same bytes', () => {
-    fc.assert(
+  test('parsing the output and canonicalising again gives the same bytes', async () => {
+    await fc.assert(
       fc.property(canonicalValue, (v) => {
         const bytes = canonicalJson(v);
         const again = canonicalJson(parseJson(new TextDecoder().decode(bytes)));
@@ -131,8 +131,8 @@ describe('properties', () => {
     );
   });
 
-  test('the output is JSON that JSON.parse reads back to the same value', () => {
-    fc.assert(
+  test('the output is JSON that JSON.parse reads back to the same value', async () => {
+    await fc.assert(
       fc.property(canonicalValue, (v) => {
         expect(JSON.parse(canonicalJsonText(v))).toEqual(v);
       }),

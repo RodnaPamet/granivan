@@ -1,6 +1,6 @@
 // Content ids: the domain tag separates kinds; the ledger record tag is reserved.
 import { createHash } from 'node:crypto';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { canonicalJson } from './canonical-json.ts';
 import { CONTENT_ID_DOMAIN_INVALID, CONTENT_ID_DOMAIN_RESERVED, ContentIdError, contentId } from './content-id.ts';
 
@@ -21,8 +21,8 @@ test('the id is SHA-256 over the tag, one zero byte and the canonical bytes, in 
   expect(expected).toMatch(/^[0-9a-f]{64}$/);
 });
 
-test('two kinds never share an id for the same value', () => {
-  fc.assert(
+test('two kinds never share an id for the same value', async () => {
+  await fc.assert(
     fc.property(fc.dictionary(fc.string(), fc.integer({ min: -1000, max: 1000 }), { maxKeys: 3 }), (value) => {
       expect(contentId('granivan.proposal/1', value)).not.toBe(contentId('granivan.verdict/1', value));
       expect(contentId('granivan.proposal/1', value)).not.toBe(contentId('granivan.proposal/2', value));

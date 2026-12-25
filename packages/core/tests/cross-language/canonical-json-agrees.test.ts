@@ -14,7 +14,7 @@
 //
 // GRANIVAN_CANONICAL_ATTACK_RUNS sets the count (default 1,000, which keeps test-ts fast, G50; the
 // drills workflow runs 10,000) and GRANIVAN_CANONICAL_ATTACK_SEED the seed (default fixed).
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { runPythonChild } from '../../../../tests/helpers/python-child.ts';
 import { CanonicalJsonError, canonicalJson } from '../../src/canonical-json.ts';
 import { ContentIdError, assertContentIdDomain, contentId } from '../../src/content-id.ts';
@@ -296,7 +296,7 @@ describe(`canonical JSON agrees across languages (${String(RUNS)} fast-check cas
   test(
     'every fast-check case gives equal bytes and ids, or the same refusal code, in both languages',
     async () => {
-      const cases = fc.sample(caseArbitrary, { numRuns: RUNS, seed: SEED });
+      const cases = await fc.sample(caseArbitrary, { numRuns: RUNS, seed: SEED });
       const reply = await python({ op: 'evaluate', cases });
       const py = reply.results as Result[];
       const found = disagreements(cases, py);

@@ -1,7 +1,7 @@
 // Step 0e item 5: whole-token matching, against the shared vectors (Python runs the same file).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { REPO_ROOT } from '../../../tests/helpers/repo-files.ts';
 import { bindingTokensIn, endsInBinding, tokensOf, type Binding } from './binding-token.ts';
 
@@ -19,9 +19,9 @@ test.each(cases.map((c) => [JSON.stringify(c.text), c] as const))('token vector 
   for (const b of ['paper', 'live'] as const) expect(endsInBinding(c.text, b)).toBe(c.ends_in === b);
 });
 
-test('a name of non-binding words plus -paper ends in paper and carries only paper (property)', () => {
+test('a name of non-binding words plus -paper ends in paper and carries only paper (property)', async () => {
   const word = fc.stringMatching(/^[a-z][a-z0-9]{0,8}$/).filter((w) => w !== 'paper' && w !== 'live');
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(word, { minLength: 1, maxLength: 5 }), fc.constantFrom('-', '_', '.'), (words, sep) => {
       const name = `${words.join(sep)}-paper`;
       expect(endsInBinding(name, 'paper')).toBe(true);

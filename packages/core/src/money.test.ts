@@ -2,7 +2,7 @@
 // properties over generated values (fast-check), the fixtures' settlement times (H4),
 // the tick scale read from the table and nothing else (H5), canonical JSON refusing the
 // instances, coercion refused at run time, and the package surface.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import tickTablesDoc from '../../../evals/money/tick-tables.json';
 import { CANONICAL_VALUE_REFUSED, canonicalJson } from './canonical-json.ts';
 import { ContractId, notional } from './contract-id.ts';
@@ -32,8 +32,8 @@ const decimal = fc
   .map(([u, s]) => Dec.fromUnscaled(u, s));
 
 describe('Money properties on minor units', () => {
-  test('plus is associative and commutative', () => {
-    fc.assert(
+  test('plus is associative and commutative', async () => {
+    await fc.assert(
       fc.property(minor, minor, minor, (a, b, c) => {
         const [x, y, z] = [a, b, c].map((m) => Money.ofMinor('USD', m)) as [Money<'USD'>, Money<'USD'>, Money<'USD'>];
         expect(x.plus(y).plus(z).equals(x.plus(y.plus(z)))).toBe(true);
@@ -42,8 +42,8 @@ describe('Money properties on minor units', () => {
     );
   });
 
-  test('parse(toCanonical(m)) is m, and the amount string round-trips with no loss', () => {
-    fc.assert(
+  test('parse(toCanonical(m)) is m, and the amount string round-trips with no loss', async () => {
+    await fc.assert(
       fc.property(fc.bigInt({ min: -MONEY_MAX_MINOR, max: MONEY_MAX_MINOR }), fc.constantFrom('USD' as const, 'EUR' as const), (m, c) => {
         const money = Money.ofMinor(c, m);
         const back = Money.parseAs(c, money.toCanonical());
@@ -63,12 +63,12 @@ describe('Money properties on minor units', () => {
 });
 
 describe('Dec properties', () => {
-  test('parse ∘ toString is the identity on domain values', () => {
-    fc.assert(fc.property(decimal, (d) => expect(Dec.parse(d.toString()).equals(d)).toBe(true)));
+  test('parse ∘ toString is the identity on domain values', async () => {
+    await fc.assert(fc.property(decimal, (d) => expect(Dec.parse(d.toString()).equals(d)).toBe(true)));
   });
 
-  test('plus is commutative, and associative where every step is exact', () => {
-    fc.assert(
+  test('plus is commutative, and associative where every step is exact', async () => {
+    await fc.assert(
       fc.property(decimal, decimal, decimal, (a, b, c) => {
         let left: Dec;
         let right: Dec;
@@ -84,7 +84,7 @@ describe('Dec properties', () => {
     );
   });
 
-  test('every result is in the domain or refused with a named code; never rounded to 34 digits', () => {
+  test('every result is in the domain or refused with a named code; never rounded to 34 digits', async () => {
     const wide = fc
       .tuple(fc.bigInt({ min: -(10n ** 34n), max: 10n ** 34n }), fc.integer({ min: 0, max: 34 }))
       .map(([u, s]) => {
@@ -94,7 +94,7 @@ describe('Dec properties', () => {
           return Dec.ONE;
         }
       });
-    fc.assert(
+    await fc.assert(
       fc.property(wide, wide, fc.integer({ min: 0, max: 34 }), fc.constantFrom(...ROUNDING_MODES), (a, b, scale, mode) => {
         const ops = [() => a.plus(b), () => a.minus(b), () => a.times(b), () => a.roundTo(scale, mode), () => (b.isZero() ? a : a.dividedBy(b, scale, mode))];
         for (const op of ops) {
@@ -113,8 +113,8 @@ describe('Dec properties', () => {
     );
   });
 
-  test('roundQuotient agrees with a floor-based oracle for every mode', () => {
-    fc.assert(
+  test('roundQuotient agrees with a floor-based oracle for every mode', async () => {
+    await fc.assert(
       fc.property(fc.bigInt({ min: -(10n ** 12n), max: 10n ** 12n }), fc.bigInt({ min: 1n, max: 10n ** 6n }), fc.boolean(), fc.constantFrom(...ROUNDING_MODES), (n, d0, neg, mode) => {
         const d = neg ? -d0 : d0;
         // The exact quotient as a fraction n/d with d > 0.
@@ -237,8 +237,8 @@ describe('the tick comes from the dated table and from nothing else (H5)', () =>
 });
 
 describe('instants', () => {
-  test('epoch microseconds round-trip through the canonical string', () => {
-    fc.assert(
+  test('epoch microseconds round-trip through the canonical string', async () => {
+    await fc.assert(
       fc.property(fc.bigInt({ min: Instant.MIN.epochMicros, max: Instant.MAX.epochMicros }), (us) => {
         const i = Instant.fromEpochMicros(us);
         expect(Instant.parse(i.toString()).epochMicros).toBe(us);
@@ -247,8 +247,8 @@ describe('instants', () => {
     );
   });
 
-  test('the canonical string agrees with Date where Date is exact (whole milliseconds, years 1970..9999)', () => {
-    fc.assert(
+  test('the canonical string agrees with Date where Date is exact (whole milliseconds, years 1970..9999)', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 253402300799999 }), (ms) => {
         const iso = new Date(ms).toISOString(); // a conversion of a given instant (allowed), as the oracle
         expect(Instant.fromEpochMillis(ms).toString()).toBe(`${iso.slice(0, 23)}000Z`);
