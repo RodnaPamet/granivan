@@ -3,7 +3,7 @@
 // ContractId from ever being built out of a symbol (H6).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import ts from 'typescript';
 import { REPO_ROOT } from '../../../tests/helpers/repo-files.ts';
 import { Dec } from './decimal.ts';
@@ -23,14 +23,14 @@ const symbol: fc.Arbitrary<OccSymbol> = fc.record({
 const same = (a: OccSymbol, b: OccSymbol): boolean =>
   a.root === b.root && a.expiry.equals(b.expiry) && a.right === b.right && a.strike.equals(b.strike);
 
-test.each(SOURCES)('parse(format(s)) is s for source %s', (source) => {
+test.each(SOURCES)('parse(format(s)) is s for source %s', async (source) => {
   const form = OCC_SYMBOL_SOURCE_FORMS[source];
-  fc.assert(fc.property(symbol, (s) => expect(same(parseOccSymbolFrom(source, formatOccSymbol(s, form)), s)).toBe(true)));
+  await fc.assert(fc.property(symbol, (s) => expect(same(parseOccSymbolFrom(source, formatOccSymbol(s, form)), s)).toBe(true)));
 });
 
-test.each(SOURCES)('format(parse(t)) is t for source %s', (source) => {
+test.each(SOURCES)('format(parse(t)) is t for source %s', async (source) => {
   const form = OCC_SYMBOL_SOURCE_FORMS[source];
-  fc.assert(
+  await fc.assert(
     fc.property(symbol, (s) => {
       const text = formatOccSymbol(s, form);
       expect(formatOccSymbol(parseOccSymbolFrom(source, text), form)).toBe(text);

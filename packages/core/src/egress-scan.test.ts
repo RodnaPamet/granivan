@@ -4,7 +4,7 @@
 // py/core/tests/test_egress_scan.py, over the same files.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { EGRESS_DEPTH_RULE, EGRESS_RULE_IDS, EGRESS_SCAN_MAX_DEPTH, EGRESS_UNSCANNABLE_RULE, normaliseForScan, scan } from './egress-scan.ts';
 import { SECRET_RULES } from './generated/secret-patterns.ts';
 
@@ -125,8 +125,8 @@ describe('what it cannot read is a hit, never a pass', () => {
 describe('ids only', () => {
   const jsonValue = fc.jsonValue({ maxDepth: 4 });
 
-  test('every result is a known rule id, sorted and unique, for any JSON value', () => {
-    fc.assert(
+  test('every result is a known rule id, sorted and unique, for any JSON value', async () => {
+    await fc.assert(
       fc.property(jsonValue, (value) => {
         const ids = scan(value);
         expect(ids.every((id) => EGRESS_RULE_IDS.includes(id))).toBe(true);

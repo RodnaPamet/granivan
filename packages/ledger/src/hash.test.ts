@@ -3,7 +3,7 @@
 // writes now.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { contentId } from '@granivan/core';
 import { REPO_ROOT } from '../../../tests/helpers/repo-files.ts';
 import { LEDGER_RECORD_DOMAIN, recordHash, recordHashPreimage, ZERO_HASH, type RecordHashFields } from './hash.ts';
@@ -72,14 +72,14 @@ test('the preimage starts with the raw tag then 0x00: the shape contentId refuse
 
 const textFields = ['type', 'payload', 'payloadRefs'] as const;
 
-test('changing any one field changes the hash (property)', () => {
+test('changing any one field changes the hash (property)', async () => {
   const h0 = recordHash(sample);
-  fc.assert(
+  await fc.assert(
     fc.property(fc.constantFrom(...textFields), fc.string({ minLength: 1 }).filter((s) => s.isWellFormed()), (k, extra) => {
       expect(recordHash({ ...sample, [k]: `${sample[k]}${extra}` })).not.toBe(h0);
     }),
   );
-  fc.assert(
+  await fc.assert(
     fc.property(fc.bigInt({ min: 2n, max: 9_223_372_036_854_775_807n }), (seq) => {
       expect(recordHash({ ...sample, seq })).not.toBe(h0);
     }),
@@ -95,8 +95,8 @@ test('changing any one field changes the hash (property)', () => {
   }
 });
 
-test('moving a byte between adjacent fields changes the hash (the length prefixes work)', () => {
-  fc.assert(
+test('moving a byte between adjacent fields changes the hash (the length prefixes work)', async () => {
+  await fc.assert(
     fc.property(fc.string({ minLength: 2, maxLength: 20 }).filter((s) => s.isWellFormed()), fc.nat(), (s, cut) => {
       const i = 1 + (cut % (s.length - 1));
       const a = recordHash({ ...sample, payload: s.slice(0, i), payloadRefs: s.slice(i) });

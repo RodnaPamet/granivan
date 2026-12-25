@@ -1,7 +1,7 @@
 // Jest runs every *.test.ts file in the TypeScript workspaces and tests/.
 // SWC transforms TypeScript without type-checking it; `npm run typecheck` is the type gate.
 // The ES-module-only packages under node_modules that Jest must transform (Step 0f).
-const ESM_ONLY = ['pg-boss', 'serialize-error', 'non-error', 'rrule-temporal', 'temporal-spec'];
+const ESM_ONLY = ['pg-boss', 'serialize-error', 'non-error', 'rrule-temporal', 'temporal-spec', 'fast-check'];
 
 export default {
   testEnvironment: 'node',
