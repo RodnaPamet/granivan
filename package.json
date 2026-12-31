@@ -53,8 +53,8 @@
   },
   "overrides": {
     "effect": "3.22.6",
-    "glob": "15.0.3",
-    "minimatch": "11.0.12",
+    "glob": "15.0.14",
+    "minimatch": "11.0.26",
     "mysql2": "3.25.0"
   }
 }

@@ -20,8 +20,15 @@ const runs: RunTiming[] = [];
 for (let page = 1; ; page += 1) {
   const out = execFileSync(
     'gh',
-    ['api', `repos/${repo}/actions/workflows/ci.yml/runs?event=pull_request&status=completed&created=>=${since}&per_page=100&page=${page}`],
-    { encoding: 'utf8' },
+    [
+      'api',
+      `repos/${repo}/actions/workflows/ci.yml/runs?event=pull_request&status=completed&created=>=${since}&per_page=100&page=${page}`,
+      // Keep only the three fields read below. A full page of 100 run objects outgrew
+      // execFileSync's default 1 MiB buffer (spawnSync gh ENOBUFS, 2026-12-28).
+      '--jq',
+      '{workflow_runs: [.workflow_runs[] | {id, run_started_at, updated_at}]}',
+    ],
+    { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
   );
   const batch = (JSON.parse(out) as { workflow_runs: { id: number; run_started_at: string; updated_at: string }[] }).workflow_runs;
   for (const r of batch) runs.push({ id: r.id, startedAt: r.run_started_at, updatedAt: r.updated_at });
