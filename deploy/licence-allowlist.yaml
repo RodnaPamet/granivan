@@ -40,25 +40,25 @@ exceptions:
     # these five is a development dependency (package-lock.json marks it dev), reached
     # through jest and eslint; none is copied.
     - package: glob
-      version: "15.0.3"
+      version: "15.0.14"
       licence: BlueOak-1.0.0
       reason: >-
         Development only: jest's config, runtime and reporters use it to find files.
         Pinned in package.json overrides. Permissive; installed, never copied.
     - package: minimatch
-      version: "11.0.12"
+      version: "11.0.26"
       licence: BlueOak-1.0.0
       reason: >-
         Development only: eslint, typescript-eslint and glob use it to match paths.
         Pinned in package.json overrides. Permissive; installed, never copied.
     - package: "@isaacs/nonrecursive-glob-match"
-      version: "1.1.0"
+      version: "1.1.14"
       licence: BlueOak-1.0.0
       reason: >-
         Development only: a dependency of minimatch. Permissive; installed, never
         copied.
     - package: path-scurry
-      version: "4.1.1"
+      version: "4.1.8"
       licence: BlueOak-1.0.0
       reason: >-
         Development only: a dependency of glob. Permissive; installed, never copied.
