@@ -26,7 +26,12 @@ library error, so the library error is not its ``__context__``.
 
 pydantic-settings' environment, ``.env`` and ``secrets_dir`` sources are all off:
 ``settings_customise_sources`` returns ``init_settings`` alone. Python services have no
-live brake yet (spec 2.4.6; Steps 1b and 5a).
+live brake of their own: a broker service runs ``granivan_core.broker_services.begin_start``
+(the brake, G31) before it calls ``load_settings`` (Step 1b).
+
+``load_settings`` checks the secrets and returns the configuration only; a process that
+needs a secret's value reads it after that with ``read_start_secret``, the same reader the
+check used.
 """
 
 from __future__ import annotations
@@ -291,6 +296,25 @@ def _read_declared(root: Path, declared: Sequence[SecretDecl], process: str, nam
     if data is None:
         _refuse("SECRET_FILE_INVALID", f"secret {name} cannot be read", secret_name=name)
     return data
+
+
+def read_start_secret(root: Path, declared: Sequence[SecretDecl], process: str, name: str) -> str:
+    """A start-required secret's value, after ``load_settings`` checked the directory.
+
+    Only a name ``declared`` holds as start-required is read (SECRET_NOT_IN_ZONE
+    otherwise); the bytes are read again and held to the contents rule (1 to 4096 bytes of
+    UTF-8, no NUL, CR or LF), so a file swapped after the check is refused, never used.
+    """
+    raw = _read_declared(root, declared, process, name)
+    text: str | None = None
+    if 1 <= len(raw) <= SECRET_MAX_BYTES and not any(b in (0x00, 0x0A, 0x0D) for b in raw):
+        try:
+            text = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            text = None
+    if text is None:
+        _refuse("SECRET_FILE_INVALID", f"secret {name} is not a valid value", secret_name=name)
+    return text
 
 
 def _snapshot(root: Path, declared: Sequence[SecretDecl], process: str) -> _SecretsSnapshot:

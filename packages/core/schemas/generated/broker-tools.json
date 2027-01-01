@@ -1050,7 +1050,7 @@
       "name": "get_option_chain",
       "kind": "read",
       "status": "APPROVED",
-      "definition_id": "f445cc10ddaf079fef72f70345566006408e01ada20a48a5213e51903e01deb1",
+      "definition_id": "0bfbbfc75591903801d040087495fec89596895a8043e7e82659157bcdc8c2fa",
       "definition": {
         "name": "get_option_chain",
         "description": "One option chain slice: every contract of one underlying and expiry, with its quote.",
@@ -1285,6 +1285,51 @@
                     ],
                     "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
                   },
+                  "src": {
+                    "type": "string",
+                    "enum": [
+                      "alpaca",
+                      "ibkr"
+                    ]
+                  },
+                  "feed": {
+                    "type": "string",
+                    "enum": [
+                      "alpaca_indicative",
+                      "alpaca_iex",
+                      "ibkr_realtime"
+                    ],
+                    "title": "MarketDataFeed"
+                  },
+                  "licence": {
+                    "type": "string",
+                    "enum": [
+                      "OWN",
+                      "IBKR",
+                      "ALPACA_BROKERAGE",
+                      "ALPACA_MSA",
+                      "THETADATA",
+                      "PUBLIC"
+                    ],
+                    "title": "LicenceClass"
+                  },
+                  "quality": {
+                    "type": "string",
+                    "enum": [
+                      "ok",
+                      "stale",
+                      "unavailable",
+                      "indicative"
+                    ],
+                    "title": "DataQuality"
+                  },
+                  "plumbing_only": {
+                    "type": "boolean"
+                  },
+                  "receipt_time": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
+                  },
                   "delta": {
                     "type": [
                       "string",
@@ -1310,6 +1355,12 @@
                   "bid_size",
                   "ask_size",
                   "quote_time",
+                  "src",
+                  "feed",
+                  "licence",
+                  "quality",
+                  "plumbing_only",
+                  "receipt_time",
                   "delta",
                   "implied_volatility"
                 ],
@@ -1337,7 +1388,7 @@
       "name": "get_quotes",
       "kind": "read",
       "status": "APPROVED",
-      "definition_id": "4d5d73bfa59b40a3262091d626d037c090bc65bcd3dccb2d05cfcbc86a8176c1",
+      "definition_id": "f08b2f054976e4c41ae1a118b0ec4e2a21d451d2fd37a8672f6abf9306cd1861",
       "definition": {
         "name": "get_quotes",
         "description": "Quotes for the given contracts and underlyings.",
@@ -1700,6 +1751,51 @@
                       "null"
                     ],
                     "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
+                  },
+                  "src": {
+                    "type": "string",
+                    "enum": [
+                      "alpaca",
+                      "ibkr"
+                    ]
+                  },
+                  "feed": {
+                    "type": "string",
+                    "enum": [
+                      "alpaca_indicative",
+                      "alpaca_iex",
+                      "ibkr_realtime"
+                    ],
+                    "title": "MarketDataFeed"
+                  },
+                  "licence": {
+                    "type": "string",
+                    "enum": [
+                      "OWN",
+                      "IBKR",
+                      "ALPACA_BROKERAGE",
+                      "ALPACA_MSA",
+                      "THETADATA",
+                      "PUBLIC"
+                    ],
+                    "title": "LicenceClass"
+                  },
+                  "quality": {
+                    "type": "string",
+                    "enum": [
+                      "ok",
+                      "stale",
+                      "unavailable",
+                      "indicative"
+                    ],
+                    "title": "DataQuality"
+                  },
+                  "plumbing_only": {
+                    "type": "boolean"
+                  },
+                  "receipt_time": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
                   }
                 },
                 "required": [
@@ -1709,7 +1805,13 @@
                   "ask",
                   "bid_size",
                   "ask_size",
-                  "quote_time"
+                  "quote_time",
+                  "src",
+                  "feed",
+                  "licence",
+                  "quality",
+                  "plumbing_only",
+                  "receipt_time"
                 ],
                 "additionalProperties": false,
                 "title": "OptionQuote"
@@ -1770,6 +1872,51 @@
                       "null"
                     ],
                     "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
+                  },
+                  "src": {
+                    "type": "string",
+                    "enum": [
+                      "alpaca",
+                      "ibkr"
+                    ]
+                  },
+                  "feed": {
+                    "type": "string",
+                    "enum": [
+                      "alpaca_indicative",
+                      "alpaca_iex",
+                      "ibkr_realtime"
+                    ],
+                    "title": "MarketDataFeed"
+                  },
+                  "licence": {
+                    "type": "string",
+                    "enum": [
+                      "OWN",
+                      "IBKR",
+                      "ALPACA_BROKERAGE",
+                      "ALPACA_MSA",
+                      "THETADATA",
+                      "PUBLIC"
+                    ],
+                    "title": "LicenceClass"
+                  },
+                  "quality": {
+                    "type": "string",
+                    "enum": [
+                      "ok",
+                      "stale",
+                      "unavailable",
+                      "indicative"
+                    ],
+                    "title": "DataQuality"
+                  },
+                  "plumbing_only": {
+                    "type": "boolean"
+                  },
+                  "receipt_time": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
                   }
                 },
                 "required": [
@@ -1779,7 +1926,13 @@
                   "ask",
                   "bid_size",
                   "ask_size",
-                  "quote_time"
+                  "quote_time",
+                  "src",
+                  "feed",
+                  "licence",
+                  "quality",
+                  "plumbing_only",
+                  "receipt_time"
                 ],
                 "additionalProperties": false,
                 "title": "UnderlyingQuote"
@@ -2660,7 +2813,7 @@
       "name": "get_market_hours",
       "kind": "read",
       "status": "APPROVED",
-      "definition_id": "04f38bbfa62f1344f8b41afa8afb26ad4f243c66fd78222b0b4242933f30ee9c",
+      "definition_id": "e6f4767433e1d740f8eeb06c6493a439ed81d36e9805269e919f25d752e30cd4",
       "definition": {
         "name": "get_market_hours",
         "description": "The given day's open and close as the broker states them.",
@@ -2714,6 +2867,29 @@
                 "null"
               ],
               "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
+            },
+            "src": {
+              "type": "string",
+              "enum": [
+                "alpaca",
+                "ibkr"
+              ]
+            },
+            "licence": {
+              "type": "string",
+              "enum": [
+                "OWN",
+                "IBKR",
+                "ALPACA_BROKERAGE",
+                "ALPACA_MSA",
+                "THETADATA",
+                "PUBLIC"
+              ],
+              "title": "LicenceClass"
+            },
+            "receipt_time": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
             }
           },
           "required": [
@@ -2722,7 +2898,10 @@
             "date",
             "is_open",
             "open",
-            "close"
+            "close",
+            "src",
+            "licence",
+            "receipt_time"
           ],
           "additionalProperties": false,
           "title": "GetMarketHoursOutput"

@@ -1,0 +1,69 @@
+{
+  "format": "granivan.alpaca-cassette/1",
+  "values": "synthetic",
+  "source": "Written by hand in the shape of Alpaca's API reference (docs.alpaca.markets/us/reference, read 2026-12-21). No value was recorded from Alpaca: alpaca-py's recordings could not be fetched (Step 1b note).",
+  "note": "The contract suite's reads (granivan_core.testing.broker_contract: SUITE_MARKET_DAY, SUITE_EXPIRY), replayed by request.",
+  "interactions": [
+    {
+      "request": {
+        "method": "GET",
+        "host": "data.alpaca.markets",
+        "path": "/v1beta1/options/snapshots/SPY",
+        "query": {"feed": "indicative", "expiration_date": "2026-12-18", "root_symbol": "SPY", "limit": "1000"}
+      },
+      "response": {
+        "status": 200,
+        "headers": {"Content-Type": "application/json"},
+        "body": {
+          "next_page_token": null,
+          "snapshots": {
+            "SPY261218P00600000": {
+              "greeks": {"delta": -0.25, "gamma": 0.012, "rho": -0.0099, "theta": -0.28, "vega": 0.047},
+              "impliedVolatility": 0.187,
+              "latestQuote": {"ap": 1.27, "as": 91, "ax": "B", "bp": 1.2, "bs": 16, "bx": "C", "c": "A", "t": "2026-12-14T15:30:28.046330624Z"}
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "host": "data.alpaca.markets",
+        "path": "/v1beta1/options/quotes/latest",
+        "query": {"symbols": "SPY261218P00600000", "feed": "indicative"}
+      },
+      "response": {
+        "status": 200,
+        "headers": {"Content-Type": "application/json"},
+        "body": {"quotes": {"SPY261218P00600000": {"ap": 1.28, "as": 40, "ax": "C", "bp": 1.21, "bs": 12, "bx": "B", "c": "A", "t": "2026-12-14T15:31:02.123456789Z"}}}
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "host": "data.alpaca.markets",
+        "path": "/v2/stocks/quotes/latest",
+        "query": {"symbols": "SPY", "feed": "iex"}
+      },
+      "response": {
+        "status": 200,
+        "headers": {"Content-Type": "application/json"},
+        "body": {"currency": "USD", "quotes": {"SPY": {"ap": 602.18, "as": 2, "ax": "V", "bp": 602.1, "bs": 3, "bx": "V", "c": ["R"], "t": "2026-12-14T15:31:01.987654321Z", "z": "B"}}}
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "host": "paper-api.alpaca.markets",
+        "path": "/v3/calendar/XNYS",
+        "query": {"start": "2026-12-14", "end": "2026-12-14"}
+      },
+      "response": {
+        "status": 200,
+        "headers": {"Content-Type": "application/json"},
+        "body": {"market": {"acronym": "NYSE", "name": "New York Stock Exchange", "timezone": "America/New_York", "mic": "XNYS"}, "calendar": [{"date": "2026-12-14", "core_start": "2026-12-14T09:30:00-05:00", "core_end": "2026-12-14T16:00:00-05:00", "settlement_date": "2026-12-15"}]}
+      }
+    }
+  ]
+}

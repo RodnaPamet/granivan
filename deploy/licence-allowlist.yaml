@@ -145,3 +145,21 @@ exceptions:
         Metadata names only the classifier "Apache Software License", with no
         version. Its LICENSE is the Apache License 2.0. The Python audit tool of the
         audit job (development only).
+    # Step 1b: alpaca-py 0.45.0 (Apache-2.0, pinned in py/broker_alpaca) brings these two.
+    # Neither is copied into this repository.
+    - package: numpy
+      version: "2.5.5"
+      licence: BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0
+      reason: >-
+        A run-time dependency of alpaca-py, reached through pandas; the read service
+        itself never imports it. Its own code is BSD-3-Clause; Zlib covers two bundled
+        files (libdivide, and dragon4's original), CC0-1.0 one file of the bundled
+        Highway library. Both are permissive and on no copyleft list. Installed, never
+        copied.
+    - package: sseclient-py
+      version: "1.9.0"
+      licence: Apache-2.0
+      reason: >-
+        Metadata names only "Apache Software License v2", which is not an SPDX id. Its
+        LICENSE is the Apache License 2.0 text. A run-time dependency of alpaca-py (its
+        server-sent events client); the read service never calls it.

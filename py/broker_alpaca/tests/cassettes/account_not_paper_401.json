@@ -1,0 +1,12 @@
+{
+  "format": "granivan.alpaca-cassette/1",
+  "values": "synthetic",
+  "source": "Written by hand in the shape of Alpaca's API reference (docs.alpaca.markets/us/reference, read 2026-12-21). No value was recorded from Alpaca: alpaca-py's recordings could not be fetched (Step 1b note).",
+  "note": "Alpaca's paper host refuses keys it did not issue (AL-30): a live account's keys answer 401 there.",
+  "interactions": [
+    {
+      "request": {"method": "GET", "host": "paper-api.alpaca.markets", "path": "/v2/account", "query": {}},
+      "response": {"status": 401, "headers": {"Content-Type": "application/json"}, "body": {"code": 40110000, "message": "request is not authorized"}}
+    }
+  ]
+}

@@ -20,6 +20,13 @@ What it enforces, for both personalities:
 The personalities differ only where a fact row says the brokers differ; each difference
 below names its fact id (docs/facts/). Without a fact they behave alike.
 
+Market data carries the tags its personality's real service stamps (G17, G19, Step 1b),
+``MARKET_DATA_TAGS``: alpaca is Alpaca's free plan read by alpaca-read (``ALPACA_MSA``,
+quality ``indicative``, ``plumbing_only``; AL-25, DV-13, OD-98), ibkr is IBKR's
+real-time API data (``IBKR``, D39). A seed may set a record's tags itself (to test a
+``stale`` or ``unavailable`` record); ``receipt_time`` is always the fake's clock when it
+answers.
+
 Not modelled: cash and buying power do not move with fills (the account is what the test
 seeds); a leg's execution price is the order's net limit on the first leg and zero on the
 others, because the contract states a net price only.
@@ -74,6 +81,48 @@ FINAL: Final = frozenset({"FILLED", "CANCELED", "REPLACED", "REJECTED", "EXPIRED
 _MICROS_PER_SECOND: Final = 1_000_000
 _ZERO: Final = Dec.from_integer(0)
 _HALF_EVEN: Final = RoundingMode.HALF_EVEN
+
+# The tags each personality's market data carries unless a seed sets them (Step 1b): the
+# delivering service, the feed, the licence class (§16), the quality (§4.3) and whether
+# it may only build a plumbing snapshot. alpaca-read reads Alpaca's free plan: the options
+# feed is indicative (AL-25) and the equity feed is IEX's own quote (DV-10); OD-98 makes
+# both ALPACA_MSA and plumbing-only. IBKR's API data is the venue quote (D39).
+MARKET_DATA_TAGS: Final[Mapping[Personality, Mapping[str, JsonObject]]] = {
+    "alpaca": {
+        "option": {
+            "src": "alpaca",
+            "feed": "alpaca_indicative",
+            "licence": "ALPACA_MSA",
+            "quality": "indicative",
+            "plumbing_only": True,
+        },
+        "underlying": {
+            "src": "alpaca",
+            "feed": "alpaca_iex",
+            "licence": "ALPACA_MSA",
+            "quality": "indicative",
+            "plumbing_only": True,
+        },
+        "hours": {"src": "alpaca", "licence": "ALPACA_MSA"},
+    },
+    "ibkr": {
+        "option": {
+            "src": "ibkr",
+            "feed": "ibkr_realtime",
+            "licence": "IBKR",
+            "quality": "ok",
+            "plumbing_only": False,
+        },
+        "underlying": {
+            "src": "ibkr",
+            "feed": "ibkr_realtime",
+            "licence": "IBKR",
+            "quality": "ok",
+            "plumbing_only": False,
+        },
+        "hours": {"src": "ibkr", "licence": "IBKR"},
+    },
+}
 
 # IB-36: IBKR Pro US option commission, USD 0.65 a contract at a premium of 0.10 or more,
 # at least USD 1.00 an order. The fake charges the 0.65 rate on every contract.
@@ -499,7 +548,7 @@ class FakeBroker:
             body: JsonObject = {**self._header(), "underlying": a.underlying, "expiry": a.expiry}
             return UncheckedResult({**body, "entries": cast(list[object], entries)})
         entries = [
-            e
+            self._received(e)
             for e in self.chain
             if _obj(e["contract"])["underlying"] == a.underlying
             and _obj(e["contract"])["expiry"] == a.expiry
@@ -510,6 +559,22 @@ class FakeBroker:
             "expiry": a.expiry,
             "entries": cast(list[object], entries),
         }
+
+    def _tags(self, kind: str) -> JsonObject:
+        return dict(MARKET_DATA_TAGS[self.personality][kind])
+
+    def _received(self, record: JsonObject) -> JsonObject:
+        """A stored market-data record as it leaves: stamped with the fake's receipt time."""
+        return {**record, "receipt_time": self._now().to_canonical()}
+
+    def _tagged(self, model: type[BaseModel], kind: str, value: object) -> JsonObject:
+        """A seeded record with this personality's tags where the seed set none, checked
+        against its contract model; stored without a receipt time (stamped on answer)."""
+        row = {**self._tags(kind), **_params(value)}
+        row["receipt_time"] = self._now().to_canonical()
+        checked = _checked(model, row)
+        del checked["receipt_time"]
+        return checked
 
     def _synthetic_entry(self, underlying: str, expiry: str, strike: int) -> JsonObject:
         return {
@@ -532,6 +597,8 @@ class FakeBroker:
             "bid_size": None,
             "ask_size": None,
             "quote_time": None,
+            **self._tags("option"),
+            "receipt_time": self._now().to_canonical(),
             "delta": None,
             "implied_volatility": None,
         }
@@ -539,9 +606,13 @@ class FakeBroker:
     def _get_quotes(self, args: BaseModel) -> ToolAnswer:
         a = _as(args, GetQuotesInput)
         wanted = {_contract_key(_obj(c.model_dump(mode="json"))) for c in a.contracts}
-        options = [q for q in self.option_quotes if _contract_key(_obj(q["contract"])) in wanted]
+        options = [
+            self._received(q)
+            for q in self.option_quotes
+            if _contract_key(_obj(q["contract"])) in wanted
+        ]
         symbols = set(cast(list[str], a.model_dump(mode="json")["underlyings"]))
-        unders = [q for q in self.underlying_quotes if q["symbol"] in symbols]
+        unders = [self._received(q) for q in self.underlying_quotes if q["symbol"] in symbols]
         return {
             **self._header(),
             "option_quotes": cast(list[object], options),
@@ -584,7 +655,7 @@ class FakeBroker:
         hours = self.market_hours.get(date)
         if hours is None:
             raise ToolFailure("BROKER_CALL_FAILED", "the broker states no hours for that date")
-        return {**self._header(), **hours}
+        return {**self._header(), **self._received(hours)}
 
     def _get_order(self, args: BaseModel) -> ToolAnswer:
         cid = _as(args, GetOrderInput).client_order_id
@@ -826,21 +897,25 @@ class FakeBroker:
                         cast(str, price["currency"]),
                     )
             if "chain" in params:
-                self.chain = [_checked(ChainEntry, e) for e in _list(params["chain"])]
+                self.chain = [self._tagged(ChainEntry, "option", e) for e in _list(params["chain"])]
             if "quotes" in params:
                 quotes = _params(params["quotes"])
                 self.option_quotes = [
-                    _checked(OptionQuote, q) for q in _list(quotes.get("option_quotes", []))
+                    self._tagged(OptionQuote, "option", q)
+                    for q in _list(quotes.get("option_quotes", []))
                 ]
                 self.underlying_quotes = [
-                    _checked(UnderlyingQuote, q) for q in _list(quotes.get("underlying_quotes", []))
+                    self._tagged(UnderlyingQuote, "underlying", q)
+                    for q in _list(quotes.get("underlying_quotes", []))
                 ]
             if "market_hours" in params:
                 hours: dict[str, JsonObject] = {}
                 for h in _list(params["market_hours"]):
-                    row = _checked(GetMarketHoursOutput, {**self._header(), **_params(h)})
+                    stamped = {**self._header(), **self._tags("hours"), **_params(h)}
+                    stamped["receipt_time"] = self._now().to_canonical()
+                    row = _checked(GetMarketHoursOutput, stamped)
                     hours[cast(str, row["date"])] = {
-                        k: v for k, v in row.items() if k not in ("broker", "as_of")
+                        k: v for k, v in row.items() if k not in ("broker", "as_of", "receipt_time")
                     }
                 self.market_hours = hours
         except (ValidationError, DecimalError, TypeError, KeyError) as e:

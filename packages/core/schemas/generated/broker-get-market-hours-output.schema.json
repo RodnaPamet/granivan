@@ -33,6 +33,29 @@
         "null"
       ],
       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
+    },
+    "src": {
+      "type": "string",
+      "enum": [
+        "alpaca",
+        "ibkr"
+      ]
+    },
+    "licence": {
+      "type": "string",
+      "enum": [
+        "OWN",
+        "IBKR",
+        "ALPACA_BROKERAGE",
+        "ALPACA_MSA",
+        "THETADATA",
+        "PUBLIC"
+      ],
+      "title": "LicenceClass"
+    },
+    "receipt_time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
     }
   },
   "required": [
@@ -41,7 +64,10 @@
     "date",
     "is_open",
     "open",
-    "close"
+    "close",
+    "src",
+    "licence",
+    "receipt_time"
   ],
   "additionalProperties": false,
   "title": "GetMarketHoursOutput"

@@ -27,6 +27,14 @@ that binds it goes here.
 - **G7 (MCP).** `mcp/` speaks the broker contract over stdio and over TCP (`serve_tcp`,
   `TcpTransport`, Step 1a2), one line per message both ways; a TCP server serves one client
   at a time and closes a second unanswered (§3.5). No call is resent.
+- **G31, G41 (broker services).** `live_binding.py` holds `LIVE_BINDING_ENABLED = False`,
+  the twin of `packages/core/src/live-binding.ts`, defined once
+  (`tests/py/test_live_binding_enabled_single_definition.py`); only Step 7d lifts it.
+  `broker_services.py` registers every Python broker service per binding (name, module,
+  secrets) and runs the first steps of its start: the arguments, the name, then the brake,
+  before any file is read, with the TypeScript exit table. A new py/broker_* main is
+  registered there, or `tests/guards/every-live-process-refuses.test.ts` fails.
+  `settings.read_start_secret` is the one reader of a secret's value after `load_settings`.
 - **G25.** The ledger client appends; it never edits or deletes a record. It is the twin of
   `packages/ledger` (Step 0d2), and its rules are in
   [packages/ledger/CLAUDE.md](../../packages/ledger/CLAUDE.md): the hash, the spool line, the

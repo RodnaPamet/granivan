@@ -16,6 +16,11 @@
  *   can refuse reads taken at different moments (the torn-snapshot fault).
  * - `preview_order` answers `UNSUPPORTED` where the broker has no preview (Alpaca, AL-7,
  *   OD-14): the caller treats margin as unknown, never as zero (G9).
+ * - Every market-data record (a chain entry, an option or underlying quote, the market
+ *   hours) carries where it came from and what it may be used for (G17, G19, §4.3, Step
+ *   1b): `src` (the broker service that delivered it), `feed`, `licence`, `receipt_time`
+ *   (when the service received it, from its injected clock) beside the event time
+ *   `quote_time`, and for a quote `quality` and `plumbing_only`.
  *
  * The value forms match `Money`, `Price`, `Quantity` and `ContractId`'s `toCanonical()`
  * (src/money.ts, price.ts, quantity.ts, contract-id.ts): the schema checks the shape, and
@@ -26,6 +31,7 @@
 import { z } from 'zod';
 import { CURRENCIES } from '../src/currency.ts';
 import { decimalString } from './decimal.ts';
+import { LicenceClass } from './licence-class.ts';
 
 const INSTANT_TEXT = /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{6}Z$/;
 const DATE_TEXT = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
@@ -182,8 +188,33 @@ export const GetCompletedOrdersInput = z.object({ since: InstantText }).strict()
 export const GetCompletedOrdersOutput = OrdersOutput.meta({ title: 'GetCompletedOrdersOutput' });
 
 /**
+ * The feed that delivered a market-data record (§4.3's `src` examples name feeds; here
+ * `src` names the delivering broker service and `feed` the feed). Closed: a new feed is
+ * one more value, added with the step that first reads it.
+ * - `alpaca_indicative`: Alpaca's free options feed, "not actual OPRA quotes" (AL-25).
+ * - `alpaca_iex`: Alpaca's free equity feed, one exchange's quote, not the consolidated
+ *   NBBO (AL-25, DV-10).
+ * - `ibkr_realtime`: IBKR's real-time market data through the API (the fake broker's
+ *   `ibkr` personality; Step 1b0 reads and names IBKR's delayed or frozen types, if it
+ *   reports them, before refusing them).
+ */
+export const MARKET_DATA_FEEDS = ['alpaca_indicative', 'alpaca_iex', 'ibkr_realtime'] as const;
+export const MarketDataFeed = z.enum(MARKET_DATA_FEEDS).meta({ title: 'MarketDataFeed' });
+/**
+ * A record's quality (§4.3). An indicative free-plan quote is `indicative`, never `ok`
+ * (DV-13); a requested quote the source did not deliver is `unavailable`, with null prices.
+ */
+export const DATA_QUALITIES = ['ok', 'stale', 'unavailable', 'indicative'] as const;
+export const DataQuality = z.enum(DATA_QUALITIES).meta({ title: 'DataQuality' });
+
+/**
  * A quote's prices share one currency, so an absent bid or ask is a null decimal string
  * (a nullable object would be an undiscriminated union, which UI-25 refuses).
+ * `quote_time` is the event time (when the venue or vendor says the quote was true);
+ * `receipt_time` is when the serving broker service received it, from its injected clock
+ * (G3, G17). `plumbing_only` is true for every record from an indicative source (§4.3,
+ * G16): such a record may build a paper snapshot only and never sets a limit price or a
+ * Validator check (DV-13, D39).
  */
 const quoteFields = {
   currency: CurrencyCode,
@@ -192,6 +223,12 @@ const quoteFields = {
   bid_size: QuantityText.nullable(),
   ask_size: QuantityText.nullable(),
   quote_time: InstantText.nullable(),
+  src: BrokerName,
+  feed: MarketDataFeed,
+  licence: LicenceClass,
+  quality: DataQuality,
+  plumbing_only: z.boolean(),
+  receipt_time: InstantText,
 };
 
 export const ChainEntry = z
@@ -268,10 +305,23 @@ export const GetExecutionsOutput = z
 export const GetUntrackedOrdersInput = z.object({ known_client_order_ids: z.array(CLIENT_ORDER_ID).max(10000) }).strict().meta({ title: 'GetUntrackedOrdersInput' });
 export const GetUntrackedOrdersOutput = OrdersOutput.meta({ title: 'GetUntrackedOrdersOutput' });
 
-/** Today's hours as the broker states them (§17 compares them with the session table). */
+/**
+ * Today's hours as the broker states them (§17 compares them with the session table). The
+ * answer is market data too: `src`, `licence` and `receipt_time` say who delivered it,
+ * what it may be used for and when the service received it (G17, G19).
+ */
 export const GetMarketHoursInput = z.object({ date: DateText }).strict().meta({ title: 'GetMarketHoursInput' });
 export const GetMarketHoursOutput = z
-  .object({ ...readHeader, date: DateText, is_open: z.boolean(), open: InstantText.nullable(), close: InstantText.nullable() })
+  .object({
+    ...readHeader,
+    date: DateText,
+    is_open: z.boolean(),
+    open: InstantText.nullable(),
+    close: InstantText.nullable(),
+    src: BrokerName,
+    licence: LicenceClass,
+    receipt_time: InstantText,
+  })
   .strict()
   .meta({ title: 'GetMarketHoursOutput' });
 

@@ -209,6 +209,51 @@
             ],
             "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
           },
+          "src": {
+            "type": "string",
+            "enum": [
+              "alpaca",
+              "ibkr"
+            ]
+          },
+          "feed": {
+            "type": "string",
+            "enum": [
+              "alpaca_indicative",
+              "alpaca_iex",
+              "ibkr_realtime"
+            ],
+            "title": "MarketDataFeed"
+          },
+          "licence": {
+            "type": "string",
+            "enum": [
+              "OWN",
+              "IBKR",
+              "ALPACA_BROKERAGE",
+              "ALPACA_MSA",
+              "THETADATA",
+              "PUBLIC"
+            ],
+            "title": "LicenceClass"
+          },
+          "quality": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "stale",
+              "unavailable",
+              "indicative"
+            ],
+            "title": "DataQuality"
+          },
+          "plumbing_only": {
+            "type": "boolean"
+          },
+          "receipt_time": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"
+          },
           "delta": {
             "type": [
               "string",
@@ -234,6 +279,12 @@
           "bid_size",
           "ask_size",
           "quote_time",
+          "src",
+          "feed",
+          "licence",
+          "quality",
+          "plumbing_only",
+          "receipt_time",
           "delta",
           "implied_volatility"
         ],

@@ -9,6 +9,10 @@ scheduled job, never on a pull request: G49).
 
 - ``BrokerContractSuite`` needs no control channel: it observes state only through the
   broker's own reads (``get_untracked_orders`` with no known ids lists every order).
+- ``MarketDataContractSuite`` needs only the market-data reads (``MARKET_DATA_TOOLS``), so a
+  service of market data only (alpaca-read, Step 1b) runs it as well: every record states
+  who delivered it, its feed, licence class, quality and receipt time, and an indicative
+  or ALPACA_MSA record is never ``ok`` and always plumbing-only (G17, G19, DV-13).
 - ``FakeBrokerFaultSuite`` drives the fake's faults (``fake/configure``) and the gates: an
   unknown remote tool, a changed definition, a readOnlyHint flip. It skips on a harness
   without control.
@@ -29,7 +33,12 @@ import pytest
 from granivan_core.canonical_json import canonical_json_text
 from granivan_core.instant import Instant
 from granivan_core.mcp import jsonrpc
-from granivan_core.mcp.broker import BROKER_TOOL_NAMES, READ_TOOLS, BrokerClient
+from granivan_core.mcp.broker import (
+    BROKER_TOOL_NAMES,
+    MARKET_DATA_TOOLS,
+    READ_TOOLS,
+    BrokerClient,
+)
 from granivan_core.mcp.errors import BrokerContractError, BrokerToolRefusedError
 from granivan_core.mcp.transport import ClientTransport
 
@@ -38,6 +47,12 @@ JsonObject = dict[str, object]
 FAKE_PREFIX: Final = "fake/"
 SUITE_TIMEOUT_MS: Final = 5_000
 EPOCH: Final = "2000-01-01T00:00:00.000000Z"
+# The market day and chain the market-data suite reads (a real service's harness replays
+# recordings of these).
+SUITE_MARKET_DAY: Final = "2026-12-14"
+SUITE_EXPIRY: Final = "2026-12-18"
+# Feeds that are not firm quotes (AL-25, DV-10): a record from one is never quality ok.
+INDICATIVE_FEEDS: Final = frozenset({"alpaca_indicative", "alpaca_iex"})
 
 
 class FakeControl:
@@ -458,6 +473,93 @@ class BrokerContractSuite:
         assert cast(JsonObject, unknown["error"])["code"] == -32602
         other = raw.request("resources/list", {})
         assert cast(JsonObject, other["error"])["code"] == -32601
+
+
+# ---- the market-data suite (any service that serves the market-data reads) --------------
+
+
+def seed_market_data(control: FakeControl, harness: BrokerHarness) -> None:
+    """Untagged records, so the fake stamps its personality's own tags on each."""
+    quote: JsonObject = {
+        "currency": "USD",
+        "bid": "1.10",
+        "ask": "1.20",
+        "bid_size": "5",
+        "ask_size": "7",
+        "quote_time": "2026-12-14T14:29:59.000000Z",
+    }
+    contract = harness.contract(600)
+    control.seed(
+        chain=[{"contract": contract, **quote, "delta": "-0.31", "implied_volatility": "0.18"}],
+        quotes={
+            "option_quotes": [{"contract": contract, **quote}],
+            "underlying_quotes": [{"symbol": "SPY", **quote}],
+        },
+        market_hours=[
+            {
+                "date": SUITE_MARKET_DAY,
+                "is_open": True,
+                "open": "2026-12-14T14:30:00.000000Z",
+                "close": "2026-12-14T21:00:00.000000Z",
+            }
+        ],
+    )
+
+
+def market_data_records(client: BrokerClient, harness: BrokerHarness) -> list[JsonObject]:
+    """Every chain entry and quote of the suite's reads, as JSON."""
+    chain = client.get_option_chain("SPY", SUITE_EXPIRY).model_dump(mode="json")
+    quotes = client.get_quotes([harness.contract(600)], ["SPY"]).model_dump(mode="json")
+    return [
+        *cast(list[JsonObject], chain["entries"]),
+        *cast(list[JsonObject], quotes["option_quotes"]),
+        *cast(list[JsonObject], quotes["underlying_quotes"]),
+    ]
+
+
+class MarketDataContractSuite:
+    """What every market-data read states about where its data came from (G17, G19)."""
+
+    @pytest.fixture(autouse=True)
+    def _market_data(self, harness: BrokerHarness) -> None:
+        control = harness.control()
+        if control is not None:
+            seed_market_data(control, harness)
+
+    def test_every_market_data_record_states_its_source_feed_licence_and_both_times(
+        self, harness: BrokerHarness
+    ) -> None:
+        client = connect(harness, needed=MARKET_DATA_TOOLS)
+        records = market_data_records(client, harness)
+        assert records, "the suite's reads answered no record"
+        for r in records:
+            assert r["src"] == harness.personality
+            assert cast(str, r["feed"]).startswith(f"{harness.personality}_")
+            Instant.parse(r["receipt_time"])
+            if r["quote_time"] is not None:
+                Instant.parse(r["quote_time"])
+            if r["quality"] == "unavailable":
+                assert (r["bid"], r["ask"], r["quote_time"]) == (None, None, None)
+        hours = client.get_market_hours(SUITE_MARKET_DAY).model_dump(mode="json")
+        assert (hours["broker"], hours["src"]) == (harness.personality, harness.personality)
+        Instant.parse(hours["receipt_time"])
+
+    def test_an_indicative_or_alpaca_msa_record_is_never_ok_and_always_plumbing_only(
+        self, harness: BrokerHarness
+    ) -> None:
+        client = connect(harness, needed=MARKET_DATA_TOOLS)
+        for r in market_data_records(client, harness):
+            if r["feed"] in INDICATIVE_FEEDS or r["licence"] == "ALPACA_MSA":
+                assert r["quality"] != "ok", r
+                assert r["plumbing_only"] is True, r
+            if r["licence"] == "IBKR":
+                assert r["src"] == "ibkr"  # IBKR data is IBKR's own venue quote (D39)
+
+    def test_a_market_data_client_needs_no_account_order_or_write_tool(
+        self, harness: BrokerHarness
+    ) -> None:
+        client = connect(harness, needed=MARKET_DATA_TOOLS)
+        assert MARKET_DATA_TOOLS <= set(client.mcp.remote_tools)
 
 
 # ---- the fault suite (the fake broker only) -----------------------------------------------

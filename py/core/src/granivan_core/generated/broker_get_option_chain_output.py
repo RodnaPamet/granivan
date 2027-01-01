@@ -4,7 +4,14 @@ from __future__ import annotations
 
 from typing import Annotated, Literal, TypeAliasType
 
-from pydantic import ConfigDict, Field, StrictStr, StringConstraints
+from pydantic import (
+    ConfigDict,
+    Field,
+    RootModel,
+    StrictBool,
+    StrictStr,
+    StringConstraints,
+)
 
 from granivan_core.schema_base import GeneratedModel
 
@@ -68,6 +75,26 @@ class ContractIdForm(GeneratedModel):
     underlying: Annotated[StrictStr, Field(pattern="^[A-Z0-9][A-Z0-9.]{0,15}$")]
 
 
+class MarketDataFeed(RootModel[Literal["alpaca_indicative", "alpaca_iex", "ibkr_realtime"]]):
+    root: Annotated[
+        Literal["alpaca_indicative", "alpaca_iex", "ibkr_realtime"],
+        Field(title="MarketDataFeed"),
+    ]
+
+
+class LicenceClass(
+    RootModel[Literal["OWN", "IBKR", "ALPACA_BROKERAGE", "ALPACA_MSA", "THETADATA", "PUBLIC"]]
+):
+    root: Annotated[
+        Literal["OWN", "IBKR", "ALPACA_BROKERAGE", "ALPACA_MSA", "THETADATA", "PUBLIC"],
+        Field(title="LicenceClass"),
+    ]
+
+
+class DataQuality(RootModel[Literal["ok", "stale", "unavailable", "indicative"]]):
+    root: Annotated[Literal["ok", "stale", "unavailable", "indicative"], Field(title="DataQuality")]
+
+
 class ChainEntry(GeneratedModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -100,6 +127,15 @@ class ChainEntry(GeneratedModel):
     ]
     quote_time: Annotated[
         StrictStr | None,
+        Field(pattern="^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"),
+    ]
+    src: Literal["alpaca", "ibkr"]
+    feed: Annotated[MarketDataFeed, Field(title="MarketDataFeed")]
+    licence: Annotated[LicenceClass, Field(title="LicenceClass")]
+    quality: Annotated[DataQuality, Field(title="DataQuality")]
+    plumbing_only: StrictBool
+    receipt_time: Annotated[
+        StrictStr,
         Field(pattern="^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"),
     ]
     delta: Annotated[

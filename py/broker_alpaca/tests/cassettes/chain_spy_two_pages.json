@@ -1,0 +1,53 @@
+{
+  "format": "granivan.alpaca-cassette/1",
+  "values": "synthetic",
+  "source": "Written by hand in the shape of Alpaca's API reference (docs.alpaca.markets/us/reference, read 2026-12-21). No value was recorded from Alpaca: alpaca-py's recordings could not be fetched (Step 1b note).",
+  "interactions": [
+    {
+      "request": {
+        "method": "GET",
+        "host": "data.alpaca.markets",
+        "path": "/v1beta1/options/snapshots/SPY",
+        "query": {"feed": "indicative", "expiration_date": "2026-12-18", "root_symbol": "SPY", "limit": "1000"}
+      },
+      "response": {
+        "status": 200,
+        "headers": {"Content-Type": "application/json", "X-RateLimit-Limit": "200", "X-RateLimit-Remaining": "199"},
+        "body": {
+          "next_page_token": "PAGE2-SPY261218P00600000",
+          "snapshots": {
+            "SPY261218P00600000": {
+              "greeks": {"delta": -0.2512304109871954, "gamma": 0.0124142640487128, "rho": -0.0099107390325490, "theta": -0.2847623059595503, "vega": 0.0475405208344987},
+              "impliedVolatility": 0.1872405712050441,
+              "latestQuote": {"ap": 1.27, "as": 91, "ax": "B", "bp": 1.2, "bs": 16, "bx": "C", "c": "A", "t": "2026-12-14T15:30:28.046330624Z"},
+              "latestTrade": {"c": "I", "p": 1.23, "s": 1, "t": "2026-12-14T15:12:32.589554432Z", "x": "A"}
+            },
+            "SPY261218C00600000": {
+              "greeks": {"delta": 0.7487695890128046, "gamma": 0.0124142640487128, "rho": 0.0199107390325490, "theta": -0.3047623059595503, "vega": 0.0475405208344987},
+              "impliedVolatility": 1.5e-1,
+              "latestQuote": {"ap": 14.35, "as": 5, "ax": "N", "bp": 0, "bs": 0, "bx": " ", "c": "A", "t": "2026-12-14T15:30:27.000000001Z"}
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "host": "data.alpaca.markets",
+        "path": "/v1beta1/options/snapshots/SPY",
+        "query": {"feed": "indicative", "expiration_date": "2026-12-18", "root_symbol": "SPY", "limit": "1000", "page_token": "PAGE2-SPY261218P00600000"}
+      },
+      "response": {
+        "status": 200,
+        "headers": {"Content-Type": "application/json"},
+        "body": {
+          "next_page_token": null,
+          "snapshots": {
+            "SPY261218P00590500": {}
+          }
+        }
+      }
+    }
+  ]
+}

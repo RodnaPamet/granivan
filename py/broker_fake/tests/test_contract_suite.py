@@ -7,7 +7,11 @@ import pytest
 
 from granivan_broker_fake.broker import PERSONALITIES
 from granivan_broker_fake.harness import FakeHarness
-from granivan_core.testing.broker_contract import BrokerContractSuite, FakeBrokerFaultSuite
+from granivan_core.testing.broker_contract import (
+    BrokerContractSuite,
+    FakeBrokerFaultSuite,
+    MarketDataContractSuite,
+)
 
 
 @pytest.fixture(params=PERSONALITIES)
@@ -20,4 +24,8 @@ class TestFakeBrokerContract(BrokerContractSuite):
 
 
 class TestFakeBrokerFaults(FakeBrokerFaultSuite):
+    pass
+
+
+class TestFakeBrokerMarketData(MarketDataContractSuite):
     pass

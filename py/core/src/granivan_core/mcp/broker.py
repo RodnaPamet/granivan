@@ -42,6 +42,11 @@ BROKER_TOOLS_FORMAT: Final = "granivan.broker-tools/1"
 BROKER_TOOL_NAMES: Final[tuple[str, ...]] = tuple(row[0] for row in BROKER_TOOL_TABLE)
 READ_TOOLS: Final[frozenset[str]] = frozenset(r[0] for r in BROKER_TOOL_TABLE if r[1] == "read")
 WRITE_TOOLS: Final[frozenset[str]] = frozenset(r[0] for r in BROKER_TOOL_TABLE if r[1] == "write")
+# The market-data reads (Step 1b): what a read service of market data only serves
+# (alpaca-read, OD-98), and what MarketDataContractSuite checks.
+MARKET_DATA_TOOLS: Final[frozenset[str]] = frozenset(
+    {"get_option_chain", "get_quotes", "get_market_hours"}
+)
 BROKER_TOOL_MODELS: Final[Mapping[str, tuple[type[BaseModel], type[BaseModel]]]] = {
     name: (inp, out) for name, _kind, inp, out in BROKER_TOOL_TABLE
 }

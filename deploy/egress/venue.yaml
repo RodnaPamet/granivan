@@ -1,0 +1,15 @@
+# The VENUE zone's egress allowlist (architecture §3.2, G29): one block per service, each
+# entry an exact host:443 pair. A service with no block, or an empty one, may reach no host.
+# Step 7b's egress proxy reads this file and admits only these pairs; until then
+# alpaca-read refuses every other host itself (py/broker_alpaca endpoints.py), and
+# py/broker_alpaca/tests/test_egress.py holds that list and this block equal.
+# tests/guards/paper-egress-allowlists-hold-no-live-host.test.ts: no live host in a paper block.
+
+# Step 1b: Alpaca's market-data host, and its paper trading host for the start's account
+# check and the market calendar (OD-98).
+alpaca-read-paper:
+  - "data.alpaca.markets:443"
+  - "paper-api.alpaca.markets:443"
+
+# Cannot start until Step 7d (G31); its hosts are that step's decision.
+alpaca-read-live: []
